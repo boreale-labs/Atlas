@@ -3,7 +3,9 @@
 the website's health table): for each source, its files, records, size and
 the day it last answered; for each platform, its games, how many of them
 links.json ties to another platform, how many have reviews or a rating,
-and the day its files were made; and how long each step of the run took.
+and the day its files were made; how big each branch is against what jsDelivr
+serves (50 MB; `branches`, added without a new schema: a reader that does not
+know it skips it); and how long each step of the run took.
 Its schema is its own (common.REPORT_SCHEMA): 2 since `priced` and
 `countries` went (2026-10-30).
 
@@ -11,6 +13,7 @@ Its schema is its own (common.REPORT_SCHEMA): 2 since `priced` and
  "sources": {"steam-store": {"files": 16, "records": 131000, "bytes": 41000000, "generated": "YYYY-MM-DD"}, …},
  "platforms": {"switch": {"games": 2600, "names": 37000, "popular": 2500, "linked": 0.71,
                           "reviewed": 0.42, "generated": "YYYY-MM-DD"}, …},
+ "branches": {"data": {"bytes": 21000000, "limit": 50000000, "share": 0.42}, "sources": {…}, …},
  "steps": {"collect steam-store weekly": 512.3, "switch": 41.0, …}}
 
 Usage: tools/report.py <data-dir> <run> [runtimes-dir…]   (writes <data-dir>/report.json;
@@ -89,6 +92,49 @@ def platforms(directory):
     return out
 
 
+def branches(directory, conf=None):
+    """Each branch's size against what jsDelivr serves (tools/branches.conf
+    names what lives beside `data`; `data` is the rest): its files' bytes, the
+    limit, and the share of it used. A branch at WARN_SHARE or more says so in
+    the run's alert (ALERTS, tools/alert.sh): a Monday's run past the limit
+    would cut the whole branch off."""
+    conf = conf or os.path.join(os.path.dirname(os.path.abspath(__file__)), "branches.conf")
+    apart = {}
+    try:
+        with open(conf, encoding="utf-8") as f:
+            for line in f:
+                words = line.split()
+                if words and not words[0].startswith("#"):
+                    apart[words[0]] = words[1:]
+    except OSError:
+        pass
+    sizes = {name: 0 for name in apart}
+    sizes["data"] = 0
+    for root, _, files in os.walk(directory):
+        if os.path.relpath(root, directory).split(os.sep)[0] in (".git", ".runtimes"):
+            continue
+        for f in files:
+            path = os.path.join(root, f)
+            rel = os.path.relpath(path, directory).replace(os.sep, "/")
+            owner = next((b for b, paths in apart.items() if any(rel == p or rel.startswith(p + "/") for p in paths)),
+                         "data")
+            try:
+                sizes[owner] += os.path.getsize(path)
+            except OSError:
+                pass
+    out = {name: {"bytes": n, "limit": common.BRANCH_LIMIT, "share": round(n / common.BRANCH_LIMIT, 3)}
+           for name, n in sizes.items()}
+    if os.environ.get("ALERTS"):
+        near = [(name, e) for name, e in out.items() if e["share"] >= common.BRANCH_WARN]
+        if near:
+            with open(os.environ["ALERTS"], "a", encoding="utf-8") as f:
+                for name, e in near:
+                    f.write(f"The `{name}` branch is {e['bytes'] / 1_000_000:.1f} MB, {round(e['share'] * 100)} % of "
+                            f"the {common.BRANCH_LIMIT // 1_000_000} MB jsDelivr serves: past it, every file of the branch "
+                            "answers 403. Move a folder to its own branch (tools/branches.conf).\n")
+    return out
+
+
 def steps(directories):
     out = {}
     for directory in directories:
@@ -103,7 +149,8 @@ def steps(directories):
 def report(directory, run, runtimes):
     return {"schema": common.REPORT_SCHEMA, "generated": datetime.date.today().isoformat(), "run": run,
             "source": "Atlas (its own files: sources/, platforms/, links.json)",
-            "sources": sources(directory), "platforms": platforms(directory), "steps": steps(runtimes)}
+            "sources": sources(directory), "platforms": platforms(directory),
+            "branches": branches(directory), "steps": steps(runtimes)}
 
 
 def main():

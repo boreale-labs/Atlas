@@ -75,7 +75,10 @@ files against this branch's schemas.
 `report.json` says how the data is: for each source its files, records,
 size and the last day it answered; for each platform its games, how many
 have a name, a score, a link to another platform (`linked`) and reviews or
-a rating (`reviewed`), as shares of 1; and how long each step of the run took. A file of another schema
+a rating (`reviewed`), as shares of 1; for each branch (`data`, `data-stores`, `sources`) its size
+in bytes, the 50 MB limit jsDelivr serves (`limit`) and the share of it used
+(`branches`, added with no new schema: a reader that does not know it skips
+it); and how long each step of the run took. A file of another schema
 counts as none there. Its own `schema` is 2 since 2026-10-30, when its
 `priced` and `countries` went (no schema 1 kept: its one reader is the
 website's status page, which reads 2 and takes any other as no report).

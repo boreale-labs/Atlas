@@ -512,7 +512,9 @@ class Build(unittest.TestCase):
                 "steamspy": {"files": 1, "records": 500, "bytes": 3000, "generated": "2026-10-28"},
                 "igdb": {"files": 0, "records": 0, "bytes": 0, "generated": ""}},
                 "platforms": {"switch": {"games": 2, "linked": 0.5, "reviewed": 0.5, "generated": "2026-10-28"},
-                              "nes": {"games": 7, "linked": 0.25, "reviewed": 0, "generated": "2026-11-02"}}})
+                              "nes": {"games": 7, "linked": 0.25, "reviewed": 0, "generated": "2026-11-02"}},
+                "branches": {"data": {"bytes": 41_000_000, "limit": 50_000_000, "share": 0.82},
+                             "sources": {"bytes": 12_000_000, "limit": 50_000_000, "share": 0.24}}})
             out = os.path.join(tmp, "site")
             subprocess.run([sys.executable, os.path.join(ROOT, "tools/build_site.py"), out, data], check=True,
                            capture_output=True)
@@ -526,6 +528,12 @@ class Build(unittest.TestCase):
             self.assertIn('class="state ok"', row("steamspy"))        # weekly, 5 days is in time
             self.assertIn('class="state missing"', row("igdb"))
             self.assertIn("weekly build", page)
+            # The branches' sizes against jsDelivr's limit: the fullest first, marked from 80 %.
+            self.assertIn("Branch sizes", page)
+            self.assertIn('class="state late">Near the limit', row("data"))
+            self.assertIn('<td class="num">82%</td>', row("data"))
+            self.assertIn('class="state ok"', row("sources"))
+            self.assertLess(page.index("<code>data</code>"), page.index("<code>sources</code></th><td><span"))
             # A platform's file is weekly: 5 days behind the report is in time, even for switch (its popular.json is daily).
             self.assertIn('class="state ok"', page.split("Nintendo Switch</th>", 1)[1].split("</tr>", 1)[0])
             self.assertIn("data-ago", row("wikipedia"))
