@@ -34,6 +34,7 @@ import platforms  # noqa: E402
 from common import REPORT_SCHEMA  # noqa: E402
 import site_data  # noqa: E402
 import taxonomy  # noqa: E402
+import use_examples  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -450,6 +451,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "preview_pill": preview_pill(catalog, root, language),
         "platform_cards": platform_cards(language, catalog, root, summary) if page == "home" else "",
         "file_rows": file_rows(language, catalog, index) if page == "home" else "",
+        "use_examples": use_examples.panels(catalog) if page == "home" else "",
         "platform_picker": platform_picker(language, catalog, summary) if page == "explore" else "",
         "strings": strings(catalog, language, summary) if page == "explore" else "",
         "icons": icon_sprite() if page == "explore" else "",
