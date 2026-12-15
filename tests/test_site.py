@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from xml.etree import ElementTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import editions
@@ -501,6 +502,51 @@ class Build(unittest.TestCase):
             with open(os.path.join(out, "CNAME"), encoding="utf-8") as f:
                 self.assertEqual(f.read().strip(), "atlas.boreale.dev")
 
+    def test_news_page_and_feed(self):
+        # What's new (news/) and its Atom feed, from changes.json: one entry per platform, a stable id, the games named.
+        with tempfile.TemporaryDirectory() as tmp:
+            data = os.path.join(tmp, "data")
+            sample(data)
+            out = os.path.join(tmp, "site")
+
+            def build():
+                subprocess.run([sys.executable, os.path.join(ROOT, "tools/build_site.py"), out, data], check=True, capture_output=True)
+
+            def read(path):
+                with open(os.path.join(out, path), encoding="utf-8") as f:
+                    return f.read()
+
+            build()      # no changes.json: a note, a feed with no entries
+            self.assertIn("Nothing to report yet", read("news/index.html"))
+            self.assertNotIn("<entry>", read("news/feed.xml"))
+            put(data, "changes.json", {"schema": 1, "generated": "2026-11-02", "future": 1, "platforms": {
+                "steam": {"new": ["900010", "900099"], "trends": [["900020", 10, 210]]},
+                "switch": {"out_today": ["0100C0C0C0C0C000"], "weird": ["x"]}, "nowhere": {"new": ["1"]}}})
+            build()
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools/check_site.py"), out], check=True, capture_output=True)
+            page, feed = read("news/index.html"), read("news/feed.xml")
+            self.assertIn("<h2>Steam</h2>", page)
+            self.assertIn('href="../explore/#steam/game/900010">Amber Lantern</a>', page)
+            self.assertIn("900099", page)                       # a game with no name shows its id
+            self.assertIn("Moss &amp; Märchen", page)
+            self.assertIn("10 → 210", page)
+            self.assertIn("Frost Harbor", page)                 # out today, named by upcoming.json
+            self.assertNotIn("nowhere", page)                   # a platform the site does not know is left out
+            self.assertLess(page.index("<h2>Nintendo Switch</h2>"), page.index("<h2>Steam</h2>"))   # by name
+            self.assertIn('<generator uri="https://github.com/boreale-labs/Atlas" version="1">', feed)
+            self.assertEqual(feed.count("<entry>"), 2)
+            self.assertIn("<id>tag:atlas.boreale.dev,2026-11-02:steam</id>", feed)
+            self.assertIn("<updated>2026-11-02T00:00:00Z</updated>", feed)
+            self.assertIn("rel=\"alternate\" type=\"application/atom+xml\"", read("index.html"))
+            ElementTree.fromstring(feed.encode("utf-8"))        # well formed
+            self.assertIn("Nouveaux jeux", read("fr/news/feed.xml"))
+            self.assertIn('xml:lang="fr"', read("fr/news/feed.xml"))
+            # A changes.json of another schema (a later one) reads as none, and is not written over.
+            put(data, "changes.json", {"schema": 2, "generated": "2026-11-02", "platforms": {"steam": {"new": ["900010"]}}})
+            build()
+            self.assertIn("Nothing to report yet", read("news/index.html"))
+            self.assertNotIn("<entry>", read("news/feed.xml"))
+
     def test_status_page(self):
         # The data's status (status/): each source's and platform's state against the report's day.
         with tempfile.TemporaryDirectory() as tmp:
@@ -568,6 +614,19 @@ class Build(unittest.TestCase):
             subprocess.run([sys.executable, os.path.join(ROOT, "tools/check_site.py"), out], check=True, capture_output=True)
             with open(os.path.join(out, "status/index.html"), encoding="utf-8") as f:
                 self.assertIn("No report yet", f.read())
+
+
+class PlatformCards(unittest.TestCase):
+    def test_only_a_card_that_differs_has_a_badge(self):
+        import build_site
+        catalog = build_site.boreale.catalogs(build_site.SITE / "i18n")["en-US"]
+        summary = {"switch": {"games": 10, "generated": "2026-12-15"}}
+        cards = build_site.platform_cards("en-US", catalog, "../", summary)
+        switch = [c for c in cards.split("\n") if "<h3>Nintendo Switch</h3>" in c][0]
+        self.assertNotIn('class="state', switch)        # live: no badge
+        self.assertIn("Explore", switch)
+        steam = [c for c in cards.split("\n") if "<h3>Steam</h3>" in c][0]
+        self.assertIn('class="state">Coming', steam)     # not live yet: the badge stays
 
 
 if __name__ == "__main__":

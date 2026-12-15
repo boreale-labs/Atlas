@@ -26,7 +26,6 @@
   "platforms_eyebrow": "Plateformes",
   "platforms_title": "Une seule carte, plateforme après plateforme",
   "platforms_lede": "Chaque plateforme a son dossier, ses fichiers dans les mêmes formats. Les identifiants d'un jeu sur chaque boutique relient les plateformes entre elles.",
-  "platform_live": "En ligne",
   "platform_soon": "À venir",
   "platform_games": "{n} jeux",
   "platform_updated": "Mis à jour le {date}",
@@ -538,5 +537,18 @@
   "x_home": "Accueil",
   "preview_badge": "Préversion",
   "preview_title": "Qu'est-ce que la préversion ?",
-  "preview_text": "Atlas est en ligne et alimenté chaque jour, mais sa couverture continue de grandir et un champ peut encore être ajouté. Un champ qui change de sens fait monter son schéma : les fichiers que vous lisez aujourd'hui continuent de fonctionner."
+  "preview_text": "Atlas est en ligne et alimenté chaque jour, mais sa couverture continue de grandir et un champ peut encore être ajouté. Un champ qui change de sens fait monter son schéma : les fichiers que vous lisez aujourd'hui continuent de fonctionner.",
+  "nav_news": "Nouveautés",
+  "title_news": "Nouveautés · Atlas",
+  "description_news": "Les jeux apparus sur chaque plateforme depuis la dernière exécution, ceux qui sortent aujourd'hui et les tendances qui ont le plus bougé. Aussi en flux Atom.",
+  "news_eyebrow": "Nouveautés",
+  "news_title": "Qu'est-ce qui a changé à la dernière exécution ?",
+  "news_lede": "Les jeux apparus sur chaque plateforme depuis la dernière exécution, ceux qui sortent aujourd'hui et les tendances qui ont le plus bougé. Sans compte : suivez-les dans n'importe quel lecteur de flux.",
+  "news_none": "Rien à signaler pour l'instant : la prochaine exécution qui trouve un changement remplira cette page.",
+  "news_new": "Nouveaux jeux",
+  "news_out": "Sortent aujourd'hui",
+  "news_trends": "Tendances en mouvement",
+  "news_more": "et {n} de plus",
+  "news_feed": "Flux Atom",
+  "news_run": "Exécution du {date}"
 }

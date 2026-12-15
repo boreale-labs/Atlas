@@ -443,6 +443,12 @@ Every run, once its files are made (`tools/changes.py`):
 The last run's files of another schema count as none (nothing is said new
 against them).
 
+The site turns `changes.json` into a page and an Atom feed in each language
+(`news/` and `news/feed.xml` on atlas.boreale.dev): one entry per platform and
+day, with a stable id. The feed's format is numbered too (`version` of its
+`generator`, 1 for now). A `changes.json` of another schema gives a feed with no
+entries.
+
 Until 2026-10-30, `changes.json` also had by country the sales that started
 and ended and the new lowest prices (`sales`), and `history/<platform>/` each
 game's prices: Atlas no longer reads prices, and both went with the
