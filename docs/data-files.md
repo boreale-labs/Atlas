@@ -43,6 +43,37 @@ lists every file, whatever its branch. Each platform has a folder of its own in 
 | `links.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/links.json` |
 | `index.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/index.json` |
 
+The five best-known Switch games, in four ways (the same examples as the
+site's "Use it" section, `tools/use_examples.py`; `tests/test_use_examples.py` runs
+each one against a fixture). `popular.json` is `{"games": {title id: [score, rise, …]}}`:
+
+```sh
+curl -s https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json \
+  | jq -r '.games | to_entries | sort_by(-.value[0])[:5][] | "\(.key)\t\(.value[0])"'
+```
+
+```python
+import json, urllib.request
+
+data = json.load(urllib.request.urlopen("https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json"))
+for game, row in sorted(data["games"].items(), key=lambda g: -g[1][0])[:5]:
+    print(game, row[0])
+```
+
+```js
+const data = await (await fetch("https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json")).json();
+Object.entries(data.games)
+  .sort((a, b) => b[1][0] - a[1][0])
+  .slice(0, 5)
+  .forEach(([game, row]) => console.log(game, row[0]));
+```
+
+```sql
+SELECT j.key AS game, CAST(j.value->>0 AS INTEGER) AS score
+FROM read_json('https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json') AS t, json_each(t.games) AS j
+ORDER BY score DESC LIMIT 5;
+```
+
 The files have moved twice: until 2026-10-30 the Switch's were at the
 branch's root (`popular.json`, `upcoming.json`…), then each platform's
 folder was (`switch/`, `steam/`, `gog/`, `xbox/`, and `retro/` for every old
