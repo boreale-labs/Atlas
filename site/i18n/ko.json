@@ -519,5 +519,8 @@
   "x_undo": "실행 취소",
   "x_fav_added": "{name} 즐겨찾기에 추가됨",
   "x_fav_removed": "{name} 즐겨찾기에서 제거됨",
-  "x_home": "홈"
+  "x_home": "홈",
+  "preview_badge": "얼리 프리뷰",
+  "preview_title": "얼리 프리뷰란?",
+  "preview_text": "Atlas는 공개되어 매일 갱신되지만 대상 범위가 계속 넓어지고 필드가 추가될 수 있습니다. 의미가 바뀌는 필드는 schema 번호를 올리므로 오늘 읽는 파일은 계속 동작합니다."
 }

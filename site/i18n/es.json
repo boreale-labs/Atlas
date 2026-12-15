@@ -519,5 +519,8 @@
   "x_undo": "Deshacer",
   "x_fav_added": "{name} añadido a favoritos",
   "x_fav_removed": "{name} quitado de favoritos",
-  "x_home": "Inicio"
+  "x_home": "Inicio",
+  "preview_badge": "Vista previa temprana",
+  "preview_title": "¿Qué es la vista previa temprana?",
+  "preview_text": "Atlas está en línea y se alimenta cada día, pero su cobertura sigue creciendo y aún puede añadirse un campo. Un campo que cambia de significado sube su schema, así que los archivos que lees hoy siguen funcionando."
 }

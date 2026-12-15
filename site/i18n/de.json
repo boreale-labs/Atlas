@@ -519,5 +519,8 @@
   "x_undo": "Rückgängig",
   "x_fav_added": "{name} zu den Favoriten hinzugefügt",
   "x_fav_removed": "{name} aus den Favoriten entfernt",
-  "x_home": "Start"
+  "x_home": "Start",
+  "preview_badge": "Frühe Vorschau",
+  "preview_title": "Was ist die frühe Vorschau?",
+  "preview_text": "Atlas ist online und wird täglich gespeist, doch die Abdeckung wächst weiter und ein Feld kann noch hinzukommen. Ein Feld, das seine Bedeutung ändert, erhöht sein Schema; die Dateien, die Sie heute lesen, funktionieren also weiter."
 }
