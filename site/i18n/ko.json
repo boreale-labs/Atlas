@@ -26,7 +26,6 @@
   "platforms_eyebrow": "플랫폼",
   "platforms_title": "하나의 지도, 플랫폼마다",
   "platforms_lede": "플랫폼마다 폴더가 있고 파일 형식은 같습니다. 각 스토어에서의 게임 ID가 플랫폼을 서로 잇습니다.",
-  "platform_live": "운영 중",
   "platform_soon": "예정",
   "platform_games": "게임 {n}개",
   "platform_updated": "{date} 업데이트",

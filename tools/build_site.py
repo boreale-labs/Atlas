@@ -114,7 +114,7 @@ def platform_cards(language: str, catalog: dict, root: str, summary: dict) -> st
                 items.append(catalog["platform_updated"].replace("{date}", day(s["generated"], language)))
             facts = '<ul class="facts">' + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
             more = f'<a class="more" href="{root}{folder(language)}explore/#{target}/popular">{catalog["platform_explore"]}</a>'
-            state = f'<span class="state live">{catalog["platform_live"]}</span>'
+            state = ""   # a live card carries no badge: only a card that differs ("Coming") has one
         else:
             more = ""
             state = f'<span class="state">{catalog["platform_soon"]}</span>'

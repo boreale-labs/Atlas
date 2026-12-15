@@ -570,6 +570,19 @@ class Build(unittest.TestCase):
                 self.assertIn("No report yet", f.read())
 
 
+class PlatformCards(unittest.TestCase):
+    def test_only_a_card_that_differs_has_a_badge(self):
+        import build_site
+        catalog = build_site.boreale.catalogs(build_site.SITE / "i18n")["en-US"]
+        summary = {"switch": {"games": 10, "generated": "2026-12-15"}}
+        cards = build_site.platform_cards("en-US", catalog, "../", summary)
+        switch = [c for c in cards.split("\n") if "<h3>Nintendo Switch</h3>" in c][0]
+        self.assertNotIn('class="state', switch)        # live: no badge
+        self.assertIn("Explore", switch)
+        steam = [c for c in cards.split("\n") if "<h3>Steam</h3>" in c][0]
+        self.assertIn('class="state">Coming', steam)     # not live yet: the badge stays
+
+
 if __name__ == "__main__":
     unittest.main()
 
