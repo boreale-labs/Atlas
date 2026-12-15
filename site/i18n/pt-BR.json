@@ -26,7 +26,6 @@
   "platforms_eyebrow": "Plataformas",
   "platforms_title": "Um só mapa, plataforma a plataforma",
   "platforms_lede": "Cada plataforma tem sua pasta, com os arquivos nos mesmos formatos. Os IDs de um jogo em cada loja ligam as plataformas.",
-  "platform_live": "Ativa",
   "platform_soon": "Em breve",
   "platform_games": "{n} jogos",
   "platform_updated": "Atualizado em {date}",

@@ -26,7 +26,6 @@
   "platforms_eyebrow": "プラットフォーム",
   "platforms_title": "ひとつの地図を、プラットフォームごとに",
   "platforms_lede": "プラットフォームごとにフォルダーがあり、ファイルは同じ形式です。各ストアでのゲームの ID がプラットフォーム同士をつなぎます。",
-  "platform_live": "公開中",
   "platform_soon": "近日対応",
   "platform_games": "{n} 本のゲーム",
   "platform_updated": "{date} 更新",

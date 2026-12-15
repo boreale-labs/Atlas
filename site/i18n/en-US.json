@@ -26,7 +26,6 @@
   "platforms_eyebrow": "Platforms",
   "platforms_title": "One map, platform after platform",
   "platforms_lede": "Each platform has a folder of its own, its files in the same formats. A game's ids on every store tie the platforms together.",
-  "platform_live": "Live",
   "platform_soon": "Coming",
   "platform_games": "{n} games",
   "platform_updated": "Updated {date}",

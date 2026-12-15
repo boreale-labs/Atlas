@@ -26,7 +26,6 @@
   "platforms_eyebrow": "平台",
   "platforms_title": "一張地圖，一個平台接一個平台",
   "platforms_lede": "每個平台都有自己的資料夾，檔案格式相同。遊戲在各商店的 ID 把平台連在一起。",
-  "platform_live": "已上線",
   "platform_soon": "即將推出",
   "platform_games": "{n} 款遊戲",
   "platform_updated": "更新於 {date}",

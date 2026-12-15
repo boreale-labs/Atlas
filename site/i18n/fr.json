@@ -26,7 +26,6 @@
   "platforms_eyebrow": "Plateformes",
   "platforms_title": "Une seule carte, plateforme après plateforme",
   "platforms_lede": "Chaque plateforme a son dossier, ses fichiers dans les mêmes formats. Les identifiants d'un jeu sur chaque boutique relient les plateformes entre elles.",
-  "platform_live": "En ligne",
   "platform_soon": "À venir",
   "platform_games": "{n} jeux",
   "platform_updated": "Mis à jour le {date}",
