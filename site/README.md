@@ -22,7 +22,7 @@ SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --sk
 - `home.html` is the rest of the project page.
 - `explore.html` is the explorer (`assets/explore.js`).
 - The "Early preview" pill (the sites' rule for Atlas) is `preview_pill()` in `build_site.py`: on the project page beside the eyebrow, over the title of the explorer and of Status. It links to Status's `#early-preview` section (`preview_title`, `preview_text` of the catalogs).
-- `status.html` is the data's status (`status_body()` in `build_site.py`, from the data branch's `report.json` and `index.json`): each source's and platform's last day, marked late past its rhythm (2 days or 9) against the report's day, and by `assets/site.js` against today. A note appears when there is no report.
+- `status.html` is the data's status (`status_body()` in `build_site.py`, from the data branch's `report.json` and `index.json`): each source's and platform's last day, marked late past its rhythm (2 days or 9) against the report's day, and by `assets/site.js` against today. A "Branch sizes" table (`branches_section()`, from the report's `branches`) shows each branch against the 50 MB jsDelivr serves, marked from 80 %; an older report without it shows no table. A note appears when there is no report.
 - Each `{{key}}` is a text of `i18n/<language>.json`. The explorer's texts are the catalog's `x_` keys, put in the page as JSON data.
 - `build_site.py` publishes the data branch as it is under `data/`.
 - `site_data.py` cuts the data for the explorer under `x/<platform>/`:

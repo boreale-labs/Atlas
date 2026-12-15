@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import index  # noqa: E402
@@ -112,6 +113,40 @@ class Report(unittest.TestCase):
             self.assertEqual(report.report(d, "build", [])["platforms"]["switch"]["popular"], 0)
             with open(os.path.join(d, "platforms/switch/popular.json"), encoding="utf-8") as f:
                 self.assertEqual(json.load(f), later)
+
+    def test_branches(self):
+        # Each branch's size against jsDelivr's 50 MB (tools/branches.conf says which folder is whose), and the
+        # alert at 80 %; a report without `branches` (an older one) is still a valid one.
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as aside:
+            conf = os.path.join(aside, "branches.conf")
+            with open(conf, "w", encoding="utf-8") as f:
+                f.write("# a comment\nsources sources\nstores platforms/steam links.json\n")
+            for rel, n in (("sources/x/a.json", 10_000_000), ("platforms/steam/games.json", 5_000_000),
+                           ("platforms/steamy/games.json", 1_000), ("links.json", 2_000), ("platforms.json", 500),
+                           (".runtimes/step.json", 9_000_000)):
+                path = os.path.join(d, rel)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "wb") as f:
+                    f.write(b"x" * n)
+            alerts = os.path.join(aside, "alerts.md")
+            with mock.patch.dict(os.environ, {"ALERTS": alerts}):
+                got = report.branches(d, conf)
+                self.assertEqual(got["sources"], {"bytes": 10_000_000, "limit": 50_000_000, "share": 0.2})
+                self.assertEqual(got["stores"]["bytes"], 5_002_000)       # a folder is its own: steamy is not steam/
+                self.assertEqual(got["data"]["bytes"], 1_500)
+                self.assertFalse(os.path.exists(alerts))                   # nothing near the limit: nothing said
+                with open(os.path.join(d, "sources/x/b.json"), "wb") as f:
+                    f.write(b"x" * 31_000_000)
+                got = report.branches(d, conf)
+                self.assertEqual(got["sources"]["share"], 0.82)
+                with open(alerts, encoding="utf-8") as f:
+                    text = f.read()
+                self.assertIn("`sources` branch is 41.0 MB, 82 %", text)
+                self.assertNotIn("`data`", text)
+            body = report.report(d, "daily", [])
+            self.assertEqual(schemas.errors(body, schemas.KINDS["report"]), [])
+            without = {k: v for k, v in body.items() if k != "branches"}
+            self.assertEqual(schemas.errors(without, schemas.KINDS["report"]), [])
 
     def test_linked_by_slug(self):
         # GOG: games keyed by number, linked in links.json by slug.
