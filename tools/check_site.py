@@ -8,7 +8,7 @@
   sites, the nav, the pill before GitHub, the footer, chrome.css and
   chrome.js), no {{key}} left, links and #anchors that lead
   somewhere, no referrer and the UTM tags of links to our other sites (the
-  explorer's store links too, built in site/assets/explore.js, carry
+  explorer's store links too, built in site/assets/explore/, carry
   rel="noreferrer"), nothing the Content-Security-Policy blocks, Umami's
   tracker, no e-mail address, the explorer's texts (its application/json
   data) read as JSON;

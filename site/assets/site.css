@@ -640,7 +640,7 @@ button.layout:hover { color: var(--snow); }
 .results.cards a.card > .meta .bar { width: 100%; max-width: 64px; }
 .results.cards a.card > .meta .crit { min-width: 0; }
 
-/* The podium: the first three of a ranking (explore.js sets `.podium`) wear a trophy in gold, silver and bronze, in the
+/* The podium: the first three of a ranking (explore/ sets `.podium`) wear a trophy in gold, silver and bronze, in the
    rank's place on a row and on the picture's corner on a card, and a tinted outline. */
 .results.podium > li:nth-child(1) { --medal: #ffc857; }
 .results.podium > li:nth-child(2) { --medal: #cdd6e2; }
@@ -732,7 +732,7 @@ button.layout:hover { color: var(--snow); }
 .cardgrid .pct { font: 600 0.9375rem var(--display); }
 
 /* ---- Motion, for the visitors who have not asked for less: bars grow, rings fill, rows and sections rise in,
-   figures count up (explore.js), a sheet's backdrop drifts, a card's picture leans in. */
+   figures count up (explore/), a sheet's backdrop drifts, a card's picture leans in. */
 @media (prefers-reduced-motion: no-preference) {
   .bar i, .hb-bar i { transition: width 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .colbar i { transition: height 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.15s ease; }
@@ -763,7 +763,7 @@ button.layout:hover { color: var(--snow); }
 .chip.insight.below { background: rgb(255 200 87 / 0.08); border-color: rgb(255 200 87 / 0.35); }
 @media (prefers-reduced-motion: no-preference) { .insights:not([hidden]) { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both 0.15s; } }
 
-/* ---- A platform's tile on a sheet: its own colour (explore.js TINTS), its short name large and faint behind it, with a computer
+/* ---- A platform's tile on a sheet: its own colour (explore/ TINTS), its short name large and faint behind it, with a computer
    or a console drawn beside. */
 .byplat li.plat {
   position: relative; overflow: hidden; isolation: isolate;
@@ -793,7 +793,7 @@ button.layout:hover { color: var(--snow); }
   content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
   background: linear-gradient(to top, rgb(5 10 22 / 0.96) 0%, rgb(5 10 22 / 0.72) 42%, rgb(5 10 22 / 0.05) 80%);
 }
-/* A glint that follows the pointer (explore.js sets --mx and --my; none without a fine pointer). */
+/* A glint that follows the pointer (explore/ sets --mx and --my; none without a fine pointer). */
 .cardgrid a.card::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.2s ease;
   background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.16), transparent 55%);
@@ -990,7 +990,7 @@ a.chip.store-link { border-color: color-mix(in srgb, var(--tint, #33bbff) 55%, t
 /* On a sheet the game comes first: the platforms, machines and views fold behind one button; the search stays. */
 .x-on-sheet #x-views { display: none; }
 
-/* Placeholders while a list is read (explore.js adds them after a beat): same footprint as a row, or a card. */
+/* Placeholders while a list is read (explore/ adds them after a beat): same footprint as a row, or a card. */
 .results li.skeleton { counter-increment: none; list-style: none; min-height: 64px; border-radius: 14px; border: 1px solid var(--night-line); background: var(--night); overflow: hidden; }
 .results.cards li.skeleton { min-height: 0; aspect-ratio: 200 / 190; }
 .results li.skeleton span { display: block; height: 100%; min-height: inherit; background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--snow) 7%, transparent) 50%, transparent 80%) 0 0 / 200% 100%; }
@@ -1105,7 +1105,7 @@ dialog.help dl div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr)
 dialog.help dt kbd { display: inline-block; min-width: 2rem; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--night-line); background: var(--abyss); font: 600 0.8125rem var(--mono); text-align: center; }
 dialog.help dd { margin: 0; color: var(--mist); }
 dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
-/* The picture of the game opened flies from the list to the sheet (a browser that has view transitions; explore.js names the two). */
+/* The picture of the game opened flies from the list to the sheet (a browser that has view transitions; explore/ names the two). */
 ::view-transition-group(game-pic) { animation-duration: 0.35s; }
 
 /* The first page: rows of cards that scroll sideways, in every width. */
@@ -1188,7 +1188,7 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 .confetti span { position: absolute; top: 0; left: var(--x); width: 9px; height: 14px; border-radius: 2px; background: hsl(var(--h) 85% 60%); }
 @media (prefers-reduced-motion: reduce) { .stage-slide { transition: none; } #x-home::before { transition: none; } }
 
-/* A sheet takes a glow from its picture (explore.js mood()), the picture slides as the page scrolls, the curve is drawn. */
+/* A sheet takes a glow from its picture (explore/ mood()), the picture slides as the page scrolls, the curve is drawn. */
 .sheet.moody { background: radial-gradient(90% 42% at 100% 0, color-mix(in srgb, var(--mood) 24%, transparent), transparent 70%), radial-gradient(60% 30% at 0 0, color-mix(in srgb, var(--mood) 12%, transparent), transparent 70%), var(--night); border-color: color-mix(in srgb, var(--mood) 30%, var(--night-line)); }
 @media (prefers-reduced-motion: no-preference) {
   /* It starts above the sheet and slides down: it cuts itself at the sheet's top edge, as WebKit does not clip a

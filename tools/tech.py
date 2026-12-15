@@ -122,7 +122,7 @@ def ms(product: dict) -> dict:
 def matches(lang: str, locale: str) -> bool:
     """Whether a game's language (a sheet's `langs`: "fr", "pt-BR", "zh-Hant"…) is a site locale's (site/i18n:
     "fr-CA", "en-US", "zh-Hans"…): the same language, and the same region or script unless one of the two names none
-    (a game in "pt" is in "pt-BR" for the visitor, "zh-Hans" is not "zh-Hant"). The explorer does the same (explore.js)."""
+    (a game in "pt" is in "pt-BR" for the visitor, "zh-Hans" is not "zh-Hant"). The explorer does the same (explore/)."""
     a, b = lang.split("-", 1), locale.split("-", 1)
     return a[0] == b[0] and (len(a) == 1 or len(b) == 1 or a[1] == b[1])
 

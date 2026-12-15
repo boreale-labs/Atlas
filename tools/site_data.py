@@ -45,7 +45,7 @@ LIST = 200              # games a list holds
 RECENT_DAYS = 60        # days back the "just out" list reaches (the page shows the last week or two of them)
 RECENT_LIST = 40        # games it holds
 DAY_LIST = 4            # games a day of the year holds in days.json
-SHARE_LIST = 60         # best known games a platform has a page of their own for, so a shared link has a preview (explore.js SHARE_LIST)
+SHARE_LIST = 60         # best known games a platform has a page of their own for, so a shared link has a preview (explore/router.js SHARE_LIST)
 SHARE_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
 PAGE = 5000             # games a page of the browse index holds
 FACETS = ("genres", "themes", "modes", "perspectives", "styles", "moods", "gameplay", "content", "access",
@@ -68,7 +68,7 @@ STORES = {
 
 
 def shard(game_id: str, shards: int) -> int:
-    """The shard a game's sheet is in; explore.js computes the same."""
+    """The shard a game's sheet is in; explore/core.js `shard()` computes the same."""
     h = 0
     for c in game_id:
         h = (h * 31 + ord(c)) & 0xFFFFFFFF
@@ -195,7 +195,7 @@ def year_of(game: dict) -> int:
     return release // 10000 if isinstance(release, int) and release >= 10_000_000 else 0
 
 
-# A list's row may end with the name of a picture for its tile, a letter and a name (explore.js `tile()`):
+# A list's row may end with the name of a picture for its tile, a letter and a name (explore/ `tile()`):
 # "s<app>" Steam's header of the same game (by links.json or the game's own Steam app), "i<id>" IGDB's cover,
 # and in the lists only (their names are long: some 70 characters, a page of the browse index would double)
 # "g<name>" GOG's own landscape cover. Steam's own rows need none: their id is the app.
@@ -263,7 +263,7 @@ def picture(platform: str, gid: str, game, link, store: dict, long_ok: bool) -> 
 
 def atlas_score(score: list, game) -> int:
     """The Atlas score of a game on one platform, 0 when no signal backs it: the same weights as `atlasScore()` of
-    explore.js, which pools a game's platforms (the list scores a platform's own).
+    explore/, which pools a game's platforms (the list scores a platform's own).
       critics 35 %  the critics' score, store 30 %  the stores' good reviews pulled toward 70 as if 40 more were read,
       players 15 %  IGDB's players' rating (20 ratings or more) pulled toward 70 as if 30 more were read,
       reach 20 %  the square root of the renown back on 100; the weights are worked out over the signals there are,
