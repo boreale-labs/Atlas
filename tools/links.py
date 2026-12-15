@@ -159,7 +159,8 @@ def main():
     games = links(common.bindings(src("wikidata/links.json").get("rows") or []))
     # The 3DS's games Wikidata knows by their name (it has no 3DS title id): their family.
     import n3ds
-    for qid, found in n3ds.built(src)[1].items():
+    n3ds_games, by_qid = n3ds.built(src)
+    for qid, found in by_qid.items():
         games.setdefault(qid, {})[n3ds.N3DS] = found
     # The PS4's and PS5's games, by their Wikidata item: tied to the ones it has
     # ids of elsewhere, or to each other when a game is on both.
@@ -169,14 +170,28 @@ def main():
             for pid in machines:
                 games.setdefault(qid, {})[pid] = [qid]
     games = with_igdb(games, src)
+    # What the ids do not tie: the stores' titles, years and makers (tools/matching.py), each link marked.
+    sure = games
+    import matching
+    games, inferred, review, found = matching.link(games, matching.catalogs(src, n3ds_games))
+    print(f"links: titles tied {found.get('linked', 0)} links ({found.get('new', 0)} games of their own, "
+          f"{found.get('joined', 0)} joined to one), {found.get('conflict', 0)} left to the ids, "
+          f"{found.get('ambiguous', 0)} titles of two games, {found.get('review', 0)} to review", file=sys.stderr)
+    games = dict(sorted(games.items(), key=lambda kv: (0, int(kv[0][1:])) if kv[0][1:].isdigit() else (1, kv[0])))
     report = []
     common.publish(out_dir, "links.json", {
         "schema": common.SCHEMA, "generated": datetime.date.today().isoformat(),
-        "source": "Wikidata (" + ", ".join(PROPERTIES) + ")", "games": games}, previous_dir, report)
+        "source": "Wikidata (" + ", ".join(PROPERTIES) + "), IGDB, the stores' titles (inferred)",
+        "games": games, "inferred": inferred}, previous_dir, report)
+    common.publish(out_dir, "links-review.json", {
+        "schema": common.SCHEMA, "generated": datetime.date.today().isoformat(),
+        "source": "tools/matching.py: titles tied below the publishing confidence",
+        "publish": matching.PUBLISH,
+        "games": {f"{a[0]}:{a[1]}|{b[0]}:{b[1]}": [c, why, a[2][:80], b[2][:80]] for c, why, a, b in review}}, previous_dir, report)
     common.publish(out_dir, "platforms/switch/also.json", {
         "schema": common.SCHEMA, "platform": "switch", "generated": datetime.date.today().isoformat(),
         "source": "links.json (Wikidata: " + ", ".join(p for p in PROPERTIES if PROPERTIES[p] in ALSO) + ")",
-        "games": also(games)}, previous_dir, report)
+        "games": also(sure)}, previous_dir, report)
     platforms.write_registry(out_dir)
     print(common.summary(report), file=sys.stderr)
 
