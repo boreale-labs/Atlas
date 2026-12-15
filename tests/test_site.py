@@ -599,3 +599,17 @@ class GameNames(unittest.TestCase):
     def test_unify_takes_the_mixed_case_spelling(self):
         entries = {"steam": ("1", {"name": "Doom"}), "switch": ("2", {"name": "DOOM"}), "gog": ("3", {"name": "DOOM"})}
         self.assertEqual(site_data.unify(entries, {})["name"], "Doom")
+
+
+class Licence(unittest.TestCase):
+    """The footer names the licence the repository's LICENSE file is under."""
+
+    def test_the_footer_names_the_agpl_of_the_licence_file(self):
+        with open(os.path.join(ROOT, "LICENSE"), encoding="utf-8") as f:
+            self.assertIn("GNU AFFERO GENERAL PUBLIC LICENSE", f.read())
+        i18n = os.path.join(ROOT, "site", "i18n")
+        for name in sorted(os.listdir(i18n)):
+            with open(os.path.join(i18n, name), encoding="utf-8") as f:
+                footer = json.load(f)["footer_about"]
+            self.assertIn("AGPL-3.0", footer, name)
+            self.assertNotRegex(footer, r"(?<!A)GPL-3\.0", name)
