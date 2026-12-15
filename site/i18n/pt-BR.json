@@ -519,5 +519,8 @@
   "x_undo": "Desfazer",
   "x_fav_added": "{name} adicionado aos favoritos",
   "x_fav_removed": "{name} removido dos favoritos",
-  "x_home": "Início"
+  "x_home": "Início",
+  "preview_badge": "Prévia inicial",
+  "preview_title": "O que é a prévia inicial?",
+  "preview_text": "O Atlas está no ar e é alimentado todo dia, mas sua cobertura continua crescendo e um campo ainda pode ser adicionado. Um campo que muda de significado sobe seu schema, então os arquivos que você lê hoje continuam funcionando."
 }

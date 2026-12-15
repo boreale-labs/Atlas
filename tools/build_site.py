@@ -284,10 +284,17 @@ def status_body(language: str, catalog: dict, root: str, report: dict, index: di
     return "\n".join(out)
 
 
+def preview_pill(catalog: dict, root: str, language: str) -> str:
+    """The "Early preview" pill (the sites' rule), on every page; it leads to what it means (status/#early-preview)."""
+    return (f'<a class="pill-preview" href="{root}{folder(language)}status/#early-preview">'
+            f'{catalog["preview_badge"]}</a>')
+
+
 def hero(page: str, catalog: dict, root: str, language: str) -> str:
     if page == "home":   # site/hero.html, filled with the page's values (page_html())
         return (SITE / "hero.html").read_text(encoding="utf-8")
-    return (f'<section class="hero small">\n    <span class="eyebrow">{catalog[f"{page}_eyebrow"]}</span>\n'
+    return (f'<section class="hero small">\n    <p class="pill-eyebrow caps pills">{preview_pill(catalog, root, language)}</p>\n'
+            f'    <span class="eyebrow">{catalog[f"{page}_eyebrow"]}</span>\n'
             f'    <h1>{catalog[f"{page}_title"]}</h1>\n    <p class="lede">{catalog[f"{page}_lede"]}</p>\n  </section>')
 
 
@@ -367,6 +374,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "scripts": f'<script src="{root}assets/explore.js" defer></script>' if page == "explore" else "",
         "audience": ATLAS.audience(root),
         "hero": hero(page, catalog, root, language),
+        "preview_pill": preview_pill(catalog, root, language),
         "platform_cards": platform_cards(language, catalog, root, summary) if page == "home" else "",
         "file_rows": file_rows(language, catalog, index) if page == "home" else "",
         "platform_picker": platform_picker(language, catalog, summary) if page == "explore" else "",

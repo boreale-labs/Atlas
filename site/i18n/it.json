@@ -519,5 +519,8 @@
   "x_undo": "Annulla",
   "x_fav_added": "{name} aggiunto ai preferiti",
   "x_fav_removed": "{name} rimosso dai preferiti",
-  "x_home": "Home"
+  "x_home": "Home",
+  "preview_badge": "Anteprima iniziale",
+  "preview_title": "Cos'è l'anteprima iniziale?",
+  "preview_text": "Atlas è online e viene alimentato ogni giorno, ma la sua copertura continua a crescere e può ancora essere aggiunto un campo. Un campo che cambia significato fa salire il suo schema, quindi i file che leggi oggi continuano a funzionare."
 }

@@ -1429,3 +1429,7 @@ a.chip.view[aria-current] { color: var(--snow); background: color-mix(in srgb, v
 .platile b { font: 600 1rem var(--display); }
 .platile small { font-size: 0.8125rem; }
 .platile:hover, .platile:focus-visible { border-color: var(--tint, #33bbff); }
+
+/* The "Early preview" pill (the sites' rule), beside the eyebrow pill or over a small hero's title; same sky blue as the sites menu's. */
+.pill-eyebrow.pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pill-eyebrow > a.pill-preview:not(.pill-more) { color: #7dd3fc; border-color: rgb(125 211 252 / 0.45); background: rgb(125 211 252 / 0.08); }

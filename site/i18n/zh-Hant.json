@@ -519,5 +519,8 @@
   "x_undo": "復原",
   "x_fav_added": "已將 {name} 加入收藏",
   "x_fav_removed": "已將 {name} 移出收藏",
-  "x_home": "首頁"
+  "x_home": "首頁",
+  "preview_badge": "早期預覽",
+  "preview_title": "什麼是早期預覽?",
+  "preview_text": "Atlas 已上線並每天更新,但涵蓋範圍仍在擴大,也可能新增欄位。含義改變的欄位會提升 schema 版本,因此你今天讀取的檔案仍能繼續使用。"
 }

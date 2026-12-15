@@ -519,5 +519,8 @@
   "x_undo": "Undo",
   "x_fav_added": "{name} added to favorites",
   "x_fav_removed": "{name} removed from favorites",
-  "x_home": "Home"
+  "x_home": "Home",
+  "preview_badge": "Early preview",
+  "preview_title": "What is Early preview?",
+  "preview_text": "Atlas is live and fed every day, but its coverage keeps growing and a field can still be added. A field that changes meaning bumps its schema, so the files you read today keep working."
 }

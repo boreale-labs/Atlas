@@ -599,3 +599,19 @@ class GameNames(unittest.TestCase):
     def test_unify_takes_the_mixed_case_spelling(self):
         entries = {"steam": ("1", {"name": "Doom"}), "switch": ("2", {"name": "DOOM"}), "gog": ("3", {"name": "DOOM"})}
         self.assertEqual(site_data.unify(entries, {})["name"], "Doom")
+
+
+class EarlyPreview(unittest.TestCase):
+    def test_every_page_shows_the_pill_in_every_language(self):
+        import build_site
+        catalogs = build_site.boreale.catalogs(build_site.SITE / "i18n")
+        self.assertEqual(len(catalogs), 15)
+        for code, catalog in catalogs.items():
+            for key in ("preview_badge", "preview_title", "preview_text"):
+                self.assertTrue(catalog.get(key), f"{code}: {key}")
+            for page in ("explore", "status"):
+                hero = build_site.hero(page, catalog, "../", code)
+                self.assertIn(f'>{catalog["preview_badge"]}</a>', hero)
+                self.assertIn("status/#early-preview", hero)
+        self.assertIn("{{preview_pill}}", (build_site.SITE / "hero.html").read_text(encoding="utf-8"))
+        self.assertIn('id="early-preview"', (build_site.SITE / "status.html").read_text(encoding="utf-8"))
