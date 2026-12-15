@@ -132,7 +132,7 @@ Browse works like this:
   - In a list, the arrows move from one game to the next (up and down by line, left and right too in cards). Up from the first goes back to the search.
   - A list being read shows grey **placeholders** after 150 ms.
   - A search or a Browse that finds nothing shows a box with the next step: clear filters, search every platform, browse with filters.
-- **Search over every platform** (`explore.js`): the "All platforms" button next to the search box (`#all/search/<words>`) asks every platform's names list (`x/<platform>/names.json`, about 5 MB for the 45, only when asked). It lists the best known matches first, 200 at most, each with its platform. A game on several platforms appears once for each.
+- **Search over every platform** (`explore.js`): the "All platforms" button next to the search box (`#all/search/<words>`; shown on a platform only, since the picker already says it on the page of all the platforms; the choice is kept for the visit in `sessionStorage` `atlas-scope`) asks every platform's names list (`x/<platform>/names.json`, about 5 MB for the 45, only when asked). It lists the best known matches first, 200 at most, each with its platform. A game on several platforms appears once for each.
 - The search finds an edition by its name and opens its game (`names.json` rows point at the game).
 - **Ctrl+K** (`explore.js` `openPalette()`): opens a box to jump to a view, a platform or a game of the platform being looked at (names.json, 6 at most). Arrows and Enter; Escape closes.
 
@@ -140,7 +140,7 @@ Browse works like this:
 
 - **The controls** (`site/explore.html`, `explore.js` `buildFacets()`, `browseUi()`, the picker's and the filters' panel code; `site.css`, "The explorer's controls"; `build_site.py` `platform_picker()`):
   - One line holds the **platform picker**: a button with the platform's name and colour. Its panel groups the stores and consoles, then the old machines by maker (`MAKERS`), each with its game count and a box to find one. So there is no list of machines apart.
-  - The same line holds the **search**. `/` focuses it. "All platforms" is the scope, pressed while the search covers every platform, pressed again to go back.
+  - The same line holds the **search**. `/` focuses it. "All platforms" is the scope, pressed while the search covers every platform, pressed again to go back; it is not there on the page of all the platforms. The featured game (`.stage`) is at most 320px tall, so the first rail shows under it on a desktop.
   - The lists are **tabs** under them (Favorites with its count).
   - In Browse, the **filters stand in a column** beside the games, sticky from 900px. A facet is a folded section (the first, Genres, is open) with the count of what is picked, its first 6 values, and a "See all n" with a box to find one when it has more than 8.
   - Under 900px the column is a panel rising from the bottom, opened by a "Filters · n" button and closed by its X, the scrim, Escape or "Show n games".

@@ -29,6 +29,15 @@ try {
     if (!/favorites$/.test(route)) assert.ok(await page.locator("#x-results li, #x-results a").count() > 0, `${route}: nothing listed`);
   }
 
+  // The first screen: the featured game stays at 320 px, and the picker is the only platform control on the page of all
+  // the platforms (the scope pill says it twice there); on a platform the pill is back.
+  await page.goto(`${SITE}/explore/`, { waitUntil: "networkidle" });
+  await page.locator(".stage").waitFor();
+  assert.ok((await page.locator(".stage").boundingBox()).height <= 320, "the featured game is at most 320 px tall");
+  assert.equal(await page.locator("#x-search-all").isVisible(), false, "no scope pill beside the picker on all the platforms");
+  await page.goto(`${SITE}/explore/#steam/popular`, { waitUntil: "networkidle" });
+  assert.equal(await page.locator("#x-search-all").isVisible(), true, "the scope pill is there on one platform");
+
   // A favourite: from a game's sheet, kept across a reload, listed, shared, read back by someone else, removed.
   await page.goto(`${SITE}/explore/#switch/popular`, { waitUntil: "networkidle" });
   await page.locator("#x-results li a").first().click();

@@ -1118,7 +1118,7 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
   -webkit-mask-image: radial-gradient(ellipse 70% 90% at 50% 0%, #000 25%, transparent 75%); mask-image: radial-gradient(ellipse 70% 90% at 50% 0%, #000 25%, transparent 75%);
   transition: opacity 0.6s;
 }
-.stage { position: relative; height: clamp(230px, 34vw, 440px); border-radius: 22px; overflow: hidden; border: 1px solid var(--night-line); background: var(--abyss); }
+.stage { position: relative; height: clamp(220px, 28vw, 320px); border-radius: 22px; overflow: hidden; border: 1px solid var(--night-line); background: var(--abyss); }
 .stage-slide { position: absolute; inset: 0; display: block; color: var(--snow); text-decoration: none; opacity: 0; visibility: hidden; transition: opacity 0.7s ease, visibility 0.7s; }
 .stage-slide.on { opacity: 1; visibility: visible; }
 .stage-art, .stage-art .cover, .stage-art svg { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; aspect-ratio: auto; }
