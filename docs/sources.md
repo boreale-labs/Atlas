@@ -90,7 +90,9 @@ still published, but worth a look; files under 50 kB, `changes.json` and
 `data-alert` (`tools/alert.sh`), or adds a comment to the one still open,
 so it does not go unseen.
 
-GitHub turns off a public repository's schedules after 60 days without activity: the daily run enables both workflows again each day, which starts those 60 days over.
+A run that never starts fails nothing, so nothing alerts: the `watchdog` workflow (10:00 UTC, `tools/watchdog.py`) reads `report.json` on the data branch, which every daily and build run writes, and opens the same issue (or comments on it) when its day is not today's, unless a run is still going.
+
+GitHub turns off a public repository's schedules after 60 days without activity: the daily run enables the three workflows (daily, build, watchdog) again each day, which starts those 60 days over.
 
 ## Keys
 
