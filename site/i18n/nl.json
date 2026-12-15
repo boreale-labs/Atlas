@@ -538,5 +538,18 @@
   "x_home": "Home",
   "preview_badge": "Vroege preview",
   "preview_title": "Wat is de vroege preview?",
-  "preview_text": "Atlas staat online en wordt elke dag gevoed, maar de dekking groeit nog en er kan een veld bijkomen. Een veld dat van betekenis verandert, verhoogt zijn schema, dus de bestanden die je vandaag leest blijven werken."
+  "preview_text": "Atlas staat online en wordt elke dag gevoed, maar de dekking groeit nog en er kan een veld bijkomen. Een veld dat van betekenis verandert, verhoogt zijn schema, dus de bestanden die je vandaag leest blijven werken.",
+  "nav_news": "Nieuw",
+  "title_news": "Nieuw · Atlas",
+  "description_news": "De games die sinds de laatste run nieuw zijn op elk platform, de games die vandaag uitkomen en de trends die het meest bewogen. Ook als Atom-feed.",
+  "news_eyebrow": "Nieuw",
+  "news_title": "Wat is er veranderd bij de laatste run?",
+  "news_lede": "De games die sinds de laatste run nieuw zijn op elk platform, de games die vandaag uitkomen en de trends die het meest bewogen. Zonder account: volg ze in elke feedreader.",
+  "news_none": "Nog niets te melden: de volgende run die een wijziging vindt, vult deze pagina.",
+  "news_new": "Nieuwe games",
+  "news_out": "Vandaag uit",
+  "news_trends": "Trends in beweging",
+  "news_more": "en {n} meer",
+  "news_feed": "Atom-feed",
+  "news_run": "Run van {date}"
 }
