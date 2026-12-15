@@ -20,7 +20,7 @@ SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --sk
 - `template.html` is every page's frame.
 - `hero.html` is the top of the project page: its title beside a drawing of what the files hold (one made-up game tied across four stores by `links.json`, and this week's trending games, in HTML and inline SVG with the catalog's labels).
 - `home.html` is the rest of the project page. Its "Use it" section opens on four examples of the same question (`tools/use_examples.py`: curl, Python, JavaScript, DuckDB), tabs made by `assets/site.js` (all four show without it), each code block with a copy button; `tests/test_use_examples.py` runs each against a fixture, so an example that breaks fails the tests. Its files table (`file_rows()` in `build_site.py`) shows the root files and folds each platform's, the old machines' and the sources' files under a `<details>` of their folder.
-- `explore.html` is the explorer (`assets/explore.js`).
+- `explore.html` is the explorer (`assets/explore/`: ES modules, `main.js` is the entry; see "The explorer's modules").
 - The "Early preview" pill (the sites' rule for Atlas) is `preview_pill()` in `build_site.py`: on the project page beside the eyebrow, over the title of the explorer and of Status. It links to Status's `#early-preview` section (`preview_title`, `preview_text` of the catalogs).
 - `news.html` is what's new (`news_body()` in `build_site.py`, `tools/news.py`): from the data branch's `changes.json`, by platform, the games new since the last run, the ones out today and the trends that moved most (12 of each at most, named from the platform's files, "and N more" after them). Each language also has `news/feed.xml`, an Atom feed with one entry per platform and day (id `tag:<host>,<day>:<platform>`); its format is `FEED_SCHEMA` (the generator's `version`). The data branch keeps no history: a reader keeps the entries it has seen. A `changes.json` of another schema, or none, gives a note and a feed with no entries. Every page links the feed (`<link rel="alternate">`), and the header and the footer link the page.
 - `status.html` is the data's status (`status_body()` in `build_site.py`, from the data branch's `report.json` and `index.json`): each source's and platform's last day, marked late past its rhythm (2 days or 9) against the report's day, and by `assets/site.js` against today. A "Branch sizes" table (`branches_section()`, from the report's `branches`) shows each branch against the 50 MB jsDelivr serves, marked from 80 %; an older report without it shows no table. A note appears when there is no report.
@@ -37,9 +37,33 @@ SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --sk
 
 ## The explorer
 
+### The explorer's modules
+
+`assets/explore/` is ES modules (no build step; the page loads `main.js` with `<script type="module">`, which imports the rest). One module is one screen or one concern, 450 lines at most (a test holds it). A name is declared once across them; what another module needs is exported and imported by name. State that other modules change (`from`, `cards`, `keepScroll`, `restore`, `flying`, `fromAll`) is read through the import and written through the owner's `set…()`.
+
+| Module | What it holds |
+|---|---|
+| `core.js` | The page's texts and elements, `t()`, `el()`, `get()` (the data reader), icons, store links |
+| `router.js` | `route()`, `go()`, `setStatus()`, the empty state |
+| `show.js` | `show()` and `render()` (which view the address asks for), the saved views |
+| `tiles.js` | A game as a row, a tile or a card; trend, critics, score, bars; the lean toward the pointer |
+| `home.js` | Lists, the first page (hero, confetti, roulette), `homeView()` |
+| `search.js` | `near()`, `find()`, `findAll()`, the suggestions and the search box's keys |
+| `browse.js`, `controls.js` | The browse view (facets, sort, pages); the layout, platform picker and filters panel |
+| `sheet.js`, `game.js` | A game's sheet (`renderSheet()`); one sheet a game, and one platform's side of it |
+| `facts.js`, `media.js`, `platforms.js`, `sheetnav.js` | What a sheet says (tech block, trailer, timeline, distribution, score), its pictures and mood, its platform tiles and rings, its navigation (section bar, pager, back to top) |
+| `stats.js` | A platform's figures |
+| `favs.js`, `favorites.js`, `play.js` | What the browser keeps, the heart, sharing and comparing; the favourites view; the duel and the quiz |
+| `chrome.js` | Toasts, the phone's thin bar, the help dialog, the Ctrl+K palette |
+| `main.js` | The entry: loads every module, then `show()`; registers the service worker |
+
+Order: the modules evaluate depth first from `main.js`, as written there, so a listener added at load keeps its place. A top-level statement that runs at load may use only what its module imports from a module that is already evaluated (`const x = f()` at the top of a module needs `f` from a module without a cycle back).
+
+Tests: `tests/js/explore.test.mjs` runs the pure helpers (jsdom does not run module scripts, so `tests/js/load.mjs` joins the modules into one script in the browser's order); `tests/js/modules.test.mjs` links the real module graph in Node; `npm run smoke` opens the built site in Chromium.
+
 ### Views and addresses
 
-`assets/explore.js` decides what is shown from the address:
+`assets/explore/` (`show.js`, `router.js`) decides what is shown from the address:
 
 - The lists: `#<platform>/popular`, `trending`, `upcoming`.
 - The search.
@@ -58,28 +82,28 @@ Browse works like this:
 
 - An address without a view (`#steam`, or none) opens rows of cards that scroll sideways: seen recently, trending, coming soon, the best known. Each row has "See all n" toward its list. `#platform/popular` and the others are as before.
 - Coming soon is grouped by month, each game with how far away it is (`Intl.RelativeTimeFormat`).
-- **More rows and close names** (`explore.js` `homeView()`, `near()`, `favoritesView()`; `tools/site_data.py` `by_release()`):
+- **More rows and close names** (`explore/` `homeView()`, `near()`, `favoritesView()`; `tools/site_data.py` `by_release()`):
   - "Just out": `lists.json` `recent`, the games out in the last 60 days, the page showing the last 14.
   - "Your favorites, coming soon": the favorites found in the coming-soon list.
   - "On this day", asked after the page is up: `x/<platform>/days.json`, the 4 best known games released that day of the year before this year (Steam 69 kB, 28 kB gzipped).
   - A search with no match offers the names a slip away: every word within 1 or 2 letters of a word of the name (`x_near`).
-- **Seen recently, help, export** (`explore.js` `noteRecent()`, `suggest()`, the `?` dialog, `favoritesView()`):
+- **Seen recently, help, export** (`explore/` `noteRecent()`, `suggest()`, the `?` dialog, `favoritesView()`):
   - The last 12 sheets opened are kept in this browser (`atlas-recent`) and offered under the search box when it is focused and empty (`x_recent`).
   - `?` opens a dialog of the keys (`x_help_*`).
   - The favorites can be exported as a JSON file (`x_fav_export`; it carries `schema: 1`).
   - The screenshots' places shimmer until the pictures come.
   - From a list to a sheet, the picture pressed flies into the sheet's (View Transitions, `view-transition-name: game-pic`, only where the browser has them and motion is not reduced).
 - **Since your last visit** (`atlas-visit`): per platform, the trending and just-out ids of the last day seen. The row holds those that are new since, so it is empty on a first visit.
-- **A first page that stands out** (`explore.js` `hero()`, `confetti()`, `roulette()`; `site.css`, "The big picture of the first page"):
+- **A first page that stands out** (`explore/` `hero()`, `confetti()`, `roulette()`; `site.css`, "The big picture of the first page"):
   - The first page opens on a large picture of the five trending games (the best known where fewer than three trend), one at a time. Each has its name, figures and a button to its sheet (`.stage`). The picture is Steam's wide library art, else the store header or cover. It is asked at the stage's width and never enlarged: a picture that comes back narrower than 70 % of that is shown at its own size over a blurred copy of itself (`.small`). It turns every 6.5 s unless the pointer or keyboard is on it, never with reduced motion.
   - The page behind it takes a blurred tint of that picture (`--amb`).
   - In a ranking in cards, the first card is drawn large and the first three ask a sharper picture (`data-o` on the tile's image keeps its origin).
   - Cards zoom their picture on hover. Cards and rows come in as they scroll (CSS scroll-driven animation, where the browser has it).
   - A favorite out today gets a line above the rows and a burst of paper, once a day (`atlas-confetti`).
   - "A random game" draws like a wheel: names go by, slower and slower, then the sheet opens (straight there with reduced motion).
-- **Where the explorer opens** (`explore.js` `FIRST_VISIT`, `homeView()`; `site.css` `.platiles`; `site_data.py` `all_lists()`):
-  - An empty address opens the first page of **all the platforms** (`#all/home`), always, whatever was visited before. `x/all/lists.json` is written by the build when there are two platforms or more, and flagged `_all` in the page. It holds the popular, trending, coming-soon and just-out lists of every platform in one. A game on several platforms appears once, on the better ranked platform's row, today's big platforms winning a tie. A row has its platform in front, and `explore.js` puts it on the row as `row.p`.
-  - No platform is kept in the browser any more: `atlas-platform` was, and is removed on the first visit after this change. That line of `explore.js` goes after 2026-12-31.
+- **Where the explorer opens** (`explore/` `FIRST_VISIT`, `homeView()`; `site.css` `.platiles`; `site_data.py` `all_lists()`):
+  - An empty address opens the first page of **all the platforms** (`#all/home`), always, whatever was visited before. `x/all/lists.json` is written by the build when there are two platforms or more, and flagged `_all` in the page. It holds the popular, trending, coming-soon and just-out lists of every platform in one. A game on several platforms appears once, on the better ranked platform's row, today's big platforms winning a tie. A row has its platform in front, and `explore/` puts it on the row as `row.p`.
+  - No platform is kept in the browser any more: `atlas-platform` was, and is removed on the first visit after this change. That line of `explore/` goes after 2026-12-31.
   - The picker's first choice is "All platforms".
   - The other views (Browse, Stats, Play, Favorites…) need a platform. From `#all/…` they show the one last looked at (`lastReal`, else the first of `FIRST_VISIT` the data has: Steam, Switch, PS5, Xbox, GOG). A search from there covers all the platforms.
   - `check_site.py` checks that every row of `x/all/lists.json` has a platform with a folder and is there once.
@@ -87,20 +111,20 @@ Browse works like this:
 
 ### Lists and rows
 
-- **Rows, filters, keys** (`explore.js` `row()`, `drawActive()`; `site.css`):
+- **Rows, filters, keys** (`explore/` `row()`, `drawActive()`; `site.css`):
   - A list's row has a small picture (`tile(…, thumb)`: Steam's header, else the drawn cover), its name and its figures side by side from 760px.
   - The values picked in Browse are chips above the list. Each is a link to the view without it (text `x_remove_filter`).
   - A value the data does not know says "No game found" rather than waiting for pages.
   - `/` goes to the search box and Escape empties it.
   - On a phone (under 700px), the platforms and the lists are one row each, scrolled sideways, the pressed one brought into view.
-- **Cards** (`explore.js` `tile()`, `card()`; `site.css`):
+- **Cards** (`explore/` `tile()`, `card()`; `site.css`):
   - A sheet's alike games and editions are cards with a picture.
   - A button at the end of the views (`#x-layout`, kept in the browser under `atlas-cards`) turns the lists, the browse view and the search into cards too.
   - A tile's picture is Steam's `header.jpg` by the app id (through `wsrv.nl`) for Steam games. The other platforms' rows end with the name of one (`site_data.py` `picture()`): `s<app>` Steam's header of the same game, by `links.json` or the game's own Steam app; `i<id>` IGDB's cover, its top kept; and in the three lists only `g<name>` GOG's own cover, whose names would make a page of the browse index half again as heavy. The sheets' alike games carry the short ones too. Else a cover drawn by the page.
   - **No sheet is fetched for a tile.** A shard of sheets is some 160 kB and a page of 50 games would touch dozens.
   - Measured on the 2026-11-07 data: the browse pages 12 % heavier for the Switch, Xbox and PlayStation 4, GOG's `lists.json` 16 to 41 kB. 161 of the Switch's 200 best known games have a picture, 175 of Xbox's, all of GOG's.
   - Texts `x_as_cards`, `x_as_list`: machine-translated, not proofread.
-- **The "By platform" tiles, 2026-11-10** (`explore.js` `platformTiles()`, `dayOn()`, `joinedPlay()`, `LAUNCH`; `site.css`):
+- **The "By platform" tiles, 2026-11-10** (`explore/` `platformTiles()`, `dayOn()`, `joinedPlay()`, `LAUNCH`; `site.css`):
   - The tiles are oldest release first. The platform's name is the title, its date a line under it.
   - Wikidata gives one first date for every machine when it names none, so a date **before the platform's launch** is the game's. It is left off the tile, the order, the "First" chip and the dates line (`LAUNCH`).
   - "First" appears only when one platform alone has the earliest date. A tie says nothing. The other dates say "N after <first platform>".
@@ -110,7 +134,7 @@ Browse works like this:
   - PlayStation 4 and 5 with the same date and score are one tile ("PlayStation 4 · 5").
   - The Xbox store's name is in the page's language (`x_xbox_store`, in `_names`).
   - The sheet's bar of sections scrolls its current tab by the nav's own offset. `offsetLeft` is the bar's, which is fixed, and it hid the first tab behind the title.
-- **Tiles in detail** (`explore.js` `platformTiles()`, `card()`, `sharedLine()`; `tools/site_data.py` `shared_traits()`; `site.css`):
+- **Tiles in detail** (`explore/` `platformTiles()`, `card()`, `sharedLine()`; `tools/site_data.py` `shared_traits()`; `site.css`):
   - A platform's tile has a small ring for its renown (`miniRing()`), its release with how long after the first it came ("+10 months", `gap()`, in the visitor's language by `Intl.NumberFormat` units; "First" on the earliest when the dates differ).
   - A star marks the one the game is best known on.
   - Game Pass and Steam Deck (verified or playable) chips.
@@ -128,18 +152,18 @@ Browse works like this:
 
 ### Search
 
-- **Comfort** (`explore.js` `placeholders()`, `suggest()`):
+- **Comfort** (`explore/` `placeholders()`, `suggest()`):
   - The search shows up to six **suggestions** under the box: names beginning like the text, then names containing it. Arrows and Enter pick; Escape closes (`role="combobox"`).
   - In a list, the arrows move from one game to the next (up and down by line, left and right too in cards). Up from the first goes back to the search.
   - A list being read shows grey **placeholders** after 150 ms.
   - A search or a Browse that finds nothing shows a box with the next step: clear filters, search every platform, browse with filters.
-- **Search over every platform** (`explore.js`): the "All platforms" button next to the search box (`#all/search/<words>`; shown on a platform only, since the picker already says it on the page of all the platforms; the choice is kept for the visit in `sessionStorage` `atlas-scope`) asks every platform's names list (`x/<platform>/names.json`, about 5 MB for the 45, only when asked). It lists the best known matches first, 200 at most, each with its platform. A game on several platforms appears once for each.
+- **Search over every platform** (`explore/`): the "All platforms" button next to the search box (`#all/search/<words>`; shown on a platform only, since the picker already says it on the page of all the platforms; the choice is kept for the visit in `sessionStorage` `atlas-scope`) asks every platform's names list (`x/<platform>/names.json`, about 5 MB for the 45, only when asked). It lists the best known matches first, 200 at most, each with its platform. A game on several platforms appears once for each.
 - The search finds an edition by its name and opens its game (`names.json` rows point at the game).
-- **Ctrl+K** (`explore.js` `openPalette()`): opens a box to jump to a view, a platform or a game of the platform being looked at (names.json, 6 at most). Arrows and Enter; Escape closes.
+- **Ctrl+K** (`explore/` `openPalette()`): opens a box to jump to a view, a platform or a game of the platform being looked at (names.json, 6 at most). Arrows and Enter; Escape closes.
 
 ### Controls and lists
 
-- **The controls** (`site/explore.html`, `explore.js` `buildFacets()`, `browseUi()`, the picker's and the filters' panel code; `site.css`, "The explorer's controls"; `build_site.py` `platform_picker()`):
+- **The controls** (`site/explore.html`, `explore/` `buildFacets()`, `browseUi()`, the picker's and the filters' panel code; `site.css`, "The explorer's controls"; `build_site.py` `platform_picker()`):
   - One line holds the **platform picker**: a button with the platform's name and colour. Its panel groups the stores and consoles, then the old machines by maker (`MAKERS`), each with its game count and a box to find one. So there is no list of machines apart.
   - The same line holds the **search**. `/` focuses it. "All platforms" is the scope, pressed while the search covers every platform, pressed again to go back; it is not there on the page of all the platforms. The featured game (`.stage`) is at most 320px tall, so the first rail shows under it on a desktop.
   - The lists are **tabs** under them (Favorites with its count).
@@ -152,8 +176,8 @@ Browse works like this:
   - The platform last visited is kept in this browser (`atlas-platform`) and opens an empty address. (See "Where the explorer opens": this is removed.)
   - Texts `x_suggestions`, `x_empty_*`, `x_plat_*`, `x_show_n`, `x_more_options`, `x_see_all`, `x_see_less`: machine-translated, not proofread. `x_machine` and `x_machine_pick` are gone with the select they labelled.
   - The class names carry no clash with the sheet's: `.topline`, `.side`, `.note` are the sheet's, the controls' are `xc-*`.
-- **Saved views** (`explore.js`): "Save this view" names the browse view's filters and sort and keeps them in this browser (`localStorage` key `atlas-views`, 50 at most, a link each with a remove button). Nothing is sent anywhere, and without storage the button keeps nothing.
-- **The podium**: in a list that ranks (best known, trending, Browse sorted by renown, Atlas score, trend or critics; not by name or year, nor Coming soon, nor a search), `explore.js` `show()` puts `.podium` on the list. `site.css` gives the first three a trophy in gold, silver and bronze (in the rank's place on a row, on the picture's corner on a card) and a tinted outline. No icon is added to the page: the trophy is a mask in the stylesheet. The podium comes in with a short rise, not when motion is reduced.
+- **Saved views** (`explore/`): "Save this view" names the browse view's filters and sort and keeps them in this browser (`localStorage` key `atlas-views`, 50 at most, a link each with a remove button). Nothing is sent anywhere, and without storage the button keeps nothing.
+- **The podium**: in a list that ranks (best known, trending, Browse sorted by renown, Atlas score, trend or critics; not by name or year, nor Coming soon, nor a search), `explore/` `show()` puts `.podium` on the list. `site.css` gives the first three a trophy in gold, silver and bronze (in the rank's place on a row, on the picture's corner on a card) and a tinted outline. No icon is added to the page: the trophy is a mask in the stylesheet. The podium comes in with a short rise, not when motion is reduced.
 - **A phone's list**: a row's picture is its backdrop, blurred under a shade that darkens toward the rank and the name, and the figures fit on one line (under 700px). The picture's column goes to the text.
 - **The cards of a list** are all one size (`.results.cards`): one picture ratio, the name on two lines whose room is kept, the figures on two rows pinned to the bottom (renown and trend, then critics and year), each in its own place whatever the game lacks.
 - **A row's figures** say what they are: the renown bar, the trend as an arrow, the critics' average as a badge coloured by its value.
@@ -162,7 +186,7 @@ Browse works like this:
 
 #### The head
 
-- **The head of a sheet** (`explore.js` `backdrop()`, `ring()`; `site.css`):
+- **The head of a sheet** (`explore/` `backdrop()`, `ring()`; `site.css`):
   - A wide picture fades into the page behind it. It is Steam's `library_hero.jpg` by its fixed name, else the landscape cover, else the vertical cover blurred. The first that loads wins; an `error` goes to the next; none leaves the drawn cover.
   - The vertical cover overlaps it.
   - Steam's `logo.png` replaces the visible title when it loads. The `h2` stays for screen readers.
@@ -179,7 +203,7 @@ Browse works like this:
 
 #### The body
 
-- **The sheet's body** (`explore.js` `renderSheet()`; `site.css`):
+- **The sheet's body** (`explore/` `renderSheet()`; `site.css`):
   - From 1000px, two columns: the story on the left (screenshots, traits, Wikipedia text, views curve, alike games, editions), and, sticky, the facts on the right (technical details, platforms, team, links, other stores).
   - Below 1000px, one column in the same order.
   - On a wide screen, the screenshots are the first large and up to four beside it. The last says how many more there are (`data-more`). On a phone, a strip.
@@ -201,13 +225,13 @@ Browse works like this:
   - Editions are out of the lists, the browse view, the figures, the alike lists (an edition becomes its game, the game itself and its own editions are dropped, once each) and the series strip.
   - The game's sheet lists them (`editions`). An edition's sheet says it is one (`edition_of`) and is not part of the sheet of all platforms.
   - Steam is the least covered: 25 here, since its editions often come from another publisher. Real DLC is not in the data.
-- **Entry points** (`explore.js`): each genre, theme, mode, perspective, style, mood, gameplay, content, access, series, developer and publisher chip on a sheet links to the sheet's platform browse view, filtered by it (`#<platform>/browse?developers=<value>`). That is a studio's, a series' or a genre's page. A value too rare for the platform's facets (`FACET_MIN`) shows no game there. A search across all platforms at once is not done: each platform has its own list of names.
-- **Moving about a sheet** (`explore.js` `sectionBar()`, `distribution()`; `site.css`):
+- **Entry points** (`explore/`): each genre, theme, mode, perspective, style, mood, gameplay, content, access, series, developer and publisher chip on a sheet links to the sheet's platform browse view, filtered by it (`#<platform>/browse?developers=<value>`). That is a studio's, a series' or a genre's page. A value too rare for the platform's facets (`FACET_MIN`) shows no game there. A search across all platforms at once is not done: each platform has its own list of names.
+- **Moving about a sheet** (`explore/` `sectionBar()`, `distribution()`; `site.css`):
   - Once the head has left the window, a bar slides in with the game, its score, and one button per section. The one in view is marked (`aria-current`). The buttons are not links: the address belongs to the router. The bar is inert while hidden, and has no animation with reduced motion.
   - Each notion's chip says how many games of the platform have it (`x/<platform>/facets.json`, the browse view's own, asked after the sheet is drawn; `x_trait_count` as its tooltip).
   - Under the rank chips, a small histogram puts the score among the platform's: the 101 cut points of `stats.json`'s `renown.q`, in bands of 5, one line for the game. It is linear, because the skew (most games are little known) is the point. The sentence under it is its text.
   - New texts: `x_sections`, `x_trait_count`, `x_dist_title`, `x_dist_help`. Machine-translated, not proofread.
-- **Where it is read** (`tools/site_data.py` `reach_of()`, from `platforms/<platform>/reach.json`; `explore.js`):
+- **Where it is read** (`tools/site_data.py` `reach_of()`, from `platforms/<platform>/reach.json`; `explore/`):
   - A sheet's `reach` is `[[language, percent], …]`: its six first languages by share of its Wikipedia pages' views. It is drawn as bars, with the visitor's own language marked.
   - The shares say where a game is read, not a rank among a language's games (the data has none).
   - Each language also has its **rank** among the platform's best known games read in it ("No. 3 of 310": `reach.json`'s `ranks` and `counts`).
@@ -230,41 +254,41 @@ Browse works like this:
   - The *names* of its pictures (`img`: `h` horizontal, `v` vertical, `t` thumbnail, `s` screenshots), which the page does not draw yet.
   - Each store's words become one set (Steam's category numbers, GOG's slugs, Microsoft's capability names). A key is left out when the store says nothing. The sheet of a game on several platforms keeps each one's.
   - On a sheet of all its platforms, the first row is "On PC", with the PC's systems only. "Runs on Windows" read as if the consoles were out.
-- **Figures** (`#<platform>/stats`; `site_data.py` `stats()`, `explore.js` `statsView()`; `site.css`):
+- **Figures** (`#<platform>/stats`; `site_data.py` `stats()`, `explore/` `statsView()`; `site.css`):
   - Condensed at the build into `x/<platform>/stats.json` (some 3 kB) and `x/stats.json` (every platform's headline figures, 1.5 kB). The page reads two small files.
   - Content: the named games; the critics' average and median and their spread in tens; the share with a critics' score; the renown's average and its 101 quantiles; the releases of the last 30 years with their critics' average; the 12 most common genres; studios and publishers (3 rated games at least) with theirs; the modes; the best rated (the best known quarter's, by renown: a score from a handful of critics is noise among the unknown); the hidden gems (85 or more, renown between its first quartile and its median).
   - Drawn in one hue, Boréale's ice, one measure a chart: headline numbers that count up, columns with a tooltip and a table under them (`<details>`), horizontal bars that link to the browse view filtered, cards.
   - A sheet says where its game stands on its best known platform (`x_rank`, from the quantiles; `x_vs_above`/`x_vs_below`, against the critics' average), asked after the sheet is drawn.
   - 22 texts (`x_stats`, `x_st_*`, `x_rank`, `x_vs_*`): machine-translated, not proofread.
-- **Timeline and map on the stats page** (`explore.js` `statsView()`; `tools/site_data.py` `stats()`; `site.css`, "The stats page: a timeline"):
+- **Timeline and map on the stats page** (`explore/` `statsView()`; `tools/site_data.py` `stats()`; `site.css`, "The stats page: a timeline"):
   - `x/<platform>/stats.json` gains `by_year`: for each of the latest 30 years, its 3 best known games, `[id, name, renown, picture]`. About 3 kB.
   - It is drawn as a track to scroll sideways, a column a year, newest first (`x_st_timeline`).
   - The most common genres are also drawn as a map of bubbles, whose area follows their number of games. Each opens the genre in Browse (`x_st_map`).
   - New texts: machine-translated, not proofread.
-- **A sheet on a phone** (`site.css` under 600px; `explore.js` `scrollFades()`, `sectionBar()`):
+- **A sheet on a phone** (`site.css` under 600px; `explore/` `scrollFades()`, `sectionBar()`):
   - The rings stand in one card of equal columns, each ring above its short label.
   - The traits put the label above its row. The chips sit on one line that scrolls sideways, with a fade (`.fade-l`, `.fade-r`, set by `scrollFades()`) on the edge that has more.
   - The sheet's sections stand as a row of pills under the head from the start (`.jump`, the same buttons as the bar that comes in once the head is gone).
   - The reviews of all the stores: the share of good ones large, the count beside the word, and a thin bar (`x_pooled_label`, `x_pooled_value`, which no longer carries the share).
-- **The dock** (`explore.js`; `site.css`): on a sheet, the way back to the list (`.back.fab`, bottom left), the steps through it (`.pager.fab`, a pill at the bottom, centred) and the heart (`.fav.fab`, bottom right) float over the sheet, outside the head (its entrance animation would be their frame), in one `.dock`.
+- **The dock** (`explore/`; `site.css`): on a sheet, the way back to the list (`.back.fab`, bottom left), the steps through it (`.pager.fab`, a pill at the bottom, centred) and the heart (`.fav.fab`, bottom right) float over the sheet, outside the head (its entrance animation would be their frame), in one `.dock`.
   - Under 700px the dock is a bar at the foot of the window (above the home indicator), with a search too (`.find`). The page's title and the search box fold away on a sheet until that search brings the box back (`x-sheet-find` on the body).
   - Under 600px the sheet spans the window (no frame). Its figures are lines (a label, its value), each trait keeps its label beside its chips, and the links are two a row. A sheet's page leaves less room above it and before the footer (`--footer-gap`).
   - The bar of sections' tabs are 44 px high on a phone; the chips 32 px with a touch screen.
   - The head's line keeps only the chip back to the overall sheet and the store button. It is not there when neither exists.
-- **A sheet of several platforms stands among all of them, 2026-11-11** (`explore.js` `renderSheet()`, `distribution()`; `tools/site_data.py` `overall()`, `x/all/stats.json`):
+- **A sheet of several platforms stands among all of them, 2026-11-11** (`explore/` `renderSheet()`, `distribution()`; `tools/site_data.py` `overall()`, `x/all/stats.json`):
   - "Better known than N % of all games", the critics' gap and the chart compare with **every game of every platform, each once**. A game's renown is the best of its platforms, its critics' score their mean, not the platform where it is best known.
   - A game on one platform stands among its platform's (`x/<platform>/stats.json`).
   - Its renown line is the best of its platforms. The mean of them was pulled down by a platform where it is little known.
   - "Release" and the year under the title skip a date from before the platform existed.
-- **One sheet a game, 2026-11-11** (`explore.js` `game()`, `renderSheet()`, `platformTiles()`):
+- **One sheet a game, 2026-11-11** (`explore/` `game()`, `renderSheet()`, `platformTiles()`):
   - A game on several platforms has one sheet, `#game/<Wikidata item>`. The address of one of its platforms' (`#switch/game/<id>`, a list's row, a share page) goes to it (replaced).
   - No page of a platform alone is reachable: `?alone` is gone, and the tiles are cards, not links.
   - What was only on those pages is on the sheet: the technical sheet (where it runs, Steam Deck, players, features, accessibility, ages, languages and voices of all the platforms together), the Steam figures, where the game stands among its best platform's games, and the traits' counts.
   - What stays a platform's own is on its tile: reviews, release and its gap, Game Pass, Steam Deck, store.
   - A game with no link to another platform has the sheet of its platform, as before (`m.unified` empty).
   - The browse lists stay a platform's: a row opens the game's sheet.
-- **A sheet's views, 2026-11-11** (`explore.js` `unified()`, `renderSheet()` `views`; `site.css` `.viewswitch`): on a game of several platforms, a row of buttons under the head, "All · Steam · Switch…", passes from the game as a whole to what one platform says of it (`#game/<item>?p=<platform>`): its own reviews as rings, its trend, its release, its languages and options, its standing among its platform's games. It is the same sheet drawn with that platform's entry alone: no other page. A button replaces the address (the way back leaves the sheet in one step) and keeps the scroll. It is a link all the same (new tab, sharing).
-- **The game's sheet and a platform's** (`explore.js` `renderSheet()` `multi`, `atlasScore()`, `recipe()`):
+- **A sheet's views, 2026-11-11** (`explore/` `unified()`, `renderSheet()` `views`; `site.css` `.viewswitch`): on a game of several platforms, a row of buttons under the head, "All · Steam · Switch…", passes from the game as a whole to what one platform says of it (`#game/<item>?p=<platform>`): its own reviews as rings, its trend, its release, its languages and options, its standing among its platform's games. It is the same sheet drawn with that platform's entry alone: no other page. A button replaces the address (the way back leaves the sheet in one step) and keeps the scroll. It is a link all the same (new tab, sharing).
+- **The game's sheet and a platform's** (`explore/` `renderSheet()` `multi`, `atlasScore()`, `recipe()`):
   - A game on several platforms has a sheet of the whole (`#game/<Wikidata item>`). It holds what they share (pictures, traits, text, team, links, the tiles and the release axis) and what is worked out across them: an **Atlas score**, the stores' reviews pooled, how many platforms, the renown on average.
   - What belongs to one platform lives on that platform's own sheet (`#<platform>/game/<id>?alone`, reached from its tile, with a chip back to the whole): its store's reviews and figures, its rank among its games and where the score falls, the counts on notions, the technical details, Game Pass and Steam Deck, a link to its store. The sheet takes the platform's colour and a watermark, as its tile does.
   - **Atlas score** = the mean of four signals, each 0 to 100, weighted then renormalised over those that exist (at least one of the first three is needed):
@@ -276,17 +300,17 @@ Browse works like this:
   - New texts: `x_atlas_score`, `x_atlas_help`, `x_atlas_how`, `x_atlas_note`, `x_sig_store`, `x_sig_reach`, `x_signal`, `x_value`, `x_weight`, `x_pooled_label`, `x_pooled_value`, `x_score_avg`, `x_global_sheet`. Machine-translated, not proofread.
 - **Share and cards**: a round button beside the heart (`share()`, `x_share`, `x_link_copied`, the Lucide `share-2` icon) opens the system's sheet where there is one, and else copies the address. A row of cards that scrolls sideways fades at its edge on a phone.
 - **Sheet compare and favorites** (see "Favorites, compare and shared lists" below): a heart on a sheet keeps the game in favorites; a compare button sits among the round ones.
-- **More on a sheet** (`explore.js` `timeline()`, `pager()`, `heart()`, `favoritesView()`, `compareView()`; `tools/site_data.py` `families()`):
+- **More on a sheet** (`explore/` `timeline()`, `pager()`, `heart()`, `favoritesView()`, `compareView()`; `tools/site_data.py` `families()`):
   - A game on several platforms with different release dates gets one axis: a row a platform, a dot where its date falls, the date as text.
   - The build adds `family` to the sheet of a game whose first series has other named games (`[series, [[id, name, release, picture], …]]`, 12 at most, the game itself kept). None for a "series" of more than 30 games: on Steam those are publishers' and stores' labels. It weighs about 7 MB over the site (253 to 260 MB).
   - The sections' entrance is the class `unveil`. `reveal` is the shared base's, which hides every `.card` under it until its own script adds `in`.
   - Texts `x_timeline`, `x_prev`, `x_next`: machine-translated, not proofread.
-- **Pager** (`explore.js` `pager()`): a row clicked in a list remembers the list in `sessionStorage` (`atlas-trail`: its address, scroll, how many rows, its games in order, 400 at most). The sheet shows `‹ n / N ›`, and the left and right arrows step through it. The back link brings the list back scrolled and as long as it was.
+- **Pager** (`explore/` `pager()`): a row clicked in a list remembers the list in `sessionStorage` (`atlas-trail`: its address, scroll, how many rows, its games in order, 400 at most). The sheet shows `‹ n / N ›`, and the left and right arrows step through it. The back link brings the list back scrolled and as long as it was.
 - **Pictures on the sheet**: see "Pictures" below.
 
 #### The sheet's chrome on a phone and at the top
 
-- **A phone's chrome** (`site.css`, "The explorer on a phone"; `explore.js` `toTopBtn`): under 700px the page header is one slim row on the explorer's pages. The lede under the title goes, and so does the page's nav: the bar at the foot is the explorer's, the logo leads home and the footer lists the pages. The nav of the other pages keeps its sideways scroll, with a fade at the edge where more is hidden. Under 600px a sheet's head has less room above the cover, and its rings set the figure beside its label.
+- **A phone's chrome** (`site.css`, "The explorer on a phone"; `explore/` `toTopBtn`): under 700px the page header is one slim row on the explorer's pages. The lede under the title goes, and so does the page's nav: the bar at the foot is the explorer's, the logo leads home and the footer lists the pages. The nav of the other pages keeps its sideways scroll, with a fade at the edge where more is hidden. Under 600px a sheet's head has less room above the cover, and its rings set the figure beside its label.
 - A round arrow (`.totop`, text `x_to_top`, machine-translated, not proofread, in the 15 languages) appears above the bottom bar once a screen has been scrolled, and goes back to the top (not animated with reduced motion). It is hidden from 700px.
 - **On a sheet, the page's heading folds** to its eyebrow and a short title (`x-on-sheet` on `body`). The tabs are hidden (the round arrow goes back). Under 900px the picker and the search scope go too, leaving the search.
 - **Help and folds**: Browse's facet menus fold under one "Filters" summary that counts the values picked. They are open on a wide screen and folded on a phone at first.
@@ -294,7 +318,7 @@ Browse works like this:
 ### Favorites, compare and shared lists
 
 - **Favorites** (`localStorage`, `atlas-favs`, 60 at most, `<platform>/<id>` or `u/<Wikidata item>` and a name; this browser only, nothing sent): a heart on a sheet adds or removes the game. `#<platform>/favorites` lists them.
-- **Lists and the comparison** (`explore.js` `favoritesView()`, `compareView()`):
+- **Lists and the comparison** (`explore/` `favoritesView()`, `compareView()`):
   - The favorites page has tabs: the first list, and up to 12 of the visitor's own (`atlas-lists`: names of 24 letters at most, this browser only).
   - A favorite carries the name of its list (`l`, none for the first). A menu on each row moves it. Deleting a list sends its games back to the first.
   - Export writes `list` on each game (same `schema: 1`, a field added). Import reads it and makes the lists it names.
@@ -306,9 +330,9 @@ Browse works like this:
   - The favorites page imports a file saved by Export (`x_fav_import`). A `schema` higher than 1, or no `schema`, is refused. Keys and platforms it does not know are skipped.
   - "Share as image": a canvas of 1080 x 1350 with the five latest favorites. Covers are read through wsrv.nl's CORS header where the store has one, else a colour from the name. It is handed to the system's share sheet where it takes files, else downloaded as a PNG. Nothing leaves the page.
   - Texts `x_fav_import`, `x_fav_imported`, `x_fav_import_bad`, `x_fav_image*`: machine-translated, not proofread.
-- **Shared lists** (`explore.js` `favoritesView()`, `homeView()`): "Share the list" puts the current list in the address (`#<platform>/favorites?share=<base64url of [[key, name], …]>`, 60 games at most; nothing is sent anywhere). Whoever opens it sees the games and can add them to their own favorites. A code that is not a list shows nothing. Texts `x_since`, `x_fav_share`, `x_fav_shared`, `x_fav_shared_add`: machine-translated, not proofread.
+- **Shared lists** (`explore/` `favoritesView()`, `homeView()`): "Share the list" puts the current list in the address (`#<platform>/favorites?share=<base64url of [[key, name], …]>`, 60 games at most; nothing is sent anywhere). Whoever opens it sees the games and can add them to their own favorites. A code that is not a list shows nothing. Texts `x_since`, `x_fav_share`, `x_fav_shared`, `x_fav_shared_add`: machine-translated, not proofread.
 - **Favorite out today** (`atlas-confetti`): see "A first page that stands out".
-- **Interface feedback** (`explore.js` `toast()`, `placeholders()`, the `.skip` link; `site.css`, "Interface"):
+- **Interface feedback** (`explore/` `toast()`, `placeholders()`, the `.skip` link; `site.css`, "Interface"):
   - Adding or removing a favorite (the heart, or × on the favorites page) says so in a line at the foot of the window, with "Undo" (5 s; `x_fav_added`, `x_fav_removed`, `x_undo`). The heart pulses (not with reduced motion).
   - The stats and play pages hold their place with shimmering blocks while they load.
   - Focus is drawn in two tones (a white outline and a blue halo) so it reads on any picture.
@@ -317,7 +341,7 @@ Browse works like this:
 
 ### Play
 
-**Play** (`explore.js` `playView()`, `duelBox()`, `quizBox()`, `favImage()`; `#<platform>/play`, `#x-play`):
+**Play** (`explore/` `playView()`, `duelBox()`, `quizBox()`, `favImage()`; `#<platform>/play`, `#x-play`):
 
 - The *Duel* shows two of a platform's 200 best known games and keeps the choice (`atlas-duel`: per game its name, wins and duels, 200 games at most, this browser only). It builds a ranking of the ten best by win rate.
 - The *Daily quiz* draws one game a day from the date and the platform, the same for everyone, no server. It shows a clue (genres, year, studio, publisher, first letter), and another after each wrong answer (5 at most; the 200 names are offered by a `datalist`). It keeps the result and the streak in `atlas-quiz`, and opens the sheet of the answer.
@@ -325,7 +349,7 @@ Browse works like this:
 
 ## Pictures
 
-The names come from `tech.py`'s `img`. The explorer (`explore.js`) draws:
+The names come from `tech.py`'s `img`. The explorer (`explore/`) draws:
 
 - **A cover**: the first store that has a landscape picture (Steam's header, GOG's cover, the Microsoft Store's hero art); else a vertical one (GOG's or Microsoft's poster, else IGDB's cover, which the consoles' games have too).
   - `igdb_cover`: the name of the picture on IGDB's image service, asked with the other IGDB fields and only the name kept.
@@ -393,4 +417,4 @@ Things the build and the stores have not confirmed yet:
 - **IGDB's artwork field** (`igdb_art`, `artworks.image_id`): not tried against the real service until Monday's `build` (2026-12-07). If IGDB refuses the field, the batch fails, and the `igdb:` lines of the journal say so.
 - **The awards query** (`awards_query()`): written without access to the service. The first `build` shows whether it answers.
 - **The privacy notice** (`privacy_atlas`, boreale.dev): has to say that pictures come through wsrv.nl, and that the trailer plays from YouTube's player, before either is live.
-- **The `atlas-platform` cleanup line** in `explore.js`: goes after 2026-12-31.
+- **The `atlas-platform` cleanup line** in `explore/`: goes after 2026-12-31.

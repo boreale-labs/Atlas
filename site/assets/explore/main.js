@@ -1,0 +1,30 @@
+// The explorer's entry (a module): it loads every screen, then draws the view the address asks for.
+import { sorted } from "./browse.js";
+import { ROOT, fold, realDay, shard } from "./core.js";
+import { decodeShare, encodeShare } from "./favorites.js";
+import { countFavs, favs, listNames } from "./favs.js";
+import { near, within } from "./search.js";
+import { show } from "./show.js";
+import "./router.js";
+import "./tiles.js";
+import "./home.js";
+import "./facts.js";
+import "./media.js";
+import "./platforms.js";
+import "./sheetnav.js";
+import "./chrome.js";
+import "./sheet.js";
+import "./stats.js";
+import "./game.js";
+import "./play.js";
+import "./controls.js";
+
+// The tests (tests/js) read the pure helpers through this, when they ask for it before the script runs.
+if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { favs, listNames, sorted, encodeShare, decodeShare, within, near, fold, shard, realDay };
+window.addEventListener("hashchange", show);
+countFavs();
+show();
+// Offline: the worker keeps what has been seen (sw.js at the site's root) so it opens again without a network.
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register(new URL(`${ROOT}sw.js`, location.href)).catch(() => {});
+}

@@ -1,4 +1,4 @@
-// The site's scripts are classic scripts run by the page (not modules); the tests are Node modules.
+// The site's scripts are classic scripts run by the page, except the explorer's (site/assets/explore/, ES modules); the tests are Node modules.
 import js from "@eslint/js";
 import globals from "globals";
 
@@ -10,6 +10,10 @@ export default [
   {
     files: ["site/assets/**/*.js"],
     languageOptions: { sourceType: "script", ecmaVersion: 2023, globals: { ...globals.browser } },
+  },
+  {
+    files: ["site/assets/explore/**/*.js"],
+    languageOptions: { sourceType: "module" },
   },
   {
     files: ["site/assets/sw.js"],

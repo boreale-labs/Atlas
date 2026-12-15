@@ -368,7 +368,7 @@ class SiteData(unittest.TestCase):
         self.assertEqual((summary["steam"]["browse"], summary["steam"]["pages"]), (3, 1))
 
     def test_the_atlas_score_of_a_row(self):
-        # The same weights as atlasScore() of explore.js (worked out by hand: 28 + 12.64 + 16 over 0.7).
+        # The same weights as atlasScore() of explore/ (worked out by hand: 28 + 12.64 + 16 over 0.7).
         self.assertEqual(site_data.atlas_score([64, 0, 80], {"reviews": [100, 90]}), 81)
         self.assertEqual(site_data.atlas_score([64, 0, 0], {}), 0)                    # renown alone is no quality signal
         self.assertEqual(site_data.atlas_score([0, 0, 0], {"igdb_rating": [80, 10]}), 0)   # under 20 ratings
@@ -466,7 +466,7 @@ class SiteData(unittest.TestCase):
         self.assertEqual(site_data.platforms(self.data), ["steam", "switch"])
 
     def test_shard_matches_explorer(self):
-        # explore.js: h = imul(h, 31) + code, unsigned 32 bits.
+        # explore/: h = imul(h, 31) + code, unsigned 32 bits.
         self.assertEqual(site_data.shard("620", 256), (((ord("6") * 31 + ord("2")) * 31 + ord("0")) % 2 ** 32) % 256)
         self.assertLess(site_data.shard("0100A1B2C3D4E000", 64), 64)
 

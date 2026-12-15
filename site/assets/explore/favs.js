@@ -1,0 +1,146 @@
+// What the visitor keeps in this browser (favourites, lists, recent, compared), the heart, sharing and comparing.
+import { toast } from "./chrome.js";
+import { $, ROOT, el, get, icon, num, t } from "./core.js";
+import { calm } from "./home.js";
+import { gameHref } from "./platforms.js";
+import { SHARE_LIST, go, route } from "./router.js";
+
+// Favourites: games marked with a heart, kept in this browser only (a key "<platform>/<id>", or "u/<Wikidata item>"
+// for a game on several platforms, and its name).
+const FAVS = "atlas-favs";
+export const favs = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(FAVS) || "[]");
+    // A status and a note (`s`, `n`) were kept on a favourite until 2026-11; they are dropped as the list is read, so the next write clears them (remove this with the next release).
+    return Array.isArray(list) ? list.filter((f) => f && typeof f.k === "string" && f.k.includes("/")).map(({ s, n, ...f }) => f) : [];
+  } catch (e) { return []; }
+};
+// Lists of its own (a name each, 12 at most): a favourite carries the name of the one it is in (`l`), none for the first.
+const LISTS = "atlas-lists";
+export const listNames = () => {
+  try {
+    const l = JSON.parse(localStorage.getItem(LISTS) || "[]");
+    return Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === "string" && x && x.length <= 24))].slice(0, 12) : [];
+  } catch (e) { return []; }
+};
+export const keepLists = (l) => { try { localStorage.setItem(LISTS, JSON.stringify(l.slice(0, 12))); } catch (e) { /* not kept */ } };
+export const keepFavs = (list) => { try { localStorage.setItem(FAVS, JSON.stringify(list.slice(-60))); } catch (e) { /* no storage: nothing kept */ } };
+// The sheets opened last (this browser only): offered when the search box is focused and empty.
+const RECENT = "atlas-recent";
+export const recents = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(RECENT) || "[]");
+    return Array.isArray(list) ? list.filter((f) => f && typeof f.k === "string" && f.k.includes("/")) : [];
+  } catch (e) { return []; }
+};
+const sheetKey = (m, es) => (es.length > 1 ? (m.qid ? `u/${m.qid}` : "") : `${es[0].p}/${es[0].id}`);
+// The picture a sheet's card can be drawn with later, with nothing fetched for it (tileOrigin): Steam's header of the game
+// ("s<app>"), else IGDB's cover ("i<id>"), kept beside a viewed or favourite game's name; "" when the sheet has neither.
+function picRefOf(es) {
+  const steamApp = es.find((e) => e.p === "steam" && /^\d+$/.test(String(e.id)));
+  if (steamApp) return `s${steamApp.id}`;
+  const cover = es.find((e) => /^\w+$/.test(e.igdb_cover || ""));
+  return cover ? `i${cover.igdb_cover}` : "";
+}
+export const picOf = (f) => (typeof f.pic === "string" && /^[si]\w{1,40}$/.test(f.pic) ? f.pic : "");
+export function noteRecent(m, es) {
+  const k = sheetKey(m, es);
+  if (!k) return;
+  try { localStorage.setItem(RECENT, JSON.stringify(recents().filter((r) => r.k !== k).concat({ k, name: m.name || m.id || "", pic: picRefOf(es) }).slice(-12))); } catch (e) { /* not kept */ }
+}
+export const favHref = (k) => { const at = k.indexOf("/"); return gameHref(k.slice(0, at), k.slice(at + 1)); };
+const favButton = $("x-fav");
+export const countFavs = () => { const n = favs().length; favButton.replaceChildren(t("x_favorites"), n ? el("span", { class: "n", text: num(n) }) : ""); };
+export function heart(m, es) {
+  const k = sheetKey(m, es);
+  if (!k) return null;
+  const b = el("button", { type: "button", class: "fav fab" });
+  const sync = () => { if (b.isConnected) draw(); else document.removeEventListener("atlas-favs", sync); };
+  document.addEventListener("atlas-favs", sync);
+  const draw = () => {
+    const on = favs().some((f) => f.k === k), label = t(on ? "x_fav_remove" : "x_fav_add");
+    b.classList.toggle("on", on);
+    b.textContent = on ? "♥" : "♡";
+    b.title = label;
+    b.setAttribute("aria-label", label);
+  };
+  b.addEventListener("click", () => {
+    const before = favs(), had = before.some((f) => f.k === k), name = m.name || m.id || "";
+    keepFavs(had ? before.filter((f) => f.k !== k) : before.concat({ k, name, pic: picRefOf(es) }));
+    draw();
+    countFavs();
+    if (!had && !calm()) { b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); }
+    toast(t(had ? "x_fav_removed" : "x_fav_added", { name }), () => { keepFavs(before); draw(); countFavs(); document.dispatchEvent(new Event("atlas-favs")); });
+  });
+  draw();
+  return b;
+}
+
+// The sheet's address, shared: the system's sheet where there is one (a phone), else copied; the button says so.
+export function share(m) {
+  const b = el("button", { type: "button", class: "share fab", "aria-label": t("x_share"), title: t("x_share") }, icon("i-ui-share-2"));
+  let timer = 0, link = "";
+  // A best known game of one platform has a page of its own that gives a preview in chats (g/…, SHARE_LIST in site_data.py).
+  const only = m.platforms.length === 1 ? m.platforms[0] : null;
+  if (only && /^[A-Za-z0-9_.-]+$/.test(String(only.id))) {
+    get(`x/${only.p}/lists.json`).then((l) => {
+      if ((l.popular || []).slice(0, SHARE_LIST).some((r) => r[0] === only.id)) link = new URL(`${ROOT}g/${only.p}/${only.id}/`, location.href).href;
+    }, () => {});
+  }
+  b.addEventListener("click", async () => {
+    const url = link || location.href;
+    try {
+      if (navigator.share) { await navigator.share({ title: m.name || "", url }); return; }
+      await navigator.clipboard.writeText(url);
+      b.title = t("x_link_copied");
+      b.classList.add("done");
+      clearTimeout(timer);
+      timer = setTimeout(() => { b.classList.remove("done"); b.title = t("x_share"); }, 1800);
+    } catch (e) { /* cancelled, or no clipboard: nothing to say */ }
+  });
+  return b;
+}
+
+// The games picked to compare (this browser only, three at most, what the compare view shows): the button of a sheet
+// adds or takes off its game and counts them; from two, its message opens the comparison. Favorites' boxes share it.
+export const CMP = "atlas-compare", CMP_MAX = 3;
+export const compared = () => {
+  try {
+    const l = JSON.parse(localStorage.getItem(CMP) || "[]");
+    return Array.isArray(l) ? l.filter((f) => f && typeof f.k === "string" && f.k.includes("/")).slice(0, CMP_MAX) : [];
+  } catch (e) { return []; }
+};
+export const keepCompared = (l) => {
+  try { localStorage.setItem(CMP, JSON.stringify(l.slice(0, CMP_MAX))); } catch (e) { /* no storage: nothing kept */ }
+  document.dispatchEvent(new Event("atlas-compare"));
+};
+const compareHref = (l) => `#${route().platform}/compare?${new URLSearchParams(l.map((f) => ["g", f.k]))}`;
+export function comparer(m, es) {
+  const k = sheetKey(m, es);
+  if (!k) return null;
+  const count = el("span", { class: "n" });
+  const b = el("button", { type: "button", class: "cmp fab" }, icon("i-ui-git-compare-arrows"), count);
+  const draw = () => {
+    const l = compared(), on = l.some((f) => f.k === k), label = t(on ? "x_cmp_remove" : "x_cmp_add");
+    b.setAttribute("aria-pressed", String(on));
+    count.textContent = l.length ? num(l.length) : "";
+    b.title = label;
+    b.setAttribute("aria-label", l.length ? `${label} (${num(l.length)})` : label);
+  };
+  const sync = () => { if (b.isConnected) draw(); else document.removeEventListener("atlas-compare", sync); };
+  document.addEventListener("atlas-compare", sync);
+  b.addEventListener("click", () => {
+    const before = compared(), had = before.some((f) => f.k === k), name = m.name || m.id || "";
+    if (!had && before.length >= CMP_MAX) {
+      toast(t("x_cmp_full", { n: num(CMP_MAX) }), () => go(compareHref(before)), t("x_compare_n", { n: num(before.length) }));
+      return;
+    }
+    const after = had ? before.filter((f) => f.k !== k) : before.concat({ k, name });
+    keepCompared(after);
+    if (!had && !calm()) { b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); }
+    if (!had && after.length >= 2) toast(t("x_cmp_added", { name, n: num(after.length) }), () => go(compareHref(after)), t("x_compare_n", { n: num(after.length) }));
+    else toast(t(had ? "x_cmp_removed" : "x_cmp_added", { name, n: num(after.length) }), () => keepCompared(before));
+  });
+  draw();
+  return b;
+}

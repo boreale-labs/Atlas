@@ -1,10 +1,38 @@
-// Loads site/assets/explore.js in jsdom, as the page does, and hands back the pure helpers it exposes
-// (`window.__ATLAS_TEST__.api`, set at the foot of the script when the tests ask for it).
+// Loads the explorer (site/assets/explore/, ES modules) in jsdom and hands back the pure helpers it exposes
+// (`window.__ATLAS_TEST__.api`, set at the foot of main.js when the tests ask for it).
+// jsdom does not run module scripts, so the modules are joined into one script in the order the browser would
+// evaluate them (each module after the ones it imports), `import` lines dropped and `export` keywords removed. Every
+// name is declared once across the modules, so the joined script is the explorer as it was before it was split.
+// (The real module graph is run by modules.test.mjs, and in a browser by the smoke test.)
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 
-const SRC = readFileSync(fileURLToPath(new URL("../../site/assets/explore.js", import.meta.url)), "utf8");
+const DIR = fileURLToPath(new URL("../../site/assets/explore/", import.meta.url));
+const IMPORT = /^import\s+(?:[^"']*?\sfrom\s+)?"\.\/([\w-]+\.js)";[ \t]*$/gm;
+
+// The modules in evaluation order: depth first, a module's imports (in the order written) before the module.
+export function moduleOrder(entry = "main.js") {
+  const seen = new Set(), order = [];
+  const visit = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const src = readFileSync(DIR + file, "utf8");
+    for (const m of src.matchAll(IMPORT)) visit(m[1]);
+    order.push(file);
+  };
+  visit(entry);
+  return order;
+}
+
+export function bundle() {
+  const parts = moduleOrder().map((file) => readFileSync(DIR + file, "utf8")
+    .replace(IMPORT, "")
+    .replace(/^export (?=(?:async function|function|const|let|var)\b)/gm, ""));
+  return `"use strict";\n(function () {\n${parts.join("\n")}\n})();`;
+}
+
+const SRC = bundle();
 // Every element the script looks up by id exists in the page, so the ids are read from the script itself.
 const IDS = [...new Set([...SRC.matchAll(/(?:\$|getElementById)\("([\w-]+)"\)/g)].map((m) => m[1]))];
 

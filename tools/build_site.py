@@ -9,7 +9,7 @@ published as it is under data/, cut for the explorer under x/
 their sizes and days. Without it the pages are built with no figures.
 
 site/template.html is the page around site/home.html (the project) and
-site/explore.html (explore/: the explorer, assets/explore.js); each {{key}}
+site/explore.html (explore/: the explorer, assets/explore/, a module a screen); each {{key}}
 is the key's text in the language's catalog, site/i18n/<language>.json.
 The fifteen languages of Boréale's sites (LANGUAGES): English at the root,
 each other one in its folder (fr/, fr-ca/, de/ ... zh-hant/).
@@ -492,7 +492,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "news_body": news_body(language, catalog, root, found or {}) if page == "news" else "",
         "feed_link": f'<link rel="alternate" type="application/atom+xml" title="{html.escape(catalog["title_news"], quote=True)}" '
                      f'href="{root}{folder(language)}news/feed.xml">',
-        "scripts": f'<script src="{root}assets/explore.js" defer></script>' if page == "explore" else "",
+        "scripts": f'<script type="module" src="{root}assets/explore/main.js"></script>' if page == "explore" else "",
         "audience": ATLAS.audience(root),
         "hero": hero(page, catalog, root, language),
         "preview_pill": preview_pill(catalog, root, language),
