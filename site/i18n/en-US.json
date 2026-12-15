@@ -26,7 +26,6 @@
   "platforms_eyebrow": "Platforms",
   "platforms_title": "One map, platform after platform",
   "platforms_lede": "Each platform has a folder of its own, its files in the same formats. A game's ids on every store tie the platforms together.",
-  "platform_live": "Live",
   "platform_soon": "Coming",
   "platform_games": "{n} games",
   "platform_updated": "Updated {date}",
@@ -538,5 +537,18 @@
   "x_home": "Home",
   "preview_badge": "Early preview",
   "preview_title": "What is Early preview?",
-  "preview_text": "Atlas is live and fed every day, but its coverage keeps growing and a field can still be added. A field that changes meaning bumps its schema, so the files you read today keep working."
+  "preview_text": "Atlas is live and fed every day, but its coverage keeps growing and a field can still be added. A field that changes meaning bumps its schema, so the files you read today keep working.",
+  "nav_news": "What's new",
+  "title_news": "What's new · Atlas",
+  "description_news": "The games new to each platform since the last run, the ones out today and the trends that moved most. Also as an Atom feed.",
+  "news_eyebrow": "What's new",
+  "news_title": "What changed in the last run?",
+  "news_lede": "The games new to each platform since the last run, the ones out today and the trends that moved the most. No account needed: follow it in any feed reader.",
+  "news_none": "Nothing to report yet: the next run that finds a change fills this page.",
+  "news_new": "New games",
+  "news_out": "Out today",
+  "news_trends": "Trends that moved",
+  "news_more": "and {n} more",
+  "news_feed": "Atom feed",
+  "news_run": "Run of {date}"
 }

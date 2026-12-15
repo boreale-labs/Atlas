@@ -26,7 +26,6 @@
   "platforms_eyebrow": "Plattformen",
   "platforms_title": "Eine Karte, Plattform für Plattform",
   "platforms_lede": "Jede Plattform hat einen eigenen Ordner, ihre Dateien in denselben Formaten. Die IDs eines Spiels in jedem Store verbinden die Plattformen.",
-  "platform_live": "Live",
   "platform_soon": "Demnächst",
   "platform_games": "{n} Spiele",
   "platform_updated": "Aktualisiert am {date}",
@@ -538,5 +537,18 @@
   "x_home": "Start",
   "preview_badge": "Frühe Vorschau",
   "preview_title": "Was ist die frühe Vorschau?",
-  "preview_text": "Atlas ist online und wird täglich gespeist, doch die Abdeckung wächst weiter und ein Feld kann noch hinzukommen. Ein Feld, das seine Bedeutung ändert, erhöht sein Schema; die Dateien, die Sie heute lesen, funktionieren also weiter."
+  "preview_text": "Atlas ist online und wird täglich gespeist, doch die Abdeckung wächst weiter und ein Feld kann noch hinzukommen. Ein Feld, das seine Bedeutung ändert, erhöht sein Schema; die Dateien, die Sie heute lesen, funktionieren also weiter.",
+  "nav_news": "Neuheiten",
+  "title_news": "Neuheiten · Atlas",
+  "description_news": "Die seit dem letzten Lauf neuen Spiele jeder Plattform, die heute erscheinenden und die Trends mit den größten Sprüngen. Auch als Atom-Feed.",
+  "news_eyebrow": "Neuheiten",
+  "news_title": "Was hat sich im letzten Lauf geändert?",
+  "news_lede": "Die seit dem letzten Lauf neuen Spiele jeder Plattform, die heute erscheinenden und die Trends mit den größten Sprüngen. Ohne Konto: in jedem Feed-Reader zu verfolgen.",
+  "news_none": "Noch nichts zu melden: der nächste Lauf, der eine Änderung findet, füllt diese Seite.",
+  "news_new": "Neue Spiele",
+  "news_out": "Heute erschienen",
+  "news_trends": "Trends in Bewegung",
+  "news_more": "und {n} weitere",
+  "news_feed": "Atom-Feed",
+  "news_run": "Lauf vom {date}"
 }

@@ -26,7 +26,6 @@
   "platforms_eyebrow": "平台",
   "platforms_title": "一张地图，一个平台接一个平台",
   "platforms_lede": "每个平台都有自己的文件夹，文件格式相同。游戏在各商店的 ID 将平台连接在一起。",
-  "platform_live": "已上线",
   "platform_soon": "即将推出",
   "platform_games": "{n} 款游戏",
   "platform_updated": "更新于 {date}",
@@ -538,5 +537,18 @@
   "x_home": "首页",
   "preview_badge": "早期预览",
   "preview_title": "什么是早期预览?",
-  "preview_text": "Atlas 已上线并每天更新,但覆盖范围仍在扩大,也可能新增字段。含义改变的字段会提升 schema 版本,因此你今天读取的文件仍能继续使用。"
+  "preview_text": "Atlas 已上线并每天更新,但覆盖范围仍在扩大,也可能新增字段。含义改变的字段会提升 schema 版本,因此你今天读取的文件仍能继续使用。",
+  "nav_news": "新动态",
+  "title_news": "新动态 · Atlas",
+  "description_news": "自上次运行以来各平台新增的游戏、今天发售的游戏，以及变化最大的趋势。也提供 Atom 订阅源。",
+  "news_eyebrow": "新动态",
+  "news_title": "上次运行有什么变化？",
+  "news_lede": "自上次运行以来各平台新增的游戏、今天发售的游戏，以及变化最大的趋势。无需账号，用任意订阅阅读器即可关注。",
+  "news_none": "暂时没有可报告的内容：下一次发现变化的运行会填充此页。",
+  "news_new": "新游戏",
+  "news_out": "今日发售",
+  "news_trends": "变动的趋势",
+  "news_more": "另有 {n} 个",
+  "news_feed": "Atom 订阅源",
+  "news_run": "{date} 的运行"
 }

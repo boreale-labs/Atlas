@@ -26,7 +26,6 @@
   "platforms_eyebrow": "Plataformas",
   "platforms_title": "Un solo mapa, plataforma tras plataforma",
   "platforms_lede": "Cada plataforma tiene su carpeta y sus archivos en los mismos formatos. Los identificadores de un juego en cada tienda unen las plataformas.",
-  "platform_live": "En línea",
   "platform_soon": "Próximamente",
   "platform_games": "{n} juegos",
   "platform_updated": "Actualizado el {date}",
@@ -538,5 +537,18 @@
   "x_home": "Inicio",
   "preview_badge": "Vista previa temprana",
   "preview_title": "¿Qué es la vista previa temprana?",
-  "preview_text": "Atlas está en línea y se alimenta cada día, pero su cobertura sigue creciendo y aún puede añadirse un campo. Un campo que cambia de significado sube su schema, así que los archivos que lees hoy siguen funcionando."
+  "preview_text": "Atlas está en línea y se alimenta cada día, pero su cobertura sigue creciendo y aún puede añadirse un campo. Un campo que cambia de significado sube su schema, así que los archivos que lees hoy siguen funcionando.",
+  "nav_news": "Novedades",
+  "title_news": "Novedades · Atlas",
+  "description_news": "Los juegos nuevos de cada plataforma desde la última ejecución, los que salen hoy y las tendencias que más se han movido. También como feed Atom.",
+  "news_eyebrow": "Novedades",
+  "news_title": "¿Qué cambió en la última ejecución?",
+  "news_lede": "Los juegos nuevos de cada plataforma desde la última ejecución, los que salen hoy y las tendencias que más se han movido. Sin cuenta: síguelo en cualquier lector de feeds.",
+  "news_none": "Nada que contar por ahora: la próxima ejecución que encuentre un cambio llenará esta página.",
+  "news_new": "Juegos nuevos",
+  "news_out": "Salen hoy",
+  "news_trends": "Tendencias en movimiento",
+  "news_more": "y {n} más",
+  "news_feed": "Feed Atom",
+  "news_run": "Ejecución del {date}"
 }

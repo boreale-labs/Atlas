@@ -30,6 +30,7 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import news  # noqa: E402
 import platforms  # noqa: E402
 from common import REPORT_SCHEMA  # noqa: E402
 import site_data  # noqa: E402
@@ -64,7 +65,7 @@ MAKERS = [
 UI_ICONS = ["search", "chevron-down", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows"]
 MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
 # The pages, by their path under each language's folder.
-PAGES = {"": "home", "explore/": "explore", "status/": "status"}
+PAGES = {"": "home", "explore/": "explore", "news/": "news", "status/": "status"}
 # A file made every day; the others every week (late past 2 and 9 days).
 # The sources collected every day (in part: wikidata's pages, wikipedia's
 # daily views; tools/collect.py); the others every week. The status page
@@ -114,7 +115,7 @@ def platform_cards(language: str, catalog: dict, root: str, summary: dict) -> st
                 items.append(catalog["platform_updated"].replace("{date}", day(s["generated"], language)))
             facts = '<ul class="facts">' + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
             more = f'<a class="more" href="{root}{folder(language)}explore/#{target}/popular">{catalog["platform_explore"]}</a>'
-            state = f'<span class="state live">{catalog["platform_live"]}</span>'
+            state = ""   # a live card carries no badge: only a card that differs ("Coming") has one
         else:
             more = ""
             state = f'<span class="state">{catalog["platform_soon"]}</span>'
@@ -376,6 +377,30 @@ def status_body(language: str, catalog: dict, root: str, report: dict, index: di
     return "\n".join(out)
 
 
+def news_body(language: str, catalog: dict, root: str, found: dict) -> str:
+    """What's new (news/), from the run's changes.json (tools/news.py): by platform, the games new since the last run,
+    the ones out today and the trends that moved most. Without any, a note."""
+    base = root + folder(language)
+    feed = f'<a href="{root}{folder(language)}news/feed.xml" type="application/atom+xml">{catalog["news_feed"]}</a>'
+    if not found or not found["platforms"]:
+        return (f'  <section id="news" class="section">\n    <p class="note empty">{catalog["news_none"]}</p>\n'
+                f'    <p class="note">{feed}</p>\n  </section>')
+    num = lambda n: number(n, language)   # noqa: E731
+    out = ['  <section id="news" class="section">',
+           f'    <p class="note">{catalog["news_run"].replace("{date}", day(found["generated"], language) or found["generated"])} · {feed}</p>']
+    labels = {"new": catalog["news_new"], "out_today": catalog["news_out"], "trends": catalog["news_trends"]}
+    for entry in found["platforms"]:
+        out += [f'    <div class="news-platform" id="p-{html.escape(entry["id"], quote=True)}">',
+                f'      <h2>{html.escape(entry["name"])}</h2>']
+        for kind in news.KINDS:
+            if entry[kind]:
+                out += [f'      <h3>{labels[kind]} <span class="count">{num(entry["totals"][kind])}</span></h3>',
+                        "      " + news.kind_list(entry, kind, base, catalog, num).replace("<li", "\n        <li").replace("</ul>", "\n      </ul>")]
+        out.append("    </div>")
+    out.append("  </section>")
+    return "\n".join(out)
+
+
 def preview_pill(catalog: dict, root: str, language: str) -> str:
     """The "Early preview" pill (the sites' rule), on every page; it leads to what it means (status/#early-preview)."""
     return (f'<a class="pill-preview" href="{root}{folder(language)}status/#early-preview">'
@@ -395,15 +420,16 @@ def header(language: str, catalog: dict, root: str, path: str, page: str) -> str
     home = root + folder(language)
     return ATLAS.header(language, catalog, root, path,
                         links=[("platforms_eyebrow", f"{home}#platforms"), ("files_eyebrow", f"{home}#files"),
-                               ("use_eyebrow", f"{home}#use"), ("nav_status", f"{home}status/")],
+                               ("use_eyebrow", f"{home}#use"), ("nav_news", f"{home}news/"), ("nav_status", f"{home}status/")],
                         cta=("nav_try", f"{home}explore/"), github=GITHUB, latest=VERSIONS,
-                        current={"explore": "nav_try", "status": "nav_status"}.get(page))
+                        current={"explore": "nav_try", "news": "nav_news", "status": "nav_status"}.get(page))
 
 
 def footer(language: str, catalog: dict, root: str) -> str:
     home = root + folder(language)
     return ATLAS.footer(language, catalog, root,
                         columns=[(catalog["nav_project"], [(catalog["nav_explore"], f"{home}explore/"),
+                                                           (catalog["nav_news"], f"{home}news/"),
                                                            (catalog["nav_status"], f"{home}status/"),
                                                            ("GitHub", GITHUB), (catalog["footer_releases"], f"{GITHUB}/releases"),
                                                            (catalog["footer_issues"], f"{GITHUB}/issues")])],
@@ -439,7 +465,7 @@ def strings(catalog: dict, language: str, summary: dict) -> str:
 
 
 def page_html(template: str, language: str, catalog: dict, path: str, page: str, summary: dict, index: dict,
-              report: dict = None) -> str:
+              report: dict = None, found: dict = None) -> str:
     depth = path.count("/") + (1 if language != "en-US" else 0)
     root = "../" * depth
     body = (SITE / f"{page}.html").read_text(encoding="utf-8")
@@ -463,6 +489,9 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         # The hero's drawing: its trending games' rise, as the language writes a share.
         **{f"mock_trend_{i}": "+" + percent(share, language) for i, share in enumerate((1.42, 0.87, 0.54), 1)},
         "status_body": status_body(language, catalog, root, report, index) if page == "status" else "",
+        "news_body": news_body(language, catalog, root, found or {}) if page == "news" else "",
+        "feed_link": f'<link rel="alternate" type="application/atom+xml" title="{html.escape(catalog["title_news"], quote=True)}" '
+                     f'href="{root}{folder(language)}news/feed.xml">',
         "scripts": f'<script type="module" src="{root}assets/explore/main.js"></script>' if page == "explore" else "",
         "audience": ATLAS.audience(root),
         "hero": hero(page, catalog, root, language),
@@ -492,7 +521,7 @@ def main() -> None:
     shutil.copy(SITE / "assets" / "favicon.ico", out / "favicon.ico")  # asked for at the root by old browsers
     shutil.move(out / "assets" / "sw.js", out / "sw.js")              # a worker acts for the folder it is served from
     boreale.copy_assets(out)
-    summary, index, report = {}, {}, {}
+    summary, index, report, found = {}, {}, {}, {}
     if data:
         # The sources are not the explorer's: left on their branch, the site smaller.
         shutil.copytree(data, out / "data", ignore=lambda d, names: [n for n in names if n.startswith(".git")
@@ -501,6 +530,8 @@ def main() -> None:
         index = site_data.read(str(data / "index.json")) or {}
         # report.json has its own schema (common.REPORT_SCHEMA): one of another reads as none.
         report = site_data.read(str(data / "report.json"), REPORT_SCHEMA) or {}
+        # changes.json: one of another schema reads as none, and the page and the feed say nothing new.
+        found = news.load(str(data), dict(PLATFORMS))
     catalogs = boreale.catalogs(SITE / "i18n")
     template = (SITE / "template.html").read_text(encoding="utf-8")
     urls = []
@@ -508,9 +539,13 @@ def main() -> None:
         for path, page in PAGES.items():
             target = out / folder(language) / path / "index.html"
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(page_html(template, language, catalogs[language], path, page, summary, index, report),
+            target.write_text(page_html(template, language, catalogs[language], path, page, summary, index, report, found),
                               encoding="utf-8")
             urls.append(SITE_URL + folder(language) + path)
+        hreflang = next(h for c, _, _, h in LANGUAGES if c == language)
+        (out / folder(language) / "news" / "feed.xml").write_text(
+            news.feed(found, catalogs[language], SITE_URL, folder(language), hreflang, urlparse(SITE_URL).hostname or "atlas",
+                      lambda n: number(n, language), date.today().isoformat()), encoding="utf-8")
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
