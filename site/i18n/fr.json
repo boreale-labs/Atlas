@@ -419,6 +419,12 @@
   "status_linked": "Reliés",
   "status_reviewed": "Avec avis",
   "status_retro": "Les anciennes machines ({n})",
+  "status_verdict_ok": "Tout est à jour : {sources} sources et {platforms} plateformes.",
+  "status_verdict_late": "{late} en retard ou sans données, sur {sources} sources et {platforms} plateformes : {names}.",
+  "status_linked_hint": "La plupart des jeux {platform} n'ont pas de jumeau sur une autre plateforme : un faible taux est normal.",
+  "status_retro_ok": "tout est à jour",
+  "status_retro_late": "{n} en retard ou sans données",
+  "status_linked_why": "Un faible taux est normal : la plupart des jeux d'une boutique n'ont pas de jumeau sur une autre plateforme, quelle que soit la qualité des liens.",
   "status_note": "Reliés : rattachés par links.json au même jeu sur une autre plateforme. Avec avis : des avis ou une note. Le rapport complet :",
   "files_status": "La fraîcheur de chaque source et plateforme",
   "x_sections": "Sections de la fiche",
@@ -519,5 +525,8 @@
   "x_undo": "Annuler",
   "x_fav_added": "{name} ajouté aux favoris",
   "x_fav_removed": "{name} retiré des favoris",
-  "x_home": "Accueil"
+  "x_home": "Accueil",
+  "preview_badge": "Préversion",
+  "preview_title": "Qu'est-ce que la préversion ?",
+  "preview_text": "Atlas est en ligne et alimenté chaque jour, mais sa couverture continue de grandir et un champ peut encore être ajouté. Un champ qui change de sens fait monter son schéma : les fichiers que vous lisez aujourd'hui continuent de fonctionner."
 }

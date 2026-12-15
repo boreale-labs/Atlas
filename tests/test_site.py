@@ -531,6 +531,13 @@ class Build(unittest.TestCase):
             self.assertIn("data-ago", row("wikipedia"))
             self.assertIn("<td class=\"num\">50%</td>", page)
             self.assertIn("The old machines (1)", page)
+            # The verdict leads: wikidata is behind (late), igdb has no data.
+            self.assertIn('<p class="verdict late">2 late or without data, out of 4 sources and 2 platforms: igdb, wikidata.</p>', page)
+            self.assertLess(page.index('class="verdict late"'), page.index('<dl class="stats">'))
+            # A share under half carries its why; the old machines' summary says where they stand.
+            self.assertIn('<span class="hint" tabindex="0" title="Most Nintendo Entertainment System games have no twin', page)
+            self.assertIn('<td class="num">50%</td>', page.split("Nintendo Switch</th>", 1)[1].split("</tr>", 1)[0])  # half or more: no hint
+            self.assertIn('<span class="retro-state ok">all up to date</span>', page)
             self.assertNotIn("With prices", page)
             self.assertIn('href="../data/report.json"', page)
             with open(os.path.join(out, "fr/status/index.html"), encoding="utf-8") as f:
@@ -613,3 +620,18 @@ class Licence(unittest.TestCase):
                 footer = json.load(f)["footer_about"]
             self.assertIn("AGPL-3.0", footer, name)
             self.assertNotRegex(footer, r"(?<!A)GPL-3\.0", name)
+
+class EarlyPreview(unittest.TestCase):
+    def test_every_page_shows_the_pill_in_every_language(self):
+        import build_site
+        catalogs = build_site.boreale.catalogs(build_site.SITE / "i18n")
+        self.assertEqual(len(catalogs), 15)
+        for code, catalog in catalogs.items():
+            for key in ("preview_badge", "preview_title", "preview_text"):
+                self.assertTrue(catalog.get(key), f"{code}: {key}")
+            for page in ("explore", "status"):
+                hero = build_site.hero(page, catalog, "../", code)
+                self.assertIn(f'>{catalog["preview_badge"]}</a>', hero)
+                self.assertIn("status/#early-preview", hero)
+        self.assertIn("{{preview_pill}}", (build_site.SITE / "hero.html").read_text(encoding="utf-8"))
+        self.assertIn('id="early-preview"', (build_site.SITE / "status.html").read_text(encoding="utf-8"))

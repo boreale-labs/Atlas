@@ -214,6 +214,42 @@ def when(made: str, days: int, catalog: dict, language: str) -> str:
             f'{day(made, language)}</time>')
 
 
+def late_names(report: dict, made: str) -> list:
+    """The sources and platforms of the report that are late or without data (the table's own test)."""
+    names = dict(PLATFORMS)
+    out = []
+    for name, src in sorted((report.get("sources") or {}).items()):
+        days = 2 if name in DAILY_SOURCES else 9
+        late = age(src.get("generated") or "", made)
+        if not src.get("records") or late is None or late > days:
+            out.append(name)
+    for pid, p in (report.get("platforms") or {}).items():
+        late = age(p.get("generated") or "", made)
+        if not p.get("games") or late is None or late > 9:
+            out.append(names.get(pid, pid))
+    return out
+
+
+def verdict(report: dict, made: str, catalog: dict, language: str) -> str:
+    """The page's answer in one line, before the tables: all up to date, or what is late."""
+    late = late_names(report, made)
+    n_sources, n_platforms = len(report.get("sources") or {}), len(report.get("platforms") or {})
+    key = "status_verdict_late" if late else "status_verdict_ok"
+    text = (catalog[key].replace("{late}", number(len(late), language)).replace("{sources}", number(n_sources, language))
+            .replace("{platforms}", number(n_platforms, language)).replace("{names}", html.escape(", ".join(late))))
+    return f'    <p class="verdict {"late" if late else "ok"}">{text}</p>'
+
+
+def linked_cell(name: str, share, catalog: dict, language: str) -> str:
+    """A platform's share of linked games. Below half it carries its why (a store's games mostly have no twin
+    elsewhere), as a tooltip and a focusable label for the keyboard and screen readers."""
+    text = percent(share, language)
+    if (share or 0) >= 0.5:
+        return f'<td class="num">{text}</td>'
+    hint = html.escape(catalog["status_linked_hint"].replace("{platform}", name), quote=True)
+    return f'<td class="num"><span class="hint" tabindex="0" title="{hint}" aria-label="{text}. {hint}">{text}</span></td>'
+
+
 def status_body(language: str, catalog: dict, root: str, report: dict, index: dict) -> str:
     """The data's status (status/), from report.json (tools/report.py) and
     index.json: the run, each source's and platform's last update and state,
@@ -229,7 +265,7 @@ def status_body(language: str, catalog: dict, root: str, report: dict, index: di
     if files:
         stats += [(catalog["status_files_count"], number(len(files), language)),
                   (catalog["files_size"], size(sum(f.get("bytes", 0) for f in files.values()), language))]
-    out = ['  <section id="run" class="section">', '    <dl class="stats">']
+    out = ['  <section id="run" class="section">', verdict(report, made, catalog, language), '    <dl class="stats">']
     out += [f"      <div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in stats]
     out += ['    </dl>', '  </section>', '']
     head = (f'<th scope="col">{catalog["status_state"]}</th>')
@@ -261,7 +297,8 @@ def status_body(language: str, catalog: dict, root: str, report: dict, index: di
             rows.append(f'          <tr><th scope="row">{html.escape(names.get(pid, pid))}</th>'
                         f'<td>{state(p.get("generated") or "", made, days, not p.get("games"), catalog)}</td>'
                         f'<td class="num">{number(p.get("games") or 0, language)}</td>'
-                        + "".join(f'<td class="num">{percent(p.get(k), language)}</td>' for k in ("linked", "reviewed"))
+                        + linked_cell(names.get(pid, pid), p.get("linked"), catalog, language)
+                        + f'<td class="num">{percent(p.get("reviewed"), language)}</td>'
                         + f'<td>{when(p.get("generated") or "", days, catalog, language)}</td></tr>')
         return [f'    <div class="table" tabindex="0" role="region" aria-label="{label}">', '      <table class="status">',
                 f'        <thead><tr><th scope="col">{catalog["status_platform"]}</th>{head}'
@@ -279,15 +316,27 @@ def status_body(language: str, catalog: dict, root: str, report: dict, index: di
     out += table(stores, catalog["status_platforms_title"])
     if machines:
         retro = catalog["status_retro"].replace("{n}", str(len(machines)))
-        out += [f'    <details class="retro"><summary>{retro}</summary>', *table(machines, retro), '    </details>']
-    out += [f'    <p class="note">{catalog["status_note"]} <a href="{root}data/report.json">report.json</a></p>', '  </section>']
+        behind = [k for k in machines if late_names({"platforms": {k: reported[k]}}, made)]
+        state_text = (catalog["status_retro_late"].replace("{n}", number(len(behind), language)) if behind
+                      else catalog["status_retro_ok"])
+        out += [f'    <details class="retro"><summary>{retro}<span class="retro-state {"late" if behind else "ok"}">'
+                f'{state_text}</span></summary>', *table(machines, retro), '    </details>']
+    out += [f'    <p class="note">{catalog["status_note"]} <a href="{root}data/report.json">report.json</a></p>',
+            f'    <p class="note">{catalog["status_linked_why"]}</p>', '  </section>']
     return "\n".join(out)
+
+
+def preview_pill(catalog: dict, root: str, language: str) -> str:
+    """The "Early preview" pill (the sites' rule), on every page; it leads to what it means (status/#early-preview)."""
+    return (f'<a class="pill-preview" href="{root}{folder(language)}status/#early-preview">'
+            f'{catalog["preview_badge"]}</a>')
 
 
 def hero(page: str, catalog: dict, root: str, language: str) -> str:
     if page == "home":   # site/hero.html, filled with the page's values (page_html())
         return (SITE / "hero.html").read_text(encoding="utf-8")
-    return (f'<section class="hero small">\n    <span class="eyebrow">{catalog[f"{page}_eyebrow"]}</span>\n'
+    return (f'<section class="hero small">\n    <p class="pill-eyebrow caps pills">{preview_pill(catalog, root, language)}</p>\n'
+            f'    <span class="eyebrow">{catalog[f"{page}_eyebrow"]}</span>\n'
             f'    <h1>{catalog[f"{page}_title"]}</h1>\n    <p class="lede">{catalog[f"{page}_lede"]}</p>\n  </section>')
 
 
@@ -367,6 +416,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "scripts": f'<script src="{root}assets/explore.js" defer></script>' if page == "explore" else "",
         "audience": ATLAS.audience(root),
         "hero": hero(page, catalog, root, language),
+        "preview_pill": preview_pill(catalog, root, language),
         "platform_cards": platform_cards(language, catalog, root, summary) if page == "home" else "",
         "file_rows": file_rows(language, catalog, index) if page == "home" else "",
         "platform_picker": platform_picker(language, catalog, summary) if page == "explore" else "",

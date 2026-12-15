@@ -419,6 +419,12 @@
   "status_linked": "Verknüpft",
   "status_reviewed": "Mit Bewertungen",
   "status_retro": "Die alten Systeme ({n})",
+  "status_verdict_ok": "Alles ist aktuell: {sources} Quellen und {platforms} Plattformen.",
+  "status_verdict_late": "{late} verspätet oder ohne Daten, von {sources} Quellen und {platforms} Plattformen: {names}.",
+  "status_linked_hint": "Die meisten {platform}-Spiele haben kein Gegenstück auf einer anderen Plattform, ein niedriger Anteil ist daher normal.",
+  "status_retro_ok": "alles aktuell",
+  "status_retro_late": "{n} verspätet oder ohne Daten",
+  "status_linked_why": "Ein niedriger Anteil ist normal: Die meisten Spiele eines Stores haben kein Gegenstück auf einer anderen Plattform, unabhängig von der Qualität der Verknüpfungen.",
   "status_note": "Verknüpft: von links.json mit demselben Spiel auf einer anderen Plattform verbunden. Mit Bewertungen: Bewertungen oder eine Note. Der ganze Bericht:",
   "files_status": "Wie aktuell jede Quelle und Plattform ist",
   "x_sections": "Abschnitte dieser Seite",
@@ -519,5 +525,8 @@
   "x_undo": "Rückgängig",
   "x_fav_added": "{name} zu den Favoriten hinzugefügt",
   "x_fav_removed": "{name} aus den Favoriten entfernt",
-  "x_home": "Start"
+  "x_home": "Start",
+  "preview_badge": "Frühe Vorschau",
+  "preview_title": "Was ist die frühe Vorschau?",
+  "preview_text": "Atlas ist online und wird täglich gespeist, doch die Abdeckung wächst weiter und ein Feld kann noch hinzukommen. Ein Feld, das seine Bedeutung ändert, erhöht sein Schema; die Dateien, die Sie heute lesen, funktionieren also weiter."
 }

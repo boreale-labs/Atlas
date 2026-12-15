@@ -419,6 +419,12 @@
   "status_linked": "Linked",
   "status_reviewed": "With reviews",
   "status_retro": "The old machines ({n})",
+  "status_verdict_ok": "Everything is up to date: {sources} sources and {platforms} platforms.",
+  "status_verdict_late": "{late} late or without data, out of {sources} sources and {platforms} platforms: {names}.",
+  "status_linked_hint": "Most {platform} games have no twin on another platform, so a low share is expected.",
+  "status_retro_ok": "all up to date",
+  "status_retro_late": "{n} late or without data",
+  "status_linked_why": "A low share is normal: most games on a store have no twin on another platform, whatever the quality of the links.",
   "status_note": "Linked: tied by links.json to the same game on another platform. With reviews: reviews or a rating. The whole report:",
   "files_status": "How fresh each source and platform is",
   "x_sections": "Sections of this sheet",
@@ -519,5 +525,8 @@
   "x_undo": "Undo",
   "x_fav_added": "{name} added to favorites",
   "x_fav_removed": "{name} removed from favorites",
-  "x_home": "Home"
+  "x_home": "Home",
+  "preview_badge": "Early preview",
+  "preview_title": "What is Early preview?",
+  "preview_text": "Atlas is live and fed every day, but its coverage keeps growing and a field can still be added. A field that changes meaning bumps its schema, so the files you read today keep working."
 }

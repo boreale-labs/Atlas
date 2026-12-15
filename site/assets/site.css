@@ -198,7 +198,14 @@ time.late { color: #ffb347; }
 .state.ok { color: var(--snow); border-color: rgb(51 187 255 / 0.4); }
 .state.late { color: var(--abyss); background: #ffb347; border-color: transparent; font-weight: 500; }
 .state.missing { color: var(--abyss); background: #ff7a7a; border-color: transparent; font-weight: 500; }
-#run { margin-bottom: 40px; }
+#run { margin-bottom: 0; padding-bottom: 0; }
+#run + #sources { padding-top: 28px; }
+.verdict { margin: 0 0 16px; font: 600 1.125rem/1.4 var(--display); color: var(--snow); display: flex; gap: 10px; align-items: baseline; }
+.verdict::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: rgb(51 187 255); align-self: center; }
+.verdict.late::before { background: #ffb347; }
+.hint { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+.retro-state { margin-left: 10px; font-weight: 400; font-size: 0.875rem; color: var(--mist); }
+.retro-state.late { color: #ffb347; }
 #run .stats { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
 @media (max-width: 520px) { #run .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #run .stats dd { overflow-wrap: anywhere; hyphens: auto; }
@@ -1429,3 +1436,7 @@ a.chip.view[aria-current] { color: var(--snow); background: color-mix(in srgb, v
 .platile b { font: 600 1rem var(--display); }
 .platile small { font-size: 0.8125rem; }
 .platile:hover, .platile:focus-visible { border-color: var(--tint, #33bbff); }
+
+/* The "Early preview" pill (the sites' rule), beside the eyebrow pill or over a small hero's title; same sky blue as the sites menu's. */
+.pill-eyebrow.pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pill-eyebrow > a.pill-preview:not(.pill-more) { color: #7dd3fc; border-color: rgb(125 211 252 / 0.45); background: rgb(125 211 252 / 0.08); }

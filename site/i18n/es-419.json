@@ -419,6 +419,12 @@
   "status_linked": "Vinculados",
   "status_reviewed": "Con reseñas",
   "status_retro": "Las máquinas antiguas ({n})",
+  "status_verdict_ok": "Todo está al día: {sources} fuentes y {platforms} plataformas.",
+  "status_verdict_late": "{late} con retraso o sin datos, de {sources} fuentes y {platforms} plataformas: {names}.",
+  "status_linked_hint": "La mayoría de los juegos de {platform} no tienen gemelo en otra plataforma, así que un porcentaje bajo es normal.",
+  "status_retro_ok": "todo al día",
+  "status_retro_late": "{n} con retraso o sin datos",
+  "status_linked_why": "Un porcentaje bajo es normal: la mayoría de los juegos de una tienda no tienen gemelo en otra plataforma, sin importar la calidad de los enlaces.",
   "status_note": "Vinculados: unidos por links.json al mismo juego en otra plataforma. Con reseñas: reseñas o una calificación. El reporte completo:",
   "files_status": "Qué tan al día está cada fuente y plataforma",
   "x_sections": "Secciones de la ficha",
@@ -519,5 +525,8 @@
   "x_undo": "Deshacer",
   "x_fav_added": "{name} añadido a favoritos",
   "x_fav_removed": "{name} quitado de favoritos",
-  "x_home": "Inicio"
+  "x_home": "Inicio",
+  "preview_badge": "Vista previa temprana",
+  "preview_title": "¿Qué es la vista previa temprana?",
+  "preview_text": "Atlas está en línea y se alimenta cada día, pero su cobertura sigue creciendo y aún puede agregarse un campo. Un campo que cambia de significado sube su schema, así que los archivos que lees hoy siguen funcionando."
 }

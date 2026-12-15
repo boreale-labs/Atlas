@@ -419,6 +419,12 @@
   "status_linked": "Collegati",
   "status_reviewed": "Con recensioni",
   "status_retro": "Le vecchie macchine ({n})",
+  "status_verdict_ok": "Tutto è aggiornato: {sources} fonti e {platforms} piattaforme.",
+  "status_verdict_late": "{late} in ritardo o senza dati, su {sources} fonti e {platforms} piattaforme: {names}.",
+  "status_linked_hint": "La maggior parte dei giochi {platform} non ha un gemello su un'altra piattaforma, quindi una quota bassa è normale.",
+  "status_retro_ok": "tutto aggiornato",
+  "status_retro_late": "{n} in ritardo o senza dati",
+  "status_linked_why": "Una quota bassa è normale: la maggior parte dei giochi di uno store non ha un gemello su un'altra piattaforma, a prescindere dalla qualità dei collegamenti.",
   "status_note": "Collegati: uniti da links.json allo stesso gioco su un'altra piattaforma. Con recensioni: recensioni o un voto. Il rapporto completo:",
   "files_status": "Quanto è aggiornata ogni fonte e piattaforma",
   "x_sections": "Sezioni della scheda",
@@ -519,5 +525,8 @@
   "x_undo": "Annulla",
   "x_fav_added": "{name} aggiunto ai preferiti",
   "x_fav_removed": "{name} rimosso dai preferiti",
-  "x_home": "Home"
+  "x_home": "Home",
+  "preview_badge": "Anteprima iniziale",
+  "preview_title": "Cos'è l'anteprima iniziale?",
+  "preview_text": "Atlas è online e viene alimentato ogni giorno, ma la sua copertura continua a crescere e può ancora essere aggiunto un campo. Un campo che cambia significato fa salire il suo schema, quindi i file che leggi oggi continuano a funzionare."
 }

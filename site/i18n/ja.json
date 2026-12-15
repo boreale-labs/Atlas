@@ -419,6 +419,12 @@
   "status_linked": "リンク",
   "status_reviewed": "レビューあり",
   "status_retro": "過去の機種（{n}）",
+  "status_verdict_ok": "すべて最新です：ソース {sources} 件、プラットフォーム {platforms} 件。",
+  "status_verdict_late": "ソース {sources} 件・プラットフォーム {platforms} 件のうち、{late} 件が遅延またはデータなし：{names}。",
+  "status_linked_hint": "{platform} のゲームの多くは他のプラットフォームに対応作品がないため、割合が低いのは正常です。",
+  "status_retro_ok": "すべて最新",
+  "status_retro_late": "{n} 件が遅延またはデータなし",
+  "status_linked_why": "割合が低いのは正常です：ストアのゲームの多くは、リンクの質に関係なく、他のプラットフォームに対応作品がありません。",
   "status_note": "リンク：links.json が他のプラットフォームの同じゲームと結び付けたもの。レビューあり：レビューまたは評価があるもの。レポート全体：",
   "files_status": "各ソースとプラットフォームの鮮度",
   "x_sections": "このページの項目",
@@ -519,5 +525,8 @@
   "x_undo": "元に戻す",
   "x_fav_added": "{name} をお気に入りに追加",
   "x_fav_removed": "{name} をお気に入りから削除",
-  "x_home": "ホーム"
+  "x_home": "ホーム",
+  "preview_badge": "早期プレビュー",
+  "preview_title": "早期プレビューとは?",
+  "preview_text": "Atlas は公開されて毎日更新されていますが、対象範囲は広がり続けており、フィールドが追加されることもあります。意味が変わるフィールドは schema の番号を上げるので、今日読むファイルはそのまま使い続けられます。"
 }

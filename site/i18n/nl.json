@@ -419,6 +419,12 @@
   "status_linked": "Gekoppeld",
   "status_reviewed": "Met reviews",
   "status_retro": "De oude systemen ({n})",
+  "status_verdict_ok": "Alles is bijgewerkt: {sources} bronnen en {platforms} platformen.",
+  "status_verdict_late": "{late} te laat of zonder gegevens, van {sources} bronnen en {platforms} platformen: {names}.",
+  "status_linked_hint": "De meeste {platform}-games hebben geen tegenhanger op een ander platform, dus een laag aandeel is normaal.",
+  "status_retro_ok": "alles bijgewerkt",
+  "status_retro_late": "{n} te laat of zonder gegevens",
+  "status_linked_why": "Een laag aandeel is normaal: de meeste games in een winkel hebben geen tegenhanger op een ander platform, hoe goed de koppelingen ook zijn.",
   "status_note": "Gekoppeld: door links.json verbonden met dezelfde game op een ander platform. Met reviews: reviews of een score. Het hele rapport:",
   "files_status": "Hoe actueel elke bron en elk platform is",
   "x_sections": "Onderdelen van deze pagina",
@@ -519,5 +525,8 @@
   "x_undo": "Ongedaan maken",
   "x_fav_added": "{name} aan favorieten toegevoegd",
   "x_fav_removed": "{name} uit favorieten verwijderd",
-  "x_home": "Home"
+  "x_home": "Home",
+  "preview_badge": "Vroege preview",
+  "preview_title": "Wat is de vroege preview?",
+  "preview_text": "Atlas staat online en wordt elke dag gevoed, maar de dekking groeit nog en er kan een veld bijkomen. Een veld dat van betekenis verandert, verhoogt zijn schema, dus de bestanden die je vandaag leest blijven werken."
 }

@@ -419,6 +419,12 @@
   "status_linked": "已關聯",
   "status_reviewed": "有評論",
   "status_retro": "舊機型（{n}）",
+  "status_verdict_ok": "一切都是最新的：{sources} 個來源和 {platforms} 個平台。",
+  "status_verdict_late": "在 {sources} 個來源和 {platforms} 個平台中，有 {late} 個延遲或沒有資料：{names}。",
+  "status_linked_hint": "{platform} 的大多數遊戲在其他平台上沒有對應作品，所以比例偏低是正常的。",
+  "status_retro_ok": "全部最新",
+  "status_retro_late": "{n} 個延遲或沒有資料",
+  "status_linked_why": "比例偏低是正常的：無論連結品質如何，商店裡的大多數遊戲在其他平台上都沒有對應作品。",
   "status_note": "已關聯：links.json 將其與其他平台上的同一遊戲相連。有評論：有評論或評分。完整報告：",
   "files_status": "各來源與平台的新鮮度",
   "x_sections": "本頁分區",
@@ -519,5 +525,8 @@
   "x_undo": "復原",
   "x_fav_added": "已將 {name} 加入收藏",
   "x_fav_removed": "已將 {name} 移出收藏",
-  "x_home": "首頁"
+  "x_home": "首頁",
+  "preview_badge": "早期預覽",
+  "preview_title": "什麼是早期預覽?",
+  "preview_text": "Atlas 已上線並每天更新,但涵蓋範圍仍在擴大,也可能新增欄位。含義改變的欄位會提升 schema 版本,因此你今天讀取的檔案仍能繼續使用。"
 }
