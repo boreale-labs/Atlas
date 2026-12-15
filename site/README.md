@@ -285,7 +285,7 @@ Browse works like this:
 
 #### The sheet's chrome on a phone and at the top
 
-- **A phone's chrome** (`site.css`, "The explorer on a phone"; `explore.js` `toTopBtn`): under 700px the page header is one slim row on the explorer's pages. The lede under the title goes, and the page's nav goes while a sheet is read: the round arrow goes back. Under 600px a sheet's head has less room above the cover, and its rings set the figure beside its label.
+- **A phone's chrome** (`site.css`, "The explorer on a phone"; `explore.js` `toTopBtn`): under 700px the page header is one slim row on the explorer's pages. The lede under the title goes, and so does the page's nav: the bar at the foot is the explorer's, the logo leads home and the footer lists the pages. The nav of the other pages keeps its sideways scroll, with a fade at the edge where more is hidden. Under 600px a sheet's head has less room above the cover, and its rings set the figure beside its label.
 - A round arrow (`.totop`, text `x_to_top`, machine-translated, not proofread, in the 15 languages) appears above the bottom bar once a screen has been scrolled, and goes back to the top (not animated with reduced motion). It is hidden from 700px.
 - **On a sheet, the page's heading folds** to its eyebrow and a short title (`x-on-sheet` on `body`). The tabs are hidden (the round arrow goes back). Under 900px the picker and the search scope go too, leaving the search.
 - **Help and folds**: Browse's facet menus fold under one "Filters" summary that counts the values picked. They are open on a wide screen and folded on a phone at first.
