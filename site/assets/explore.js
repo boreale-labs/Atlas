@@ -2778,9 +2778,12 @@
     playBox.hidden = view !== "play";
     $("x-home").hidden = true;
     tipBox.hidden = true;
+    if (view !== "searchall") fromAll = false;
     pressed("x-platforms", "platform", platform);
-    syncPlatform(platform);
+    syncPlatform(fromAll ? "all" : platform);
     pickerOpen(false);
+    // One control for the platform: when the picker already says "All platforms" the scope pill would say it twice.
+    $("x-search-all").hidden = platform === "all" || fromAll;
     $("x-search-all").setAttribute("aria-pressed", String(view === "searchall"));
     for (const a of document.querySelectorAll("#x-bottom [data-go]")) {
       if (a.tagName === "A") a.setAttribute("href", `#${platform}/${a.dataset.go}`);
@@ -2844,18 +2847,26 @@
     go(`#${route().platform}/${b.dataset.view}`);
   });
   let timer = 0;
+  // The scope of the searches is kept for the visit: pressed once on "All platforms", the next searches stay there.
+  const SCOPE_KEY = "atlas-scope";
+  let scopeAll = false;
+  try { scopeAll = sessionStorage.getItem(SCOPE_KEY) === "all"; } catch (e) { /* no storage: this page only */ }
+  const keepScope = (on) => { scopeAll = on; try { if (on) sessionStorage.setItem(SCOPE_KEY, "all"); else sessionStorage.removeItem(SCOPE_KEY); } catch (e) { /* not kept */ } };
+  let fromAll = false;         // the search began on the first page of all the platforms: the picker keeps saying so
   search.addEventListener("input", () => {
     suggest();
     clearTimeout(timer);
     timer = setTimeout(() => {
       const q = search.value.trim(), r = route();
-      go(q ? `#${r.view === "searchall" ? "all" : r.platform}/search/${encodeURIComponent(q)}` : `#${r.platform}/home`);
+      if (q && r.platform === "all") fromAll = true;
+      go(q ? `#${r.view === "searchall" || scopeAll || fromAll ? "all" : r.platform}/search/${encodeURIComponent(q)}` : `#${r.platform}/home`);
     }, 250);
   });
   // The scope of the search: this platform, or all of them (pressed); pressed again, back to this one.
   $("x-search-all").addEventListener("click", () => {
     clearTimeout(timer);       // the typing's own search, waiting its turn, would take the address back
     const q = search.value.trim(), r = route();
+    keepScope(r.view !== "searchall");
     if (r.view === "searchall") go(q ? `#${r.platform}/search/${encodeURIComponent(q)}` : `#${r.platform}/popular`);
     else if (q) go(`#all/search/${encodeURIComponent(q)}`);
     else search.focus();

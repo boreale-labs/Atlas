@@ -1,0 +1,46 @@
+# Says so when the daily run did not come: a run that never started fails
+# nothing, so tools/alert.sh has nothing to report. At 10:00 UTC, three hours
+# after the daily's slot (06:41), the data branch's report.json (written by
+# every daily and build run) must be of today (tools/watchdog.py); if not, an
+# issue labelled data-alert, or a comment on the one still open.
+name: watchdog
+
+on:
+  schedule:
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write   # tools/alert.sh: an issue when a run did not come
+  actions: read   # is a daily or build run still going
+
+jobs:
+  watch:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    env:
+      ALERTS: /tmp/atlas-alerts.md   # runner.temp is not allowed at this level
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The data branch's report
+        run: |
+          touch "$ALERTS"
+          if git fetch --depth 1 origin data && git show FETCH_HEAD:report.json > report.json; then :; else rm -f report.json; fi
+      - name: Is a run going
+        run: |
+          running=0
+          for w in daily.yml build.yml; do
+            n=$(gh run list --workflow "$w" --status in_progress --json databaseId --jq length)
+            q=$(gh run list --workflow "$w" --status queued --json databaseId --jq length)
+            [ "$n" -gt 0 ] || [ "$q" -gt 0 ] && running=1
+          done
+          echo "RUNNING=$running" >> "$GITHUB_ENV"
+      - name: Watch
+        run: python3 tools/watchdog.py report.json
+      - name: Alert
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: tools/alert.sh "${{ github.workflow }}"

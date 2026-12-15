@@ -19,10 +19,10 @@ SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --sk
 
 - `template.html` is every page's frame.
 - `hero.html` is the top of the project page: its title beside a drawing of what the files hold (one made-up game tied across four stores by `links.json`, and this week's trending games, in HTML and inline SVG with the catalog's labels).
-- `home.html` is the rest of the project page. Its files table (`file_rows()` in `build_site.py`) shows the root files and folds each platform's, the old machines' and the sources' files under a `<details>` of their folder.
+- `home.html` is the rest of the project page. Its "Use it" section opens on four examples of the same question (`tools/use_examples.py`: curl, Python, JavaScript, DuckDB), tabs made by `assets/site.js` (all four show without it), each code block with a copy button; `tests/test_use_examples.py` runs each against a fixture, so an example that breaks fails the tests. Its files table (`file_rows()` in `build_site.py`) shows the root files and folds each platform's, the old machines' and the sources' files under a `<details>` of their folder.
 - `explore.html` is the explorer (`assets/explore.js`).
 - The "Early preview" pill (the sites' rule for Atlas) is `preview_pill()` in `build_site.py`: on the project page beside the eyebrow, over the title of the explorer and of Status. It links to Status's `#early-preview` section (`preview_title`, `preview_text` of the catalogs).
-- `status.html` is the data's status (`status_body()` in `build_site.py`, from the data branch's `report.json` and `index.json`): each source's and platform's last day, marked late past its rhythm (2 days or 9) against the report's day, and by `assets/site.js` against today. A note appears when there is no report.
+- `status.html` is the data's status (`status_body()` in `build_site.py`, from the data branch's `report.json` and `index.json`): each source's and platform's last day, marked late past its rhythm (2 days or 9) against the report's day, and by `assets/site.js` against today. A "Branch sizes" table (`branches_section()`, from the report's `branches`) shows each branch against the 50 MB jsDelivr serves, marked from 80 %; an older report without it shows no table. A note appears when there is no report.
 - Each `{{key}}` is a text of `i18n/<language>.json`. The explorer's texts are the catalog's `x_` keys, put in the page as JSON data.
 - `build_site.py` publishes the data branch as it is under `data/`.
 - `site_data.py` cuts the data for the explorer under `x/<platform>/`:
@@ -132,7 +132,7 @@ Browse works like this:
   - In a list, the arrows move from one game to the next (up and down by line, left and right too in cards). Up from the first goes back to the search.
   - A list being read shows grey **placeholders** after 150 ms.
   - A search or a Browse that finds nothing shows a box with the next step: clear filters, search every platform, browse with filters.
-- **Search over every platform** (`explore.js`): the "All platforms" button next to the search box (`#all/search/<words>`) asks every platform's names list (`x/<platform>/names.json`, about 5 MB for the 45, only when asked). It lists the best known matches first, 200 at most, each with its platform. A game on several platforms appears once for each.
+- **Search over every platform** (`explore.js`): the "All platforms" button next to the search box (`#all/search/<words>`; shown on a platform only, since the picker already says it on the page of all the platforms; the choice is kept for the visit in `sessionStorage` `atlas-scope`) asks every platform's names list (`x/<platform>/names.json`, about 5 MB for the 45, only when asked). It lists the best known matches first, 200 at most, each with its platform. A game on several platforms appears once for each.
 - The search finds an edition by its name and opens its game (`names.json` rows point at the game).
 - **Ctrl+K** (`explore.js` `openPalette()`): opens a box to jump to a view, a platform or a game of the platform being looked at (names.json, 6 at most). Arrows and Enter; Escape closes.
 
@@ -140,7 +140,7 @@ Browse works like this:
 
 - **The controls** (`site/explore.html`, `explore.js` `buildFacets()`, `browseUi()`, the picker's and the filters' panel code; `site.css`, "The explorer's controls"; `build_site.py` `platform_picker()`):
   - One line holds the **platform picker**: a button with the platform's name and colour. Its panel groups the stores and consoles, then the old machines by maker (`MAKERS`), each with its game count and a box to find one. So there is no list of machines apart.
-  - The same line holds the **search**. `/` focuses it. "All platforms" is the scope, pressed while the search covers every platform, pressed again to go back.
+  - The same line holds the **search**. `/` focuses it. "All platforms" is the scope, pressed while the search covers every platform, pressed again to go back; it is not there on the page of all the platforms. The featured game (`.stage`) is at most 320px tall, so the first rail shows under it on a desktop.
   - The lists are **tabs** under them (Favorites with its count).
   - In Browse, the **filters stand in a column** beside the games, sticky from 900px. A facet is a folded section (the first, Genres, is open) with the count of what is picked, its first 6 values, and a "See all n" with a box to find one when it has more than 8.
   - Under 900px the column is a panel rising from the bottom, opened by a "Filters · n" button and closed by its X, the scrim, Escape or "Show n games".

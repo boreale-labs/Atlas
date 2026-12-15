@@ -139,6 +139,19 @@ code { font-size: 0.875em; }
 /* The ways to read the files. */
 .cards.ways { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .way pre { margin-top: 4px; }
+/* The examples (site.js makes the figures tabs and gives each code block a copy button). */
+.try-card { margin-bottom: 16px; min-width: 0; }
+.try, .try figure, .code { min-width: 0; max-width: 100%; }
+.try figure { margin: 8px 0 0; }
+.try figcaption { margin: 12px 0 4px; font-weight: 600; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tabs [role="tab"] { min-height: 36px; padding: 6px 14px; font: inherit; font-size: 0.875rem; color: inherit; background: transparent; border: 1px solid var(--night-line); border-radius: 999px; cursor: pointer; }
+.tabs [role="tab"][aria-selected="true"] { background: #0f1c36; border-color: var(--aurora); }
+.tabs [role="tab"]:focus-visible, .copy:focus-visible { outline: 2px solid var(--aurora); outline-offset: 2px; }
+.code { position: relative; }
+.code pre { padding-right: 84px; }
+.copy { position: absolute; top: 8px; right: 8px; min-height: 28px; padding: 2px 10px; font: inherit; font-size: 0.75rem; color: #d6deeb; background: #0f1c36; border: 1px solid var(--night-line); border-radius: 8px; cursor: pointer; }
+.copy:hover, .copy.done { border-color: var(--aurora); }
 pre { margin: 0; padding: 12px 14px; overflow-x: auto; background: #081020; border: 1px solid var(--night-line); border-radius: 12px; font-size: 0.8125rem; line-height: 1.5; color: #d6deeb; }
 .note { color: var(--dusk); font-size: 0.9375rem; margin-top: 14px; max-width: 72ch; }
 .note a { display: inline-flex; align-items: center; min-height: 24px; }
@@ -1125,7 +1138,7 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
   -webkit-mask-image: radial-gradient(ellipse 70% 90% at 50% 0%, #000 25%, transparent 75%); mask-image: radial-gradient(ellipse 70% 90% at 50% 0%, #000 25%, transparent 75%);
   transition: opacity 0.6s;
 }
-.stage { position: relative; height: clamp(230px, 34vw, 440px); border-radius: 22px; overflow: hidden; border: 1px solid var(--night-line); background: var(--abyss); }
+.stage { position: relative; height: clamp(220px, 28vw, 320px); border-radius: 22px; overflow: hidden; border: 1px solid var(--night-line); background: var(--abyss); }
 .stage-slide { position: absolute; inset: 0; display: block; color: var(--snow); text-decoration: none; opacity: 0; visibility: hidden; transition: opacity 0.7s ease, visibility 0.7s; }
 .stage-slide.on { opacity: 1; visibility: visible; }
 .stage-art, .stage-art .cover, .stage-art svg { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; aspect-ratio: auto; }

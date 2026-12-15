@@ -43,6 +43,37 @@ lists every file, whatever its branch. Each platform has a folder of its own in 
 | `links.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/links.json` |
 | `index.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/index.json` |
 
+The five best-known Switch games, in four ways (the same examples as the
+site's "Use it" section, `tools/use_examples.py`; `tests/test_use_examples.py` runs
+each one against a fixture). `popular.json` is `{"games": {title id: [score, rise, …]}}`:
+
+```sh
+curl -s https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json \
+  | jq -r '.games | to_entries | sort_by(-.value[0])[:5][] | "\(.key)\t\(.value[0])"'
+```
+
+```python
+import json, urllib.request
+
+data = json.load(urllib.request.urlopen("https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json"))
+for game, row in sorted(data["games"].items(), key=lambda g: -g[1][0])[:5]:
+    print(game, row[0])
+```
+
+```js
+const data = await (await fetch("https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json")).json();
+Object.entries(data.games)
+  .sort((a, b) => b[1][0] - a[1][0])
+  .slice(0, 5)
+  .forEach(([game, row]) => console.log(game, row[0]));
+```
+
+```sql
+SELECT j.key AS game, CAST(j.value->>0 AS INTEGER) AS score
+FROM read_json('https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json') AS t, json_each(t.games) AS j
+ORDER BY score DESC LIMIT 5;
+```
+
 The files have moved twice: until 2026-10-30 the Switch's were at the
 branch's root (`popular.json`, `upcoming.json`…), then each platform's
 folder was (`switch/`, `steam/`, `gog/`, `xbox/`, and `retro/` for every old
@@ -75,7 +106,10 @@ files against this branch's schemas.
 `report.json` says how the data is: for each source its files, records,
 size and the last day it answered; for each platform its games, how many
 have a name, a score, a link to another platform (`linked`) and reviews or
-a rating (`reviewed`), as shares of 1; and how long each step of the run took. A file of another schema
+a rating (`reviewed`), as shares of 1; for each branch (`data`, `data-stores`, `sources`) its size
+in bytes, the 50 MB limit jsDelivr serves (`limit`) and the share of it used
+(`branches`, added with no new schema: a reader that does not know it skips
+it); and how long each step of the run took. A file of another schema
 counts as none there. Its own `schema` is 2 since 2026-10-30, when its
 `priced` and `countries` went (no schema 1 kept: its one reader is the
 website's status page, which reads 2 and takes any other as no report).

@@ -128,6 +128,11 @@ KINDS = {
                                   "type": "object", "required": ["games", "linked", "reviewed"],
                                   "properties": {"linked": {"type": "number", "minimum": 0, "maximum": 1},
                                                  "reviewed": {"type": "number", "minimum": 0, "maximum": 1}}}},
+                              "branches": {"type": "object", "additionalProperties": {
+                                  "type": "object", "required": ["bytes", "limit", "share"],
+                                  "properties": {"bytes": {"type": "integer", "minimum": 0},
+                                                 "limit": {"type": "integer", "minimum": 1},
+                                                 "share": {"type": "number", "minimum": 0}}}},
                               "steps": {"type": "object", "additionalProperties": {"type": "number"}}}},
     "source": {"$schema": "https://json-schema.org/draft/2020-12/schema", "title": "A source's answers, as collected",
                "type": "object", "required": ["schema", "generated", "source", "license"],

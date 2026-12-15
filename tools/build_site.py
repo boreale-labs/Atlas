@@ -29,10 +29,12 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common  # noqa: E402
 import platforms  # noqa: E402
 from common import REPORT_SCHEMA  # noqa: E402
 import site_data  # noqa: E402
 import taxonomy  # noqa: E402
+import use_examples  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -268,6 +270,35 @@ def linked_cell(name: str, share, catalog: dict, language: str) -> str:
     return f'<td class="num"><span class="hint" tabindex="0" title="{hint}" aria-label="{text}. {hint}">{text}</span></td>'
 
 
+def branches_section(branches, catalog: dict, language: str) -> list:
+    """The size of each branch against the 50 MB jsDelivr serves, from the report's `branches` (none in an older
+    report: no section). A branch at 80 % or more is marked, as the run's alert says it."""
+    if not isinstance(branches, dict) or not branches:
+        return []
+    rows = []
+    for name, b in sorted(branches.items(), key=lambda kv: -(kv[1].get("share") or 0) if isinstance(kv[1], dict) else 0):
+        if not isinstance(b, dict):
+            continue
+        share = b.get("share") or 0
+        near = share >= common.BRANCH_WARN
+        cell = (f'<span class="state late">{catalog["status_branch_near"]}</span>' if near
+                else f'<span class="state ok">{catalog["status_ok"]}</span>')
+        rows.append(f'          <tr><th scope="row"><code>{html.escape(str(name))}</code></th><td>{cell}</td>'
+                    f'<td class="num">{size(b.get("bytes") or 0, language)}</td>'
+                    f'<td class="num">{percent(share, language)}</td></tr>')
+    if not rows:
+        return []
+    label = catalog["status_branches_title"]
+    return ['  <section id="branches" class="section">', '    <div class="section-head">',
+            f'      <h2>{label}</h2>',
+            f'      <p>{catalog["status_branches_lede"].replace("{limit}", size(common.BRANCH_LIMIT, language))}</p>', '    </div>',
+            f'    <div class="table" tabindex="0" role="region" aria-label="{label}">', '      <table class="status">',
+            f'        <thead><tr><th scope="col">{catalog["status_branch"]}</th><th scope="col">{catalog["status_state"]}</th>'
+            f'<th scope="col" class="num">{catalog["files_size"]}</th>'
+            f'<th scope="col" class="num">{catalog["status_branch_share"]}</th></tr></thead>',
+            '        <tbody>', *rows, '        </tbody>', '      </table>', '    </div>', '  </section>', '']
+
+
 def status_body(language: str, catalog: dict, root: str, report: dict, index: dict) -> str:
     """The data's status (status/), from report.json (tools/report.py) and
     index.json: the run, each source's and platform's last update and state,
@@ -304,6 +335,7 @@ def status_body(language: str, catalog: dict, root: str, report: dict, index: di
             f'<th scope="col" class="num">{catalog["status_records"]}</th><th scope="col" class="num">{catalog["files_size"]}</th>'
             f'<th scope="col">{catalog["files_updated"]}</th></tr></thead>',
             '        <tbody>', *rows, '        </tbody>', '      </table>', '    </div>', '  </section>', '']
+    out += branches_section(report.get("branches"), catalog, language)
     names = dict(PLATFORMS)
     reported = report.get("platforms") or {}
 
@@ -437,6 +469,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "preview_pill": preview_pill(catalog, root, language),
         "platform_cards": platform_cards(language, catalog, root, summary) if page == "home" else "",
         "file_rows": file_rows(language, catalog, index) if page == "home" else "",
+        "use_examples": use_examples.panels(catalog) if page == "home" else "",
         "platform_picker": platform_picker(language, catalog, summary) if page == "explore" else "",
         "strings": strings(catalog, language, summary) if page == "explore" else "",
         "icons": icon_sprite() if page == "explore" else "",

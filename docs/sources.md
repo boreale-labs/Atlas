@@ -86,11 +86,15 @@ failing on its own, a source's job failing or running out of time (it says
 which), a file kept by the guard, a published file that more than doubled
 or fell under half its size against the last run's (`tools/index.py`:
 still published, but worth a look; files under 50 kB, `changes.json` and
-`report.json` not weighed) — opens an issue labelled
+`report.json` not weighed), a branch at 80 % or more of the 50 MB limit
+jsDelivr serves (`branches` of `report.json`; past it, every file of the
+branch answers 403) — opens an issue labelled
 `data-alert` (`tools/alert.sh`), or adds a comment to the one still open,
 so it does not go unseen.
 
-GitHub turns off a public repository's schedules after 60 days without activity: the daily run enables both workflows again each day, which starts those 60 days over.
+A run that never starts fails nothing, so nothing alerts: the `watchdog` workflow (10:00 UTC, `tools/watchdog.py`) reads `report.json` on the data branch, which every daily and build run writes, and opens the same issue (or comments on it) when its day is not today's, unless a run is still going.
+
+GitHub turns off a public repository's schedules after 60 days without activity: the daily run enables the three workflows (daily, build, watchdog) again each day, which starts those 60 days over.
 
 ## Keys
 
