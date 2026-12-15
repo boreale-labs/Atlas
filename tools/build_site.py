@@ -168,7 +168,8 @@ def file_rows(language: str, catalog: dict, index: dict) -> str:
         g["generated"] = max(g["generated"], f.get("generated") or "")
         g["n"] += 1
     groups["index.json"] = {"bytes": 0, "generated": "", "n": 1, "name": "index.json"}
-    rows = []
+    # The root files stay in view; each platform's files, the old machines' and the sources' fold under their folder.
+    folds, root = {}, []
     for key, g in groups.items():
         kind = file_kind(g["name"])
         what = catalog.get(f"file_{kind}", "")
@@ -177,9 +178,26 @@ def file_rows(language: str, catalog: dict, index: dict) -> str:
         shown = html.escape(key) + (f' <small>×{g["n"]}</small>' if g["n"] > 1 else "")
         when = (f'<time datetime="{g["generated"]}" data-age="{2 if daily else 9}" data-late="{catalog["files_late"]}">'
                 f'{day(g["generated"], language)}</time>') if g["generated"] else "—"
-        rows.append(f'          <tr><td><code>{shown}</code></td><td>{what}</td><td>{rhythm}</td>'
-                    f'<td class="num">{size(g["bytes"], language) if g["bytes"] else "—"}</td><td>{when}</td></tr>')
-    return "\n".join(rows)
+        row = (f'<tr><td><code>{shown}</code></td><td>{what}</td><td>{rhythm}</td>'
+               f'<td class="num">{size(g["bytes"], language) if g["bytes"] else "—"}</td><td>{when}</td></tr>')
+        folder = key.split("/")[0:2] if key.startswith("platforms/") and key.count("/") > 1 else key.split("/")[0:1]
+        if "/" not in key:
+            root.append(row)
+        else:
+            folds.setdefault("/".join(folder) + "/", []).append((row, g["n"]))
+    head = ("<colgroup><col class=\"c-file\"><col class=\"c-what\"><col class=\"c-made\"><col class=\"c-size\"><col class=\"c-upd\"></colgroup>")
+    def table(rows, thead=""):
+        return f'<table class="files">{head}{thead}<tbody>\n' + "\n".join(rows) + "\n</tbody></table>"
+    thead = (f'<thead><tr><th scope="col">{catalog["files_file"]}</th><th scope="col">{catalog["files_what"]}</th>'
+             f'<th scope="col">{catalog["files_rhythm"]}</th><th scope="col">{catalog["files_size"]}</th>'
+             f'<th scope="col">{catalog["files_updated"]}</th></tr></thead>')
+    out = [table(root, thead)]
+    for name, items in sorted(folds.items(), key=lambda kv: (kv[0].startswith("sources/"), kv[0])):
+        label = html.escape(name)
+        count = sum(n for _, n in items)
+        out.append(f'<details class="files-fold"><summary><code>{label}</code> <small>×{count}</small></summary>'
+                   + table([r for r, _ in items]) + "</details>")
+    return "\n".join(out)
 
 
 def percent(share, language: str) -> str:

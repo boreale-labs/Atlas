@@ -197,6 +197,13 @@ th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--ni
 tbody tr:last-child > * { border-bottom: 0; }
 thead th { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mist); font-weight: 500; hyphens: auto; }
 td.num, th.num { text-align: right; white-space: nowrap; }
+.files { table-layout: fixed; min-width: 760px; }
+.files .c-file { width: 34%; } .files .c-what { width: 26%; } .files .c-made { width: 12%; } .files .c-size { width: 11%; } .files .c-upd { width: 17%; }
+.files-fold { border-top: 1px solid var(--night-line); }
+.files-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 14px; color: var(--snow); }
+.files-fold > summary small { color: var(--mist); }
+.files-fold[open] > summary { border-bottom: 1px solid var(--night-line); }
+.files-fold table { font-size: 0.875rem; }
 .files td:first-child code { white-space: nowrap; color: var(--snow); }
 .files td:nth-child(2) { color: var(--mist); min-width: 16ch; }
 .files time, .files td:nth-child(3) { white-space: nowrap; }
