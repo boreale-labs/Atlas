@@ -3,11 +3,19 @@
 // SITE=http://localhost:8000 node tests/js/smoke.mjs
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
 const SITE = (process.env.SITE || "http://localhost:8000").replace(/\/$/, "");
 const ORIGIN = new URL(SITE).origin;
 const ROUTES = ["explore/#switch/popular", "explore/#steam/trending", "explore/#switch/browse", "explore/#steam/search/portal",
   "explore/#steam/stats", "fr/explore/#switch/popular", "explore/#steam/favorites"];
+
+// axe-core, pinned in package.json; the page's CSP refuses a script added to it, so the context ignores the CSP for it.
+const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+// The pages that axe reads (WCAG 2.2 A and AA: names, contrasts, targets of 24 px at least) on a desktop and a phone.
+const AXE_ROUTES = ["", "status/", "explore/", "explore/#switch/popular", "explore/#switch/browse", "explore/#steam/stats"];
 
 const problems = [];
 const watch = (page, label) => {
@@ -37,6 +45,26 @@ try {
   assert.equal(await page.locator("#x-search-all").isVisible(), false, "no scope pill beside the picker on all the platforms");
   await page.goto(`${SITE}/explore/#steam/popular`, { waitUntil: "networkidle" });
   assert.equal(await page.locator("#x-search-all").isVisible(), true, "the scope pill is there on one platform");
+
+  // Names and targets: every button and link of the explorer has a name (the hidden ones too), and axe finds nothing
+  // against WCAG 2.2 AA (target size 24 px, contrast, names) on the pages of the site, wide and on a phone.
+  await page.goto(`${SITE}/explore/#switch/browse`, { waitUntil: "networkidle" });
+  const unnamed = await page.evaluate(() => [...document.querySelectorAll("button, [role=button], a[href], select, input:not([type=hidden])")]
+    .filter((e) => !(e.getAttribute("aria-label") || e.getAttribute("aria-labelledby") || e.title || (e.textContent || "").trim() || (e.labels && e.labels.length)))
+    .map((e) => e.outerHTML.slice(0, 100)));
+  assert.deepEqual(unnamed, [], "every control has a name");
+  for (const [width, height] of [[1280, 900], [390, 844]]) {
+    const axed = await (await browser.newContext({ viewport: { width, height }, bypassCSP: true, reducedMotion: "reduce" })).newPage(); // no fade: a page half faded reads lighter than it is
+    watch(axed, `axe ${width}`);
+    for (const route of AXE_ROUTES) {
+      await axed.goto(`${SITE}/${route}`, { waitUntil: "networkidle" });
+      await axed.waitForTimeout(600);
+      await axed.evaluate(AXE);
+      const found = await axed.evaluate((tags) => window.axe.run(document, { runOnly: { type: "tag", values: tags } })
+        .then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`)), AXE_TAGS);
+      assert.deepEqual(found, [], `axe ${width}px ${route || "/"}`);
+    }
+  }
 
   // A favourite: from a game's sheet, kept across a reload, listed, shared, read back by someone else, removed.
   await page.goto(`${SITE}/explore/#switch/popular`, { waitUntil: "networkidle" });

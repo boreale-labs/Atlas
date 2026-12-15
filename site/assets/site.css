@@ -150,17 +150,17 @@ code { font-size: 0.875em; }
 .tabs [role="tab"]:focus-visible, .copy:focus-visible { outline: 2px solid var(--aurora); outline-offset: 2px; }
 .code { position: relative; }
 .code pre { padding-right: 84px; }
-.copy { position: absolute; top: 8px; right: 8px; min-height: 28px; padding: 2px 10px; font: inherit; font-size: 0.75rem; color: #d6deeb; background: #0f1c36; border: 1px solid var(--night-line); border-radius: 8px; cursor: pointer; }
+.copy { position: absolute; top: 8px; right: 8px; min-height: 32px; min-width: 44px; padding: 2px 10px; font: inherit; font-size: 0.75rem; color: #d6deeb; background: #0f1c36; border: 1px solid var(--night-line); border-radius: 8px; cursor: pointer; }
 .copy:hover, .copy.done { border-color: var(--aurora); }
 pre { margin: 0; padding: 12px 14px; overflow-x: auto; background: #081020; border: 1px solid var(--night-line); border-radius: 12px; font-size: 0.8125rem; line-height: 1.5; color: #d6deeb; }
 .note { color: var(--dusk); font-size: 0.9375rem; margin-top: 14px; max-width: 72ch; }
-.note a { display: inline-flex; align-items: center; min-height: 24px; }
+.note a { display: inline-flex; align-items: center; min-height: 32px; }
 
 /* The sources and the keys: one row each in a box of the night. */
 .sources, .keys { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border: 1px solid var(--night-line); border-radius: var(--radius); background: rgb(14 26 51 / 0.55); }
 .sources li, .keys li { display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; padding: 14px 18px; border-bottom: 1px solid var(--night-line); }
 .sources li:last-child, .keys li:last-child { border-bottom: 0; }
-.sources a { font-weight: 600; display: inline-flex; align-items: center; min-height: 24px; }
+.sources a { font-weight: 600; display: inline-flex; align-items: center; min-height: 32px; }
 .sources span, .keys span { color: var(--mist); }
 .sources small { font-family: var(--mono); font-size: 0.75rem; color: var(--dusk); text-align: right; }
 .keys li { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
@@ -1155,8 +1155,8 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 .stage-cta { margin-top: 4px; padding: 8px 16px; border-radius: 999px; background: var(--snow); color: var(--abyss); font-weight: 600; font-size: 0.9375rem; }
 .stage-slide:hover .stage-cta, .stage-slide:focus-visible .stage-cta { background: color-mix(in srgb, var(--snow) 85%, var(--aurora, #6ee7c8)); }
 .stage-dots { position: absolute; z-index: 2; right: 8px; bottom: 8px; display: flex; }
-.stage-dot { position: relative; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; }
-.stage-dot::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 1px solid var(--snow); }
+.stage-dot { position: relative; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.stage-dot::before { content: ""; position: absolute; inset: 11px; border-radius: 50%; border: 1px solid var(--snow); }
 .stage-dot[aria-current="true"]::before { background: var(--snow); }
 .stage-dot:focus-visible { outline: 2px solid var(--snow); outline-offset: 3px; }
 .today { margin: 0 0 14px; padding: 12px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, #ffc857 55%, var(--night-line)); background: color-mix(in srgb, #ffc857 12%, var(--night)); font-weight: 600; }
@@ -1460,3 +1460,9 @@ a.chip.view[aria-current] { color: var(--snow); background: color-mix(in srgb, v
 /* The "Early preview" pill (the sites' rule), beside the eyebrow pill or over a small hero's title; same sky blue as the sites menu's. */
 .pill-eyebrow.pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pill-eyebrow > a.pill-preview:not(.pill-more) { color: #7dd3fc; border-color: rgb(125 211 252 / 0.45); background: rgb(125 211 252 / 0.08); }
+
+/* Targets: the footer's links (boreale-site's chrome.css sets them 18 px tall) and the status figures that carry a tooltip
+   reach 32 px (WCAG 2.2 asks 24; an inline link inside a sentence is exempt, a list of links is not). */
+.footer li { margin: 0; }
+.footer li > a, .footer-cols p > a, .footer-made a { display: inline-block; padding: 7px 0; }
+.status .hint { display: inline-block; padding: 5px 2px; margin: -5px -2px; }

@@ -42,7 +42,7 @@
         <div class="facets" id="x-facets" role="group" aria-label="{{x_filters}}"></div>
         <div class="saved" id="x-saved" hidden><span class="dim">{{x_saved_views}}</span><ul></ul></div>
         <p class="dim xc-note">{{x_browse_note}}</p>
-        <button type="button" class="apply" id="x-apply"></button>
+        <button type="button" class="apply" id="x-apply">{{x_show_n}}</button>
       </aside>
       <div class="xmain">
         <div class="active" id="x-active" hidden></div>
@@ -85,7 +85,7 @@
     <div class="xmini" id="x-mini" hidden>
       <button type="button" id="x-mini-plat" aria-label="{{x_platform}}"><i class="dot" aria-hidden="true"></i><span></span></button>
       <button type="button" id="x-mini-search" aria-label="{{x_search}}"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-search"></use></svg></button>
-      <button type="button" id="x-mini-filters" aria-controls="x-browse" hidden><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-sliders-horizontal"></use></svg><span></span></button>
+      <button type="button" id="x-mini-filters" aria-controls="x-browse" hidden><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-sliders-horizontal"></use></svg><span>{{x_filters}}</span></button>
     </div>
     <div class="scrim" id="x-scrim" hidden></div>
     <div class="tip" id="x-tip" role="tooltip" hidden></div>
