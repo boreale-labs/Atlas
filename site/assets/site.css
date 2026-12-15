@@ -1459,3 +1459,14 @@ a.chip.view[aria-current] { color: var(--snow); background: color-mix(in srgb, v
 /* The "Early preview" pill (the sites' rule), beside the eyebrow pill or over a small hero's title; same sky blue as the sites menu's. */
 .pill-eyebrow.pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pill-eyebrow > a.pill-preview:not(.pill-more) { color: #7dd3fc; border-color: rgb(125 211 252 / 0.45); background: rgb(125 211 252 / 0.08); }
+
+/* What's new (news/): by platform, the games new, out today, and the trends that moved. */
+.news-platform { margin-top: 28px; }
+.news-platform h2 { font-size: 1.375rem; }
+.news-platform h3 { margin: 18px 0 8px; font-size: 1rem; color: var(--mist); font-weight: 600; }
+.news-platform .count { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); font-size: 0.8125rem; font-weight: 500; color: var(--snow); }
+.news-platform ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 4px 20px; }
+.news-platform li { min-width: 0; }
+.news-platform li a { display: inline-flex; align-items: center; min-height: 32px; color: var(--snow); overflow-wrap: anywhere; }
+.news-platform li.rest { color: var(--dusk); font-size: 0.9375rem; align-self: center; }
+.news-platform .move { margin-left: 8px; color: var(--mist); font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }

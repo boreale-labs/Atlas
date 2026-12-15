@@ -537,5 +537,18 @@
   "x_home": "首頁",
   "preview_badge": "早期預覽",
   "preview_title": "什麼是早期預覽?",
-  "preview_text": "Atlas 已上線並每天更新,但涵蓋範圍仍在擴大,也可能新增欄位。含義改變的欄位會提升 schema 版本,因此你今天讀取的檔案仍能繼續使用。"
+  "preview_text": "Atlas 已上線並每天更新,但涵蓋範圍仍在擴大,也可能新增欄位。含義改變的欄位會提升 schema 版本,因此你今天讀取的檔案仍能繼續使用。",
+  "nav_news": "新動態",
+  "title_news": "新動態 · Atlas",
+  "description_news": "自上次執行以來各平台新增的遊戲、今天發售的遊戲，以及變化最大的趨勢。也提供 Atom 訂閱源。",
+  "news_eyebrow": "新動態",
+  "news_title": "上次執行有什麼變化？",
+  "news_lede": "自上次執行以來各平台新增的遊戲、今天發售的遊戲，以及變化最大的趨勢。無需帳號，用任一訂閱閱讀器即可追蹤。",
+  "news_none": "暫時沒有可回報的內容：下一次發現變化的執行會填入此頁。",
+  "news_new": "新遊戲",
+  "news_out": "今日發售",
+  "news_trends": "變動的趨勢",
+  "news_more": "另有 {n} 個",
+  "news_feed": "Atom 訂閱源",
+  "news_run": "{date} 的執行"
 }

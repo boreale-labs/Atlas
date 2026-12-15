@@ -537,5 +537,18 @@
   "x_home": "Home",
   "preview_badge": "Anteprima iniziale",
   "preview_title": "Cos'è l'anteprima iniziale?",
-  "preview_text": "Atlas è online e viene alimentato ogni giorno, ma la sua copertura continua a crescere e può ancora essere aggiunto un campo. Un campo che cambia significato fa salire il suo schema, quindi i file che leggi oggi continuano a funzionare."
+  "preview_text": "Atlas è online e viene alimentato ogni giorno, ma la sua copertura continua a crescere e può ancora essere aggiunto un campo. Un campo che cambia significato fa salire il suo schema, quindi i file che leggi oggi continuano a funzionare.",
+  "nav_news": "Novità",
+  "title_news": "Novità · Atlas",
+  "description_news": "I giochi nuovi di ogni piattaforma dall'ultima esecuzione, quelli che escono oggi e le tendenze che si sono mosse di più. Anche come feed Atom.",
+  "news_eyebrow": "Novità",
+  "news_title": "Cosa è cambiato nell'ultima esecuzione?",
+  "news_lede": "I giochi nuovi di ogni piattaforma dall'ultima esecuzione, quelli che escono oggi e le tendenze che si sono mosse di più. Senza account: seguili in qualsiasi lettore di feed.",
+  "news_none": "Niente da segnalare per ora: la prossima esecuzione che trova un cambiamento riempirà questa pagina.",
+  "news_new": "Giochi nuovi",
+  "news_out": "In uscita oggi",
+  "news_trends": "Tendenze in movimento",
+  "news_more": "e altri {n}",
+  "news_feed": "Feed Atom",
+  "news_run": "Esecuzione del {date}"
 }
