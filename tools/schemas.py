@@ -83,8 +83,17 @@ KINDS = {
     "names": file_schema("Every game's name: {id: name}", {"type": "string"}),
     "gamepass": file_schema("The Game Pass's games: {id: [console, pc]}", {
         "type": "array", "items": {"enum": ["console", "pc"]}}),
-    "links": file_schema("Each game's ids on every platform, by Wikidata item (or \"igdb:<id>\" for a game only IGDB knows)", {
-        "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}}),
+    "links": file_schema("Each game's ids on every platform, by Wikidata item (\"igdb:<id>\" for a game only IGDB knows, "
+                         "\"match:<hash>\" for one only the stores' titles tie); `inferred` marks the ids a title tied", {
+        "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+        extra={"inferred": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {
+            "type": "object", "required": ["confidence", "by"], "properties": {
+                "confidence": {"type": "number", "minimum": 0, "maximum": 1}, "by": {"type": "string"}}}}}}),
+    "links-review": file_schema("Titles tied below the publishing confidence, for a person to read: "
+                                "{\"platform:id|platform:id\": [confidence, why, name, name]}", {
+        "type": "array", "minItems": 4, "maxItems": 4, "prefixItems": [
+            {"type": "number", "minimum": 0, "maximum": 1}, {"type": "string"}, {"type": "string"}, {"type": "string"}]},
+        extra={"publish": {"type": "number", "minimum": 0, "maximum": 1}}),
     "also": file_schema("A Switch game's other stores: {title id: {platform: [ids]}}", {
         "type": "object", "additionalProperties": False, "minProperties": 1, "properties": {
             "steam": {"type": "array", "items": {"type": "string", "pattern": r"^[0-9]+$"}},
@@ -142,7 +151,7 @@ def kind_of(path):
     """The kind of a data file, by its path on the branch (None: not a data file)."""
     if path.startswith("sources/"):
         return "source"
-    if path in ("links.json", "platforms.json", "index.json", "report.json", "changes.json"):
+    if path in ("links.json", "links-review.json", "platforms.json", "index.json", "report.json", "changes.json"):
         return path[:-5]
     m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|editions|names|"
                  r"gamepass|reach|also)\.json$", path)

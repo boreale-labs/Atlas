@@ -121,6 +121,31 @@ With IGDB's keys, its pages of a game on Steam, GOG, Epic and the Microsoft Stor
 knows is listed under `igdb:<IGDB id>` instead of a Wikidata item. An id two
 games claim, or a group that would join two Wikidata items, is left out.
 
+What no id ties is tied by the stores' titles (`tools/matching.py`): Steam's
+games, the Switch's base games (titledb), the Microsoft Store's, GOG's and the
+3DS's families that carry the same title, with years close together and a
+publisher or developer in common. Each such link is *inferred*: `links.json`
+has, beside `games`, an `inferred` object, `{group: {platform: {"confidence":
+0.95, "by": "title+year+maker"}}}`, naming the ids a title tied (the ids stay
+in `games`, where a reader sees them as any other). Only a link of 0.8 or more
+is written; `schema` stays 1 (a field is added, a reader that does not know it
+skips it). A group made of inferred ids alone is keyed `match:<hash>`. Left
+alone on purpose: a title two games of one platform share, a short title
+without a publisher in common, years more than 8 apart, two groups already
+made (Wikidata's and IGDB's to settle). `platforms/switch/also.json` is cut
+from the ids Wikidata and IGDB tie only.
+
+| `by` | Confidence |
+|---|---|
+| `title+year+maker` | 0.95 |
+| `title+maker+years`, `title+maker` | 0.9, 0.8 |
+| `title+year` | 0.8 |
+| the same, tied through an edition's name ("Definitive Edition", "Remastered") | 0.1 less |
+
+`links-review.json` (weekly, schema 1) lists the ties between 0.5 and 0.8, for
+a person to read, best first: `{"steam:900010|switch:0100A1B2C3D4E000": [0.65,
+"title+years", "Amber Lantern", "Amber Lantern"]}`. None of them is in `links.json`.
+
 `platforms/switch/popular.json`:
 
 ```json
