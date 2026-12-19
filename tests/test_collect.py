@@ -22,6 +22,37 @@ import trends  # noqa: E402
 A, B, C = "0100000000010000", "0100000000020000", "0100000000030000"
 
 
+class TitledbFreshness(unittest.TestCase):
+    def test_stale_line(self):
+        today = datetime.date(2026, 12, 19)
+        self.assertEqual(collect.titledb_stale("2026-12-01", today), "")
+        self.assertEqual(collect.titledb_stale("2026-11-04", today), "")       # 45 days: the limit itself
+        self.assertIn("2026-10-16, 64 days ago", collect.titledb_stale("2026-10-16", today))
+        self.assertEqual(collect.titledb_stale("", today), "")                  # GitHub did not say: nothing said
+
+    def test_newest_release(self):
+        titles = {"1": {"releaseDate": 20260101}, "2": {"releaseDate": 20270101},       # out later: not counted
+                  "3": {"releaseDate": 20260301, "isDemo": True}, "4": {"releaseDate": "bad"}, "5": "x"}
+        self.assertEqual(collect.titledb_newest_release(titles, datetime.date(2026, 12, 19)), 20260101)
+        self.assertEqual(collect.titledb_newest_release({}, datetime.date(2026, 12, 19)), 0)
+
+    def test_collect_records_and_alerts(self):
+        games = {"1": {"id": A, "name": "Lantern Tale", "releaseDate": 20260101}}
+        def fetch(url, **kw):
+            if url.startswith(collect.TITLEDB_COMMITS.split("{")[0]):
+                return [{"commit": {"committer": {"date": "2026-10-16T05:24:13Z"}}}]
+            return games
+        with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(common, "fetch", fetch), \
+                mock.patch.dict(os.environ, {"ALERTS": os.path.join(tmp, "alerts")}):
+            collect.collect_titledb("weekly", out, None, None, datetime.date(2026, 12, 19), [])
+            got = common.read_records(out, "sources/titledb/US.json")
+            self.assertEqual((got["upstream_updated"], got["newest_release"]), ("2026-10-16", 20260101))
+            lines = open(os.path.join(tmp, "alerts"), encoding="utf-8").read().splitlines()
+            self.assertEqual(len(lines), 1)                                         # once, not once a region
+            self.assertIn("64 days ago", lines[0])
+
+
 class SourceFiles(unittest.TestCase):
     def test_parts(self):
         with tempfile.TemporaryDirectory() as out, mock.patch.object(common, "SHARD_BYTES", 200):

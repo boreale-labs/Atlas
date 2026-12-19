@@ -148,7 +148,9 @@ KINDS = {
                "properties": {**HEAD, "schema": {"const": common.SOURCE_SCHEMA}, "source_id": {"type": "string"},
                               "rows": {"type": "array", "items": {"type": "object",
                                                                   "additionalProperties": {"type": "string"}}},
-                              "games": {"type": "object"}, "items": {}, "pages": {"type": "object"}}},
+                              "games": {"type": "object"}, "items": {}, "pages": {"type": "object"},
+                              # titledb's lists: the day of the upstream's last commit on the list, the newest base game out
+                              "upstream_updated": {"type": "string"}, "newest_release": {"type": "integer"}}},
 }
 
 

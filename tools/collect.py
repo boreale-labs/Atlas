@@ -64,6 +64,8 @@ import xbox
 
 TITLEDB_REGIONS = ("US.en.json", "GB.en.json", "JP.ja.json")
 TITLEDB = "https://raw.githubusercontent.com/blawar/titledb/master/{file}"
+TITLEDB_COMMITS = "https://api.github.com/repos/blawar/titledb/commits?path={file}&per_page=1"
+TITLEDB_STALE_DAYS = 45     # a list not touched for this long is said (upstream froze after 2026-10-16)
 TITLEDB_FIELDS = ("id", "name", "releaseDate", "isDemo", "publisher", "category", "intro", "description",
                   "languages", "numberOfPlayers", "rating")
 # The other regions' lists give the names the US one lacks: no need of their texts.
@@ -121,9 +123,46 @@ def collect_wikidata(what, out_dir, previous_dir, fresh, today, report):
                               payload("wikidata", today, "Wikidata", "CC0-1.0", rows=rows), previous_dir, report)
 
 
+def titledb_commit_day(file):
+    """YYYY-MM-DD of the last commit that touched `file` upstream, "" when GitHub does not say."""
+    try:
+        commits = common.fetch(TITLEDB_COMMITS.format(file=file))
+        return str(commits[0]["commit"]["committer"]["date"])[:10]
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError):
+        return ""
+
+
+def titledb_newest_release(titles, today):
+    """YYYYMMDD of the latest base game out on or before `today` in a list (0 when none)."""
+    day = int(today.strftime("%Y%m%d"))
+    dates = [e["releaseDate"] for e in titles.values()
+             if isinstance(e, dict) and not e.get("isDemo") and isinstance(e.get("releaseDate"), int)
+             and 0 < e["releaseDate"] <= day]
+    return max(dates, default=0)
+
+
+def titledb_stale(updated, today, limit=TITLEDB_STALE_DAYS):
+    """The line to say when the list was last touched more than `limit` days before `today`, else ""."""
+    try:
+        age = (today - datetime.date.fromisoformat(updated)).days
+    except ValueError:
+        return ""
+    if age <= limit:
+        return ""
+    return (f"blawar/titledb's list was last updated on {updated}, {age} days ago: the Switch's names and release "
+            "dates are no longer fed with new games (see docs/sources.md, \"When a source fails\").")
+
+
 def collect_titledb(what, out_dir, previous_dir, fresh, today, report):
     for file in TITLEDB_REGIONS:
         titles = common.fetch(TITLEDB.format(file=file), timeout=600) or {}
+        updated = titledb_commit_day(file)
+        stale = titledb_stale(updated, today) if file.startswith("US.") else ""     # said once, by the main list
+        if stale:
+            print(f"::warning::{stale}", file=sys.stderr)
+            if os.environ.get("ALERTS"):
+                with open(os.environ["ALERTS"], "a", encoding="utf-8") as f:
+                    f.write(f"{stale}\n")
         fields = TITLEDB_FIELDS if file.startswith("US.") else TITLEDB_SHORT
         games = {}
         for key, entry in titles.items():
@@ -131,7 +170,8 @@ def collect_titledb(what, out_dir, previous_dir, fresh, today, report):
                 games[key] = {f: entry[f] for f in fields if entry.get(f) is not None}
         region = file.split(".")[0]
         common.publish_source(out_dir, f"{common.SOURCES}/titledb/{region}.json", payload(
-            "titledb", today, f"blawar/titledb ({file})", "as published by blawar/titledb", file=file, games=games),
+            "titledb", today, f"blawar/titledb ({file})", "as published by blawar/titledb", file=file,
+            upstream_updated=updated, newest_release=titledb_newest_release(titles, today), games=games),
             previous_dir, report)
 
 

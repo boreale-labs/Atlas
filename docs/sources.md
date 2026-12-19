@@ -20,7 +20,7 @@ others' in `schemas/`. A file larger than 15 MB is cut in parts
 | Folder | What it keeps | When |
 |---|---|---|
 | `sources/wikidata/` | Each query's rows, `{variable: value}`: `switch`, `switch-<series, developers, publishers, genres, modes>`, `switch-steam`, `switch-igdb`, `others-igdb` (every console's games' IGDB slugs), `steam`, `gog`, `xbox`, `links`, `retro`, `retro-<kind>`, `playstation`, `playstation-<kind>`, `playstation-dates`, `3ds` (the 3DS games' Japanese labels, English aliases, dates, GameTDB codes); `facts-age`, `facts-people`, `facts-engine`, `facts-setting` (where and when a game is set), `facts-origin` (the work it is based on), `facts-sales` (copies sold), `facts-website`, `facts-pcgw`, `facts-youtube`, `facts-awards` (the awards for the game of the year or the best game, with their year), `facts-wiki` (for the games with a platform: age ratings, director, composer and screenwriter, engine, official site, PCGamingWiki page, trailers and Wikipedia pages in the site's 11 wikis, `{qid, p, label}` or `{qid, p, v}`); `switch-pages`, `steam-pages` (daily) | Monday, every day |
-| `sources/titledb/` | `US.json`, `GB.json`, `JP.json`: titledb's lists by its key (the US one with names, descriptions, categories, publishers, languages, number of players and age rating; the others with ids and names) | Monday |
+| `sources/titledb/` | `US.json`, `GB.json`, `JP.json`: titledb's lists by its key (the US one with names, descriptions, categories, publishers, languages, number of players and age rating; the others with ids and names; each with `upstream_updated`, the day of the list's last upstream commit, and `newest_release`, the latest base game out) | Monday |
 | `sources/steam-store/` | `apps.json` (GetItems by app id: its names, reviews, release, franchise, developers, publishers, tags, and for the sheets the platforms it runs on, the Steam Deck's verdict, the player and feature categories, the names of its header, small capsule and first 6 screenshots, and its languages with the voiced ones), `tags.json`, `most-played.json` | Monday |
 | `sources/steamspy/` | `apps.json`: owners and players by app id; the games not known first, then 250 of the known ones a week, a different slice each week (all in about two months), the others keeping the last run's figures in `games.json` | Monday |
 | `sources/steam-achievements/` | `apps.json`: for the 400 best known Steam games, `[achievements, mean percent of the players who have one, rare ones (under 5 %)]` by app id; one request a game the first time, then a quarter of them each week (a game's rates move slowly), none for a game without achievements | Monday |
@@ -91,6 +91,13 @@ jsDelivr serves (`branches` of `report.json`; past it, every file of the
 branch answers 403) — opens an issue labelled
 `data-alert` (`tools/alert.sh`), or adds a comment to the one still open,
 so it does not go unseen.
+
+A source that still answers but no longer changes is told apart too: `sources/titledb/US.json` carries
+`upstream_updated` (the day of blawar/titledb's last commit on that list, from GitHub) and `newest_release`
+(the latest base game out, YYYYMMDD). When the list was last touched more than 45 days ago, the weekly run says so
+in a `data-alert` issue (once a run, not once a region); the files keep being made from it, so the Switch's
+newest games are missing their names and dates until another source feeds them. blawar/titledb has had no
+commit since 2026-10-16.
 
 A run that never starts fails nothing, so nothing alerts: the `watchdog` workflow (10:00 UTC, `tools/watchdog.py`) reads `report.json` on the data branch, which every daily and build run writes, and opens the same issue (or comments on it) when its day is not today's, unless a run is still going.
 
