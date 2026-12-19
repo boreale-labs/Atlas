@@ -92,6 +92,13 @@ branch answers 403) — opens an issue labelled
 `data-alert` (`tools/alert.sh`), or adds a comment to the one still open,
 so it does not go unseen.
 
+A source that still answers but no longer changes is told apart too: `sources/titledb/US.json` carries
+`upstream_updated` (the day of blawar/titledb's last commit on that list, from GitHub) and `newest_release`
+(the latest base game out, YYYYMMDD). When the list was last touched more than 45 days ago, the weekly run says so
+in a `data-alert` issue (once a run, not once a region); the files keep being made from it, so the Switch's
+newest games are missing their names and dates until another source feeds them. blawar/titledb has had no
+commit since 2026-10-16.
+
 A run that never starts fails nothing, so nothing alerts: the `watchdog` workflow (10:00 UTC, `tools/watchdog.py`) reads `report.json` on the data branch, which every daily and build run writes, and opens the same issue (or comments on it) when its day is not today's, unless a run is still going.
 
 GitHub turns off a public repository's schedules after 60 days without activity: the daily run enables the three workflows (daily, build, watchdog) again each day, which starts those 60 days over.
