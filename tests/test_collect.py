@@ -39,7 +39,7 @@ class TitledbFreshness(unittest.TestCase):
     def test_collect_records_and_alerts(self):
         games = {"1": {"id": A, "name": "Lantern Tale", "releaseDate": 20260101}}
         def fetch(url, **kw):
-            if "api.github.com" in url:
+            if url.startswith(collect.TITLEDB_COMMITS.split("{")[0]):
                 return [{"commit": {"committer": {"date": "2026-10-16T05:24:13Z"}}}]
             return games
         with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as tmp, \
