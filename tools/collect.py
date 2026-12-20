@@ -21,6 +21,8 @@ is kept and said (common.publish_source).
 - steam-store (weekly): apps.json (GetItems, by app id), tags.json,
   most-played.json.
 - steamspy (weekly): apps.json, its owners and players by app id.
+- steam-achievements (weekly): apps.json, how many players have each achievement of the best known Steam games,
+  as [count, mean percent, rare count] by app id.
 - gog (weekly): catalog/US.json, the catalog's products by product id in its
   trending order.
 - msstore (weekly): products.json and gamepass.json.
@@ -38,8 +40,8 @@ Usage: tools/collect.py <source> weekly|daily <out-dir> <previous-dir> [fresh-di
 """
 import datetime
 import os
+import re
 import sys
-import time
 import urllib.error
 import urllib.parse
 import zlib
@@ -62,7 +64,10 @@ import xbox
 
 TITLEDB_REGIONS = ("US.en.json", "GB.en.json", "JP.ja.json")
 TITLEDB = "https://raw.githubusercontent.com/blawar/titledb/master/{file}"
-TITLEDB_FIELDS = ("id", "name", "releaseDate", "isDemo", "publisher", "category", "intro", "description")
+TITLEDB_COMMITS = "https://api.github.com/repos/blawar/titledb/commits?path={file}&per_page=1"
+TITLEDB_STALE_DAYS = 45     # a list not touched for this long is said (upstream froze after 2026-10-16)
+TITLEDB_FIELDS = ("id", "name", "releaseDate", "isDemo", "publisher", "category", "intro", "description",
+                  "languages", "numberOfPlayers", "rating")
 # The other regions' lists give the names the US one lacks: no need of their texts.
 TITLEDB_SHORT = ("id", "name", "releaseDate", "isDemo")
 
@@ -118,9 +123,46 @@ def collect_wikidata(what, out_dir, previous_dir, fresh, today, report):
                               payload("wikidata", today, "Wikidata", "CC0-1.0", rows=rows), previous_dir, report)
 
 
+def titledb_commit_day(file):
+    """YYYY-MM-DD of the last commit that touched `file` upstream, "" when GitHub does not say."""
+    try:
+        commits = common.fetch(TITLEDB_COMMITS.format(file=file))
+        return str(commits[0]["commit"]["committer"]["date"])[:10]
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError):
+        return ""
+
+
+def titledb_newest_release(titles, today):
+    """YYYYMMDD of the latest base game out on or before `today` in a list (0 when none)."""
+    day = int(today.strftime("%Y%m%d"))
+    dates = [e["releaseDate"] for e in titles.values()
+             if isinstance(e, dict) and not e.get("isDemo") and isinstance(e.get("releaseDate"), int)
+             and 0 < e["releaseDate"] <= day]
+    return max(dates, default=0)
+
+
+def titledb_stale(updated, today, limit=TITLEDB_STALE_DAYS):
+    """The line to say when the list was last touched more than `limit` days before `today`, else ""."""
+    try:
+        age = (today - datetime.date.fromisoformat(updated)).days
+    except ValueError:
+        return ""
+    if age <= limit:
+        return ""
+    return (f"blawar/titledb's list was last updated on {updated}, {age} days ago: the Switch's names and release "
+            "dates are no longer fed with new games (see docs/sources.md, \"When a source fails\").")
+
+
 def collect_titledb(what, out_dir, previous_dir, fresh, today, report):
     for file in TITLEDB_REGIONS:
         titles = common.fetch(TITLEDB.format(file=file), timeout=600) or {}
+        updated = titledb_commit_day(file)
+        stale = titledb_stale(updated, today) if file.startswith("US.") else ""     # said once, by the main list
+        if stale:
+            print(f"::warning::{stale}", file=sys.stderr)
+            if os.environ.get("ALERTS"):
+                with open(os.environ["ALERTS"], "a", encoding="utf-8") as f:
+                    f.write(f"{stale}\n")
         fields = TITLEDB_FIELDS if file.startswith("US.") else TITLEDB_SHORT
         games = {}
         for key, entry in titles.items():
@@ -128,7 +170,8 @@ def collect_titledb(what, out_dir, previous_dir, fresh, today, report):
                 games[key] = {f: entry[f] for f in fields if entry.get(f) is not None}
         region = file.split(".")[0]
         common.publish_source(out_dir, f"{common.SOURCES}/titledb/{region}.json", payload(
-            "titledb", today, f"blawar/titledb ({file})", "as published by blawar/titledb", file=file, games=games),
+            "titledb", today, f"blawar/titledb ({file})", "as published by blawar/titledb", file=file,
+            upstream_updated=updated, newest_release=titledb_newest_release(titles, today), games=games),
             previous_dir, report)
 
 
@@ -145,11 +188,13 @@ SHOTS = 6      # screenshots kept for a game
 
 
 def steam_pictures(item):
-    """The names of a game's first screenshots (ss_<hash>.jpg), and its languages as [Steam's language
-    number, 1 when its voices are in it]; the paths and the cache stamps the store puts around are dropped."""
+    """The names of a game's first screenshots (ss_<hash>.jpg, or <hash>/ss_<hash>.jpg for the newer ones), and its
+    languages as [Steam's language number, 1 when its voices are in it]; the app's path and the cache stamps the
+    store puts around are dropped."""
     out = {}
     shots = (item.get("screenshots") or {}).get("all_ages_screenshots") or []
-    names = [s["filename"].split("?")[0].rsplit("/", 1)[-1] for s in shots if isinstance(s, dict) and s.get("filename")]
+    # Steam files newer games' screenshots in a folder of their own (steam/apps/<id>/<hash>/ss_<hash>.jpg): the name keeps it.
+    names = [re.sub(r"^steam/apps/\d+/", "", s["filename"].split("?")[0]) for s in shots if isinstance(s, dict) and s.get("filename")]
     if names:
         out["screenshots"] = names[:SHOTS]
     langs = [[l["elanguage"], 1 if l.get("full_audio") else 0] for l in item.get("supported_languages") or []
@@ -193,6 +238,16 @@ def collect_steam_store(what, out_dir, previous_dir, fresh, today, report):
         previous_dir, report)
 
 
+def keep_answers(answers, last, apps):
+    """`answers` completed, in place, with the last run's for the games not asked again this run (read_steam asks a
+    slice a week): without them the file held only the slice, fell under the guard's 70 % and was never published
+    again (the last run's kept from 2026-11-09 on)."""
+    wanted = {str(app) for app in apps.values()}
+    for app, figures in (last if isinstance(last, dict) else {}).items():
+        if app in wanted and app not in answers and isinstance(figures, dict):
+            answers[app] = figures
+
+
 def collect_steamspy(what, out_dir, previous_dir, fresh, today, report):
     rows = common.bindings(common.source(f"{common.SOURCES}/wikidata/switch-steam.json", *fresh).get("rows") or [])
     apps = features.steam_ids(rows, build.base_id)
@@ -205,10 +260,60 @@ def collect_steamspy(what, out_dir, previous_dir, fresh, today, report):
             app = url.rsplit("=", 1)[-1]
             answers[app] = {k: body[k] for k in ("positive", "negative", "owners", "ccu") if k in body}
         return body
-    features.read_steam(apps, {t: g["steam"] for t, g in before.items() if "steam" in g}, fetch)
+    features.read_steam(apps, {t: g["steam"] for t, g in before.items() if "steam" in g}, fetch, turn=today.toordinal() // 7)
+    last = (common.source(f"{common.SOURCES}/steamspy/apps.json", previous_dir) or {}).get("games") if previous_dir else {}
+    keep_answers(answers, last, apps)
     common.publish_source(out_dir, f"{common.SOURCES}/steamspy/apps.json", payload(
         "steamspy", today, "SteamSpy (steamspy.com)", "SteamSpy's terms of use", games=answers),
         previous_dir, report)
+
+
+STEAM_ACHIEVEMENTS = ("https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002/"
+                      "?gameid={}")
+ACHIEVEMENTS_EVERY = 4    # weeks between two readings of a game
+RARE_PERCENT = 5.0       # an achievement fewer players than this share have is rare
+
+
+def achievement_figures(body):
+    """[achievements, mean percent of the players who have one (one decimal), rare ones (under RARE_PERCENT)] of
+    GetGlobalAchievementPercentagesForApp's answer; None for a game with none."""
+    listed = ((body or {}).get("achievementpercentages") or {}).get("achievements") if isinstance(body, dict) else None
+    percents = []
+    for a in listed or []:
+        try:
+            percents.append(float(a["percent"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    if not percents:
+        return None
+    return [len(percents), round(sum(percents) / len(percents), 1), sum(1 for p in percents if p < RARE_PERCENT)]
+
+
+def collect_steam_achievements(what, out_dir, previous_dir, fresh, today, report):
+    """The achievements' global rates of Steam's best known games (trends.TOP, by the last popular.json's score):
+    one request a game; one refused or without achievements is left out."""
+    popular = common.previous_file(previous_dir, f"platforms/{steam.STEAM}/popular.json") if previous_dir else {}
+    # A game's rates move slowly: the last run's are kept, and a quarter of the games (a different quarter each week) asked
+    # again; one never read is asked now.
+    last = (common.source(f"{common.SOURCES}/steam-achievements/apps.json", previous_dir) or {}).get("games") or {} if previous_dir else {}
+    answers = {}
+    for app in trends.top(popular):
+        if isinstance(last.get(app), list) and (zlib.crc32(app.encode()) + today.toordinal() // 7) % ACHIEVEMENTS_EVERY:
+            answers[app] = last[app]
+            continue
+        try:
+            figures = achievement_figures(common.fetch(STEAM_ACHIEVEMENTS.format(app), tries=2, patient=False, timeout=30))
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            print(f"steam-achievements: {app}: {e}", file=sys.stderr)
+            continue
+        if figures:
+            answers[app] = figures
+        elif isinstance(last.get(app), list):
+            answers[app] = last[app]       # not read this time: the last run's
+    print(f"steam-achievements: {len(answers)} games with achievements", file=sys.stderr)
+    common.publish_source(out_dir, f"{common.SOURCES}/steam-achievements/apps.json", payload(
+        "steam-achievements", today, "Steam's store (api.steampowered.com): ISteamUserStats/GetGlobalAchievementPercentagesForApp",
+        "Steam Web API terms of use", games=answers), previous_dir, report)
 
 
 GOG_FIELDS = ("id", "title", "slug", "releaseDate", "productType", "reviewsCount", "reviewsRating",
@@ -382,11 +487,30 @@ def monthly_wanted(fresh, previous_dir):
     return wanted
 
 
+def monthly_pages(wanted, months, last, fetch):
+    """{article: [views a month]} of the `wanted` pages over `months` ("2026-08"…). The last three whole months do
+    not change within a month, so while the last run's file is of the same months its pages are kept and only
+    the ones it lacks are asked, with `fetch(articles)`: a run a week asks them all once a month, not four times."""
+    kept = {}
+    if isinstance(last, dict) and last.get("months") == months and isinstance(last.get("pages"), dict):
+        for article in wanted:
+            views = last["pages"].get(article)
+            if isinstance(views, list) and len(views) == len(months) and all(isinstance(v, int) for v in views):
+                kept[article] = views
+    missing = [a for a in wanted if a not in kept]
+    asked = fetch(missing) if missing else {}
+    print(f"wikipedia: monthly views of {len(wanted)} pages, {len(missing)} asked, {len(kept)} kept from the last run",
+          file=sys.stderr)
+    return {**kept, **asked}
+
+
 def collect_wikipedia(what, out_dir, previous_dir, fresh, today, report):
     licence = "CC0-1.0 (Wikimedia pageviews)"
     if what == "weekly":
         starts, end = build.months(today)
-        read = build.fetch_views(monthly_wanted(fresh, previous_dir), starts, end)
+        read = monthly_pages(monthly_wanted(fresh, previous_dir), [s.strftime("%Y-%m") for s in starts],
+                             common.source(f"{common.SOURCES}/wikipedia/monthly.json", previous_dir) if previous_dir else {},
+                             lambda articles: build.fetch_views(articles, starts, end))
         common.publish_source(out_dir, f"{common.SOURCES}/wikipedia/monthly.json", payload(
             "wikipedia", today, "Wikimedia pageviews (en.wikipedia, monthly)", licence,
             months=[s.strftime("%Y-%m") for s in starts], pages=read), previous_dir, report)
@@ -408,7 +532,13 @@ def collect_wikipedia(what, out_dir, previous_dir, fresh, today, report):
         for game, langs in trends.pages(rows, base_id).items():
             by_game[f"{platform}:{game}"] = langs   # a page read once for both platforms' games
     start, end = trends.window(today)
-    read = trends.fetch_daily(by_game, start, end, lambda url: common.fetch(url, tries=2, patient=False, timeout=30))
+    # The pages read little are asked once in a few days (trends.CADENCE), the last run's series kept in between.
+    last = common.source(f"{common.SOURCES}/wikipedia/daily.json", previous_dir) if previous_dir else {}
+    kept = trends.reuse(by_game, last, today)
+    read = trends.fetch_daily(by_game, start, end, lambda url: common.fetch(url, tries=2, patient=False, timeout=30), skip=kept)
+    print(f"wikipedia: {len(read)} pages asked, {len(kept)} kept from the last run", file=sys.stderr)
+    # A page that was asked and not read (Wikimedia turned it away) keeps the last run's series, rather than none.
+    read = {**trends.reuse(by_game, last, today, everything=True), **read, **kept}
     common.publish_source(out_dir, f"{common.SOURCES}/wikipedia/daily.json", payload(
         "wikipedia", today, "Wikimedia pageviews (" + ", ".join(f"{l}.wikipedia" for l in trends.LANGS) + ", daily)",
         licence, start=start.isoformat(), end=end.isoformat(), pages=read), previous_dir, report)
@@ -420,6 +550,7 @@ def collect_nlib_ctr(what, out_dir, previous_dir, fresh, today, report):
 
 COLLECTORS = {"nlib-ctr": collect_nlib_ctr, "wikidata": collect_wikidata, "titledb": collect_titledb,
               "steam-store": collect_steam_store, "steamspy": collect_steamspy, "gog": collect_gog,
+              "steam-achievements": collect_steam_achievements,
               "msstore": collect_msstore, "igdb": collect_igdb, "wikipedia": collect_wikipedia}
 
 

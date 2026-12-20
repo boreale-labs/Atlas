@@ -7,8 +7,8 @@ published, the last run's is kept and said.
 import json
 import math
 import os
-import shutil
 import random
+import shutil
 import sys
 import threading
 import time
@@ -16,7 +16,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-AGENT = "Atlas/1.0 (https://github.com/JigSawFr/Atlas)"
+AGENT = "Atlas/1.0 (https://github.com/boreale-labs/Atlas)"
 SPARQL = "https://query.wikidata.org/sparql"
 MAX_WAIT = 1800        # seconds a rate-limited service is waited for, at most, in one go
 WAIT_BUDGET = 2700     # seconds all a run's waits for one host come to, at most: past it the host's refusals are raised at once
@@ -32,11 +32,9 @@ REPORT_SCHEMA = 2
 # The sources' files' schema: a new field keeps it, a field changing
 # meaning moves it up; one of another schema is read as no file.
 SOURCE_SCHEMA = 1
-# report.json's own (tools/report.py): 2 since 2026-10-30, when `priced` and
-# `countries` went (a required field gone moves it up). Its one reader is
-# the website's status page (tools/build_site.py), which reads no other.
-REPORT_SCHEMA = 2
 SOURCES = "sources"    # each source's answers, as collected (tools/collect.py)
+BRANCH_LIMIT = 50_000_000   # what jsDelivr serves of a branch (over it, a 403 for every file of it)
+BRANCH_WARN = 0.8           # the share of it at which the run's alert speaks (tools/report.py)
 SHARD_BYTES = 15_000_000   # a source file larger than this is cut in parts (jsDelivr serves 20 MB at most)
 
 
@@ -170,9 +168,21 @@ def scale(value, most):
 
 
 def write(path, payload):
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-        f.write("\n")
+    """`payload` as `path`, all or nothing: written beside it, then moved over
+    it, so a run cut short (a killed job, a full disk) never leaves a half
+    file where the last run's good one was."""
+    tmp = f"{path}.tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+            f.write("\n")
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
     print(f"{path}: {len(payload['games'])} games", file=sys.stderr)
 
 
@@ -277,9 +287,17 @@ def _read_records(directory, name):
     path = os.path.join(directory, name)
     try:
         with open(path, encoding="utf-8") as f:
-            return json.load(f)
+            whole = json.load(f)
     except (OSError, ValueError):
-        pass
+        return _read_parts(path)
+    # Both forms (a file that grew past the cut kept its old whole file on a branch): the newer one's.
+    parts = _read_parts(path)
+    if isinstance(whole, dict) and isinstance(parts, dict) and str(parts.get("generated")) > str(whole.get("generated")):
+        return parts
+    return whole
+
+
+def _read_parts(path):
     folder = path[:-len(".json")]
     try:
         names = sorted((n for n in os.listdir(folder) if n.endswith(".json") and n[:-5].isdigit()),
@@ -334,14 +352,20 @@ def publish_source(out_dir, name, payload, previous_dir, report):
                 f.write(f"`{name}` came out with {now} records against {before} last time: the last run's was kept.\n")
     parts = _parts(payload, key)
     path = os.path.join(out_dir, name)
+    folder = path[:-len(".json")]
     if len(parts) == 1:
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         _dump(path, parts[0])
+        shutil.rmtree(folder, ignore_errors=True)     # the parts of an earlier run, when the file was larger
     else:
-        folder = path[:-len(".json")]
         os.makedirs(folder, exist_ok=True)
         for part in parts:
             _dump(os.path.join(folder, f"{part['part']}.json"), part)
+        for n in os.listdir(folder):                  # parts a smaller file no longer has
+            if n.endswith(".json") and n[:-5].isdigit() and int(n[:-5]) > len(parts):
+                os.remove(os.path.join(folder, n))
+        if os.path.isfile(path):                      # the whole file of an earlier run: read_records takes it first
+            os.remove(path)
     print(f"{name}: {now} records" + (f", {len(parts)} parts" if len(parts) > 1 else ""), file=sys.stderr)
     report.append((name, before, now, kept))
     return not kept
@@ -386,3 +410,13 @@ def timed(out_dir, name, run):
         os.makedirs(os.path.join(out_dir, ".runtimes"), exist_ok=True)
         with open(os.path.join(out_dir, ".runtimes", f"{name}.json"), "w", encoding="utf-8") as f:
             json.dump({"seconds": round(clock.monotonic() - start, 1)}, f)
+
+
+def side_branch(path):
+    """The branch beside `data` a path is published on (tools/branches.conf), None when it is `data`'s own."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "branches.conf"), encoding="utf-8") as f:
+        for line in f:
+            words = line.split()
+            if words and not words[0].startswith("#") and any(path == p or path.startswith(p + "/") for p in words[1:]):
+                return words[0]
+    return None

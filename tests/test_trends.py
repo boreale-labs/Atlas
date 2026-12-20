@@ -14,6 +14,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import build  # noqa: E402
 import common  # noqa: E402
+import schemas  # noqa: E402
 import trends  # noqa: E402
 
 A, B, C = "0100000000010000", "0100000000020000", "0100000000030000"
@@ -259,6 +260,136 @@ class NetworkErrors(unittest.TestCase):
         with mock.patch.object(build, "views", views), mock.patch.object(build.time, "sleep"):
             self.assertEqual(sorted(build.fetch_views(["Lantern Tale", "Echo", "Moss Road"], starts, end)),
                              ["Lantern Tale", "Moss Road"])
+
+
+class Reach(unittest.TestCase):
+    def test_reach_of(self):
+        by_game = {A: [("en", "Lantern_Tale"), ("ja", "Lantern")], "0100000000002000": [("en", "Quiet_Pond")],
+                   "0100000000003000": [("fr", "Missing"), ("zz", "Odd")]}
+        pages = {"en:Lantern_Tale": [10] * 10, "ja:Lantern": [30] * 10, "en:Quiet_Pond": [1] * 10, "zz:Odd": [999] * 10}
+        got = trends.reach_of(by_game, pages)
+        self.assertEqual(got, {A: [25, 0, 0, 0, 0, 75, 0, 0, 0, 0, 0]})     # LANGS order: en fr de es it ja nl pt ko ru zh
+        self.assertEqual(trends.reach_of(by_game, {}), {})
+
+    def test_standing_in_each_language(self):
+        by_game = {"g1": [("en", "A"), ("fr", "A_fr")], "g2": [("en", "B"), ("ja", "B_ja")], "g3": [("fr", "C")], "g4": [("en", "Rare")]}
+        pages = {"en:A": [100] * 4, "fr:A_fr": [50] * 4, "en:B": [20] * 4, "ja:B_ja": [200] * 4, "fr:C": [100] * 4, "en:Rare": [1] * 4}
+        totals = trends.totals_of(by_game, pages)
+        self.assertEqual(sorted(totals), ["g1", "g2", "g3"])              # g4 read under MIN_VIEWS: out
+        st = trends.standing_of(totals)
+        i = {lang: n for n, lang in enumerate(trends.LANGS)}
+        rank = lambda lang: [st["ranks"][g][i[lang]] for g in ("g1", "g2", "g3")]   # noqa: E731
+        self.assertEqual(rank("en"), [1, 2, 0])                           # English: g1 400, g2 80; g3 none
+        self.assertEqual(rank("fr"), [2, 0, 1])                           # French: g3 400, g1 200
+        self.assertEqual(rank("ja"), [0, 1, 0])
+        self.assertEqual((st["counts"][i["en"]], st["counts"][i["fr"]], st["counts"][i["ja"]], st["counts"][i["de"]]), (2, 2, 1, 0))
+        self.assertEqual(st["base"][i["ja"]], round(800 * 100 / 1880, 1))   # Japanese: 800 of the 1,880 views (600 + 880 + 400)
+        self.assertEqual(round(sum(st["base"])), 100)
+        self.assertEqual(trends.standing_of({}), {"base": [0] * len(trends.LANGS), "counts": [0] * len(trends.LANGS), "ranks": {}})
+
+    def test_published_with_the_trends(self):
+        today = datetime.date(2026, 10, 30)
+        sources = {"wikidata/switch-pages.json": {"rows": [flat(A, "https://en.wikipedia.org/wiki/Lantern_Tale")]},
+                   "wikipedia/daily.json": {"generated": today.isoformat(), "pages": {"en:Lantern_Tale": [100] * 35}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            last, out = os.path.join(tmp, "last"), os.path.join(tmp, "out")
+            os.makedirs(os.path.join(last, "platforms", "switch"))
+            with open(os.path.join(last, "platforms", "switch", "popular.json"), "w", encoding="utf-8") as f:
+                json.dump({"schema": common.SCHEMA, "platform": "switch", "games": {A: [90, 5, 80]}}, f)
+            with contextlib.redirect_stderr(io.StringIO()):
+                trends.consolidate(lambda name: sources.get(name, {}), out, last, today)
+            with open(os.path.join(out, "platforms", "switch", "reach.json"), encoding="utf-8") as f:
+                got = json.load(f)
+            self.assertEqual(got["games"], {A: [100] + [0] * (len(trends.LANGS) - 1)})
+            self.assertEqual((got["languages"], got["schema"]), (list(trends.LANGS), common.SCHEMA))
+            self.assertEqual(got["ranks"][A][0], 1)                                  # the one game: first in English
+            self.assertEqual((len(got["base"]), len(got["counts"])), (len(trends.LANGS), len(trends.LANGS)))
+            self.assertEqual(schemas.errors(got, schemas.KINDS["reach"]), [])
+            self.assertEqual(schemas.kind_of("platforms/switch/reach.json"), "reach")
+
+
+class Cadence(unittest.TestCase):
+    """The pages read little are asked once in a few days (2026-11-10), the last run's series kept in between."""
+    TODAY = datetime.date(2026, 11, 10)
+
+    def test_cadence_by_views(self):
+        self.assertEqual(trends.cadence([0] * 91), 7)
+        self.assertEqual(trends.cadence([10] * 91), 7)         # 280 in the last 28 days
+        self.assertEqual(trends.cadence([20] * 91), 3)         # 560
+        self.assertEqual(trends.cadence([100] * 91), 1)        # 2,800: every day
+        self.assertEqual(trends.cadence([100] * 63 + [0] * 28), 7)    # only the last 28 days count
+
+    def test_carried_series(self):
+        days = list(range(1, 92))
+        moved = trends.carried(days, 3, 91)
+        self.assertEqual(len(moved), 91)
+        self.assertEqual(moved[:88], days[3:])                  # the days it still has
+        self.assertEqual(moved[88:], [round(sum(days[-7:]) / 7)] * 3)    # the new ones: the last week's mean
+        self.assertEqual(trends.carried(days, 0, 91), days)
+        self.assertIsNone(trends.carried(days, 91, 91))         # too old
+        self.assertIsNone(trends.carried(days, -1, 91))
+        self.assertIsNone(trends.carried(days[:50], 1, 91))     # another length
+        self.assertIsNone(trends.carried(None, 1, 91))
+
+    def test_each_page_is_due_once_in_its_period(self):
+        for every in (3, 7):
+            days = [datetime.date(2026, 11, 1) + datetime.timedelta(days=i) for i in range(every * 4)]
+            for key in ("en:Lantern_Tale", "fr:Quiet_Pond", "ja:Echo"):
+                self.assertEqual(sum(trends.due(key, every, d) for d in days), 4)       # once in each period
+        self.assertTrue(all(trends.due("en:X", 1, self.TODAY + datetime.timedelta(days=i)) for i in range(5)))
+        # Not the same day for all the pages: the load is spread.
+        keys = [f"en:Page_{i}" for i in range(60)]
+        self.assertGreater(len({trends.due(k, 7, self.TODAY) for k in keys}), 1)
+        self.assertLess(sum(trends.due(k, 7, self.TODAY) for k in keys), 30)
+
+    def previous(self, **pages):
+        return {"end": "2026-11-08", "pages": pages}        # the last run was yesterday's, whose window ended 2026-11-08
+
+    def test_reuse_keeps_what_is_not_due(self):
+        keys = [f"en:Cold_{i}" for i in range(40)]
+        by_game = {f"g{i}": [("en", f"Cold_{i}")] for i in range(40)}
+        previous = self.previous(**{k: [5] * 91 for k in keys})
+        kept = trends.reuse(by_game, previous, self.TODAY)
+        self.assertTrue(0 < len(kept) < 40)                                     # most are kept, the due ones asked
+        self.assertTrue(all(k not in kept or trends.due(k, 7, self.TODAY) is False for k in keys))
+        self.assertTrue(all(v == [5] * 91 for v in kept.values()))               # one day on: a flat series stays flat
+        self.assertEqual(set(trends.reuse(by_game, previous, self.TODAY, everything=True)), set(keys))
+
+    def test_reuse_asks_the_new_hot_and_stale(self):
+        today = self.TODAY
+        by_game = {"a": [("en", "Hot")], "b": [("en", "New")], "c": [("fr", "Short")], "d": [("de", "Old")]}
+        previous = self.previous(**{"en:Hot": [100] * 91, "fr:Short": [1] * 50, "de:Old": [1] * 91})
+        previous["end"] = "2026-10-01"                                           # a last run long ago: nothing can be moved
+        self.assertEqual(trends.reuse(by_game, previous, today), {})
+        previous["end"] = "2026-11-08"
+        got = trends.reuse(by_game, previous, today, everything=True)
+        self.assertNotIn("en:New", got)                                          # never read
+        self.assertNotIn("fr:Short", got)                                        # another length
+        self.assertIn("de:Old", got)
+        self.assertNotIn("en:Hot", trends.reuse(by_game, previous, today))        # a page read much is asked every day
+        for bad in (None, {}, {"end": "no", "pages": {}}, {"end": "2026-11-08", "pages": []}):
+            self.assertEqual(trends.reuse(by_game, bad, today), {})
+
+    def test_fetch_daily_does_not_ask_the_kept(self):
+        asked = []
+
+        def daily(lang, title, start_, end_, fetch):
+            asked.append(f"{lang}:{title}")
+            return [1] * trends.DAYS
+        by_game = {A: [("en", "One"), ("fr", "Two")]}
+        start, end = trends.window(self.TODAY)
+        with mock.patch.object(trends, "daily", daily), contextlib.redirect_stderr(io.StringIO()):
+            got = trends.fetch_daily(by_game, start, end, None, sleep=lambda s: None, skip={"fr:Two"})
+        self.assertEqual((asked, list(got)), (["en:One"], ["en:One"]))
+
+
+class SiteLanguages(unittest.TestCase):
+    def test_every_language_of_the_site_is_read(self):
+        """The site's locales (site/i18n, PlayShelf's too) all have their language's Wikipedia in LANGS."""
+        names = [n[:-5] for n in os.listdir(os.path.join(os.path.dirname(__file__), "..", "site", "i18n")) if n.endswith(".json")]
+        self.assertEqual(len(names), 15)
+        self.assertEqual({n.split("-")[0] for n in names} - set(trends.LANGS), set())
+        self.assertEqual(trends.LANGS[:8], ("en", "fr", "de", "es", "it", "ja", "nl", "pt"))   # reach.json's first columns
 
 
 class Curves(unittest.TestCase):

@@ -6,7 +6,6 @@ import datetime
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -23,6 +22,37 @@ import trends  # noqa: E402
 A, B, C = "0100000000010000", "0100000000020000", "0100000000030000"
 
 
+class TitledbFreshness(unittest.TestCase):
+    def test_stale_line(self):
+        today = datetime.date(2026, 12, 19)
+        self.assertEqual(collect.titledb_stale("2026-12-01", today), "")
+        self.assertEqual(collect.titledb_stale("2026-11-04", today), "")       # 45 days: the limit itself
+        self.assertIn("2026-10-16, 64 days ago", collect.titledb_stale("2026-10-16", today))
+        self.assertEqual(collect.titledb_stale("", today), "")                  # GitHub did not say: nothing said
+
+    def test_newest_release(self):
+        titles = {"1": {"releaseDate": 20260101}, "2": {"releaseDate": 20270101},       # out later: not counted
+                  "3": {"releaseDate": 20260301, "isDemo": True}, "4": {"releaseDate": "bad"}, "5": "x"}
+        self.assertEqual(collect.titledb_newest_release(titles, datetime.date(2026, 12, 19)), 20260101)
+        self.assertEqual(collect.titledb_newest_release({}, datetime.date(2026, 12, 19)), 0)
+
+    def test_collect_records_and_alerts(self):
+        games = {"1": {"id": A, "name": "Lantern Tale", "releaseDate": 20260101}}
+        def fetch(url, **kw):
+            if url.startswith(collect.TITLEDB_COMMITS.split("{")[0]):
+                return [{"commit": {"committer": {"date": "2026-10-16T05:24:13Z"}}}]
+            return games
+        with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(common, "fetch", fetch), \
+                mock.patch.dict(os.environ, {"ALERTS": os.path.join(tmp, "alerts")}):
+            collect.collect_titledb("weekly", out, None, None, datetime.date(2026, 12, 19), [])
+            got = common.read_records(out, "sources/titledb/US.json")
+            self.assertEqual((got["upstream_updated"], got["newest_release"]), ("2026-10-16", 20260101))
+            lines = open(os.path.join(tmp, "alerts"), encoding="utf-8").read().splitlines()
+            self.assertEqual(len(lines), 1)                                         # once, not once a region
+            self.assertIn("64 days ago", lines[0])
+
+
 class SourceFiles(unittest.TestCase):
     def test_parts(self):
         with tempfile.TemporaryDirectory() as out, mock.patch.object(common, "SHARD_BYTES", 200):
@@ -34,6 +64,36 @@ class SourceFiles(unittest.TestCase):
             got = common.read_records(out, "sources/demo/apps.json")
             self.assertEqual(list(got["games"].items()), list(games.items()))   # order kept
             self.assertNotIn("part", got)
+
+    def test_other_form_removed(self):
+        # A file that grows past the cut leaves its whole form behind in the last run's folder, and one that
+        # shrinks its parts: read_records takes the whole file first, so the stale one would hide the new.
+        with tempfile.TemporaryDirectory() as out:
+            report = []
+            name = "sources/demo/apps.json"
+            small = {"schema": 1, "games": {"1": {"name": "Old"}}}
+            common.publish_source(out, name, small, None, report)
+            big = {"schema": 1, "games": {str(n): {"name": f"Lantern Tale {n}"} for n in range(1, 41)}}
+            with mock.patch.object(common, "SHARD_BYTES", 200):
+                common.publish_source(out, name, big, None, report)
+            self.assertFalse(os.path.exists(os.path.join(out, name)))
+            self.assertEqual(len(common.read_records(out, name)["games"]), 40)
+            common.publish_source(out, name, small, None, report)
+            self.assertFalse(os.path.exists(os.path.join(out, "sources/demo/apps")))
+            self.assertEqual(list(common.read_records(out, name)["games"]), ["1"])
+
+    def test_newer_form_read(self):
+        with tempfile.TemporaryDirectory() as out, mock.patch.object(common, "SHARD_BYTES", 200):
+            name = "sources/demo/apps.json"
+            os.makedirs(os.path.join(out, "sources/demo"))
+            with open(os.path.join(out, name), "w", encoding="utf-8") as f:   # an old whole file, left on a branch
+                json.dump({"schema": 1, "generated": "2026-11-07", "games": {"1": {"name": "Old"}}}, f)
+            big = {"schema": 1, "generated": "2026-11-13", "games": {str(n): {"name": f"Lantern Tale {n}"} for n in range(1, 41)}}
+            parts = common._parts(big, "games")
+            os.makedirs(os.path.join(out, "sources/demo/apps"))
+            for part in parts:
+                common._dump(os.path.join(out, "sources/demo/apps", f"{part['part']}.json"), part)
+            self.assertEqual(len(common.read_records(out, name)["games"]), 40)
 
     def test_guard(self):
         with tempfile.TemporaryDirectory() as last, tempfile.TemporaryDirectory() as out:
@@ -155,6 +215,103 @@ class SameFiles(unittest.TestCase):
         self.assertEqual(build.steam_figures(lambda n: src.get(n, {}), apps, before), asked)
 
 
+class SteamSpyKept(unittest.TestCase):
+    def test_games_not_asked_again_keep_the_last_run(self):
+        apps = {A: 900010, B: 900020}
+        answers = {"900010": {"positive": 9}}
+        last = {"900010": {"positive": 1}, "900020": {"positive": 2}, "900099": {"positive": 3}, "bad": 4}
+        collect.keep_answers(answers, last, apps)
+        self.assertEqual(answers, {"900010": {"positive": 9}, "900020": {"positive": 2}})     # asked wins; gone games dropped
+        collect.keep_answers(answers, None, apps)                                              # no last run
+        self.assertEqual(len(answers), 2)
+
+
+class SteamAchievements(unittest.TestCase):
+    def test_figures(self):
+        body = {"achievementpercentages": {"achievements": [{"name": "A", "percent": "74.0"}, {"name": "B", "percent": "4.9"},
+                                                            {"name": "C", "percent": "1.1"}, {"name": "D", "percent": "bad"}]}}
+        self.assertEqual(collect.achievement_figures(body), [3, 26.7, 2])      # "bad" is no achievement; under 5 % is rare
+        self.assertIsNone(collect.achievement_figures({"achievementpercentages": {"achievements": []}}))
+        self.assertIsNone(collect.achievement_figures(None))
+        self.assertIsNone(collect.achievement_figures({"other": 1}))
+
+    def test_collect_the_best_known_games(self):
+        popular = {"schema": common.SCHEMA, "games": {"10": [90, 0, 0], "20": [80, 0, 0], "30": [70, 0, 0]}}
+        bodies = {"10": {"achievementpercentages": {"achievements": [{"name": "A", "percent": "50"}]}},
+                  "30": {"achievementpercentages": {"achievements": []}}}      # 20 is refused, 30 has none
+
+        def fetch(url, **kw):
+            app = url.rsplit("=", 1)[-1]
+            if app == "20":
+                raise urllib.error.URLError("down")
+            return bodies[app]
+        with tempfile.TemporaryDirectory() as tmp:
+            last, out = os.path.join(tmp, "last"), os.path.join(tmp, "out")
+            os.makedirs(os.path.join(last, "platforms", "steam"))
+            with open(os.path.join(last, "platforms", "steam", "popular.json"), "w", encoding="utf-8") as f:
+                json.dump(popular, f)
+            with mock.patch.object(common, "fetch", fetch), mock.patch("sys.stderr"):
+                collect.collect_steam_achievements("weekly", out, last, [], datetime.date(2026, 11, 10), [])
+            with open(os.path.join(out, "sources", "steam-achievements", "apps.json"), encoding="utf-8") as f:
+                got = json.load(f)
+        self.assertEqual(got["games"], {"10": [1, 50.0, 0]})
+        self.assertEqual(got["source_id"], "steam-achievements")
+
+
+    def test_the_rates_are_asked_again_a_quarter_at_a_time(self):
+        apps = [str(a) for a in range(100, 140)]
+        popular = {"schema": common.SCHEMA, "games": {a: [90, 0, 0] for a in apps}}
+        old = {a: [1, 1.0, 0] for a in apps}
+        asked = []
+
+        def fetch(url, **kw):
+            asked.append(url.rsplit("=", 1)[-1])
+            return {"achievementpercentages": {"achievements": [{"name": "A", "percent": "50"}]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            last, out = os.path.join(tmp, "last"), os.path.join(tmp, "out")
+            os.makedirs(os.path.join(last, "platforms", "steam"))
+            os.makedirs(os.path.join(last, "sources", "steam-achievements"))
+            with open(os.path.join(last, "platforms", "steam", "popular.json"), "w", encoding="utf-8") as f:
+                json.dump(popular, f)
+            with open(os.path.join(last, "sources", "steam-achievements", "apps.json"), "w", encoding="utf-8") as f:
+                json.dump({"schema": common.SOURCE_SCHEMA, "games": {**old, "999": [9, 9.0, 9]}}, f)     # 999 left the best known
+            with mock.patch.object(common, "fetch", fetch), mock.patch("sys.stderr"):
+                collect.collect_steam_achievements("weekly", out, last, [], datetime.date(2026, 11, 9), [])
+            with open(os.path.join(out, "sources", "steam-achievements", "apps.json"), encoding="utf-8") as f:
+                got = json.load(f)["games"]
+        self.assertTrue(0 < len(asked) < 40 // 2)                 # about a quarter of 40, not all
+        self.assertEqual(set(got), set(apps))                     # all kept, the one that left gone
+        self.assertEqual({a for a in apps if got[a] == [1, 50.0, 0]}, set(asked))      # the asked ones are new, the others the last run's
+
+
+class MonthlyViews(unittest.TestCase):
+    MONTHS = ["2026-08", "2026-09", "2026-10"]
+
+    def test_the_same_months_are_not_asked_again(self):
+        last = {"months": self.MONTHS, "pages": {"A": [1, 2, 3], "B": [4, 5, 6], "Odd": [1, 2], "Str": ["1", 2, 3]}}
+        asked = []
+
+        def fetch(articles):
+            asked.append(list(articles))
+            return {a: [7, 8, 9] for a in articles}
+        with mock.patch("sys.stderr"):
+            got = collect.monthly_pages(["A", "B", "C", "Odd", "Str"], self.MONTHS, last, fetch)
+        self.assertEqual(asked, [["C", "Odd", "Str"]])                  # new, of another length, of another type: asked
+        self.assertEqual(got, {"A": [1, 2, 3], "B": [4, 5, 6], "C": [7, 8, 9], "Odd": [7, 8, 9], "Str": [7, 8, 9]})
+        with mock.patch("sys.stderr"):
+            self.assertEqual(collect.monthly_pages(["A"], self.MONTHS, last, fetch), {"A": [1, 2, 3]})
+        self.assertEqual(len(asked), 1)                                  # nothing to ask: no call
+
+    def test_a_new_month_asks_them_all(self):
+        last = {"months": ["2026-07", "2026-08", "2026-09"], "pages": {"A": [1, 2, 3]}}
+        with mock.patch("sys.stderr"):
+            got = collect.monthly_pages(["A", "B"], self.MONTHS, last, lambda articles: {a: [0, 0, 1] for a in articles})
+        self.assertEqual(got, {"A": [0, 0, 1], "B": [0, 0, 1]})
+        for nothing in (None, {}, {"months": self.MONTHS}, {"months": self.MONTHS, "pages": []}):
+            with mock.patch("sys.stderr"):
+                self.assertEqual(collect.monthly_pages(["A"], self.MONTHS, nothing, lambda a: {"A": [1, 1, 1]}), {"A": [1, 1, 1]})
+
+
 class RicherSources(unittest.TestCase):
     """What the sheets show beyond the names and the figures (2026-11-07): where a game runs, how the
     Steam Deck takes it, the languages, the age ratings, the capabilities, and the pictures' names (the
@@ -178,6 +335,9 @@ class RicherSources(unittest.TestCase):
         self.assertEqual(kept["categories"], {"supported_player_categoryids": [2, 1], "feature_categoryids": [22], "controller_categoryids": [28]})
         self.assertEqual(kept["assets"], {"header": "ab12/header.jpg", "small_capsule": "cd34/capsule_231x87.jpg"})
         self.assertEqual(kept["screenshots"], [f"ss_{i}.jpg" for i in range(collect.SHOTS)])    # the first ones, by name
+        newer = collect.steam_pictures({"screenshots": {"all_ages_screenshots": [
+            {"filename": "steam/apps/900002/ab12/ss_ab12.jpg?t=1"}, {"filename": "steam/apps/900002/ss_old.jpg?t=1"}]}})
+        self.assertEqual(newer["screenshots"], ["ab12/ss_ab12.jpg", "ss_old.jpg"])    # a newer game's folder is kept
         self.assertEqual(kept["languages"], [[0, 1], [2, 0]])                                    # the supported ones
         self.assertNotIn("trailers", kept)
         self.assertNotIn("supported_languages", kept)

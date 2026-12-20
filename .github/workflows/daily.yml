@@ -102,6 +102,7 @@ jobs:
         run: |
           gh workflow enable daily.yml
           gh workflow enable build.yml
+          gh workflow enable watchdog.yml
       # Anything wrong (a source's job, a platform's step, a file the guard
       # kept): an issue labelled data-alert, or a comment on the open one.
       - name: Alert

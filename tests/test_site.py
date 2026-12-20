@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from xml.etree import ElementTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import editions
@@ -65,6 +66,32 @@ class SiteData(unittest.TestCase):
         self.assertEqual([g[0] for g in lists["trending"]], ["900010"])
         self.assertEqual(lists["popular"][0][1], "Amber Lantern")
         self.assertEqual(self.read("x/switch/lists.json")["upcoming"][0][:3], ["0100C0C0C0C0C000", "Frost Harbor", 20261204])
+
+    def test_the_first_page_of_all_the_platforms(self):
+        everything = self.read("x/all/lists.json")
+        self.assertEqual(everything["platform"], "all")
+        popular = everything["popular"]
+        # A row is its platform's, the platform in front; a game on both platforms is one row, the better ranked's.
+        self.assertTrue(all(row[0] in ("steam", "switch") for row in popular))
+        # Amber Lantern is on both (links.json): one row, not two.
+        self.assertEqual(sum(1 for row in popular if row[1] in ("900010", "0100A1B2C3D4E000")), 1)
+
+    def test_all_lists_keeps_a_game_once_and_the_better_ranked_row(self):
+        pool = {"popular": [("Q1", "switch", ["a", "Game", 70, 0, 0]), ("Q1", "steam", ["1", "Game", 80, 0, 0]), ("steam:2", "steam", ["2", "Other", 60, 0, 0])],
+                "trending": [("Q1", "switch", ["a", "Game", 70, 5]), ("Q1", "steam", ["1", "Game", 80, 5])],
+                "upcoming": [("Q2", "steam", ["3", "Soon", 20270101, 0]), ("Q2", "switch", ["b", "Soon", 20270101, 0])],
+                "recent": []}
+        lists = site_data.all_lists(pool)
+        self.assertEqual([r[:3] for r in lists["popular"]], [["steam", "1", "Game"], ["steam", "2", "Other"]])
+        self.assertEqual(lists["trending"][0][:2], ["steam", "1"])     # the same trend: the better known row
+        self.assertEqual(lists["upcoming"][0][:2], ["steam", "3"])     # a tie on the day: the big platform
+        self.assertEqual(lists["recent"], [])
+
+    def test_all_lists_trending_weighs_the_renown_with_the_rise(self):
+        pool = {"trending": [("a", "steam", ["1", "Unknown", 20, 600]), ("b", "steam", ["2", "Known", 80, 150]), ("c", "steam", ["3", "Flat", 90, 0])]}
+        lists = site_data.all_lists(pool)
+        # 600 % on a renown of 20 is worth less than 150 % on 80 (and no rise is last, whatever the renown).
+        self.assertEqual([r[1] for r in lists["trending"]], ["2", "1", "3"])
 
     def test_sheet(self):
         s = self.sheet("switch", "0100A1B2C3D4E000")
@@ -209,6 +236,27 @@ class SiteData(unittest.TestCase):
         self.assertEqual(site_data.similar_row("a", "A", 70, "", ["g:farm"]), ["a", "A", 70, "", ["g:farm"]])
         self.assertEqual(site_data.similar_row("a", "A", 70, "s9", []), ["a", "A", 70, "s9"])
 
+    def test_just_out_and_on_this_day(self):
+        scores = {"a": [50, 0, 0], "b": [40, 0, 0], "c": [30, 0, 0], "d": [20, 0, 0], "e": [0, 0, 0], "f": [10, 0, 0]}
+        games = {"a": {"release": 20261020}, "b": {"release": 20241102}, "c": {"release": 20010101}, "d": {"release": 20200102},
+                 "e": {"release": 20261030}, "f": {"release": 20261101}}
+        recent, days = site_data.by_release(scores, games, {"f": "a"}, "2026-11-02")
+        self.assertEqual(recent, [("a", 20261020)])      # out in the last days; an unscored game and an edition are left out
+        self.assertEqual(days["1102"], [("b", 20241102)])
+        self.assertNotIn("1020", days)                   # this year's releases are not "on this day"
+        self.assertEqual(site_data.by_release(scores, games, {}, None), ([], {}))
+        self.assertEqual(self.read("x/steam/days.json")["days"], {})
+
+    def test_share_pages(self):
+        page = site_data.share_page("steam", "900010", 'Amber "Lantern" <1>')
+        self.assertIn("Amber &quot;Lantern&quot; &lt;1&gt; · Atlas", page)
+        self.assertIn("store_item_assets/steam/apps/900010/header.jpg", page)
+        self.assertIn('url=../../../explore/#steam/game/900010"', page)
+        self.assertNotIn("og:image", site_data.share_page("switch", "0100A1B2C3D4E000", "Amber"))
+        # a page for each of the best known games that has a name
+        self.assertTrue(os.path.exists(os.path.join(self.out, "g", "steam", "900010", "index.html")))
+        self.assertFalse(os.path.exists(os.path.join(self.out, "g", "switch")))     # no page for a game with no name
+
     def test_an_edition_is_one_game_with_its_game(self):
         names = {"a": "Venetica", "b": "Venetica - Gold Edition", "c": "Venetica: Deluxe Edition", "d": "Other - Gold Edition",
                  "e": "Resident Evil 4", "f": "Resident Evil 4", "g": "Resident Evil 4 Deluxe Edition", "h": "Venetica Gold"}
@@ -262,6 +310,9 @@ class SiteData(unittest.TestCase):
         site_data.build(self.data, self.out)
         st = self.read("x/steam/stats.json")
         self.assertEqual(st["games"], 3)
+        # the timeline: each year of `years` has its best known games first
+        self.assertEqual(sorted(st["by_year"]), sorted(str(y) for y, _, _ in st["years"]))
+        self.assertEqual(st["by_year"]["2024"][0][:3], ["900010", "Amber Lantern", 70])
         self.assertEqual(st["critics"], {"n": 2, "mean": 89.0, "median": 89.0, "hist": [0] * 8 + [1, 1]})
         self.assertEqual(st["renown"]["mean"], 40.0)
         self.assertEqual((len(st["renown"]["q"]), st["renown"]["q"][0], st["renown"]["q"][50], st["renown"]["q"][100]), (101, 10, 40, 70))
@@ -272,6 +323,31 @@ class SiteData(unittest.TestCase):
         every = self.read("x/stats.json")["platforms"]
         self.assertEqual(every[0][:4], ["steam", 3, 2, 89.0])
         self.assertEqual((site_data.mean([]), site_data.median([3, 1, 2]), site_data.median([1, 2])), (None, 2, 1.5))
+
+    def test_reach_on_a_sheet(self):
+        body = {"schema": 1, "languages": ["en", "fr", "ja", "ko"], "games": {"1": [63, 8, 29, 0], "2": [0, 0, 0, 0], "3": [50, 50], "4": "x"}}
+        self.assertEqual(site_data.reach_of(body), {"1": [["en", 63], ["ja", 29], ["fr", 8]]})    # by share, none at 0, a row of another length left out
+        # With the file's standing: the rank, how many games have one, and the share against the language's.
+        full = dict(body, ranks={"1": [3, 40, 7, 0], "2": [0, 0, 0, 0]}, counts=[380, 300, 150, 0], base=[40.0, 20.0, 10.0, 0])
+        self.assertEqual(site_data.reach_of(full)["1"], [["en", 63, 3, 380, 1.6], ["ja", 29, 7, 150, 2.9], ["fr", 8, 40, 300, 0.4]])
+        self.assertEqual(site_data.reach_of(dict(full, ranks={"1": [0, 0, 5, 0]}))["1"][1], ["ja", 29, 5, 150, 2.9])   # none in English: no rank there
+        for other in ({}, {"languages": "en", "games": {}}, {"languages": ["en"], "games": []}):
+            self.assertEqual(site_data.reach_of(other), {})
+        put(self.data, "platforms/switch/reach.json", {"schema": 1, "languages": ["en", "fr"], "games": {"0100A1B2C3D4E000": [75, 25]}})
+        site_data.build(self.data, self.out)
+        sheets = [g for n in os.listdir(os.path.join(self.out, "x", "switch", "g")) for g in self.read(f"x/switch/g/{n}").items()]
+        self.assertEqual(dict(sheets)["0100A1B2C3D4E000"]["reach"], [["en", 75], ["fr", 25]])
+        unified = [u for n in os.listdir(os.path.join(self.out, "x", "u")) if n != "meta.json" for u in self.read(f"x/u/{n}").values()]
+        self.assertEqual([e.get("reach") for u in unified for e in u["platforms"] if e["p"] == "switch"], [[["en", 75], ["fr", 25]]])
+
+    def test_overall_stats_count_a_game_once(self):
+        """x/all/stats.json: every game once across the platforms, its renown the best of them, its critics' the mean."""
+        sc = site_data.overall({"Q1": [[80, 0, 90], [60, 0, 70]], "Q2": [[40, 0, 0]], "steam:9": [[10, 0, 50]], "Q3": [[100, 0, 0], [20, 0, 0]]})
+        self.assertEqual(sc["games"], 4)                                                 # a game on two platforms is one
+        self.assertEqual(sc["renown"]["q"][100], 100)                                    # its best renown: Q3's 100, not the 20
+        self.assertEqual(sc["renown"]["q"][0], 10)
+        self.assertEqual(sc["critics"], {"n": 2, "mean": 65.0, "median": 65.0})          # Q1's mean 80, steam:9's 50
+        self.assertEqual(site_data.overall({})["renown"]["q"], [])
 
     def test_browse(self):
         self.steam_games()
@@ -292,7 +368,7 @@ class SiteData(unittest.TestCase):
         self.assertEqual((summary["steam"]["browse"], summary["steam"]["pages"]), (3, 1))
 
     def test_the_atlas_score_of_a_row(self):
-        # The same weights as atlasScore() of explore.js (worked out by hand: 28 + 12.64 + 16 over 0.7).
+        # The same weights as atlasScore() of explore/ (worked out by hand: 28 + 12.64 + 16 over 0.7).
         self.assertEqual(site_data.atlas_score([64, 0, 80], {"reviews": [100, 90]}), 81)
         self.assertEqual(site_data.atlas_score([64, 0, 0], {}), 0)                    # renown alone is no quality signal
         self.assertEqual(site_data.atlas_score([0, 0, 0], {"igdb_rating": [80, 10]}), 0)   # under 20 ratings
@@ -374,7 +450,7 @@ class SiteData(unittest.TestCase):
         self.assertNotIn("countries", lists)
         self.assertNotIn("history_shards", lists)
         self.assertNotIn("prices", self.sheet("switch", "0100A1B2C3D4E000"))
-        self.assertEqual(sorted(os.listdir(os.path.join(self.out, "x", "switch"))), ["browse", "facets.json", "g", "lists.json", "names.json", "stats.json"])
+        self.assertEqual(sorted(os.listdir(os.path.join(self.out, "x", "switch"))), ["browse", "days.json", "facets.json", "g", "lists.json", "names.json", "stats.json"])
 
     def test_names(self):
         names = self.read("x/steam/names.json")
@@ -390,7 +466,7 @@ class SiteData(unittest.TestCase):
         self.assertEqual(site_data.platforms(self.data), ["steam", "switch"])
 
     def test_shard_matches_explorer(self):
-        # explore.js: h = imul(h, 31) + code, unsigned 32 bits.
+        # explore/: h = imul(h, 31) + code, unsigned 32 bits.
         self.assertEqual(site_data.shard("620", 256), (((ord("6") * 31 + ord("2")) * 31 + ord("0")) % 2 ** 32) % 256)
         self.assertLess(site_data.shard("0100A1B2C3D4E000", 64), 64)
 
@@ -426,6 +502,51 @@ class Build(unittest.TestCase):
             with open(os.path.join(out, "CNAME"), encoding="utf-8") as f:
                 self.assertEqual(f.read().strip(), "atlas.boreale.dev")
 
+    def test_news_page_and_feed(self):
+        # What's new (news/) and its Atom feed, from changes.json: one entry per platform, a stable id, the games named.
+        with tempfile.TemporaryDirectory() as tmp:
+            data = os.path.join(tmp, "data")
+            sample(data)
+            out = os.path.join(tmp, "site")
+
+            def build():
+                subprocess.run([sys.executable, os.path.join(ROOT, "tools/build_site.py"), out, data], check=True, capture_output=True)
+
+            def read(path):
+                with open(os.path.join(out, path), encoding="utf-8") as f:
+                    return f.read()
+
+            build()      # no changes.json: a note, a feed with no entries
+            self.assertIn("Nothing to report yet", read("news/index.html"))
+            self.assertNotIn("<entry>", read("news/feed.xml"))
+            put(data, "changes.json", {"schema": 1, "generated": "2026-11-02", "future": 1, "platforms": {
+                "steam": {"new": ["900010", "900099"], "trends": [["900020", 10, 210]]},
+                "switch": {"out_today": ["0100C0C0C0C0C000"], "weird": ["x"]}, "nowhere": {"new": ["1"]}}})
+            build()
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools/check_site.py"), out], check=True, capture_output=True)
+            page, feed = read("news/index.html"), read("news/feed.xml")
+            self.assertIn("<h2>Steam</h2>", page)
+            self.assertIn('href="../explore/#steam/game/900010">Amber Lantern</a>', page)
+            self.assertIn("900099", page)                       # a game with no name shows its id
+            self.assertIn("Moss &amp; Märchen", page)
+            self.assertIn("10 → 210", page)
+            self.assertIn("Frost Harbor", page)                 # out today, named by upcoming.json
+            self.assertNotIn("nowhere", page)                   # a platform the site does not know is left out
+            self.assertLess(page.index("<h2>Nintendo Switch</h2>"), page.index("<h2>Steam</h2>"))   # by name
+            self.assertIn('<generator uri="https://github.com/boreale-labs/Atlas" version="1">', feed)
+            self.assertEqual(feed.count("<entry>"), 2)
+            self.assertIn("<id>tag:atlas.boreale.dev,2026-11-02:steam</id>", feed)
+            self.assertIn("<updated>2026-11-02T00:00:00Z</updated>", feed)
+            self.assertIn("rel=\"alternate\" type=\"application/atom+xml\"", read("index.html"))
+            ElementTree.fromstring(feed.encode("utf-8"))        # well formed
+            self.assertIn("Nouveaux jeux", read("fr/news/feed.xml"))
+            self.assertIn('xml:lang="fr"', read("fr/news/feed.xml"))
+            # A changes.json of another schema (a later one) reads as none, and is not written over.
+            put(data, "changes.json", {"schema": 2, "generated": "2026-11-02", "platforms": {"steam": {"new": ["900010"]}}})
+            build()
+            self.assertIn("Nothing to report yet", read("news/index.html"))
+            self.assertNotIn("<entry>", read("news/feed.xml"))
+
     def test_status_page(self):
         # The data's status (status/): each source's and platform's state against the report's day.
         with tempfile.TemporaryDirectory() as tmp:
@@ -436,8 +557,10 @@ class Build(unittest.TestCase):
                 "wikidata": {"files": 30, "records": 900, "bytes": 5000, "generated": "2026-10-28"},
                 "steamspy": {"files": 1, "records": 500, "bytes": 3000, "generated": "2026-10-28"},
                 "igdb": {"files": 0, "records": 0, "bytes": 0, "generated": ""}},
-                "platforms": {"switch": {"games": 2, "linked": 0.5, "reviewed": 0.5, "generated": "2026-11-02"},
-                              "nes": {"games": 7, "linked": 0.25, "reviewed": 0, "generated": "2026-11-02"}}})
+                "platforms": {"switch": {"games": 2, "linked": 0.5, "reviewed": 0.5, "generated": "2026-10-28"},
+                              "nes": {"games": 7, "linked": 0.25, "reviewed": 0, "generated": "2026-11-02"}},
+                "branches": {"data": {"bytes": 41_000_000, "limit": 50_000_000, "share": 0.82},
+                             "sources": {"bytes": 12_000_000, "limit": 50_000_000, "share": 0.24}}})
             out = os.path.join(tmp, "site")
             subprocess.run([sys.executable, os.path.join(ROOT, "tools/build_site.py"), out, data], check=True,
                            capture_output=True)
@@ -451,8 +574,24 @@ class Build(unittest.TestCase):
             self.assertIn('class="state ok"', row("steamspy"))        # weekly, 5 days is in time
             self.assertIn('class="state missing"', row("igdb"))
             self.assertIn("weekly build", page)
+            # The branches' sizes against jsDelivr's limit: the fullest first, marked from 80 %.
+            self.assertIn("Branch sizes", page)
+            self.assertIn('class="state late">Near the limit', row("data"))
+            self.assertIn('<td class="num">82%</td>', row("data"))
+            self.assertIn('class="state ok"', row("sources"))
+            self.assertLess(page.index("<code>data</code>"), page.index("<code>sources</code></th><td><span"))
+            # A platform's file is weekly: 5 days behind the report is in time, even for switch (its popular.json is daily).
+            self.assertIn('class="state ok"', page.split("Nintendo Switch</th>", 1)[1].split("</tr>", 1)[0])
+            self.assertIn("data-ago", row("wikipedia"))
             self.assertIn("<td class=\"num\">50%</td>", page)
             self.assertIn("The old machines (1)", page)
+            # The verdict leads: wikidata is behind (late), igdb has no data.
+            self.assertIn('<p class="verdict late">2 late or without data, out of 4 sources and 2 platforms: igdb, wikidata.</p>', page)
+            self.assertLess(page.index('class="verdict late"'), page.index('<dl class="stats">'))
+            # A share under half carries its why; the old machines' summary says where they stand.
+            self.assertIn('<span class="hint" tabindex="0" title="Most Nintendo Entertainment System games have no twin', page)
+            self.assertIn('<td class="num">50%</td>', page.split("Nintendo Switch</th>", 1)[1].split("</tr>", 1)[0])  # half or more: no hint
+            self.assertIn('<span class="retro-state ok">all up to date</span>', page)
             self.assertNotIn("With prices", page)
             self.assertIn('href="../data/report.json"', page)
             with open(os.path.join(out, "fr/status/index.html"), encoding="utf-8") as f:
@@ -477,8 +616,37 @@ class Build(unittest.TestCase):
                 self.assertIn("No report yet", f.read())
 
 
+class PlatformCards(unittest.TestCase):
+    def test_only_a_card_that_differs_has_a_badge(self):
+        import build_site
+        catalog = build_site.boreale.catalogs(build_site.SITE / "i18n")["en-US"]
+        summary = {"switch": {"games": 10, "generated": "2026-12-15"}}
+        cards = build_site.platform_cards("en-US", catalog, "../", summary)
+        switch = [c for c in cards.split("\n") if "<h3>Nintendo Switch</h3>" in c][0]
+        self.assertNotIn('class="state', switch)        # live: no badge
+        self.assertIn("Explore", switch)
+        steam = [c for c in cards.split("\n") if "<h3>Steam</h3>" in c][0]
+        self.assertIn('class="state">Coming', steam)     # not live yet: the badge stays
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class MenuVersions(unittest.TestCase):
+    def test_header_shows_the_projects_latest_releases(self):
+        import build_site  # puts library/boreale-site on the path
+        catalog = build_site.boreale.catalogs(build_site.SITE / "i18n")["en-US"]
+        saved = build_site.VERSIONS
+        try:
+            build_site.VERSIONS = {"aurore": "1.3.1", "playguard": "1.3.0"}
+            page = build_site.header("en-US", catalog, "../", "explore/", "explore")
+            self.assertIn('<span class="sites-version">1.3.1</span>', page)
+            self.assertIn('<span class="sites-version">1.3.0</span>', page)
+            build_site.VERSIONS = {}  # offline or unreadable: no versions, no error
+            self.assertNotIn("sites-version", build_site.header("en-US", catalog, "../", "explore/", "explore"))
+        finally:
+            build_site.VERSIONS = saved
 
 
 class Size(unittest.TestCase):
@@ -505,3 +673,32 @@ class GameNames(unittest.TestCase):
     def test_unify_takes_the_mixed_case_spelling(self):
         entries = {"steam": ("1", {"name": "Doom"}), "switch": ("2", {"name": "DOOM"}), "gog": ("3", {"name": "DOOM"})}
         self.assertEqual(site_data.unify(entries, {})["name"], "Doom")
+
+
+class Licence(unittest.TestCase):
+    """The footer names the licence the repository's LICENSE file is under."""
+
+    def test_the_footer_names_the_agpl_of_the_licence_file(self):
+        with open(os.path.join(ROOT, "LICENSE"), encoding="utf-8") as f:
+            self.assertIn("GNU AFFERO GENERAL PUBLIC LICENSE", f.read())
+        i18n = os.path.join(ROOT, "site", "i18n")
+        for name in sorted(os.listdir(i18n)):
+            with open(os.path.join(i18n, name), encoding="utf-8") as f:
+                footer = json.load(f)["footer_about"]
+            self.assertIn("AGPL-3.0", footer, name)
+            self.assertNotRegex(footer, r"(?<!A)GPL-3\.0", name)
+
+class EarlyPreview(unittest.TestCase):
+    def test_every_page_shows_the_pill_in_every_language(self):
+        import build_site
+        catalogs = build_site.boreale.catalogs(build_site.SITE / "i18n")
+        self.assertEqual(len(catalogs), 15)
+        for code, catalog in catalogs.items():
+            for key in ("preview_badge", "preview_title", "preview_text"):
+                self.assertTrue(catalog.get(key), f"{code}: {key}")
+            for page in ("explore", "status"):
+                hero = build_site.hero(page, catalog, "../", code)
+                self.assertIn(f'>{catalog["preview_badge"]}</a>', hero)
+                self.assertIn("status/#early-preview", hero)
+        self.assertIn("{{preview_pill}}", (build_site.SITE / "hero.html").read_text(encoding="utf-8"))
+        self.assertIn('id="early-preview"', (build_site.SITE / "status.html").read_text(encoding="utf-8"))

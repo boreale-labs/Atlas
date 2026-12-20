@@ -4,6 +4,10 @@ holds them cut for a phone, one platform a folder:
 
 - x/<platform>/lists.json: the lists the explorer opens on (the best known,
   the trending, the coming soon), each game with its name;
+- x/<platform>/days.json: for each day of the year (MMDD) the best known games released that day in an earlier
+  year, for the first page's "On this day"; lists.json also holds the games out in the last RECENT_DAYS days;
+- g/<platform>/<id>/index.html: for each platform's SHARE_LIST best known games a page that gives a link preview
+  (title, Steam's header) and opens the game's sheet, for the share button;
 - x/<platform>/names.json: every game with a name, for the search (an edition is found by its name and opens its game);
 - x/<platform>/facets.json: for each facet (genres, modes, series,
   developers, publishers, themes, perspectives, tags, year) its values with
@@ -20,8 +24,12 @@ holds them cut for a phone, one platform a folder:
 
 Python's standard library only. Usage: see tools/build_site.py.
 """
+import datetime
+import html
 import json
+import math
 import os
+import re
 from bisect import bisect_left
 
 from common import SCHEMA
@@ -34,6 +42,11 @@ import trends
 import wdfacts
 
 LIST = 200              # games a list holds
+RECENT_DAYS = 60        # days back the "just out" list reaches (the page shows the last week or two of them)
+RECENT_LIST = 40        # games it holds
+DAY_LIST = 4            # games a day of the year holds in days.json
+SHARE_LIST = 60         # best known games a platform has a page of their own for, so a shared link has a preview (explore/router.js SHARE_LIST)
+SHARE_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
 PAGE = 5000             # games a page of the browse index holds
 FACETS = ("genres", "themes", "modes", "perspectives", "styles", "moods", "gameplay", "content", "access",
           "series", "developers", "publishers", "tags")
@@ -55,7 +68,7 @@ STORES = {
 
 
 def shard(game_id: str, shards: int) -> int:
-    """The shard a game's sheet is in; explore.js computes the same."""
+    """The shard a game's sheet is in; explore/core.js `shard()` computes the same."""
     h = 0
     for c in game_id:
         h = (h * 31 + ord(c)) & 0xFFFFFFFF
@@ -182,11 +195,51 @@ def year_of(game: dict) -> int:
     return release // 10000 if isinstance(release, int) and release >= 10_000_000 else 0
 
 
-# A list's row may end with the name of a picture for its tile, a letter and a name (explore.js `tile()`):
+# A list's row may end with the name of a picture for its tile, a letter and a name (explore/ `tile()`):
 # "s<app>" Steam's header of the same game (by links.json or the game's own Steam app), "i<id>" IGDB's cover,
 # and in the lists only (their names are long: some 70 characters, a page of the browse index would double)
 # "g<name>" GOG's own landscape cover. Steam's own rows need none: their id is the app.
 LONG_PICTURES = {"gog": "g"}
+
+
+def by_release(scores: dict, games: dict, editions: dict, generated) -> tuple:
+    """The games out in the RECENT_DAYS before `generated`, best known first, and for each day of the year (MMDD)
+    the best known ones released that day in an earlier year: ([(id, release)], {MMDD: [(id, release)]})."""
+    try:
+        today = datetime.date.fromisoformat(generated)
+    except (TypeError, ValueError):
+        return [], {}
+    now = today.year * 10000 + today.month * 100 + today.day
+    back = today - datetime.timedelta(days=RECENT_DAYS)
+    start = back.year * 10000 + back.month * 100 + back.day
+    recent, days = [], {}
+    for gid, score in scores.items():
+        game = games.get(gid)
+        release = game.get("release") if isinstance(game, dict) else None
+        if gid in editions or not isinstance(release, int) or release < 10_000_000 or not score[0]:
+            continue
+        if start <= release <= now:
+            recent.append((-score[0], gid, release))
+        if release // 10000 < today.year:
+            days.setdefault(f"{release % 10000:04d}", []).append((-score[0], gid, release))
+    recent.sort()
+    return ([(g, r) for _, g, r in recent],
+            {day: [(g, r) for _, g, r in sorted(rows)[:DAY_LIST]] for day, rows in sorted(days.items())})
+
+
+def share_page(platform: str, gid: str, name: str) -> str:
+    """The page a shared link opens on: the name and a picture for the preview of chat apps and social sites, then
+    the game's sheet in the explorer (g/<platform>/<id>/index.html, three folders under the site's root)."""
+    target = f"../../../explore/#{platform}/game/{gid}"
+    title = html.escape(f"{name} · Atlas")
+    image = (f'<meta property="og:image" content="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{gid}/header.jpg">'
+             if platform == "steam" and gid.isdigit() else "")
+    return (f'<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">'
+            f'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src \'none\'; base-uri \'none\'; form-action \'none\'">'
+            f'<title>{title}</title><meta property="og:type" content="website"><meta property="og:site_name" content="Atlas">'
+            f'<meta property="og:title" content="{title}"><meta property="og:description" content="Scores, traits and alike games.">{image}'
+            f'<meta http-equiv="refresh" content="0; url={target}"></head>\n<body><p><a href="{target}">{title}</a></p></body></html>\n')
 
 
 def picture(platform: str, gid: str, game, link, store: dict, long_ok: bool) -> str:
@@ -210,7 +263,7 @@ def picture(platform: str, gid: str, game, link, store: dict, long_ok: bool) -> 
 
 def atlas_score(score: list, game) -> int:
     """The Atlas score of a game on one platform, 0 when no signal backs it: the same weights as `atlasScore()` of
-    explore.js, which pools a game's platforms (the list scores a platform's own).
+    explore/, which pools a game's platforms (the list scores a platform's own).
       critics 35 %  the critics' score, store 30 %  the stores' good reviews pulled toward 70 as if 40 more were read,
       players 15 %  IGDB's players' rating (20 ratings or more) pulled toward 70 as if 30 more were read,
       reach 20 %  the square root of the renown back on 100; the weights are worked out over the signals there are,
@@ -311,6 +364,7 @@ def similar_row(o: str, name: str, score: int, pic: str, shared: list) -> list:
 
 STAT_TOP = 12           # genres, studios and publishers a platform's figures name
 STAT_LIST = 10          # games in its best rated and hidden gems
+STAT_YEAR_LIST = 3     # the best known games the timeline shows for a year
 STAT_YEARS = 30         # years of releases it counts, the latest
 
 
@@ -402,7 +456,7 @@ def stats(platform: str, best: list, games: dict, names: dict, tags: dict, spell
     hist = [0] * 10
     for c in critics:
         hist[min(9, max(0, int(c) // 10))] += 1
-    years, groups = {}, {"genres": {}, "developers": {}, "publishers": {}, "modes": {}}
+    years, groups, per_year = {}, {"genres": {}, "developers": {}, "publishers": {}, "modes": {}}, {}
     for gid, sc in rows:
         game = games.get(gid)
         if not isinstance(game, dict):
@@ -410,6 +464,7 @@ def stats(platform: str, best: list, games: dict, names: dict, tags: dict, spell
         year = year_of(game)
         if year:
             years.setdefault(year, []).append(sc[2])
+            per_year.setdefault(year, []).append((-sc[0], gid))
         traits = trait_names(game, tags, spelled)
         for kind, found in groups.items():
             for value in dict.fromkeys(traits.get(kind, ())):
@@ -439,10 +494,86 @@ def stats(platform: str, best: list, games: dict, names: dict, tags: dict, spell
         "critics": {"n": len(critics), "mean": mean(critics), "median": median(critics), "hist": hist},
         "renown": {"mean": mean(renown), "median": median(renown), "q": quantiles(renown)},
         "years": [[y, len(years[y]), mean([c for c in years[y] if c])] for y in latest],
+        # each of those years' best known games, for the timeline: {year: [[id, name, renown, picture], ...]}
+        "by_year": {str(y): [[g, names[g], -r, *([pic(g, False)] if pic(g, False) else [])] for r, g in sorted(per_year[y])[:STAT_YEAR_LIST]] for y in latest},
         "genres": top("genres"), "developers": top("developers", 3), "publishers": top("publishers", 3),
         "modes": [[v, len(scs)] for v, scs in sorted(groups["modes"].items(), key=lambda x: (-len(x[1]), x[0]))[:6]],
         "best": named(best_rated), "gems": named(gems),
     }
+
+
+REACH_KEPT = 6      # languages of a game's reach on its sheet
+
+
+def reach_of(body: dict) -> dict:
+    """{game: [[language, percent, rank, how many, ratio], …]} from a platform's reach.json: where the game is read on
+    Wikipedia, its REACH_KEPT first languages by share, the ones nobody reads it in left out. `rank` (1 the most read)
+    and `how many` games have one in the language are the file's `ranks` and `counts`; `ratio` is its share against
+    the language's share of all the views (`base`): 2 is read twice as much there as games are. A row is only
+    [language, percent] where the file has no rank; {} for a file of another shape."""
+    languages, out = body.get("languages"), {}
+    if not isinstance(languages, list) or not isinstance(body.get("games"), dict):
+        return out
+    ranks, counts, base = body.get("ranks"), body.get("counts"), body.get("base")
+    ranks = ranks if isinstance(ranks, dict) else {}
+    counts = counts if isinstance(counts, list) and len(counts) == len(languages) else None
+    base = base if isinstance(base, list) and len(base) == len(languages) else None
+    for gid, shares in body["games"].items():
+        if isinstance(shares, list) and len(shares) == len(languages) and all(isinstance(x, int) for x in shares):
+            mine = ranks.get(gid) if isinstance(ranks.get(gid), list) and len(ranks.get(gid)) == len(languages) else None
+            found = []
+            for i, (lang, x) in enumerate(zip(languages, shares)):
+                if x <= 0 or not isinstance(lang, str):
+                    continue
+                row = [lang, x]
+                if mine and counts and isinstance(mine[i], int) and mine[i] > 0:
+                    row += [mine[i], counts[i]]
+                    if base and isinstance(base[i], (int, float)) and base[i] > 0:
+                        row.append(round(x / base[i], 1))
+                found.append((x, lang, row))
+            if found:
+                out[gid] = [row for _, _, row in sorted(found, key=lambda r: (-r[0], r[1]))[:REACH_KEPT]]
+    return out
+
+
+def overall(everyone: dict) -> dict:
+    """The figures of all the games of all the platforms, each game once, for a sheet of a game on several platforms
+    (its standing among the platforms' games, not one's): {game: [[renown, trend, critics], …]}, a game's renown
+    being its best across its platforms (as its sheet's) and its critics' score their mean."""
+    renown = [max(sc[0] for sc in scs) for scs in everyone.values()]
+    critics = [mean([sc[2] for sc in scs if sc[2]]) for scs in everyone.values() if any(sc[2] for sc in scs)]
+    return {"games": len(renown), "critics": {"n": len(critics), "mean": mean(critics), "median": median(critics)},
+            "renown": {"mean": mean(renown), "median": median(renown), "q": quantiles(renown)}}
+
+
+ALL_LIST = 100          # games a list of all the platforms holds
+
+
+def all_lists(pool: dict) -> dict:
+    """The first page of all the platforms at once. `pool` has, for each of the lists (popular, trending, upcoming,
+    recent), (key, platform, row) of every platform's list: key is the game's Wikidata item when it has one, so a
+    game on several platforms is one row, the one of the platform that ranks it first (today's big platforms win a
+    tie). Trending is ranked by the renown times the log of the rise, not by the rise alone. Each row is its platform's, with the platform in front: [platform, id, name, ...]."""
+    def seat(platform):
+        return PRIORITY.index(platform) if platform in PRIORITY else len(PRIORITY)
+    order = {
+        "popular": lambda x: (-x[2][2], seat(x[1]), x[1]),
+        # A rise of 600 % on a game few know is not the first of all the platforms: the renown counts with the rise
+        # (its logarithm, so a rise ten times larger is not ten times better).
+        "trending": lambda x: (-x[2][2] * math.log1p(max(x[2][3], 0)), -x[2][2], seat(x[1]), x[1]),
+        "upcoming": lambda x: (x[2][2], seat(x[1]), x[1]),
+        "recent": lambda x: (-x[2][2], seat(x[1]), x[1]),
+    }
+    out = {"platform": "all"}
+    for kind, by in order.items():
+        seen, rows = set(), []
+        for key, platform, row in sorted(pool.get(kind, ()), key=by):
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append([platform, *row])
+        out[kind] = rows[:ALL_LIST]
+    return out
 
 
 def unify(entries: dict, similar_of: dict) -> dict:
@@ -469,7 +600,7 @@ def unify(entries: dict, similar_of: dict) -> dict:
     for p in order:
         gid, sheet = entries[p]
         entry = {"p": p, "id": gid}
-        for k in ("name", "release", "upcoming", "popular", "reviews", "rating", "igdb_rating", "igdb_cover", "igdb_art", "views", "steam", "gamepass", "tech", "editions", "edition_of", "slug"):
+        for k in ("name", "release", "upcoming", "popular", "reviews", "rating", "igdb_rating", "igdb_cover", "igdb_art", "views", "reach", "steam", "gamepass", "tech", "editions", "edition_of", "slug"):
             if k in sheet:
                 entry[k] = sheet[k]
         out["platforms"].append(entry)
@@ -564,6 +695,8 @@ def build(data_dir: str, out_dir: str) -> dict:
         tally(found.get("games") or {}, found.get("tags") or {}, seen)
     spelled = spelled_of(seen)
     every_platform = []     # each platform's headline figures, side by side (x/stats.json)
+    pool = {"popular": [], "trending": [], "upcoming": [], "recent": []}   # every platform's lists, for the first page of all
+    everyone = {}           # each game once, its scores on every platform it is on (x/all/stats.json)
     for platform in plats:
         files = platform_files(data_dir, platform)
         scores = files["popular"].get("games") or {}
@@ -572,6 +705,7 @@ def build(data_dir: str, out_dir: str) -> dict:
         names = names_of(files)
         upcoming = files["upcoming"].get("games") or {}
         similar = files["similar"].get("games") or {}
+        reach = reach_of(read(os.path.join(data_dir, "platforms", platform, "reach.json")) or {})
         # A game's other editions are one game with it, not games of their own: titledb's (the Switch) and the ones the
         # names give (a name plus edition words, a company in common).
         editions = edition_map(names, games, files["editions"].get("games") or {})
@@ -592,13 +726,27 @@ def build(data_dir: str, out_dir: str) -> dict:
         best = sorted(((g, s) for g, s in scores.items() if g not in editions), key=lambda kv: (-kv[1][0], kv[0]))
         trending = sorted(((g, s) for g, s in scores.items() if s[1] > 0 and g not in editions), key=lambda kv: (-kv[1][1], -kv[1][0], kv[0]))
         soon = sorted(((g, r) for g, r in upcoming.items() if g not in editions), key=lambda kv: (kv[1][0], kv[0]))
+        recent, days = by_release(scores, games, editions, files["popular"].get("generated"))
         lists = {
             "platform": platform,
             "generated": files["popular"].get("generated"),
             "popular": [with_pic([g, names.get(g, ""), *(list(s) + [0, 0, 0])[:3]], g) for g, s in best[:LIST]],
             "trending": [with_pic([g, names.get(g, ""), *(list(s) + [0, 0, 0])[:3]], g) for g, s in trending[:LIST]],
             "upcoming": [with_pic([g, names.get(g, ""), r[0], r[2] if len(r) > 2 else 0], g) for g, r in soon[:LIST]],
+            "recent": [with_pic([g, names[g], r, scores[g][0]], g) for g, r in recent if names.get(g)][:RECENT_LIST],
         }
+        for kind in pool:
+            for row in lists[kind]:
+                # The game's Wikidata item is its key: from links.json, or its own id on the platforms that key games by it.
+                pool[kind].append(((own_links.get(row[0]) or [""])[0] or (row[0] if re.match(r"^Q\d+$", row[0]) else f"{platform}:{row[0]}"), platform, row))
+        for gid, _ in best[:SHARE_LIST]:
+            if names.get(gid) and SHARE_ID.match(gid):
+                folder = os.path.join(out_dir, "g", platform, gid)
+                os.makedirs(folder, exist_ok=True)
+                with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
+                    f.write(share_page(platform, gid, names[gid]))
+        write(os.path.join(base, "days.json"), {"platform": platform, "days": {
+            day: [with_pic([g, names[g], r, scores[g][0]], g) for g, r in rows if names.get(g)] for day, rows in days.items()}})
         write(os.path.join(base, "names.json"),
               # (an edition is found by its name, and opens its game)
               sorted(([editions.get(g, g), n, (scores.get(editions.get(g, g)) or [0])[0]] for g, n in names.items()), key=lambda x: (-x[2], x[1])))
@@ -608,6 +756,10 @@ def build(data_dir: str, out_dir: str) -> dict:
         generated = files["popular"].get("generated")
         figures = stats(platform, best, games, names, tags, spelled, pic, generated)
         write(os.path.join(base, "stats.json"), figures)
+        for gid, sc in best:
+            if names.get(gid):
+                link = (links.get(platform) or {}).get(gid)
+                everyone.setdefault(link[0] if link else f"{platform}:{gid}", []).append(list(sc) + [0, 0, 0])
         every_platform.append([platform, figures["games"], figures["critics"]["n"], figures["critics"]["mean"],
                                figures["renown"]["mean"], median([y for y, n, _ in figures["years"] for _ in range(n)])])
         os.makedirs(os.path.join(base, "browse"), exist_ok=True)
@@ -640,6 +792,8 @@ def build(data_dir: str, out_dir: str) -> dict:
                     sheet["steam"] = game["steam"]
             if gid in curves.get(platform, ()):
                 sheet["views"] = curves[platform][gid]
+            if gid in reach:
+                sheet["reach"] = reach[gid]
             if gid in stores:
                 sheet["tech"] = stores[gid]
             if gid in upcoming:
@@ -687,6 +841,10 @@ def build(data_dir: str, out_dir: str) -> dict:
                              "shards": shards, "generated": files["popular"].get("generated")}
     # [platform, named games, games with a critics' score, critics' average, renown's average, median year of the last years]
     write(os.path.join(out_dir, "x", "stats.json"), {"platforms": sorted(every_platform, key=lambda r: -r[1])})
+    os.makedirs(os.path.join(out_dir, "x", "all"), exist_ok=True)
+    write(os.path.join(out_dir, "x", "all", "stats.json"), overall(everyone))
+    if len(plats) > 1:
+        write(os.path.join(out_dir, "x", "all", "lists.json"), dict(all_lists(pool), generated=max((summary[k].get("generated") or "" for k in summary), default="")))
     one = {q: unify(entries, similar_refs.get(q, {})) for q, entries in kept.items()}
     os.makedirs(os.path.join(out_dir, "x", "u"), exist_ok=True)
     write(os.path.join(out_dir, "x", "u", "meta.json"),

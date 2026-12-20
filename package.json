@@ -1,0 +1,20 @@
+{
+  "name": "atlas-site-tests",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Checks of the site's JavaScript (site/assets); the site itself has no build step and nothing to install.",
+  "scripts": {
+    "check": "for f in site/assets/explore/*.js site/assets/site.js site/assets/sw.js; do node --check \"$f\" || exit 1; done",
+    "lint": "eslint site/assets tests/js eslint.config.mjs",
+    "test": "node --test \"tests/js/*.test.mjs\"",
+    "smoke": "node tests/js/smoke.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "axe-core": "4.13.0",
+    "eslint": "9.39.5",
+    "globals": "17.15.0",
+    "jsdom": "31.0.1",
+    "playwright": "1.63.0"
+  }
+}

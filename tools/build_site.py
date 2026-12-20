@@ -9,7 +9,7 @@ published as it is under data/, cut for the explorer under x/
 their sizes and days. Without it the pages are built with no figures.
 
 site/template.html is the page around site/home.html (the project) and
-site/explore.html (explore/: the explorer, assets/explore.js); each {{key}}
+site/explore.html (explore/: the explorer, assets/explore/, a module a screen); each {{key}}
 is the key's text in the language's catalog, site/i18n/<language>.json.
 The fifteen languages of Boréale's sites (LANGUAGES): English at the root,
 each other one in its folder (fr/, fr-ca/, de/ ... zh-hant/).
@@ -29,10 +29,13 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common  # noqa: E402
+import news  # noqa: E402
 import platforms  # noqa: E402
 from common import REPORT_SCHEMA  # noqa: E402
 import site_data  # noqa: E402
 import taxonomy  # noqa: E402
+import use_examples  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -44,14 +47,25 @@ import boreale_site as boreale  # noqa: E402
 from boreale_site import LANGUAGES, OG_LOCALES, fill, folder  # noqa: E402
 
 ATLAS = boreale.Site("atlas", os.environ.get("SITE_URL"))
+VERSIONS = {}  # the projects' latest releases, for the menu of Boréale's sites (main())
 SITE_URL = ATLAS.url
-GITHUB = "https://github.com/JigSawFr/Atlas"
+GITHUB = "https://github.com/boreale-labs/Atlas"
 # The platforms, in their order: those the data has are live, the others coming.
 PLATFORMS = [(p[0], p[1]) for p in platforms.STORES + platforms.CONSOLES] + [(p[0], p[1]) for p in platforms.RETRO]
-STORE_IDS = {p[0] for p in platforms.STORES + platforms.CONSOLES}   # a button each; the old machines in a list
+STORE_IDS = {p[0] for p in platforms.STORES + platforms.CONSOLES}   # the first group of the platform picker
+# The old machines in the picker, by maker (brand names, not translated); the rest of RETRO is "Other".
+MAKERS = [
+    ("Nintendo", ["nes", "fds", "snes", "n64", "gamecube", "wii", "wiiu", "gb", "gbc", "gba", "nds"]),
+    ("PlayStation", ["ps1", "ps2", "ps3", "psp", "psv"]),
+    ("Xbox", ["xbox-og", "xbox360"]),
+    ("Sega", ["sms", "genesis", "segacd", "gamegear", "saturn", "dreamcast"]),
+    ("Atari", ["atari2600", "atarist"]),
+    ("x_plat_computers", ["c64", "amiga", "zxspectrum", "amstradcpc", "msx", "apple2", "dos"]),
+]
+UI_ICONS = ["search", "chevron-down", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows"]
 MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
 # The pages, by their path under each language's folder.
-PAGES = {"": "home", "explore/": "explore", "status/": "status"}
+PAGES = {"": "home", "explore/": "explore", "news/": "news", "status/": "status"}
 # A file made every day; the others every week (late past 2 and 9 days).
 # The sources collected every day (in part: wikidata's pages, wikipedia's
 # daily views; tools/collect.py); the others every week. The status page
@@ -101,13 +115,38 @@ def platform_cards(language: str, catalog: dict, root: str, summary: dict) -> st
                 items.append(catalog["platform_updated"].replace("{date}", day(s["generated"], language)))
             facts = '<ul class="facts">' + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
             more = f'<a class="more" href="{root}{folder(language)}explore/#{target}/popular">{catalog["platform_explore"]}</a>'
-            state = f'<span class="state live">{catalog["platform_live"]}</span>'
+            state = ""   # a live card carries no badge: only a card that differs ("Coming") has one
         else:
             more = ""
             state = f'<span class="state">{catalog["platform_soon"]}</span>'
         cards.append(f'      <li class="card platform{" soon" if not live else ""}"><div class="head"><h3>{name}</h3>{state}</div>'
                      f'<p>{catalog[f"platform_{key}_text"]}</p>{facts}{more}</li>')
     return "\n".join(cards)
+
+
+def platform_picker(language: str, catalog: dict, summary: dict) -> str:
+    """The platform picker's groups: the stores and consoles, then the old machines by maker. A button each,
+    with its game count (the explorer's script presses the current one and closes the panel)."""
+    names = dict(PLATFORMS)
+    def group(title: str, keys: list) -> str:
+        keys = [k for k in keys if k in summary]
+        if not keys:
+            return ""
+        buttons = "".join(
+            f'<button type="button" data-platform="{k}"><span>{html.escape(names[k])}</span>'
+            f'<small>{number(summary[k]["games"], language)}</small></button>' for k in keys)
+        return f'        <section class="plat-group"><h3>{html.escape(title)}</h3><div class="plat-list">{buttons}</div></section>'
+    retro = [k for k, _ in PLATFORMS if k not in STORE_IDS]
+    placed = {k for _, keys in MAKERS for k in keys}
+    # The first page of all the platforms (x/all/lists.json) is the first choice, ahead of the groups.
+    everyone = ""
+    if len(summary) > 1:
+        everyone = (f'        <section class="plat-group"><div class="plat-list"><button type="button" data-platform="all">'
+                    f'<span>{html.escape(catalog["x_search_all"])}</span></button></div></section>')
+    groups = [everyone, group(catalog["x_plat_current"], [k for k, _ in PLATFORMS if k in STORE_IDS])]
+    groups += [group(catalog.get(maker, maker), keys) for maker, keys in MAKERS]
+    groups.append(group(catalog["x_plat_other"], [k for k in retro if k not in placed]))
+    return "\n".join(g for g in groups if g)
 
 
 def file_kind(name: str) -> str:
@@ -121,7 +160,7 @@ def file_rows(language: str, catalog: dict, index: dict) -> str:
     """index.json's files, a source's or the old machines' kind in one row."""
     groups = {}
     for name, f in sorted(((index or {}).get("files") or {}).items()):
-        # A source's files in one row (they are not copied here: sources/ stays on the data branch).
+        # A source's files in one row (they are not copied here: sources/ is on the `sources` branch).
         key = re.sub(r"^(sources/[^/]+/).*$", r"\1…", name)
         # The old machines' files, one row a kind of file.
         key = re.sub(rf"^platforms/({MACHINES})/", "platforms/<machine>/", key)
@@ -130,7 +169,8 @@ def file_rows(language: str, catalog: dict, index: dict) -> str:
         g["generated"] = max(g["generated"], f.get("generated") or "")
         g["n"] += 1
     groups["index.json"] = {"bytes": 0, "generated": "", "n": 1, "name": "index.json"}
-    rows = []
+    # The root files stay in view; each platform's files, the old machines' and the sources' fold under their folder.
+    folds, root = {}, []
     for key, g in groups.items():
         kind = file_kind(g["name"])
         what = catalog.get(f"file_{kind}", "")
@@ -139,9 +179,26 @@ def file_rows(language: str, catalog: dict, index: dict) -> str:
         shown = html.escape(key) + (f' <small>×{g["n"]}</small>' if g["n"] > 1 else "")
         when = (f'<time datetime="{g["generated"]}" data-age="{2 if daily else 9}" data-late="{catalog["files_late"]}">'
                 f'{day(g["generated"], language)}</time>') if g["generated"] else "—"
-        rows.append(f'          <tr><td><code>{shown}</code></td><td>{what}</td><td>{rhythm}</td>'
-                    f'<td class="num">{size(g["bytes"], language) if g["bytes"] else "—"}</td><td>{when}</td></tr>')
-    return "\n".join(rows)
+        row = (f'<tr><td><code>{shown}</code></td><td>{what}</td><td>{rhythm}</td>'
+               f'<td class="num">{size(g["bytes"], language) if g["bytes"] else "—"}</td><td>{when}</td></tr>')
+        folder = key.split("/")[0:2] if key.startswith("platforms/") and key.count("/") > 1 else key.split("/")[0:1]
+        if "/" not in key:
+            root.append(row)
+        else:
+            folds.setdefault("/".join(folder) + "/", []).append((row, g["n"]))
+    head = ("<colgroup><col class=\"c-file\"><col class=\"c-what\"><col class=\"c-made\"><col class=\"c-size\"><col class=\"c-upd\"></colgroup>")
+    def table(rows, thead=""):
+        return f'<table class="files">{head}{thead}<tbody>\n' + "\n".join(rows) + "\n</tbody></table>"
+    thead = (f'<thead><tr><th scope="col">{catalog["files_file"]}</th><th scope="col">{catalog["files_what"]}</th>'
+             f'<th scope="col">{catalog["files_rhythm"]}</th><th scope="col">{catalog["files_size"]}</th>'
+             f'<th scope="col">{catalog["files_updated"]}</th></tr></thead>')
+    out = [table(root, thead)]
+    for name, items in sorted(folds.items(), key=lambda kv: (kv[0].startswith("sources/"), kv[0])):
+        label = html.escape(name)
+        count = sum(n for _, n in items)
+        out.append(f'<details class="files-fold"><summary><code>{label}</code> <small>×{count}</small></summary>'
+                   + table([r for r, _ in items]) + "</details>")
+    return "\n".join(out)
 
 
 def percent(share, language: str) -> str:
@@ -169,10 +226,78 @@ def state(made: str, report: str, days: int, empty: bool, catalog: dict) -> str:
 
 
 def when(made: str, days: int, catalog: dict, language: str) -> str:
-    """A day, marked late by site.js when older than `days` today."""
+    """A day, marked late by site.js when older than `days` today, and
+    followed by its age today (data-ago: Intl.RelativeTimeFormat, in the
+    page's language)."""
     if not made:
         return "—"
-    return f'<time datetime="{made}" data-age="{days}" data-late="{catalog["files_late"]}">{day(made, language)}</time>'
+    return (f'<time datetime="{made}" data-age="{days}" data-ago data-late="{catalog["files_late"]}">'
+            f'{day(made, language)}</time>')
+
+
+def late_names(report: dict, made: str) -> list:
+    """The sources and platforms of the report that are late or without data (the table's own test)."""
+    names = dict(PLATFORMS)
+    out = []
+    for name, src in sorted((report.get("sources") or {}).items()):
+        days = 2 if name in DAILY_SOURCES else 9
+        late = age(src.get("generated") or "", made)
+        if not src.get("records") or late is None or late > days:
+            out.append(name)
+    for pid, p in (report.get("platforms") or {}).items():
+        late = age(p.get("generated") or "", made)
+        if not p.get("games") or late is None or late > 9:
+            out.append(names.get(pid, pid))
+    return out
+
+
+def verdict(report: dict, made: str, catalog: dict, language: str) -> str:
+    """The page's answer in one line, before the tables: all up to date, or what is late."""
+    late = late_names(report, made)
+    n_sources, n_platforms = len(report.get("sources") or {}), len(report.get("platforms") or {})
+    key = "status_verdict_late" if late else "status_verdict_ok"
+    text = (catalog[key].replace("{late}", number(len(late), language)).replace("{sources}", number(n_sources, language))
+            .replace("{platforms}", number(n_platforms, language)).replace("{names}", html.escape(", ".join(late))))
+    return f'    <p class="verdict {"late" if late else "ok"}">{text}</p>'
+
+
+def linked_cell(name: str, share, catalog: dict, language: str) -> str:
+    """A platform's share of linked games. Below half it carries its why (a store's games mostly have no twin
+    elsewhere), as a tooltip and a focusable label for the keyboard and screen readers."""
+    text = percent(share, language)
+    if (share or 0) >= 0.5:
+        return f'<td class="num">{text}</td>'
+    hint = html.escape(catalog["status_linked_hint"].replace("{platform}", name), quote=True)
+    return f'<td class="num"><span class="hint" tabindex="0" title="{hint}" aria-label="{text}. {hint}">{text}</span></td>'
+
+
+def branches_section(branches, catalog: dict, language: str) -> list:
+    """The size of each branch against the 50 MB jsDelivr serves, from the report's `branches` (none in an older
+    report: no section). A branch at 80 % or more is marked, as the run's alert says it."""
+    if not isinstance(branches, dict) or not branches:
+        return []
+    rows = []
+    for name, b in sorted(branches.items(), key=lambda kv: -(kv[1].get("share") or 0) if isinstance(kv[1], dict) else 0):
+        if not isinstance(b, dict):
+            continue
+        share = b.get("share") or 0
+        near = share >= common.BRANCH_WARN
+        cell = (f'<span class="state late">{catalog["status_branch_near"]}</span>' if near
+                else f'<span class="state ok">{catalog["status_ok"]}</span>')
+        rows.append(f'          <tr><th scope="row"><code>{html.escape(str(name))}</code></th><td>{cell}</td>'
+                    f'<td class="num">{size(b.get("bytes") or 0, language)}</td>'
+                    f'<td class="num">{percent(share, language)}</td></tr>')
+    if not rows:
+        return []
+    label = catalog["status_branches_title"]
+    return ['  <section id="branches" class="section">', '    <div class="section-head">',
+            f'      <h2>{label}</h2>',
+            f'      <p>{catalog["status_branches_lede"].replace("{limit}", size(common.BRANCH_LIMIT, language))}</p>', '    </div>',
+            f'    <div class="table" tabindex="0" role="region" aria-label="{label}">', '      <table class="status">',
+            f'        <thead><tr><th scope="col">{catalog["status_branch"]}</th><th scope="col">{catalog["status_state"]}</th>'
+            f'<th scope="col" class="num">{catalog["files_size"]}</th>'
+            f'<th scope="col" class="num">{catalog["status_branch_share"]}</th></tr></thead>',
+            '        <tbody>', *rows, '        </tbody>', '      </table>', '    </div>', '  </section>', '']
 
 
 def status_body(language: str, catalog: dict, root: str, report: dict, index: dict) -> str:
@@ -190,7 +315,7 @@ def status_body(language: str, catalog: dict, root: str, report: dict, index: di
     if files:
         stats += [(catalog["status_files_count"], number(len(files), language)),
                   (catalog["files_size"], size(sum(f.get("bytes", 0) for f in files.values()), language))]
-    out = ['  <section id="run" class="section">', '    <dl class="stats">']
+    out = ['  <section id="run" class="section">', verdict(report, made, catalog, language), '    <dl class="stats">']
     out += [f"      <div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in stats]
     out += ['    </dl>', '  </section>', '']
     head = (f'<th scope="col">{catalog["status_state"]}</th>')
@@ -203,7 +328,7 @@ def status_body(language: str, catalog: dict, root: str, report: dict, index: di
                     f'<td class="num">{number(s.get("records") or 0, language)}</td>'
                     f'<td class="num">{size(s.get("bytes") or 0, language)}</td>'
                     f'<td>{when(s.get("generated") or "", days, catalog, language)}</td></tr>')
-    out += [f'  <section id="sources" class="section">', '    <div class="section-head">',
+    out += ['  <section id="sources" class="section">', '    <div class="section-head">',
             f'      <h2>{catalog["status_sources_title"]}</h2>', f'      <p>{catalog["status_sources_lede"]}</p>', '    </div>',
             f'    <div class="table" tabindex="0" role="region" aria-label="{catalog["status_sources_title"]}">',
             '      <table class="status">',
@@ -211,6 +336,7 @@ def status_body(language: str, catalog: dict, root: str, report: dict, index: di
             f'<th scope="col" class="num">{catalog["status_records"]}</th><th scope="col" class="num">{catalog["files_size"]}</th>'
             f'<th scope="col">{catalog["files_updated"]}</th></tr></thead>',
             '        <tbody>', *rows, '        </tbody>', '      </table>', '    </div>', '  </section>', '']
+    out += branches_section(report.get("branches"), catalog, language)
     names = dict(PLATFORMS)
     reported = report.get("platforms") or {}
 
@@ -218,11 +344,12 @@ def status_body(language: str, catalog: dict, root: str, report: dict, index: di
         rows = []
         for pid in ids:
             p = reported[pid]
-            days = 2 if DAILY.search(f"platforms/{pid}/popular.json") else 9
+            days = 9  # a platform's file is made by the weekly build (popular.json, the daily one, is another file)
             rows.append(f'          <tr><th scope="row">{html.escape(names.get(pid, pid))}</th>'
                         f'<td>{state(p.get("generated") or "", made, days, not p.get("games"), catalog)}</td>'
                         f'<td class="num">{number(p.get("games") or 0, language)}</td>'
-                        + "".join(f'<td class="num">{percent(p.get(k), language)}</td>' for k in ("linked", "reviewed"))
+                        + linked_cell(names.get(pid, pid), p.get("linked"), catalog, language)
+                        + f'<td class="num">{percent(p.get("reviewed"), language)}</td>'
                         + f'<td>{when(p.get("generated") or "", days, catalog, language)}</td></tr>')
         return [f'    <div class="table" tabindex="0" role="region" aria-label="{label}">', '      <table class="status">',
                 f'        <thead><tr><th scope="col">{catalog["status_platform"]}</th>{head}'
@@ -240,15 +367,51 @@ def status_body(language: str, catalog: dict, root: str, report: dict, index: di
     out += table(stores, catalog["status_platforms_title"])
     if machines:
         retro = catalog["status_retro"].replace("{n}", str(len(machines)))
-        out += [f'    <details class="retro"><summary>{retro}</summary>', *table(machines, retro), '    </details>']
-    out += [f'    <p class="note">{catalog["status_note"]} <a href="{root}data/report.json">report.json</a></p>', '  </section>']
+        behind = [k for k in machines if late_names({"platforms": {k: reported[k]}}, made)]
+        state_text = (catalog["status_retro_late"].replace("{n}", number(len(behind), language)) if behind
+                      else catalog["status_retro_ok"])
+        out += [f'    <details class="retro"><summary>{retro}<span class="retro-state {"late" if behind else "ok"}">'
+                f'{state_text}</span></summary>', *table(machines, retro), '    </details>']
+    out += [f'    <p class="note">{catalog["status_note"]} <a href="{root}data/report.json">report.json</a></p>',
+            f'    <p class="note">{catalog["status_linked_why"]}</p>', '  </section>']
     return "\n".join(out)
+
+
+def news_body(language: str, catalog: dict, root: str, found: dict) -> str:
+    """What's new (news/), from the run's changes.json (tools/news.py): by platform, the games new since the last run,
+    the ones out today and the trends that moved most. Without any, a note."""
+    base = root + folder(language)
+    feed = f'<a href="{root}{folder(language)}news/feed.xml" type="application/atom+xml">{catalog["news_feed"]}</a>'
+    if not found or not found["platforms"]:
+        return (f'  <section id="news" class="section">\n    <p class="note empty">{catalog["news_none"]}</p>\n'
+                f'    <p class="note">{feed}</p>\n  </section>')
+    num = lambda n: number(n, language)   # noqa: E731
+    out = ['  <section id="news" class="section">',
+           f'    <p class="note">{catalog["news_run"].replace("{date}", day(found["generated"], language) or found["generated"])} · {feed}</p>']
+    labels = {"new": catalog["news_new"], "out_today": catalog["news_out"], "trends": catalog["news_trends"]}
+    for entry in found["platforms"]:
+        out += [f'    <div class="news-platform" id="p-{html.escape(entry["id"], quote=True)}">',
+                f'      <h2>{html.escape(entry["name"])}</h2>']
+        for kind in news.KINDS:
+            if entry[kind]:
+                out += [f'      <h3>{labels[kind]} <span class="count">{num(entry["totals"][kind])}</span></h3>',
+                        "      " + news.kind_list(entry, kind, base, catalog, num).replace("<li", "\n        <li").replace("</ul>", "\n      </ul>")]
+        out.append("    </div>")
+    out.append("  </section>")
+    return "\n".join(out)
+
+
+def preview_pill(catalog: dict, root: str, language: str) -> str:
+    """The "Early preview" pill (the sites' rule), on every page; it leads to what it means (status/#early-preview)."""
+    return (f'<a class="pill-preview" href="{root}{folder(language)}status/#early-preview">'
+            f'{catalog["preview_badge"]}</a>')
 
 
 def hero(page: str, catalog: dict, root: str, language: str) -> str:
     if page == "home":   # site/hero.html, filled with the page's values (page_html())
         return (SITE / "hero.html").read_text(encoding="utf-8")
-    return (f'<section class="hero small">\n    <span class="eyebrow">{catalog[f"{page}_eyebrow"]}</span>\n'
+    return (f'<section class="hero small">\n    <p class="pill-eyebrow caps pills">{preview_pill(catalog, root, language)}</p>\n'
+            f'    <span class="eyebrow">{catalog[f"{page}_eyebrow"]}</span>\n'
             f'    <h1>{catalog[f"{page}_title"]}</h1>\n    <p class="lede">{catalog[f"{page}_lede"]}</p>\n  </section>')
 
 
@@ -257,15 +420,16 @@ def header(language: str, catalog: dict, root: str, path: str, page: str) -> str
     home = root + folder(language)
     return ATLAS.header(language, catalog, root, path,
                         links=[("platforms_eyebrow", f"{home}#platforms"), ("files_eyebrow", f"{home}#files"),
-                               ("use_eyebrow", f"{home}#use"), ("nav_status", f"{home}status/")],
-                        cta=("nav_try", f"{home}explore/"), github=GITHUB,
-                        current={"explore": "nav_try", "status": "nav_status"}.get(page))
+                               ("use_eyebrow", f"{home}#use"), ("nav_news", f"{home}news/"), ("nav_status", f"{home}status/")],
+                        cta=("nav_try", f"{home}explore/"), github=GITHUB, latest=VERSIONS,
+                        current={"explore": "nav_try", "news": "nav_news", "status": "nav_status"}.get(page))
 
 
 def footer(language: str, catalog: dict, root: str) -> str:
     home = root + folder(language)
     return ATLAS.footer(language, catalog, root,
                         columns=[(catalog["nav_project"], [(catalog["nav_explore"], f"{home}explore/"),
+                                                           (catalog["nav_news"], f"{home}news/"),
                                                            (catalog["nav_status"], f"{home}status/"),
                                                            ("GitHub", GITHUB), (catalog["footer_releases"], f"{GITHUB}/releases"),
                                                            (catalog["footer_issues"], f"{GITHUB}/issues")])],
@@ -284,6 +448,8 @@ def icon_sprite() -> str:
     symbols += [(f"i-k-{kind}", icon) for kind, icon in taxonomy.KIND_ICONS.items()]
     # A platform's kind, drawn faintly behind its tile on a sheet: a computer's stores and machines, else a console.
     symbols += [("i-d-pc", "monitor"), ("i-d-console", "gamepad-2")]
+    # The explorer's controls (i-ui-<name>).
+    symbols += [(f"i-ui-{name}", name) for name in UI_ICONS]
     return "".join(f'<symbol id="{name}" viewBox="0 0 24 24">{drawing(icon)}</symbol>' for name, icon in symbols)
 
 
@@ -291,12 +457,15 @@ def strings(catalog: dict, language: str, summary: dict) -> str:
     """The explorer's texts and settings, as JSON in the page (data, not a script)."""
     body = {k: v for k, v in catalog.items() if k.startswith("x_")}
     body["_platforms"] = {k: summary[k]["shards"] for k in summary}
+    body["_all"] = len(summary) > 1       # x/all/lists.json: the first page of all the platforms
     body["_names"] = dict(PLATFORMS)
+    if catalog.get("x_xbox_store"):
+        body["_names"]["xbox"] = catalog["x_xbox_store"]       # the one name with a word in it
     return json.dumps(body, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
 def page_html(template: str, language: str, catalog: dict, path: str, page: str, summary: dict, index: dict,
-              report: dict = None) -> str:
+              report: dict = None, found: dict = None) -> str:
     depth = path.count("/") + (1 if language != "en-US" else 0)
     root = "../" * depth
     body = (SITE / f"{page}.html").read_text(encoding="utf-8")
@@ -320,18 +489,17 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         # The hero's drawing: its trending games' rise, as the language writes a share.
         **{f"mock_trend_{i}": "+" + percent(share, language) for i, share in enumerate((1.42, 0.87, 0.54), 1)},
         "status_body": status_body(language, catalog, root, report, index) if page == "status" else "",
-        "scripts": f'<script src="{root}assets/explore.js" defer></script>' if page == "explore" else "",
+        "news_body": news_body(language, catalog, root, found or {}) if page == "news" else "",
+        "feed_link": f'<link rel="alternate" type="application/atom+xml" title="{html.escape(catalog["title_news"], quote=True)}" '
+                     f'href="{root}{folder(language)}news/feed.xml">',
+        "scripts": f'<script type="module" src="{root}assets/explore/main.js"></script>' if page == "explore" else "",
         "audience": ATLAS.audience(root),
         "hero": hero(page, catalog, root, language),
+        "preview_pill": preview_pill(catalog, root, language),
         "platform_cards": platform_cards(language, catalog, root, summary) if page == "home" else "",
         "file_rows": file_rows(language, catalog, index) if page == "home" else "",
-        "platform_buttons": "\n".join(
-            f'        <button type="button" data-platform="{k}">{n}</button>' for k, n in PLATFORMS
-            if k in summary and k in STORE_IDS) if page == "explore" else "",
-        "machine_hidden": "" if any(k in summary and k not in STORE_IDS for k, _ in PLATFORMS) else " hidden",
-        "machine_options": "\n".join(
-            f'          <option value="{k}">{html.escape(n)}</option>' for k, n in PLATFORMS
-            if k in summary and k not in STORE_IDS) if page == "explore" else "",
+        "use_examples": use_examples.panels(catalog) if page == "home" else "",
+        "platform_picker": platform_picker(language, catalog, summary) if page == "explore" else "",
         "strings": strings(catalog, language, summary) if page == "explore" else "",
         "icons": icon_sprite() if page == "explore" else "",
     })
@@ -340,8 +508,10 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
 
 
 def main() -> None:
+    global VERSIONS
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
+    VERSIONS = boreale.latest_versions()
     out = Path(sys.argv[1])
     data = Path(sys.argv[2]) if len(sys.argv) == 3 else None
     if out.exists():
@@ -349,16 +519,19 @@ def main() -> None:
     out.mkdir(parents=True)
     shutil.copytree(SITE / "assets", out / "assets")
     shutil.copy(SITE / "assets" / "favicon.ico", out / "favicon.ico")  # asked for at the root by old browsers
+    shutil.move(out / "assets" / "sw.js", out / "sw.js")              # a worker acts for the folder it is served from
     boreale.copy_assets(out)
-    summary, index, report = {}, {}, {}
+    summary, index, report, found = {}, {}, {}, {}
     if data:
-        # The sources are not the explorer's: left on the data branch, the site smaller.
+        # The sources are not the explorer's: left on their branch, the site smaller.
         shutil.copytree(data, out / "data", ignore=lambda d, names: [n for n in names if n.startswith(".git")
                                                                    or (Path(d) == data and n == "sources")])
         summary = site_data.build(str(data), str(out))
         index = site_data.read(str(data / "index.json")) or {}
         # report.json has its own schema (common.REPORT_SCHEMA): one of another reads as none.
         report = site_data.read(str(data / "report.json"), REPORT_SCHEMA) or {}
+        # changes.json: one of another schema reads as none, and the page and the feed say nothing new.
+        found = news.load(str(data), dict(PLATFORMS))
     catalogs = boreale.catalogs(SITE / "i18n")
     template = (SITE / "template.html").read_text(encoding="utf-8")
     urls = []
@@ -366,15 +539,19 @@ def main() -> None:
         for path, page in PAGES.items():
             target = out / folder(language) / path / "index.html"
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(page_html(template, language, catalogs[language], path, page, summary, index, report),
+            target.write_text(page_html(template, language, catalogs[language], path, page, summary, index, report, found),
                               encoding="utf-8")
             urls.append(SITE_URL + folder(language) + path)
+        hreflang = next(h for c, _, _, h in LANGUAGES if c == language)
+        (out / folder(language) / "news" / "feed.xml").write_text(
+            news.feed(found, catalogs[language], SITE_URL, folder(language), hreflang, urlparse(SITE_URL).hostname or "atlas",
+                      lambda n: number(n, language), date.today().isoformat()), encoding="utf-8")
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8")
     host = urlparse(SITE_URL).hostname or ""
-    if host and not host.endswith("github.io"):
+    if host and host != "github.io" and not host.endswith(".github.io"):
         (out / "CNAME").write_text(host + "\n", encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     total = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())

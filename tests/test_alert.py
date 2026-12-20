@@ -15,7 +15,7 @@ def run(outcomes="", job="success", alerts=""):
         gh = os.path.join(tmp, "gh")
         with open(gh, "w") as f:
             f.write(f'#!/bin/bash\nprintf "%s\\n" "$*" >> "{log}"\n')
-        os.chmod(gh, 0o755)
+        os.chmod(gh, 0o700)
         alerts_file = os.path.join(tmp, "alerts.md")
         with open(alerts_file, "w") as f:
             f.write(alerts)

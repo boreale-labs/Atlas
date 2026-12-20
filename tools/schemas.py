@@ -25,6 +25,7 @@ import subprocess
 import sys
 
 import common
+import index
 
 DATE = {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"}
 DAY = {"type": "integer", "minimum": 0, "maximum": 99991231}
@@ -55,6 +56,7 @@ KINDS = {
             "igdb_rating": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
             "igdb_cover": {"type": "string", "pattern": r"^[a-z0-9]{6,40}$"},
             "igdb_art": {"type": "string", "pattern": r"^[a-z0-9]{6,40}$"},
+            "achievements": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 3, "maxItems": 3},
             "gamepass": {"type": "array", "items": {"enum": ["console", "pc"]}},
             "ps": {"type": "array", "items": {"type": "string", "pattern": r"^[0-9]+$"}},
             "ps_product": {"type": "array", "items": {"type": "string"}},
@@ -71,12 +73,34 @@ KINDS = {
             {"type": "string"}, {"type": "integer", "minimum": 1, "maximum": 100}]}}),
     "upcoming": file_schema("The games still to come: [YYYYMMDD, name] (or with IGDB's hypes)", {
         "type": "array", "minItems": 2, "maxItems": 3, "prefixItems": [DAY, {"type": "string"}, {"type": "integer"}]}),
+    "reach": file_schema("Where a game is read on Wikipedia: its share of views (percent) in each of `languages`, and its rank in each among the file's games", {
+        "type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0, "maximum": 100}},
+        extra={"languages": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+               "base": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 100}},
+               "counts": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+               "ranks": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "integer", "minimum": 0}}}}),
     "editions": file_schema("An edition's game: {edition id: game id}", {"type": "string"}),
     "names": file_schema("Every game's name: {id: name}", {"type": "string"}),
     "gamepass": file_schema("The Game Pass's games: {id: [console, pc]}", {
         "type": "array", "items": {"enum": ["console", "pc"]}}),
-    "links": file_schema("Each game's ids on every platform, by Wikidata item (or \"igdb:<id>\" for a game only IGDB knows)", {
-        "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}}),
+    "links": file_schema("Each game's ids on every platform, by Wikidata item (\"igdb:<id>\" for a game only IGDB knows, "
+                         "\"match:<hash>\" for one only the stores' titles tie); `inferred` marks the ids a title tied", {
+        "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+        extra={"inferred": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {
+            "type": "object", "required": ["confidence", "by"], "properties": {
+                "confidence": {"type": "number", "minimum": 0, "maximum": 1}, "by": {"type": "string"}}}}}}),
+    "links-review": file_schema("Titles tied below the publishing confidence, for a person to read: "
+                                "{\"platform:id|platform:id\": [confidence, why, name, name]}", {
+        "type": "array", "minItems": 4, "maxItems": 4, "prefixItems": [
+            {"type": "number", "minimum": 0, "maximum": 1}, {"type": "string"}, {"type": "string"}, {"type": "string"}]},
+        extra={"publish": {"type": "number", "minimum": 0, "maximum": 1}}),
+    "also": file_schema("A Switch game's other stores: {title id: {platform: [ids]}}", {
+        "type": "object", "additionalProperties": False, "minProperties": 1, "properties": {
+            "steam": {"type": "array", "items": {"type": "string", "pattern": r"^[0-9]+$"}},
+            "ps": {"type": "array", "items": {"type": "string", "pattern": r"^[0-9]+$"}},
+            "xbox": {"type": "array", "items": {"type": "string"}},
+            "gog": {"type": "array", "items": {"type": "string"}},
+            "epic": {"type": "array", "items": {"type": "string"}}}}),
     "platforms": file_schema("The platforms' registry", {
         "type": "object", "required": ["name", "kind"], "properties": {
             "name": {"type": "string"}, "qid": {"type": "string", "pattern": r"^Q\d+$"}, "igdb": {"type": "string"},
@@ -113,13 +137,20 @@ KINDS = {
                                   "type": "object", "required": ["games", "linked", "reviewed"],
                                   "properties": {"linked": {"type": "number", "minimum": 0, "maximum": 1},
                                                  "reviewed": {"type": "number", "minimum": 0, "maximum": 1}}}},
+                              "branches": {"type": "object", "additionalProperties": {
+                                  "type": "object", "required": ["bytes", "limit", "share"],
+                                  "properties": {"bytes": {"type": "integer", "minimum": 0},
+                                                 "limit": {"type": "integer", "minimum": 1},
+                                                 "share": {"type": "number", "minimum": 0}}}},
                               "steps": {"type": "object", "additionalProperties": {"type": "number"}}}},
     "source": {"$schema": "https://json-schema.org/draft/2020-12/schema", "title": "A source's answers, as collected",
                "type": "object", "required": ["schema", "generated", "source", "license"],
                "properties": {**HEAD, "schema": {"const": common.SOURCE_SCHEMA}, "source_id": {"type": "string"},
                               "rows": {"type": "array", "items": {"type": "object",
                                                                   "additionalProperties": {"type": "string"}}},
-                              "games": {"type": "object"}, "items": {}, "pages": {"type": "object"}}},
+                              "games": {"type": "object"}, "items": {}, "pages": {"type": "object"},
+                              # titledb's lists: the day of the upstream's last commit on the list, the newest base game out
+                              "upstream_updated": {"type": "string"}, "newest_release": {"type": "integer"}}},
 }
 
 
@@ -127,10 +158,10 @@ def kind_of(path):
     """The kind of a data file, by its path on the branch (None: not a data file)."""
     if path.startswith("sources/"):
         return "source"
-    if path in ("links.json", "platforms.json", "index.json", "report.json", "changes.json"):
+    if path in ("links.json", "links-review.json", "platforms.json", "index.json", "report.json", "changes.json"):
         return path[:-5]
     m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|editions|names|"
-                 r"gamepass)\.json$", path)
+                 r"gamepass|reach|also)\.json$", path)
     if m:
         return m.group(1).replace(".lite", "")
     return None
@@ -245,6 +276,39 @@ def check(directory, strict=True):
     return wrong
 
 
+def published(directory):
+    """{branch: [messages]} of a publication left half done. index.json (the
+    last branch pushed, `data`) says each file's `generated` and hash as they
+    were when the run published; a file, on `data`, `sources` or `data-stores`,
+    that is missing or says otherwise is from another run than the index's:
+    one branch was pushed and not the others. No index.json: nothing to say."""
+    try:
+        with open(os.path.join(directory, "index.json"), encoding="utf-8") as f:
+            body = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    files = body.get("files") if isinstance(body, dict) and body.get("schema") == common.SCHEMA else None
+    if not isinstance(files, dict):
+        return {}
+    wrong = {}
+    for path, said in sorted(files.items()):
+        if not isinstance(said, dict):
+            continue
+        try:
+            now = index.entry(os.path.join(directory, path))
+        except OSError:
+            found = "missing"
+        else:
+            found = None
+            if now["generated"] != said.get("generated"):
+                found = f"generated {now['generated'] or '-'}, the index says {said.get('generated') or '-'}"
+            elif now["sha256"] != said.get("sha256"):
+                found = "content is not the index's"
+        if found:
+            wrong.setdefault(common.side_branch(path) or "data", []).append(f"{path}: {found}")
+    return wrong
+
+
 def write(directory):
     """schemas/ written again: a schema at each data file's path, and only
     there (a file gone takes its schema with it)."""
@@ -256,13 +320,20 @@ def write(directory):
         target = os.path.join(directory, schema_path(path))
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "w", encoding="utf-8") as f:
-            json.dump({**KINDS[kind], "$id": f"https://cdn.jsdelivr.net/gh/JigSawFr/Atlas@data/{schema_path(path)}"},
+            json.dump({**KINDS[kind], "$id": f"https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/{schema_path(path)}"},
                       f, ensure_ascii=False, indent=1)
             f.write("\n")
 
 
 def put_back(directory, path):
-    """A wrong file as the branch had it (git), or removed when it is new."""
+    """A wrong file as its branch had it (git: `data`, or the branch beside it that holds the path), or removed when it is new."""
+    branch = common.side_branch(path)
+    if branch:
+        last = subprocess.run(["git", "-C", directory, "show", f"refs/remotes/origin/{branch}:{path}"], capture_output=True)
+        if not last.returncode:
+            with open(os.path.join(directory, path), "wb") as f:
+                f.write(last.stdout)
+            return
     if subprocess.run(["git", "-C", directory, "checkout", "HEAD", "--", path], capture_output=True).returncode:
         os.remove(os.path.join(directory, path))
 
@@ -273,7 +344,11 @@ def main():
     for path, found in wrong.items():
         print(f"::error::{path}: " + "; ".join(found[:5]), file=sys.stderr)
     if what == "check":
-        sys.exit(1 if wrong else 0)
+        half = published(directory)
+        for branch, found in half.items():
+            print(f"::error::{branch}: {len(found)} files of another run than index.json's, a publication half done "
+                  f"({'; '.join(found[:3])})", file=sys.stderr)
+        sys.exit(1 if wrong or half else 0)
     for path in wrong:
         put_back(directory, path)
         if os.environ.get("ALERTS"):
