@@ -1,9 +1,21 @@
 name: test
 
+# One run, one required check. `changes` reads which files a pull request or a
+# push touches; each job runs when its files changed, and `ci-ok` passes when
+# every one of them passed or was skipped for want of a change. The branch
+# ruleset requires `ci-ok` alone, so a pull request that touches only the docs
+# is not left waiting for jobs that never start. On a pull request and on
+# main the Python matrix is cut to its pilot (the floor, 3.12); every job and
+# both versions run at night, on demand, with the `ci-full` label, and when
+# `.github/` changes (docs/ci.md of the maintainer's workbench).
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,17 +26,57 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      python: ${{ steps.files.outputs.python }}
+      javascript: ${{ steps.files.outputs.javascript }}
+      smoke: ${{ steps.files.outputs.smoke }}
+      workflows: ${{ steps.files.outputs.workflows }}
+      schemas: ${{ steps.files.outputs.schemas }}
+      matrix: ${{ steps.files.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2   # a pull request's merge commit and its base; a squash on main and its parent
+      - name: Files changed
+        id: files
+        env:
+          EVENT: ${{ github.event_name }}
+          FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci-full') }}
+        run: |
+          full=false
+          case "$EVENT" in schedule|workflow_dispatch) full=true ;; esac
+          [ "$FULL_LABEL" = true ] && full=true
+          files=$(git diff --name-only HEAD^1 HEAD)
+          has() { printf '%s\n' "$files" | grep -Eq "$1"; }
+          has '^\.github/' && full=true
+          flag() { if [ "$full" = true ] || has "$2"; then echo "$1=true"; else echo "$1=false"; fi; }
+          {
+          flag python '^(tools/|tests/|library/|\.gitmodules$|ruff\.toml$)'
+          flag javascript '^(site/assets/|tests/js/|package(-lock)?\.json$|eslint\.config\.mjs$)'
+          flag smoke '^(site/|tests/js/|tools/|library/|package(-lock)?\.json$)'
+          flag workflows '^\.github/'
+          flag schemas '^(tools/|tests/)'
+          if [ "$full" = true ]; then echo 'matrix=["3.12","3.13"]'; else echo 'matrix=["3.12"]'; fi
+          } | tee -a "$GITHUB_OUTPUT"
+        shell: bash
+
   # The oldest Python the guide announces and the newest one in use: the
   # site's build (library/boreale-site) writes f-strings that older versions
   # refuse, which is why the floor is 3.12.
   test:
     name: test (python ${{ matrix.python }})
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
-        python: ["3.12", "3.13"]
+        python: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,6 +89,8 @@ jobs:
   # Mistakes only (rules F and E9 in ruff.toml): an unused import, an undefined
   # name, a syntax error. No style rules.
   lint:
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -51,6 +105,8 @@ jobs:
   # The explorer's script (site/assets): its syntax, ESLint, and Node tests of its pure parts (the favourites read from
   # the browser, the shared list in the address, the sort, the search) in jsdom. No build step: only these checks install.
   javascript:
+    needs: changes
+    if: needs.changes.outputs.javascript == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -63,6 +119,8 @@ jobs:
   # The explorer in a real browser on the site built from the data branch: its views open without a script error or a
   # missing file, and a favourite is kept, shared and read back. (The layout of the pages is site.yml's.)
   smoke:
+    needs: changes
+    if: needs.changes.outputs.smoke == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -89,6 +147,8 @@ jobs:
   # The workflows themselves: a mistake there (a context where it is not
   # allowed, a bad expression) stops every scheduled run (as #11 did).
   workflows:
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -109,6 +169,8 @@ jobs:
   # that the three branches are of one run: a publication half done (one
   # branch pushed, not the others) disagrees with index.json.
   schemas:
+    needs: changes
+    if: needs.changes.outputs.schemas == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -119,3 +181,17 @@ jobs:
           git worktree add "$RUNNER_TEMP/data" origin/data
           tools/side-branches.sh "$RUNNER_TEMP/data"
           python3 tools/schemas.py check "$RUNNER_TEMP/data"
+
+  # The one required check: green when every job above passed or was skipped
+  ci-ok:
+    if: always()
+    needs: [changes, test, lint, javascript, smoke, workflows, schemas]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac
