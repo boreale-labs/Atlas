@@ -13,6 +13,12 @@ import { render } from "./show.js";
 import { fmt1 } from "./stats.js";
 import { bars, card, reveal, trend } from "./tiles.js";
 
+// The way back, a round button kept in the corner (the label says where it goes, when it is not the list).
+export function roundBack(href, where) {
+  const label = where ? `${t("x_back")} · ${where}` : t("x_back");
+  return el("a", { class: "back fab", href, title: label, "aria-label": label, text: "←" });
+}
+
 export function renderSheet(m, backHref, views) {
   if (barOff) barOff();
   document.body.classList.remove("x-sheet-find");
@@ -27,7 +33,7 @@ export function renderSheet(m, backHref, views) {
   sheet.classList.toggle("tinted", multi);
   if (multi) sheet.style.setProperty("--tint", `hsl(${hueOf(m.qid || m.id || m.name || "")} 55% 52%)`); else sheet.style.setProperty("--tint", TINTS[es[0].p] || `hsl(${hueOf(es[0].p)} 60% 50%)`);
   // The way back is a round button that stays in the corner of the window, not a link on the picture.
-  const back = el("a", { class: "back fab", href: backHref, title: t("x_back"), "aria-label": t("x_back"), text: "←" });
+  const back = roundBack(backHref);
   const shown = pictures(es);
   const wide = shown.backdrops.length || shown.poster;
   const cover = wide ? null : shown.hero ? pictureCover(m, shown.hero, "hero") : drawnCover(m);

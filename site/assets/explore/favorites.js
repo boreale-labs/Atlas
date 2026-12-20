@@ -5,6 +5,7 @@ import { PLATFORMS, S, chip, el, get, labelOf, num, results, shard, sheet, t, ym
 import { atlasScore } from "./facts.js";
 import { CMP_MAX, compared, countFavs, favHref, favs, keepCompared, keepFavs, keepLists, listNames, picOf } from "./favs.js";
 import { platformSheet } from "./game.js";
+import { roundBack } from "./sheet.js";
 import { gameHref, miniRing } from "./platforms.js";
 import { favImage } from "./play.js";
 import { go, nameOf, pressed, route, setStatus } from "./router.js";
@@ -186,7 +187,7 @@ export async function compareView(query) {
   pressed("x-views", "view", "favorites");
   setStatus(t("x_loading"));
   const got = (await Promise.all(query.getAll("g").slice(0, 3).map((k) => sheetOfKey(k).catch(() => null)))).filter(Boolean);
-  const back = el("a", { class: "back", href: `#${route().platform}/favorites` }, `← ${t("x_favorites")}`);
+  const back = roundBack(`#${route().platform}/favorites`, t("x_favorites"));
   sheet.hidden = false;
   sheet.classList.remove("with-backdrop");
   if (got.length < 2) {

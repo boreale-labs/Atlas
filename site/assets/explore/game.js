@@ -4,7 +4,7 @@ import { syncPlatform } from "./controls.js";
 import { PLATFORMS, el, get, results, shard, sheet, t } from "./core.js";
 import { gameHref } from "./platforms.js";
 import { from, pressed, setFrom, setStatus } from "./router.js";
-import { backTo, renderSheet } from "./sheet.js";
+import { backTo, renderSheet, roundBack } from "./sheet.js";
 
 // The sheet of a game on several platforms, by its Wikidata item.
 export async function unified(qid, query) {
@@ -16,7 +16,7 @@ export async function unified(qid, query) {
   const part = await get(`x/u/${shard(qid, meta.shards)}.json`);
   const u = part[qid];
   if (!u) {
-    sheet.replaceChildren(el("a", { class: "back", href: backTo(from || PLATFORMS[0]) }, `← ${t("x_back")}`), el("p", { text: t("x_not_found") }));
+    sheet.replaceChildren(roundBack(backTo(from || PLATFORMS[0])), el("p", { text: t("x_not_found") }));
     sheet.hidden = false;
     setStatus("");
     return;
@@ -49,7 +49,7 @@ export async function game(platform, id, query) {
     return unified(g.qid);
   }
   if (!g) {
-    sheet.replaceChildren(el("a", { class: "back", href: backTo(platform) }, `← ${t("x_back")}`), el("p", { text: t("x_not_found") }));
+    sheet.replaceChildren(roundBack(backTo(platform)), el("p", { text: t("x_not_found") }));
     sheet.hidden = false;
     setStatus("");
     return;
