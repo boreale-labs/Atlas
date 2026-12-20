@@ -54,12 +54,14 @@ jobs:
           has() { printf '%s\n' "$files" | grep -Eq "$1"; }
           has '^\.github/' && full=true
           flag() { if [ "$full" = true ] || has "$2"; then echo "$1=true"; else echo "$1=false"; fi; }
+          {
           flag python '^(tools/|tests/|library/|\.gitmodules$|ruff\.toml$)'
           flag javascript '^(site/assets/|tests/js/|package(-lock)?\.json$|eslint\.config\.mjs$)'
           flag smoke '^(site/|tests/js/|tools/|library/|package(-lock)?\.json$)'
           flag workflows '^\.github/'
           flag schemas '^(tools/|tests/)'
           if [ "$full" = true ]; then echo 'matrix=["3.12","3.13"]'; else echo 'matrix=["3.12"]'; fi
+          } | tee -a "$GITHUB_OUTPUT"
         shell: bash
 
   # The oldest Python the guide announces and the newest one in use: the
