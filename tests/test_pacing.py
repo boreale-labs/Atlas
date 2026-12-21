@@ -1,4 +1,5 @@
 import email.message
+import http.client
 import io
 import os
 import sys
@@ -169,6 +170,13 @@ class Fetch(unittest.TestCase):
     def test_the_waits_add_up_for_a_host(self):
         self.run_with([refusal(503, 30), refusal(503, 40), Answer()])
         self.assertEqual(common.WAITED["example.org"], 71.0)
+
+    def test_an_answer_cut_short_is_asked_again(self):
+        self.assertEqual(self.run_with([http.client.IncompleteRead(b""), Answer()]), {"ok": True})
+
+    def test_an_answer_always_cut_short_is_raised_as_unreachable(self):
+        with self.assertRaises(urllib.error.URLError):
+            self.run_with([http.client.IncompleteRead(b"")] * 4)
 
     def test_a_404_is_none_and_another_error_is_raised(self):
         self.assertIsNone(self.run_with([refusal(404)]))

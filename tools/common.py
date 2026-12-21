@@ -4,6 +4,7 @@ data file (publish) with its guard: a file that has lost too many games
 against the last run's (a source down, not the world changed) is not
 published, the last run's is kept and said.
 """
+import http.client
 import json
 import math
 import os
@@ -154,6 +155,14 @@ def fetch(url, tries=4, patient=True, timeout=120, data=None, headers=None):
                 pacer.done(started)
             if attempt == tries - 1:
                 raise
+        except http.client.HTTPException as e:
+            # An answer cut short (IncompleteRead, a closed connection) is not an OSError: ask again, and
+            # past the last try raise what the callers already handle as an unreachable service.
+            if pacer:
+                pacer.done(started)
+            print(f"{url.split('?')[0]}: answer cut short ({type(e).__name__}), asked again", file=sys.stderr)
+            if attempt == tries - 1:
+                raise urllib.error.URLError(e) from e
         time.sleep(2 ** attempt)
     return None
 
