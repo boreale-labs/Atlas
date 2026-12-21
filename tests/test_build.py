@@ -48,6 +48,17 @@ class Build(unittest.TestCase):
                 binding(tid="0100000000020800", links="50")]
         self.assertEqual(build.games(rows), {"0100000000010000": (12, "A's_game"), "0100000000020000": (3, None)})
 
+    def test_qids(self):
+        w = "http://www.wikidata.org/entity/"
+        rows = [binding(tid="0100000000010000", game=w + "Q20", links="5"),
+                binding(tid="0100000000010000", game=w + "Q9", links="5"),
+                binding(tid="0100000000010000", game=w + "Q30", links="2"),
+                binding(tid="0100000000020000", game=w + "Q7", links="1", score="84%"),
+                binding(tid="0100000000030000", links="4"),                     # a source without the item
+                binding(tid="0100000000040000", game="http://x/not-an-item", links="4"),
+                binding(tid="0100000000020800", game=w + "Q1", links="50")]     # not a base game
+        self.assertEqual(build.qids(rows), {"0100000000010000": "Q9", "0100000000020000": "Q7"})
+
     def test_months(self):
         starts, end = build.months(datetime.date(2026, 1, 15))
         self.assertEqual(starts, [datetime.date(2025, 10, 1), datetime.date(2025, 11, 1), datetime.date(2025, 12, 1)])
