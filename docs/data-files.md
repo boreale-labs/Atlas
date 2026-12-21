@@ -27,6 +27,7 @@ lists every file, whatever its branch. Each platform has a folder of its own in 
 | `platforms/switch/games.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/games.json` |
 | `platforms/switch/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/similar.json` |
 | `platforms/switch/names.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/names.json` |
+| `platforms/switch/versions.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/versions.json` |
 | `platforms/switch/editions.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/editions.json` |
 | `platforms/switch/reach.json` (and `platforms/steam/reach.json`, on `@data-stores`) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/reach.json` |
 | `platforms/switch/also.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/also.json` |
@@ -213,7 +214,7 @@ The games whose release date, as the US eShop gives it, is in the next year: `[Y
    "steam": {"app": 504230, "positive": 117545, "negative": 3057, "owners": 2000000, "ccu": 1174}}}}
 ```
 
-A game has its `name` (titledb's US list's, else the British or the Japanese one's) and its `release` (YYYYMMDD: the eShop's date, the same lists in the same order); `platforms/switch/names.json` gives every base game titledb knows its name, `{title id: name}`. Each trait is `[Wikidata id, English label]` (the label is empty when Wikidata has none), 12 at most of a kind. With IGDB, a game may also have `themes`, `keywords` and `perspectives`, each trait `[IGDB id, name]`, and `igdb_rating`: `[players' rating 0..100, how many rated]` (IGDB's users, not the critics), and `igdb_cover` and `igdb_art`: the names of its cover and of its first artwork (a wide picture) on IGDB's image service (names only; no picture is copied). `steam` is there for a game also sold on Steam: its reviews (`positive`, `negative`), from Steam's store at every run (its count and share of positive reviews), and the lower bound of its `owners` and its players at once (`ccu`) when SteamSpy last saw it (0 when it never did). SteamSpy allows a request a second, so each run asks it for as many games as 10 minutes allow, the ones not known yet first, and keeps the last run's figures for the others.
+A game has its `name` (titledb's US list's, else the British or the Japanese one's) and its `release` (YYYYMMDD: the eShop's date, the same lists in the same order); `platforms/switch/names.json` gives every base game titledb knows its name, `{title id: name}`; `platforms/switch/versions.json` gives each base game its versions, languages and players (below). Each trait is `[Wikidata id, English label]` (the label is empty when Wikidata has none), 12 at most of a kind. With IGDB, a game may also have `themes`, `keywords` and `perspectives`, each trait `[IGDB id, name]`, and `igdb_rating`: `[players' rating 0..100, how many rated]` (IGDB's users, not the critics), and `igdb_cover` and `igdb_art`: the names of its cover and of its first artwork (a wide picture) on IGDB's image service (names only; no picture is copied). `steam` is there for a game also sold on Steam: its reviews (`positive`, `negative`), from Steam's store at every run (its count and share of positive reviews), and the lower bound of its `owners` and its players at once (`ccu`) when SteamSpy last saw it (0 when it never did). SteamSpy allows a request a second, so each run asks it for as many games as 10 minutes allow, the ones not known yet first, and keeps the last run's figures for the others.
 
 `platforms/switch/similar.json`:
 
@@ -240,6 +241,16 @@ likeness by words counts four fifths of one by traits, 10 at most a game and
 ```
 
 A game's other editions (a Deluxe, a Complete Edition, a Game of the Year, the game with a DLC pack), each with the game it is one of: the edition out first, under the same publisher and a name that differs only by its edition words (`tools/editions.py`). Words that make another game (Remastered, Special, Enhanced, a second title after "+") keep the games apart. `similar.json` leaves a game's own editions out of its list.
+
+`platforms/switch/versions.json`:
+
+```json
+{"schema": 1, "generated": "2026-12-21", "source": "blawar/titledb (versions.json, US.en.json)",
+ "games": {"0100000000010000": {"versions": [[65536, 20171026], [131072, 20171130]],
+                                "langs": ["en", "fr", "zh-Hans"], "players": 4}}}
+```
+
+What the eShop knows of each base game that `games.json` does not carry (it lists only the games with traits, this file every game titledb says something of). `versions`: every version served, `[version, YYYYMMDD]`, the oldest first, so the last is the newest (the 100 newest at most); a version is the number the console reads (65536 is v1.0.0, 131072 v2.0.0 in the usual way). It tells a client that an update exists even for a game it has no update of. `langs`: the game's languages as BCP 47 codes (the two `zh` of titledb are `zh-Hans` and `zh-Hant`; a single `zh` stays `zh`). `players`: the most players on one console, one included. A key is left out when titledb says nothing of it, and a game with none of the three has no entry. Demos and updates are not in the file. The newest version also shows on a game's sheet on the site, "Latest version". The versions come from `sources/titledb/versions.json`, kept like the lists.
 
 `platforms/switch/reach.json` (and Steam's), made every day with the trends:
 

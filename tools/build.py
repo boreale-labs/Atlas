@@ -57,6 +57,7 @@ import common
 import editions
 import features
 import igdb
+import tech
 import text
 # Shared with the other tools, which read them here too.
 from common import (AGENT, GUARD_FLOOR, GUARD_KEEP, MAX_WAIT, SCHEMA, SPARQL, count_in, fetch,  # noqa: F401
@@ -347,6 +348,32 @@ def releases_of(src):
     return out
 
 
+def versions_of(src):
+    """{title id: {"versions": [[version, YYYYMMDD], ...], "langs": [...], "players": n}} of the base games titledb knows
+    a version, a language or a number of players of: the versions the eShop served (oldest first, the last the
+    newest), the languages as the sheet's `langs` (tech.switch), the most players on one console (as the game says it,
+    one included). A game without any of the three has no entry."""
+    out = {}
+    for tid, rows in (src("titledb/versions.json").get("games") or {}).items():
+        tid = base_id(tid)
+        if tid and isinstance(rows, list) and rows:
+            out[tid] = {"versions": rows}
+    for entry in (src("titledb/US.json").get("games") or {}).values():
+        tid = base_id(entry.get("id"))
+        if not tid or entry.get("isDemo") in (True, "True"):
+            continue
+        langs = tech.switch(entry).get("langs")
+        players = entry.get("numberOfPlayers")
+        one = out.get(tid) or {}
+        if langs and "langs" not in one:
+            one["langs"] = langs
+        if isinstance(players, int) and not isinstance(players, bool) and players >= 1 and "players" not in one:
+            one["players"] = players
+        if one:
+            out[tid] = one
+    return dict(sorted(out.items()))
+
+
 def views_known(src):
     """{title id: (sitelinks, English page)}, the games whose views count."""
     return games(common.bindings(src("wikidata/switch.json").get("rows") or []))
@@ -418,6 +445,11 @@ def consolidate(src, out_dir, previous_dir, today):
         "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(),
         "source": "blawar/titledb (US.en.json, else GB.en.json, else JP.ja.json)",
         "games": dict(sorted(names.items()))}, previous_dir, report)
+    found_versions = versions_of(src)
+    if found_versions:
+        publish(out_dir, f"platforms/{SWITCH}/versions.json", {
+            "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(), "source": "blawar/titledb (versions.json, US.en.json)",
+            "games": found_versions}, previous_dir, report)
     # The games alike: by their traits, then by what the eShop says of them
     # (titledb's names, descriptions, categories and publishers) for the
     # many games Wikidata knows nothing of.

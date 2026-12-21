@@ -78,6 +78,22 @@ class Build(unittest.TestCase):
         self.assertEqual(got, {A: 20170303, B: 20180615})       # the US date first, else the next list's; no demo, no zero
         self.assertEqual(build.releases_of(lambda name: {}), {})
 
+    def test_versions_and_languages(self):
+        A, B, C = "0100000000010000", "0100000000020000", "0100000000030000"
+        files = {"titledb/versions.json": {"games": {A: [[65536, 20171026], [131072, 20171130]], "0100000000010800": [[65536, 20180101]],
+                                                    C: [[65536, 20190101]]}},
+                 "titledb/US.json": {"games": {"1": {"id": A, "languages": ["en", "zh", "zh"], "numberOfPlayers": 4},
+                                                "2": {"id": B, "languages": ["fr"], "numberOfPlayers": 1},
+                                                "3": {"id": "0100000000030000", "isDemo": True, "languages": ["de"]},
+                                                "4": {"id": "0100000000040000", "languages": [], "numberOfPlayers": 0}}}}
+        got = build.versions_of(lambda name: files.get(name, {}))
+        self.assertEqual(got[A], {"versions": [[65536, 20171026], [131072, 20171130]], "langs": ["en", "zh-Hans", "zh-Hant"], "players": 4})
+        self.assertEqual(got[B], {"langs": ["fr"], "players": 1})            # one player is said too: it is the game's own figure
+        self.assertEqual(got[C], {"versions": [[65536, 20190101]]})           # a demo's languages are not the game's
+        self.assertNotIn("0100000000010800", got)                             # an update's id is not a game
+        self.assertNotIn("0100000000040000", got)                             # nothing said, no entry
+        self.assertEqual(build.versions_of(lambda name: {}), {})
+
     def test_upcoming(self):
         today = datetime.date(2026, 10, 28)
         titles = {

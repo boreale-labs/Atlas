@@ -45,6 +45,9 @@ export function techBlock(es, wd) {
   const most = (key) => Math.max(0, ...techs.map((x) => (x.players && x.players[key]) || 0));
   const players = [most("local") ? t("x_players_local", { n: most("local") }) : "", most("online") ? t("x_players_online", { n: most("online") }) : ""].filter(Boolean);
   if (players.length) row(t("x_players"), ...chips(players));
+  // The newest version the eShop served (tools/tech.py's `ver`: [version, day]).
+  const ver = techs.map((x) => x.ver).find(Boolean);
+  if (ver) row(t("x_version_latest"), ...chips([`v${ver[0]} · ${ymd(ver[1])}`]));
   const found = new Set(union("feat"));
   if (found.has("controller")) found.delete("controller_partial");
   const feat = FEATURES.filter((f) => found.has(f));

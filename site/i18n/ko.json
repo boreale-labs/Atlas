@@ -242,6 +242,7 @@
   "x_players": "플레이어 수",
   "x_players_local": "로컬 최대 {n}명",
   "x_players_online": "온라인 최대 {n}명",
+  "x_version_latest": "최신 버전",
   "x_f_achievements": "업적",
   "x_f_cloud": "클라우드 저장",
   "x_f_controller": "컨트롤러 지원",
