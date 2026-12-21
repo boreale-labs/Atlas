@@ -67,7 +67,7 @@ from common import (AGENT, GUARD_FLOOR, GUARD_KEEP, MAX_WAIT, SCHEMA, SPARQL, co
 # Switch title id, its sitelinks and English page, and each of its critics'
 # scores with the number of reviews behind it (a row each).
 QUERY = """
-SELECT ?tid ?links ?article ?score ?count WHERE {
+SELECT ?tid ?game ?links ?article ?score ?count WHERE {
   ?game wdt:P11072 ?tid; wikibase:sitelinks ?links.
   OPTIONAL { ?article schema:about ?game; schema:isPartOf <https://en.wikipedia.org/>. }
   OPTIONAL { ?game p:P444 ?statement. ?statement ps:P444 ?score. OPTIONAL { ?statement pq:P7887 ?count } }
@@ -109,6 +109,22 @@ def games(bindings, ident=None):
         if not old or links > old[0] or (links == old[0] and article and not old[1]):
             out[tid] = (links, article or (old[1] if old else None))
     return out
+
+
+def qids(bindings, ident=None):
+    """{title id: Wikidata item "Q123"}: the item with the most sitelinks when
+    several claim one id (the smallest number on a tie). Rows without `game` (a
+    source collected before the query asked for it) give nothing."""
+    ident = ident or base_id
+    best = {}
+    for b in bindings:
+        tid, item = ident(b["tid"]["value"]), features.qid(b.get("game", {}).get("value"))
+        if not tid or not item:
+            continue
+        rank = (-int(b["links"]["value"]), int(item[1:]))
+        if tid not in best or rank < best[tid][0]:
+            best[tid] = (rank, item)
+    return {tid: item for tid, (_, item) in best.items()}
 
 
 def score_of(text):
@@ -408,6 +424,8 @@ def consolidate(src, out_dir, previous_dir, today):
     print(f"{len(known)} games with a Switch title id", file=sys.stderr)
     critics = reviews(rows)
     print(f"{len(critics)} with critics' scores", file=sys.stderr)
+    items = qids(rows)
+    print(f"{len(items)} with a Wikidata item", file=sys.stderr)
     read = views_from(known, src("wikipedia/monthly.json").get("pages") or {})
 
     # The traits and the Steam audience, then the games alike.
@@ -422,8 +440,10 @@ def consolidate(src, out_dir, previous_dir, today):
     names = names_of(src)
     releases = releases_of(src)
     table = {}
-    for tid in sorted(set(game_traits) | set(steam) | set(found["ratings"]) | set(found["covers"]) | set(found["arts"])):
+    for tid in sorted(set(game_traits) | set(steam) | set(found["ratings"]) | set(found["covers"]) | set(found["arts"]) | set(items)):
         entry = {"name": names[tid]} if tid in names else {}
+        if tid in items:
+            entry["qid"] = items[tid]
         if tid in releases:
             entry["release"] = releases[tid]       # as the other platforms' games have it: the sheet's date, the lists by year
         entry.update(game_traits.get(tid, {}))
