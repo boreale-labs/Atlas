@@ -63,6 +63,8 @@ import wdfacts
 import xbox
 
 TITLEDB_REGIONS = ("US.en.json", "GB.en.json", "JP.ja.json")
+TITLEDB_VERSIONS = "versions.json"      # {title id: {version: day}}, every update the eShop ever served
+VERSIONS_KEPT = 100                     # the newest versions of a game that are kept
 TITLEDB = "https://raw.githubusercontent.com/blawar/titledb/master/{file}"
 TITLEDB_COMMITS = "https://api.github.com/repos/blawar/titledb/commits?path={file}&per_page=1"
 TITLEDB_STALE_DAYS = 45     # a list not touched for this long is said (upstream froze after 2026-10-16)
@@ -153,6 +155,30 @@ def titledb_stale(updated, today, limit=TITLEDB_STALE_DAYS):
             "dates are no longer fed with new games (see docs/sources.md, \"When a source fails\").")
 
 
+def titledb_versions(raw):
+    """{TITLE ID: [[version, YYYYMMDD], ...]} (oldest first, VERSIONS_KEPT newest) from titledb's versions.json
+    ({title id: {version: "YYYY-MM-DD"}}); an entry that is not that is left out."""
+    out = {}
+    if not isinstance(raw, dict):
+        return out
+    for key, found in raw.items():
+        tid = str(key).strip().upper()
+        if not re.fullmatch(r"[0-9A-F]{16}", tid) or not isinstance(found, dict):
+            continue
+        rows = []
+        for version, day in found.items():
+            try:
+                number = int(version)
+                stamp = int(str(day).replace("-", ""))
+            except (TypeError, ValueError):
+                continue
+            if number >= 0 and 10_000_000 <= stamp <= 99_991_231:
+                rows.append([number, stamp])
+        if rows:
+            out[tid] = sorted(rows)[-VERSIONS_KEPT:]
+    return out
+
+
 def collect_titledb(what, out_dir, previous_dir, fresh, today, report):
     for file in TITLEDB_REGIONS:
         titles = common.fetch(TITLEDB.format(file=file), timeout=600) or {}
@@ -172,6 +198,12 @@ def collect_titledb(what, out_dir, previous_dir, fresh, today, report):
         common.publish_source(out_dir, f"{common.SOURCES}/titledb/{region}.json", payload(
             "titledb", today, f"blawar/titledb ({file})", "as published by blawar/titledb", file=file,
             upstream_updated=updated, newest_release=titledb_newest_release(titles, today), games=games),
+            previous_dir, report)
+    # Every version of every game (a file of its own: the lists above have none).
+    versions = titledb_versions(common.fetch(TITLEDB.format(file=TITLEDB_VERSIONS), timeout=600))
+    if versions:
+        common.publish_source(out_dir, f"{common.SOURCES}/titledb/versions.json", payload(
+            "titledb", today, f"blawar/titledb ({TITLEDB_VERSIONS})", "as published by blawar/titledb", games=versions),
             previous_dir, report)
 
 

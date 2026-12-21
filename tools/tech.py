@@ -10,6 +10,7 @@ category numbers, GOG's slugs, Microsoft's capabilities); the sheet has one set.
      "access": ["captions", "text_size", …],   # accessibility options the store lists (Steam's categories, STEAM_ACCESS)
      "players": {"local": 4, "online": 8},     # the most players the store says
      "age": [["PEGI", "16"], ["ESRB", "M"]],
+     "ver": [393216, 20250625],                # the Switch's newest version the eShop served: [version, day]
      "img": {"h": …, "v": …, "t": …, "s": […]}}    # horizontal, vertical, thumbnail, screenshots: the store's names
 
 Every key is left out when the store says nothing of it. Python's standard library only.
@@ -168,4 +169,9 @@ def read(data_dir: str, platform: str) -> dict:
             made = make(record) if gid else None
             if made:
                 out[str(gid)] = made
+    if platform == "switch":
+        # The newest version the eShop served (version number, day): `ver`, on the sheet of a game of the library's.
+        for gid, rows in ((common.read_records(data_dir, "sources/titledb/versions.json") or {}).get("games") or {}).items():
+            if gid in out and isinstance(rows, list) and rows:
+                out[gid]["ver"] = rows[-1]
     return out

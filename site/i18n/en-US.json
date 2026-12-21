@@ -242,6 +242,7 @@
   "x_players": "Players",
   "x_players_local": "Up to {n} locally",
   "x_players_online": "Up to {n} online",
+  "x_version_latest": "Latest version",
   "x_f_achievements": "Achievements",
   "x_f_cloud": "Cloud saves",
   "x_f_controller": "Controller support",

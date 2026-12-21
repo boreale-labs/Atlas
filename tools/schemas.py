@@ -81,6 +81,12 @@ KINDS = {
                "ranks": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "integer", "minimum": 0}}}}),
     "editions": file_schema("An edition's game: {edition id: game id}", {"type": "string"}),
     "names": file_schema("Every game's name: {id: name}", {"type": "string"}),
+    "versions": file_schema("A game's versions the eShop served ([version, YYYYMMDD], oldest first), its languages and its most players", {
+        "type": "object", "properties": {
+            "versions": {"type": "array", "minItems": 1, "items": {"type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [
+                {"type": "integer", "minimum": 0}, DAY]}},
+            "langs": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+            "players": {"type": "integer", "minimum": 1}}}),
     "gamepass": file_schema("The Game Pass's games: {id: [console, pc]}", {
         "type": "array", "items": {"enum": ["console", "pc"]}}),
     "links": file_schema("Each game's ids on every platform, by Wikidata item (\"igdb:<id>\" for a game only IGDB knows, "
@@ -160,7 +166,7 @@ def kind_of(path):
         return "source"
     if path in ("links.json", "links-review.json", "platforms.json", "index.json", "report.json", "changes.json"):
         return path[:-5]
-    m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|editions|names|"
+    m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|editions|names|versions|"
                  r"gamepass|reach|also)\.json$", path)
     if m:
         return m.group(1).replace(".lite", "")

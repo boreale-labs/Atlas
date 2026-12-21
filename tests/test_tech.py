@@ -71,6 +71,21 @@ class Stores(unittest.TestCase):
         self.assertEqual(sheet, {"langs": ["ja", "en", "zh-Hans", "zh-Hant", "fr"], "players": {"local": 4}, "age": [["ESRB", "E10+"]]})
         self.assertEqual(tech.switch({"numberOfPlayers": 1, "rating": 99, "languages": []}), {})       # one player, an age we do not know
 
+    def test_switch_newest_version(self):
+        import tempfile, json, os
+        with tempfile.TemporaryDirectory() as d:
+            for name, body in (("sources/titledb/US.json", {"games": {"1": {"id": "0100000000010000", "languages": ["en"]},
+                                                                      "2": {"id": "0100000000020000", "languages": ["fr"]}}}),
+                               ("sources/titledb/versions.json", {"games": {"0100000000010000": [[65536, 20171026], [131072, 20171130]],
+                                                                            "0100000000030000": [[65536, 20190101]]}})):
+                os.makedirs(os.path.dirname(os.path.join(d, name)), exist_ok=True)
+                with open(os.path.join(d, name), "w") as f:
+                    json.dump({"schema": 1, **body}, f)
+            got = tech.read(d, "switch")
+            self.assertEqual(got["0100000000010000"]["ver"], [131072, 20171130])      # the newest
+            self.assertNotIn("ver", got["0100000000020000"])                           # no version known: none said
+            self.assertNotIn("0100000000030000", got)                                  # no sheet of its own to hang it on
+
     def test_one_chinese_is_chinese(self):
         self.assertEqual(tech.switch({"languages": ["en", "zh"]})["langs"], ["en", "zh"])
 

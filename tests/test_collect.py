@@ -36,6 +36,18 @@ class TitledbFreshness(unittest.TestCase):
         self.assertEqual(collect.titledb_newest_release(titles, datetime.date(2026, 12, 19)), 20260101)
         self.assertEqual(collect.titledb_newest_release({}, datetime.date(2026, 12, 19)), 0)
 
+    def test_versions(self):
+        raw = {"0100AAAAAAAAA000": {"131072": "2017-11-30", "65536": "2017-10-26", "x": "2018-01-01", "196608": "bad"},
+               "0100aaaaaaaaa800": {"65536": "2019-01-01"}, "nope": {"65536": "2019-01-01"}, "0100BBBBBBBBB000": [1],
+               "0100CCCCCCCCC000": {}}
+        got = collect.titledb_versions(raw)
+        self.assertEqual(got, {"0100AAAAAAAAA000": [[65536, 20171026], [131072, 20171130]],        # oldest first, bad rows out
+                               "0100AAAAAAAAA800": [[65536, 20190101]]})                            # upper case, whichever the id
+        many = {"0100AAAAAAAAA000": {str(i * 65536): "2020-01-01" for i in range(1, 150)}}
+        self.assertEqual(len(collect.titledb_versions(many)["0100AAAAAAAAA000"]), collect.VERSIONS_KEPT)
+        self.assertEqual(collect.titledb_versions(many)["0100AAAAAAAAA000"][-1][0], 149 * 65536)       # the newest kept
+        self.assertEqual(collect.titledb_versions(None), {})
+
     def test_collect_records_and_alerts(self):
         games = {"1": {"id": A, "name": "Lantern Tale", "releaseDate": 20260101}}
         def fetch(url, **kw):
