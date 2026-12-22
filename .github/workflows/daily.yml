@@ -1,10 +1,10 @@
 # What changes every day, in two steps:
 # - the sources asked (tools/collect.py: sources/<source>/): the best known
-#   Switch and Steam games' pages on the Wikipedias of PlayShelf's languages
+#   Switch and Steam games' pages on the Wikipedias of Pulka's languages
 #   (Wikidata), then their views a day (Wikimedia);
 # - platforms/switch/ and steam/popular.json's trends made from them, asking
 #   nothing (tools/trends.py); then everything committed to the `data`
-#   branch, where PlayShelf reads it through jsDelivr. A file made from
+#   branch, where Pulka reads it through jsDelivr. A file made from
 #   nothing collected today is left as it was.
 name: daily
 

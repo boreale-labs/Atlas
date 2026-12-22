@@ -110,7 +110,7 @@ def links(rows):
 
 def also(games):
     """{Switch title id: {platform: [ids]}} for the Switch games sold on another store (ALSO), cut
-    from links.json's games so a reader that knows a game by its title id (PlayShelf) need not read
+    from links.json's games so a reader that knows a game by its title id (Pulka) need not read
     all of them."""
     out = {}
     for found in games.values():

@@ -3,7 +3,7 @@
 #   (tools/collect.py: sources/<source>/, its own guard);
 # - the platforms' files made from them, asking nothing (links, switch,
 #   steam, gog, xbox, 3ds, ps4 and ps5, the old machines), then everything committed to the `data`
-#   branch, where PlayShelf reads it through jsDelivr, and kept as a release
+#   branch, where Pulka reads it through jsDelivr, and kept as a release
 #   (tools/archive.sh). A source that fails leaves its last run's files, and
 #   the platforms are made from those; a platform that fails keeps its own.
 name: build
