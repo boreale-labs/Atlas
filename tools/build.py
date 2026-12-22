@@ -9,6 +9,8 @@ sources that need no key:
   their name and date (and how many follow them on IGDB, when known);
 - platforms/switch/games.json: each game's traits (series, developers, publishers,
   genres, modes) and, for one also sold on Steam, its Steam audience;
+- platforms/switch/covers.json: each game's cover on IGDB (its name on IGDB's
+  image service), games.json's igdb_cover alone, for a small reader;
 - platforms/switch/editions.json: a game's other editions (a Deluxe, a Complete
   Edition…), each with the game it is one of (tools/editions.py);
 - platforms/switch/similar.json: the games most like each one, by their traits
@@ -461,6 +463,12 @@ def consolidate(src, out_dir, previous_dir, today):
         "source": "blawar/titledb (names), Wikidata (P179, P178, P123, P136, P404, P1733), Steam's store, SteamSpy"
                   + (" and IGDB" if found["traits"] else ""),
         "games": table}, previous_dir, report)
+    # The covers alone: a console draws its games without reading all of games.json.
+    if found["covers"]:
+        publish(out_dir, f"platforms/{SWITCH}/covers.json", {
+            "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(),
+            "source": "IGDB (cover.image_id), by Wikidata (P11072, P5794)",
+            "games": dict(sorted(found["covers"].items()))}, previous_dir, report)
     publish(out_dir, f"platforms/{SWITCH}/names.json", {
         "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(),
         "source": "blawar/titledb (US.en.json, else GB.en.json, else JP.ja.json)",

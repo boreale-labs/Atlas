@@ -25,6 +25,7 @@ lists every file, whatever its branch. Each platform has a folder of its own in 
 | `platforms/switch/popular.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json` |
 | `platforms/switch/upcoming.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/upcoming.json` |
 | `platforms/switch/games.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/games.json` |
+| `platforms/switch/covers.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/covers.json` |
 | `platforms/switch/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/similar.json` |
 | `platforms/switch/names.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/names.json` |
 | `platforms/switch/versions.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/versions.json` |
@@ -215,6 +216,15 @@ The games whose release date, as the US eShop gives it, is in the next year: `[Y
 ```
 
 A game has its `name` (titledb's US list's, else the British or the Japanese one's) and its `release` (YYYYMMDD: the eShop's date, the same lists in the same order); `platforms/switch/names.json` gives every base game titledb knows its name, `{title id: name}`; `platforms/switch/versions.json` gives each base game its versions, languages and players (below). `qid` is the game's Wikidata item (`"Q900002"`, the one with the most Wikipedias when several claim its title id), for a reader that wants to join Atlas's other files or Wikidata itself; a game Wikidata does not know has none. Each trait is `[Wikidata id, English label]` (the label is empty when Wikidata has none), 12 at most of a kind. With IGDB, a game may also have `themes`, `keywords` and `perspectives`, each trait `[IGDB id, name]`, and `igdb_rating`: `[players' rating 0..100, how many rated]` (IGDB's users, not the critics), and `igdb_cover` and `igdb_art`: the names of its cover and of its first artwork (a wide picture) on IGDB's image service (names only; no picture is copied). `steam` is there for a game also sold on Steam: its reviews (`positive`, `negative`), from Steam's store at every run (its count and share of positive reviews), and the lower bound of its `owners` and its players at once (`ccu`) when SteamSpy last saw it (0 when it never did). SteamSpy allows a request a second, so each run asks it for as many games as 10 minutes allow, the ones not known yet first, and keeps the last run's figures for the others.
+
+`platforms/switch/covers.json`:
+
+```json
+{"schema": 1, "platform": "switch", "generated": "2026-12-28", "source": "IGDB (cover.image_id), by Wikidata (P11072, P5794)",
+ "games": {"0100000000010000": "co1abc", "0100000000020000": "co2def"}}
+```
+
+Each game's cover, by its base game's title id: `games.json`'s `igdb_cover` and nothing else, some 75 KB where that file is 1.5 MB, for a reader that only draws covers (a console). The value is the cover's name on IGDB's image service; the picture is at `https://images.igdb.com/igdb/image/upload/t_cover_big/<name>.jpg` (a JPEG 264 pixels wide, 352 high for most; IGDB's [other sizes](https://api-docs.igdb.com/#images) replace `t_cover_big`). Atlas publishes the names only and copies no picture: the covers are their owners', served by IGDB under its [API terms](https://api-docs.igdb.com/#about), and a reader that shows them credits IGDB ("Data from IGDB.com"). A game Wikidata does not link to IGDB, or without a cover there, has no entry, nor has a homebrew. Without IGDB's keys the file is not made again: the last run's stays.
 
 `platforms/switch/similar.json`:
 
