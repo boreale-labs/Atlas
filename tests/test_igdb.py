@@ -1,6 +1,8 @@
 """tools/igdb.py without the network: the games found by their slug, their
 traits and hype, their popularity ranked, and what build.py makes of them."""
+import contextlib
 import datetime
+import io
 import json
 import os
 import sys
@@ -14,6 +16,8 @@ import collect  # noqa: E402
 import common  # noqa: E402
 import features  # noqa: E402
 import igdb  # noqa: E402
+import index  # noqa: E402
+import schemas  # noqa: E402
 
 A, B, C = "0100000000010000", "0100000000020000", "0100000000030000"
 
@@ -99,6 +103,29 @@ class Igdb(unittest.TestCase):
                   "y": {"id": B, "releaseDate": 20261202, "name": "Quiet Pond"}}
         got = build.upcoming(titles, datetime.date(2026, 11, 1), hypes={A: 12})
         self.assertEqual(got, {A: [20261201, "Lantern Tale", 12], B: [20261202, "Quiet Pond"]})
+
+    def test_covers_file(self):
+        # covers.json: games.json's covers and nothing else, right by its schema, IGDB credited; none without IGDB.
+        sources = {"wikidata/switch-igdb.json": {"rows": common.rows_of([slug_row(A, "lantern-tale"), slug_row(B, "quiet-pond")])},
+                   "igdb/games.json": {"items": [{"id": 9001, "slug": "lantern-tale", "cover": {"id": 1, "image_id": "co1abc"}},
+                                                 {"id": 9002, "slug": "quiet-pond"}]}}
+        path = os.path.join("platforms", "switch", "covers.json")
+        with tempfile.TemporaryDirectory() as out, contextlib.redirect_stderr(io.StringIO()):
+            build.consolidate(lambda name: sources.get(name, {}), out, None, datetime.date(2026, 12, 21))
+            with open(os.path.join(out, path), encoding="utf-8") as f:
+                body = json.load(f)
+            with open(os.path.join(out, "platforms", "switch", "games.json"), encoding="utf-8") as f:
+                table = json.load(f)["games"]
+            self.assertEqual(schemas.check(out), {})
+        self.assertEqual((body["schema"], body["platform"], body["generated"]), (1, "switch", "2026-12-21"))
+        self.assertEqual(body["games"], {A: "co1abc"})
+        self.assertEqual(body["games"], {tid: g["igdb_cover"] for tid, g in table.items() if "igdb_cover" in g})
+        self.assertEqual(schemas.kind_of("platforms/switch/covers.json"), "covers")
+        self.assertTrue(schemas.errors(dict(body, games={A: "../bad"}), schemas.KINDS["covers"]))
+        self.assertIn("Data from IGDB.com", index.terms(body)[1])
+        with tempfile.TemporaryDirectory() as out, contextlib.redirect_stderr(io.StringIO()):
+            build.consolidate(lambda name: {}, out, None, datetime.date(2026, 12, 21))
+            self.assertFalse(os.path.exists(os.path.join(out, path)))
 
     def test_similar_weighs_them(self):
         # A shared theme makes two games alike; a shared perspective alone does not.

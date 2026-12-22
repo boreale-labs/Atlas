@@ -80,6 +80,8 @@ KINDS = {
                "counts": {"type": "array", "items": {"type": "integer", "minimum": 0}},
                "ranks": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "integer", "minimum": 0}}}}),
     "editions": file_schema("An edition's game: {edition id: game id}", {"type": "string"}),
+    "covers": file_schema("Each game's cover: {id: its name on IGDB's image service}", {
+        "type": "string", "pattern": r"^[a-z0-9]{6,40}$"}),
     "names": file_schema("Every game's name: {id: name}", {"type": "string"}),
     "versions": file_schema("A game's versions the eShop served ([version, YYYYMMDD], oldest first), its languages and its most players", {
         "type": "object", "properties": {
@@ -166,7 +168,7 @@ def kind_of(path):
         return "source"
     if path in ("links.json", "links-review.json", "platforms.json", "index.json", "report.json", "changes.json"):
         return path[:-5]
-    m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|editions|names|versions|"
+    m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|editions|covers|names|versions|"
                  r"gamepass|reach|also)\.json$", path)
     if m:
         return m.group(1).replace(".lite", "")
