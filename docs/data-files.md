@@ -128,7 +128,7 @@ or it goes). A reader skips the fields it does not know, and takes a file
 of another schema as no file. Schema 2 of a file will be published at a
 path of its own, `platforms/switch/v2/popular.json` next to
 `platforms/switch/popular.json`,
-both made at each run until the readers of schema 1 (PlayShelf's
+both made at each run until the readers of schema 1 (Pulka's
 installed versions) are gone; only then does the old path stop. The tools
 read the last run's files back the same way: one of another schema counts
 as none (the guard lets the new file through, the daily trends wait for
@@ -270,7 +270,7 @@ What the eShop knows of each base game that `games.json` does not carry (it list
  "games": {"0100000000010000": [25, 5, 0, 0, 0, 65, 0, 0, 0, 0, 5]}}
 ```
 
-Where a game is read: for each game among the best known (the ones the trends measure) read 300 times or more in the days collected, its share of the views of its Wikipedia pages in each of `languages`, in percent and in that order (a game much read in Japanese, one much read in French). `languages` are the 11 languages of the site's 15 locales (PlayShelf's too): a locale's language is the part of its tag before the dash (`pt-BR` is `pt`, `zh-Hant` is `zh`). Read `languages`, not a fixed list: the first 8 keep their place, but more may come. The shares are rounded, so they may not add up to exactly 100. A game read less has none.
+Where a game is read: for each game among the best known (the ones the trends measure) read 300 times or more in the days collected, its share of the views of its Wikipedia pages in each of `languages`, in percent and in that order (a game much read in Japanese, one much read in French). `languages` are the 11 languages of the site's 15 locales (Pulka's too): a locale's language is the part of its tag before the dash (`pt-BR` is `pt`, `zh-Hant` is `zh`). Read `languages`, not a fixed list: the first 8 keep their place, but more may come. The shares are rounded, so they may not add up to exactly 100. A game read less has none.
 
 `platforms/switch/also.json`, made every Monday with `links.json`, which it is cut from:
 

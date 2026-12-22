@@ -21,7 +21,7 @@
 Atlas charts video games from store to store: which are well known, which are read about more lately, what critics and players gave them, which come out soon, what each game is (its series, developers, publishers, genres) and which games are most like it. Plain JSON files, free to use, rebuilt every week with trends every day, from sources that need no account. No prices nor sales: they are not what Atlas is about.
 
 > [!WARNING]
-> **Early preview.** The files and the explorer are live and fed every day, but their coverage grows and a field can still be added; a field that changes meaning bumps its `schema`. [PlayShelf](https://github.com/boreale-labs/PlayShelf) reads the Switch's files for its Home tab; anything else may too.
+> **Early preview.** The files and the explorer are live and fed every day, but their coverage grows and a field can still be added; a field that changes meaning bumps its `schema`. [Pulka](https://github.com/boreale-labs/Pulka) reads the Switch's files for its Home tab; anything else may too.
 
 ## ✨ Features
 

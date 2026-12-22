@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Each popular game's trend, every day, on the Switch and on Steam
 (PLATFORMS): how much more (or less) it was read on the Wikipedias of
-PlayShelf's languages (LANGS) in the last seven days than in a week of the
+Pulka's languages (LANGS) in the last seven days than in a week of the
 four before. It goes into the platform's popular.json's `trend`, the weekly
 build's scores kept (tools/build.py, tools/steam.py), with the day it was
 measured (`trends`).
@@ -29,7 +29,7 @@ import build
 import common
 import steam
 
-# The Wikipedias of the site's languages (site/i18n: the 15 locales, PlayShelf's too, are these 11 languages; the first 8
+# The Wikipedias of the site's languages (site/i18n: the 15 locales, Pulka's too, are these 11 languages; the first 8
 # keep their place, reach.json's rows being in this order).
 LANGS = ("en", "fr", "de", "es", "it", "ja", "nl", "pt", "ko", "ru", "zh")
 TOP = 400            # the best known games measured

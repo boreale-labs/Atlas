@@ -385,7 +385,7 @@ class Cadence(unittest.TestCase):
 
 class SiteLanguages(unittest.TestCase):
     def test_every_language_of_the_site_is_read(self):
-        """The site's locales (site/i18n, PlayShelf's too) all have their language's Wikipedia in LANGS."""
+        """The site's locales (site/i18n, Pulka's too) all have their language's Wikipedia in LANGS."""
         names = [n[:-5] for n in os.listdir(os.path.join(os.path.dirname(__file__), "..", "site", "i18n")) if n.endswith(".json")]
         self.assertEqual(len(names), 15)
         self.assertEqual({n.split("-")[0] for n in names} - set(trends.LANGS), set())

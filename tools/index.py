@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """index.json of the data branch: each data file's path, the day it was
 made (its `generated`), its size and a hash of its content, so a reader
-(PlayShelf) asks for this small file every day and fetches only the files
+(Pulka) asks for this small file every day and fetches only the files
 whose hash changed.
 
 {"schema": 1,
