@@ -570,5 +570,9 @@
   "fold_count": "{n}ファイル",
   "footer_data": "データ",
   "status_branch_over": "GitHubのみ",
-  "status_branch_ok": "jsDelivrで配信"
+  "status_branch_ok": "jsDelivrで配信",
+  "lost_title": "夜の中で迷子に",
+  "lost_text": "このページは存在しないか、なくなりました。",
+  "lost_back": "ホームページに戻る",
+  "lost_page_title": "ページが見つかりません · Atlas"
 }

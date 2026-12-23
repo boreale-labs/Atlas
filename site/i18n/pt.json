@@ -570,5 +570,9 @@
   "fold_count": "{n} ficheiros",
   "footer_data": "Os dados",
   "status_branch_over": "Só no GitHub",
-  "status_branch_ok": "No jsDelivr"
+  "status_branch_ok": "No jsDelivr",
+  "lost_title": "Perdido na noite",
+  "lost_text": "Esta página não existe, ou já não existe.",
+  "lost_back": "Voltar à página inicial",
+  "lost_page_title": "Página não encontrada · Atlas"
 }

@@ -541,6 +541,26 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
     return ATLAS.links_out(fill(template, values))
 
 
+def lost_page(template: str, language: str, catalog: dict) -> str:
+    """404.html, the page not found. GitHub Pages serves the root's, the English one, at any address: its links start
+    from the site's root, and boreale-site's lang.js sends a visitor reading another language to that language's."""
+    root = urlparse(SITE_URL).path
+    values = dict(catalog)
+    values.update({
+        "lang": next(h for c, _, _, h in LANGUAGES if c == language), "root": root, "page": "lost",
+        "url": SITE_URL + folder(language), "title": catalog["lost_page_title"],
+        "description": html.escape(catalog["lost_text"], quote=True), "og_locale": OG_LOCALES[language],
+        "share_image": ATLAS.share_image(language, catalog["title_home"]),
+        "first_visit": f' data-lost="{root}"' if language == "en-US" else "",
+        "indexing": ATLAS.indexing(language, "", True), "theme": landscape.theme(), "skip": ATLAS.skip(catalog), "sky": ATLAS.sky(),
+        "header": header(language, catalog, root, "", "lost"), "footer": footer(language, catalog, root),
+        "feed_link": "", "styles": "", "scripts": "", "audience": ATLAS.audience(root), "body": "",
+        "hero": f'<section class="hero hero-inner">\n    <h1>{catalog["lost_title"]}</h1>\n    <p class="lede">{catalog["lost_text"]}</p>\n'
+                f'    <div class="actions"><a class="button primary" href="{root}{folder(language)}">{catalog["lost_back"]}</a></div>\n  </section>',
+    })
+    return ATLAS.links_out(fill(template, values))
+
+
 def main() -> None:
     global VERSIONS
     if len(sys.argv) not in (2, 3):
@@ -581,6 +601,7 @@ def main() -> None:
             target.write_text(page_html(template, language, catalogs[language], path, page, summary, index, report, found, drawn),
                               encoding="utf-8")
             urls.append(SITE_URL + folder(language) + path)
+        (out / folder(language) / "404.html").write_text(lost_page(template, language, catalogs[language]), encoding="utf-8")
         hreflang = next(h for c, _, _, h in LANGUAGES if c == language)
         (out / folder(language) / "news" / "feed.xml").write_text(
             news.feed(found, catalogs[language], SITE_URL, folder(language), hreflang, urlparse(SITE_URL).hostname or "atlas",
