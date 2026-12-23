@@ -2,67 +2,64 @@
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset=".github/readme/banner-light.webp">
-  <img src=".github/readme/banner-dark.webp" alt="Atlas: a map of games, from platform to platform" width="100%">
+  <img src=".github/readme/banner-dark.webp" alt="Atlas: open data on games, platform by platform" width="760">
 </picture>
-
-### Atlas — A map of every game, on every platform
-
-Look a game up: where and when it came out, how well known it is<br>on each platform, and which games are like it. Free, with no account.
-
-[![status: early preview](https://img.shields.io/badge/status-early%20preview-orange.svg)](https://atlas.boreale.dev/status/?utm_source=github&utm_medium=readme)
-[![license: AGPLv3](https://img.shields.io/badge/license-AGPLv3-blue.svg)](LICENSE)
-
-[**Explore&nbsp;the&nbsp;map**](https://atlas.boreale.dev/?utm_source=github&utm_medium=readme) ·
-[**Use&nbsp;the&nbsp;files**](#one-file-no-key) ·
-[**Documentation**](docs/data-files.md) ·
-[**How&nbsp;fresh&nbsp;it&nbsp;is**](https://atlas.boreale.dev/status/?utm_source=github&utm_medium=readme)
 
 </div>
 
-## Find your way, game by game
+# Atlas
 
-[The explorer](https://atlas.boreale.dev/?utm_source=github&utm_medium=readme) needs nothing but a browser. Search a game, see what each platform says of it, keep favourites, share a list, in fifteen languages.
+Open data on video games, one folder per platform: renown, trends, critics, upcoming releases, traits (series, studios, genres, ratings), similar games, and the ids of a game across stores. Plain JSON files with a schema, rebuilt every week, with trends every day. No key and no account. No prices nor sales.
 
-- **What is well known**, and what is read about more this week.
-- **What comes out** over the next year, by date.
-- **What a game is**: its series, studios, genres and age ratings, and the games most like it.
-- **One map, platform after platform**: the Nintendo Switch, Steam, GOG, Xbox, the 3DS, the PS4 and PS5, and older machines from the NES to the Dreamcast.
+[![status: early preview](https://img.shields.io/badge/status-early%20preview-orange.svg)](https://atlas.boreale.dev/status/?utm_source=github&utm_medium=readme)
+[![test](https://github.com/boreale-labs/Atlas/actions/workflows/test.yml/badge.svg)](https://github.com/boreale-labs/Atlas/actions/workflows/test.yml)
+[![license: AGPLv3](https://img.shields.io/badge/license-AGPLv3-blue.svg)](LICENSE)
 
-No prices and no sales: they are not what Atlas is about.
+[Explorer](https://atlas.boreale.dev/?utm_source=github&utm_medium=readme) · [Data files](docs/data-files.md) · [Sources](docs/sources.md) · [Data status](https://atlas.boreale.dev/status/?utm_source=github&utm_medium=readme)
 
-## One file, no key
+> [!NOTE]
+> **Early preview.** Coverage still grows and a field can be added. A field that changes meaning bumps its file's `schema`. [Pulka](https://github.com/boreale-labs/Pulka) reads the Switch's files.
 
-The explorer is made of plain JSON files that anyone can read. Take the one you need:
+## Use the data
 
-| To | Read |
-|---|---|
-| suggest a similar game | `similar.json`: the games most like each one |
-| keep a release calendar | `upcoming.json`: what comes out over the next year, by date |
-| recognize a game everywhere | `links.json`: the same game's ids on the Switch, Steam, PlayStation, Xbox, GOG and Epic |
-| know what players know | `popular.json`: each game's renown, its trend and its critics' score |
-
-The five best-known Switch games, from the live file:
+The five best-known Switch games, as title id and score:
 
 ```sh
 curl -s https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json \
   | jq -r '.games | to_entries | sort_by(-.value[0])[:5][] | "\(.key)\t\(.value[0])"'
 ```
 
-[The same in Python, JavaScript and SQL](docs/data-files.md#where-the-files-are), with the address of every file. The trends are made again every day and the rest every week; each Monday's files are kept for good as [a release](https://github.com/boreale-labs/Atlas/releases/latest).
+[The same in Python, JavaScript and SQL (DuckDB)](docs/data-files.md#where-the-files-are).
 
-> [!NOTE]
-> **Early preview.** The map is live and fed every day, but still being filled in, and a field can be added. A field that changes meaning bumps its file's `schema`, so what you read today keeps working. [Pulka](https://github.com/boreale-labs/Pulka) reads the Switch's files; anything else may too.
+| File | Content |
+|---|---|
+| `platforms/<id>/popular.json` | renown score, trend, critics' score |
+| `platforms/<id>/games.json` | series, studios, genres, tags, ratings |
+| `platforms/<id>/similar.json` | the most similar games of each game |
+| `platforms/<id>/upcoming.json` | releases of the next twelve months, by date |
+| `links.json` | ids of the same game on the Switch, Steam, PlayStation, Xbox, GOG and Epic, by Wikidata item |
+| `index.json` | every file, with its date, size and hash |
 
-## Documentation
+Not every platform has every file, and the largest ones (Steam, GOG, `links.json`) are on another branch: [addresses and fields](docs/data-files.md). Each file has a JSON Schema. Every Monday's files are also kept as [a release](https://github.com/boreale-labs/Atlas/releases/latest), with attestations.
 
-- [The data files](docs/data-files.md): where each file is, its fields, the archives and what changed.
-- [The sources](docs/sources.md): mostly Wikidata and how often Wikipedia's pages are read, completed by what the stores publish.
-- [Running it](docs/running.md): the commands, in order, and the checks. No account is needed; IGDB's and Steam's keys only add detail.
-- [The website](site/README.md): how [atlas.boreale.dev](https://atlas.boreale.dev/?utm_source=github&utm_medium=readme) is built.
+**Platforms**: Nintendo Switch, Steam, GOG, Xbox and Microsoft Store, 3DS, PS4, PS5, and older machines from the NES to the Dreamcast (`platforms.json`).
+
+## How it is built
+
+- `tools/collect.py` asks each source once; the other scripts of [`tools/`](tools/) build the platforms' files from what was collected, without any request. Python 3.12, standard library only.
+- [Sources](docs/sources.md): mostly Wikidata and Wikipedia's page views, completed by the stores. IGDB's and Steam's keys are optional and add detail.
+- GitHub Actions run it and publish to the `data` branch, served by jsDelivr. A file with less than 70 % of the previous run's games is not published.
+- [`site/`](site/README.md) is the explorer, static pages that read the same files.
+
+```sh
+python3 tools/collect.py wikidata weekly out/ last/   # one source
+python3 tools/build.py out/ last/ out/                # the Switch's files
+python3 -m unittest discover -s tests
+```
+
+[Every command, in order](docs/running.md)
 
 ## Contributing
-
-[![test](https://github.com/boreale-labs/Atlas/actions/workflows/test.yml/badge.svg)](https://github.com/boreale-labs/Atlas/actions/workflows/test.yml)
 
 [CONTRIBUTING.md](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
 
