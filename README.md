@@ -1,62 +1,71 @@
 <div align="center">
 
-<img src=".github/readme/banner.png" alt="Atlas" width="100%">
-
-### Atlas — A map of every game, on every platform
-
-**games&nbsp;·&nbsp;open&nbsp;data&nbsp;·&nbsp;platforms**
-
-[![test](https://github.com/boreale-labs/Atlas/actions/workflows/test.yml/badge.svg)](https://github.com/boreale-labs/Atlas/actions/workflows/test.yml)
-[![status: early preview](https://img.shields.io/badge/status-early%20preview-orange.svg)](https://atlas.boreale.dev/status/?utm_source=github&utm_medium=readme)
-[![license: AGPLv3](https://img.shields.io/badge/license-AGPLv3-blue.svg)](LICENSE)
-
-[**Explorer**](https://atlas.boreale.dev/?utm_source=github&utm_medium=readme) ·
-[**Documentation**](docs/data-files.md) ·
-[**Data status**](https://atlas.boreale.dev/status/?utm_source=github&utm_medium=readme)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/readme/banner-light.webp">
+  <img src=".github/readme/banner-dark.webp" alt="Atlas: open data on games, platform by platform" width="760">
+</picture>
 
 </div>
 
----
+# Atlas
 
-Atlas charts video games from store to store: which are well known, which are read about more lately, what critics and players gave them, which come out soon, what each game is (its series, developers, publishers, genres) and which games are most like it. Plain JSON files, free to use, rebuilt every week with trends every day, from sources that need no account. No prices nor sales: they are not what Atlas is about.
+Open data on video games, one folder per platform: renown, trends, critics, upcoming releases, traits (series, studios, genres, ratings), similar games, and the ids of a game across stores. Plain JSON files with a schema, rebuilt every week, with trends every day. No key and no account. No prices nor sales.
 
-> [!WARNING]
-> **Early preview.** The files and the explorer are live and fed every day, but their coverage grows and a field can still be added; a field that changes meaning bumps its `schema`. [Pulka](https://github.com/boreale-labs/Pulka) reads the Switch's files for its Home tab; anything else may too.
+[![status: early preview](https://img.shields.io/badge/status-early%20preview-orange.svg)](https://atlas.boreale.dev/status/?utm_source=github&utm_medium=readme)
+[![test](https://github.com/boreale-labs/Atlas/actions/workflows/test.yml/badge.svg)](https://github.com/boreale-labs/Atlas/actions/workflows/test.yml)
+[![license: AGPLv3](https://img.shields.io/badge/license-AGPLv3-blue.svg)](LICENSE)
 
-## ✨ Features
+[Explorer](https://atlas.boreale.dev/?utm_source=github&utm_medium=readme) · [Data files](docs/data-files.md) · [Sources](docs/sources.md) · [Data status](https://atlas.boreale.dev/status/?utm_source=github&utm_medium=readme)
 
-- 🗺️ **Every platform** — the Nintendo Switch, Steam, GOG, the Xbox and Microsoft Store, the 3DS, the PS4 and PS5, and the old machines, one folder each, with `links.json` tying a game's ids together.
-- 📈 **Trends every day** — the best known games, the ones read about more lately, the ones coming soon.
-- 🧬 **What a game is** — series, developers, publishers, genres, themes, ratings, and the games most like it.
-- 🔎 **An explorer** — each game's sheet, favourites and a shared list, in fifteen languages. [Explorer](https://atlas.boreale.dev/?utm_source=github&utm_medium=readme).
-- 📦 **Plain files** — JSON with a `schema` and a JSON Schema each, served by jsDelivr, and a release every Monday (files, zip, attestations).
-- 🛡️ **A guard** — a file under 70 % of the last run's games is not published.
-- 🔑 **No account** — IGDB's and Steam's keys are optional and only add detail.
+> [!NOTE]
+> **Early preview.** Coverage still grows and a field can be added. A field that changes meaning bumps its file's `schema`. [Pulka](https://github.com/boreale-labs/Pulka) reads the Switch's files.
 
-## 🎮 Try it first
+## Use the data
 
-The [explorer](https://atlas.boreale.dev/?utm_source=github&utm_medium=readme) reads the same files you would: the best known games, the trends, the games coming soon, each game's sheet. Or read one yourself:
+The five best-known Switch games, as title id and score:
 
 ```sh
-curl https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json
+curl -s https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json \
+  | jq -r '.games | to_entries | sort_by(-.value[0])[:5][] | "\(.key)\t\(.value[0])"'
 ```
 
-## 📖 Documentation
+[The same in Python, JavaScript and SQL (DuckDB)](docs/data-files.md#where-the-files-are).
 
-**[atlas.boreale.dev](https://atlas.boreale.dev/?utm_source=github&utm_medium=readme)**, in fifteen languages. The Markdown sources live in [`docs/`](docs/):
+| File | Content |
+|---|---|
+| `platforms/<id>/popular.json` | renown score, trend, critics' score |
+| `platforms/<id>/games.json` | series, studios, genres, tags, ratings |
+| `platforms/<id>/similar.json` | the most similar games of each game |
+| `platforms/<id>/upcoming.json` | releases of the next twelve months, by date |
+| `links.json` | ids of the same game on the Switch, Steam, PlayStation, Xbox, GOG and Epic, by Wikidata item |
+| `index.json` | every file, with its date, size and hash |
 
-- 🗂️ [The data files](docs/data-files.md) — where each file is, its fields, the archives and what changed.
-- 🌐 [The sources](docs/sources.md) — where the data comes from, manners with the services, when a source fails, the optional keys.
-- ▶️ [Running it](docs/running.md) — the commands, in order, and the checks.
-- 🖥️ [The website](site/README.md) — how `atlas.boreale.dev` is built.
+Not every platform has every file, and the largest ones (Steam, GOG, `links.json`) are on another branch: [addresses and fields](docs/data-files.md). Each file has a JSON Schema. Every Monday's files are also kept as [a release](https://github.com/boreale-labs/Atlas/releases/latest), with attestations.
 
-## 🤝 Contributing
+**Platforms**: Nintendo Switch, Steam, GOG, Xbox and Microsoft Store, 3DS, PS4, PS5, and older machines from the NES to the Dreamcast (`platforms.json`).
+
+## How it is built
+
+- `tools/collect.py` asks each source once; the other scripts of [`tools/`](tools/) build the platforms' files from what was collected, without any request. Python 3.12, standard library only.
+- [Sources](docs/sources.md): mostly Wikidata and Wikipedia's page views, completed by the stores. IGDB's and Steam's keys are optional and add detail.
+- GitHub Actions run it and publish to the `data` branch, served by jsDelivr. A file with less than 70 % of the previous run's games is not published.
+- [`site/`](site/README.md) is the explorer, static pages that read the same files.
+
+```sh
+python3 tools/collect.py wikidata weekly out/ last/   # one source
+python3 tools/build.py out/ last/ out/                # the Switch's files
+python3 -m unittest discover -s tests
+```
+
+[Every command, in order](docs/running.md)
+
+## Contributing
 
 [CONTRIBUTING.md](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
 
 Atlas was called PlayInsights until 2026-10-30; the data's formats and paths didn't change with the name.
 
-## 🧭 How it's made
+## How it's made
 
 [![Human-led, AI-assisted](https://raw.githubusercontent.com/boreale-labs/boreale/main/branding/badge-ai.svg)](https://boreale.dev/how/?utm_source=github&utm_medium=readme)
 
@@ -68,7 +77,7 @@ Atlas is built by [JigSawFr](https://github.com/JigSawFr), a full-stack engineer
 
 Nothing in Atlas calls an AI service. More on [boreale.dev](https://boreale.dev/how/?utm_source=github&utm_medium=readme).
 
-## 📜 License and credits
+## License and credits
 
 **AGPL-3.0-only**, see [`LICENSE`](LICENSE), © 2026 JigSawFr, for Atlas's code (`tools/`, `site/`, `tests/`, the workflows). It covers the code, not the data: the files Atlas collects and publishes come from Steam, IGDB, SteamSpy, Wikidata and the other [sources](docs/sources.md) and stay under each source's own terms, which `index.json` and each file's `license` and `attribution` say. Maintained by [JigSawFr](https://github.com/JigSawFr), part of [Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme).
 
