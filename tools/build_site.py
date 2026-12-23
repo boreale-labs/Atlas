@@ -51,6 +51,8 @@ import boreale_site as boreale  # noqa: E402
 from boreale_site import LANGUAGES, OG_LOCALES, fill, folder, landscape  # noqa: E402
 
 ATLAS = boreale.Site("atlas", os.environ.get("SITE_URL"))
+# What the files are for, on the home page: an idea (idea_<key> of the catalogs) and the file that holds it.
+IDEAS = [("alike", "similar.json"), ("soon", "upcoming.json"), ("links", "links.json")]
 VERSIONS = {}  # the projects' latest releases, for the menu of Boréale's sites (main())
 SITE_URL = ATLAS.url
 GITHUB = "https://github.com/boreale-labs/Atlas"
@@ -133,7 +135,7 @@ def home_values(language: str, catalog: dict, root: str, summary: dict, drawn: d
         return (f'  <section id="{anchor}" class="section{css}">\n    <div class="section-head">\n      <h2>{catalog[f"{anchor}_title"]}</h2>\n'
                 f'      <p>{lede}</p>{action}\n    </div>\n{body}\n  </section>\n')
 
-    facts = [(catalog["fact_fresh"], catalog["fact_fresh_text"])]
+    facts = [(catalog["fact_sources"], catalog["fact_sources_text"])]
     if summary:
         facts = [(catalog["fact_platforms"].replace("{n}", number(len(summary), language)), catalog["fact_platforms_text"]),
                  (catalog["fact_linked"].replace("{n}", number(drawn["linked"], language)), catalog["fact_linked_text"]), *facts]
@@ -533,6 +535,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         **(home_values(language, catalog, root, summary, drawn or {}) if page == "home" else {}),
         "file_rows": file_rows(language, catalog, index) if page == "files" else "",
         "use_examples": use_examples.panels(catalog) if page == "home" else "",
+        "ideas": landscape.rows((catalog[f"idea_{k}"], f'<code>{f}</code> {catalog[f"idea_{k}_text"]}') for k, f in IDEAS) if page == "home" else "",
         "platform_picker": platform_picker(language, catalog, summary) if page == "explore" else "",
         "strings": strings(catalog, language, summary) if page == "explore" else "",
         "icons": icon_sprite() if page == "explore" else "",

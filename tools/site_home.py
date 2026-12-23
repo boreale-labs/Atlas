@@ -191,7 +191,8 @@ def trend_list(rows: list, base: str, names: dict, percent) -> str:
 
 
 def directory(groups: list, base: str, names: dict, summary: dict, number) -> str:
-    """The platforms by family, each a way into the explorer, with its games once the data is there: [(title, ids)]."""
+    """The platforms by family, each a way into the explorer, with its games once the data is there: [(title, ids)].
+    On a phone, each family opens its own (boreale-site's `fold`)."""
     out = []
     for title, ids in groups:
         links = "".join(f'<li><a href="{base}explore/#{p}/home">{html.escape(names[p])}'
@@ -199,7 +200,7 @@ def directory(groups: list, base: str, names: dict, summary: dict, number) -> st
                         for p in ids if p in summary or not summary)
         if links:
             out.append((html.escape(title), f"<ul>{links}</ul>"))
-    return '<dl class="rows families">' + "".join(f"<div><dt>{t}</dt><dd>{d}</dd></div>" for t, d in out) + "</dl>"
+    return '<dl class="rows fold families">' + "".join(f"<div><dt>{t}</dt><dd>{d}</dd></div>" for t, d in out) + "</dl>"
 
 
 # ---- The place (docs/design.md of boreale-site): an observatory on the shore, its telescope on a constellation

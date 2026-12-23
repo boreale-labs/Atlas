@@ -23,7 +23,8 @@ SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (
 - `home.html` is the rest of the project page. What the day's data draws in it is made at the build by `tools/site_home.py`:
   - A game's constellation: a star a platform, further right the later it came out there, higher the better known it is there, with the same figures in a table beside it. The games are the list `GAMES`, chosen by hand; one the data no longer has is left out.
   - The week's trends, one game a series.
-  - The platforms by family, each a link to its first page, with the explorer's own count of its games.
+  - The platforms by family, each a link to its first page, with the explorer's own count of its games; a phone folds the families.
+  - Three ideas of what the files are for, each with its file (`IDEAS` in `build_site.py`, `idea_*` of the catalogs).
 - `files.html` is the files page: the files table (`file_rows()` in `build_site.py`), how to read them, their sources, the optional keys. The root files are in view; each platform's, the old machines' and the sources' are folded under their folder, whose line says what it holds (`fold_*` of the catalogs), how many files, their size and their last day.
 - The "Use it" examples of the project page are four ways to ask the same question (`tools/use_examples.py`: curl, Python, JavaScript, DuckDB), tabs made by `assets/site.js` (all four show without it), each code block with a copy button; `tests/test_use_examples.py` runs each against a fixture, so an example that breaks fails the tests.
 - `explore.html` is the explorer (`assets/explore/`: ES modules, `main.js` is the entry; see "The explorer's modules").
