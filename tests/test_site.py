@@ -482,6 +482,11 @@ class Build(unittest.TestCase):
                            capture_output=True)
             subprocess.run([sys.executable, os.path.join(ROOT, "tools/check_site.py"), out], check=True,
                            capture_output=True)
+            # The project page counts a platform's games as the explorer does: an edition is not one more.
+            with open(os.path.join(out, "x/stats.json"), encoding="utf-8") as f:
+                sizes = {row[0]: row[1] for row in json.load(f)["platforms"]}
+            with open(os.path.join(out, "index.html"), encoding="utf-8") as f:
+                self.assertIn(f'explore/#switch/home">Nintendo Switch <small>{sizes["switch"]}</small>', f.read())
             with open(os.path.join(out, "fr/explore/index.html"), encoding="utf-8") as f:
                 page = f.read()
             self.assertIn('<html lang="fr"', page)
@@ -528,12 +533,12 @@ class Build(unittest.TestCase):
             page, feed = read("news/index.html"), read("news/feed.xml")
             self.assertIn("<h2>Steam</h2>", page)
             self.assertIn('href="../explore/#steam/game/900010">Amber Lantern</a>', page)
-            self.assertIn("900099", page)                       # a game with no name shows its id
+            self.assertNotIn("900099", page)                    # a game with no name is not listed
             self.assertIn("Moss &amp; Märchen", page)
-            self.assertIn("10 → 210", page)
+            self.assertIn("+10% → +210%", page)
             self.assertIn("Frost Harbor", page)                 # out today, named by upcoming.json
             self.assertNotIn("nowhere", page)                   # a platform the site does not know is left out
-            self.assertLess(page.index("<h2>Nintendo Switch</h2>"), page.index("<h2>Steam</h2>"))   # by name
+            self.assertLess(page.index("<h2>Nintendo Switch</h2>"), page.index("<h2>Steam</h2>"))   # the picker's order
             self.assertIn('<generator uri="https://github.com/boreale-labs/Atlas" version="1">', feed)
             self.assertEqual(feed.count("<entry>"), 2)
             self.assertIn("<id>tag:atlas.boreale.dev,2026-11-02:steam</id>", feed)
@@ -617,17 +622,54 @@ class Build(unittest.TestCase):
                 self.assertIn("No report yet", f.read())
 
 
-class PlatformCards(unittest.TestCase):
-    def test_only_a_card_that_differs_has_a_badge(self):
+class HomePage(unittest.TestCase):
+    """What the project page draws from the data (tools/site_home.py)."""
+
+    def test_the_platforms_lead_to_the_explorer_with_their_games(self):
+        import site_home
+        groups, names = [("Stores", ["switch", "steam"])], {"switch": "Nintendo Switch", "steam": "Steam"}
+        page = site_home.directory(groups, "../", names, {"switch": {"games": 10}}, str)
+        self.assertIn('<a href="../explore/#switch/home">Nintendo Switch <small>10</small></a>', page)
+        self.assertNotIn("Steam", page)                     # no data yet: not offered
+        self.assertIn(">Steam</a>", site_home.directory(groups, "../", names, {}, str))   # a build without data names them all
+
+    def test_a_star_a_date_and_score(self):
+        import site_home
+        sheet = {"platforms": [{"p": "ps5", "release": 20200301, "popular": [40]}, {"p": "ps4", "release": 20200301, "popular": [40]},
+                               {"p": "steam", "release": 20180101, "popular": [70]}, {"p": "gog", "popular": [50]}]}
+        found = site_home.stars(sheet)
+        self.assertEqual([s["platforms"] for s in found], [["steam"], ["ps4", "ps5"]])   # by date; no date, no star
+        svg = site_home.drawing({"qid": "Q900001", "stars": found}, "wide")
+        self.assertEqual(svg.count("c-core"), 2)
+        self.assertEqual(svg.count("c-best"), 1)
+        self.assertEqual(svg, site_home.drawing({"qid": "Q900001", "stars": found}, "wide"))   # the same at each build
+
+    def test_names_keep_off_the_stars_and_each_other(self):
+        import site_home
+        points = [(60, 200), (74, 206), (500, 60)]
+        spots = site_home.place(points, ["GOG", "Steam", "Switch"], 560, 400)
+        self.assertEqual(len(set(spots)), 3)
+        self.assertEqual(spots[2][2] in ("start", "middle", "end"), True)
+
+    def test_a_trends_two_measures_have_their_sign(self):
+        import news
+        self.assertEqual(news.move(-54, 115), "−54% → +115%")
+        self.assertEqual(news.move(0, 5), "0% → +5%")
+
+
+class FilesPage(unittest.TestCase):
+    def test_each_folder_says_what_it_holds(self):
         import build_site
         catalog = build_site.boreale.catalogs(build_site.SITE / "i18n")["en-US"]
-        summary = {"switch": {"games": 10, "generated": "2026-12-15"}}
-        cards = build_site.platform_cards("en-US", catalog, "../", summary)
-        switch = [c for c in cards.split("\n") if "<h3>Nintendo Switch</h3>" in c][0]
-        self.assertNotIn('class="state', switch)        # live: no badge
-        self.assertIn("Explore", switch)
-        steam = [c for c in cards.split("\n") if "<h3>Steam</h3>" in c][0]
-        self.assertIn('class="state">Coming', steam)     # not live yet: the badge stays
+        f = {"bytes": 1000, "generated": "2026-11-02"}
+        rows = build_site.file_rows("en-US", catalog, {"files": {
+            "links.json": f, "platforms/switch/games.json": f, "platforms/switch/popular.json": f,
+            "platforms/nes/games.json": f, "platforms/snes/games.json": f, "sources/gog/a.json": f}})
+        self.assertIn("Nintendo Switch: its games, their renown and the games like each one.", rows)
+        self.assertIn("each of the 2 older machines", rows)
+        self.assertIn(catalog["fold_sources"], rows)
+        self.assertEqual(rows.count('<details class="files-fold">'), 3)
+        self.assertEqual(rows.count('<span class="what">'), 3)   # none without its words
 
 
 if __name__ == "__main__":
@@ -706,16 +748,18 @@ class Licence(unittest.TestCase):
             self.assertNotRegex(footer, r"(?<!A)GPL-3\.0", name)
 
 class EarlyPreview(unittest.TestCase):
-    def test_every_page_shows_the_pill_in_every_language(self):
+    def test_every_page_says_it_in_every_language(self):
         import build_site
         catalogs = build_site.boreale.catalogs(build_site.SITE / "i18n")
         self.assertEqual(len(catalogs), 15)
-        for code, catalog in catalogs.items():
-            for key in ("preview_badge", "preview_title", "preview_text"):
-                self.assertTrue(catalog.get(key), f"{code}: {key}")
-            for page in ("explore", "status"):
-                hero = build_site.hero(page, catalog, "../", code)
-                self.assertIn(f'>{catalog["preview_badge"]}</a>', hero)
-                self.assertIn("status/#early-preview", hero)
-        self.assertIn("{{preview_pill}}", (build_site.SITE / "hero.html").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "site")
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools/build_site.py"), out], check=True, capture_output=True)
+            for code, catalog in catalogs.items():
+                for key in ("preview_badge", "preview_title", "preview_text"):
+                    self.assertTrue(catalog.get(key), f"{code}: {key}")
+                for path in build_site.PAGES:
+                    with open(os.path.join(out, build_site.folder(code) + path, "index.html"), encoding="utf-8") as f:
+                        page = f.read()
+                    self.assertRegex(page, r'href="[^"]*status/#early-preview"[^>]*>' + catalog["preview_badge"] + "</a>", f"{code} {path}")
         self.assertIn('id="early-preview"', (build_site.SITE / "status.html").read_text(encoding="utf-8"))

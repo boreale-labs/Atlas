@@ -4,7 +4,7 @@ import { calm } from "./home.js";
 import { go } from "./router.js";
 import { MOTION } from "./tiles.js";
 
-// A row that scrolls sideways says so: a fade on the edge that has more beyond it (site.css, under 600px).
+// A row that scrolls sideways says so: a fade on the edge that has more beyond it (explorer.css, under 600px).
 export function scrollFades(...rows) {
   for (const row of rows.flatMap((r) => (r.matches && r.matches("dd, nav") ? [r] : [...r.querySelectorAll("dd")]))) {
     const update = () => {
@@ -90,7 +90,7 @@ export function pager(es) {
 
 // The bar at the foot of a phone: where a thumb reaches (home, browse, search, favorites). Search takes the focus.
 document.querySelector('#x-bottom [data-go="search"]').addEventListener("click", () => { window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }); search.focus(); });
-// A round arrow at the foot of the window (a phone's only: site.css) that takes the page back to its top, shown once
+// A round arrow at the foot of the window (a phone's only: explorer.css) that takes the page back to its top, shown once
 // more than a screen has been scrolled.
 const toTopBtn = el("button", { type: "button", class: "totop", title: t("x_to_top"), "aria-label": t("x_to_top"), hidden: "", text: "↑" });
 toTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }));

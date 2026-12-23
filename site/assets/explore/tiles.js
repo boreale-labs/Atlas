@@ -33,7 +33,7 @@ export function tile(kind, ref, name, thumb, pic) {
   return figure;
 }
 
-// The first three cards of a ranking are drawn large (site.css): they ask for a sharper picture of the same game.
+// The first three cards of a ranking are drawn large (explorer.css): they ask for a sharper picture of the same game.
 new MutationObserver(() => {
   if (!results.classList.contains("podium") || !results.classList.contains("cards")) return;
   for (const img of results.querySelectorAll(":scope > li:nth-child(-n+3) img[data-o]:not([data-big])")) {
@@ -86,7 +86,7 @@ export function score(v) {
 
 // Bars drawn without style attributes (the Content-Security-Policy): a
 // width from data-w, set by script, which the CSP allows.
-// Set two frames after the bars are in the page, so they grow from nothing (site.css's transition; none when the
+// Set two frames after the bars are in the page, so they grow from nothing (explorer.css's transition; none when the
 // visitor asks for less motion). Columns take a height (data-h) the same way.
 export function bars(root) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -128,7 +128,7 @@ export function reveal(root) {
   for (const e of root.querySelectorAll(":scope section, :scope .cols > * > section")) { e.classList.add("unveil"); seen.observe(e); }
 }
 // A card or a platform's tile leans toward the pointer and catches a glint of light (a fine pointer that hovers, and
-// only for visitors who have not asked for less motion): the custom properties are read by site.css.
+// only for visitors who have not asked for less motion): the custom properties are read by explorer.css.
 const FINE = window.matchMedia("(hover: hover) and (pointer: fine)");
 document.addEventListener("pointermove", (e) => {
   if (!MOTION.matches || !FINE.matches || !e.target.closest) return;

@@ -1,8 +1,7 @@
 // Atlas's site (site/README.md): the files marked late, and the language
-// chosen before boreale-site's. The page chrome (the aurora, the header's
-// links on a phone, the cards' glow, the sections' reveal), the header's two
-// menus and the language chosen are boreale-site's (chrome.js, boreale.js,
-// lang.js).
+// chosen before boreale-site's, the home page's search and its tabs. The
+// header, its two menus and the language chosen are boreale-site's
+// (chrome.js, boreale.js, lang.js).
 'use strict';
 
 // The project page's files: one made longer ago than its rhythm allows
@@ -35,15 +34,78 @@
   }
 })();
 
-// The "Use it" section: each code block gets a copy button, and the four
-// examples (`.try`, all in view without this script) become tabs.
-(function () {
-  const use = document.getElementById("use");
-  if (!use) return;
-  const label = (use.querySelector("[data-copy]") || {}).dataset || {};
-  const copy = label.copy || "Copy", copied = label.copied || "Copied";
+// Tabs, from what the page holds without this script: `tabs` (buttons or links, which become the tabs of `list`)
+// and the panel each shows. `shown(i, chosen)` hears which one is, and whether the visitor chose it.
+function tabbed(list, tabs, panels, first, shown) {
+  list.setAttribute("role", "tablist");
+  function show(n, chosen) {
+    panels.forEach((panel, i) => {
+      panel.hidden = i !== n;
+      tabs[i].setAttribute("aria-selected", String(i === n));
+      tabs[i].tabIndex = i === n ? 0 : -1;
+    });
+    shown(n, chosen);
+  }
+  tabs.forEach((tab, i) => {
+    const panel = panels[i];
+    tab.setAttribute("role", "tab");
+    tab.id = "tab-" + panel.id;
+    tab.setAttribute("aria-controls", panel.id);
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", tab.id);
+    tab.addEventListener("click", () => show(i, true));
+    tab.addEventListener("keydown", (e) => {
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: panels.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      const n = (to + panels.length) % panels.length;
+      show(n, true);
+      tabs[n].focus();
+    });
+  });
+  show(first, false);
+}
 
-  for (const pre of use.querySelectorAll("pre")) {
+// The home page's search: what is typed, in the explorer, on every platform.
+(function () {
+  const form = document.querySelector(".finder");
+  if (!form) return;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const words = form.elements.q.value.trim();
+    location.href = form.getAttribute("action") + (words ? "#all/search/" + encodeURIComponent(words) : "");
+  });
+})();
+
+// The games' constellations: a game a tab. Its links, which lead to the
+// games' sheets without this script, are buttons with it.
+(function () {
+  const list = document.querySelector(".choices");
+  if (!list) return;
+  const tabs = [...list.querySelectorAll("a")].map((link) => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.textContent = link.textContent;
+    tab.dataset.panel = link.dataset.panel;
+    link.replaceWith(tab);
+    return tab;
+  });
+  list.setAttribute("aria-label", list.dataset.label);
+  const panels = tabs.map((tab) => document.getElementById(tab.dataset.panel));
+  tabbed(list, tabs, panels, 0, (n, chosen) => {
+    if (!chosen) return;
+    panels.forEach((panel, i) => panel.classList.toggle("drawn", i === n));
+    tabs[n].scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+})();
+
+// Code: each block gets a copy button, and the home page's four examples
+// (`.try`, all in view without this script) become tabs.
+(function () {
+  const words = document.querySelector("[data-copy]");
+  if (!words) return;
+  const { copy, copied } = words.dataset;
+  for (const pre of document.querySelectorAll("main pre")) {
     const wrap = document.createElement("div");
     wrap.className = "code";
     pre.before(wrap);
@@ -54,9 +116,8 @@
     button.textContent = copy;
     const code = pre.querySelector("code") || pre;
     button.addEventListener("click", async () => {
-      const text = code.textContent;
       try {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(code.textContent);
       } catch (e) {   // no clipboard API (an old browser, an insecure page): select the text instead
         const range = document.createRange();
         range.selectNodeContents(code);
@@ -72,46 +133,27 @@
     wrap.append(button);
   }
 
-  const box = use.querySelector(".try[data-try]");
+  const box = document.querySelector(".try[data-try]");
   if (!box) return;
   const panels = [...box.querySelectorAll("figure")];
   const list = document.createElement("div");
   list.className = "tabs";
-  list.setAttribute("role", "tablist");
   list.setAttribute("aria-label", box.dataset.tabs || "");
-  const tabs = panels.map((panel, i) => {
-    const tab = document.createElement("button");
+  const tabs = panels.map((panel) => {
+    const tab = document.createElement("button"), name = panel.querySelector("figcaption");
     tab.type = "button";
-    tab.setAttribute("role", "tab");
-    tab.id = "tab-" + panel.id;
-    tab.setAttribute("aria-controls", panel.id);
-    tab.textContent = panel.querySelector("figcaption").textContent;
-    panel.setAttribute("role", "tabpanel");
-    panel.setAttribute("aria-labelledby", tab.id);
-    panel.querySelector("figcaption").hidden = true;
-    tab.addEventListener("click", () => show(i, false));
-    tab.addEventListener("keydown", (e) => {
-      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: panels.length - 1 }[e.key];
-      if (to === undefined) return;
-      e.preventDefault();
-      show((to + panels.length) % panels.length, true);
-    });
+    tab.textContent = name.textContent;
+    name.hidden = true;
     list.append(tab);
     return tab;
   });
-  function show(n, focus) {
-    panels.forEach((panel, i) => {
-      panel.hidden = i !== n;
-      tabs[i].setAttribute("aria-selected", String(i === n));
-      tabs[i].tabIndex = i === n ? 0 : -1;
-    });
-    if (focus) tabs[n].focus();
-    try { localStorage.setItem("atlas-use-tab", panels[n].id); } catch (e) { /* storage refused */ }
-  }
   box.prepend(list);
   let first = 0;
   try { first = Math.max(0, panels.findIndex((p) => p.id === localStorage.getItem("atlas-use-tab"))); } catch (e) { /* none kept */ }
-  show(first, false);
+  tabbed(list, tabs, panels, first, (n, chosen) => {
+    if (!chosen) return;
+    try { localStorage.setItem("atlas-use-tab", panels[n].id); } catch (e) { /* storage refused */ }
+  });
 })();
 
 // The language a visitor chose before boreale-site's lang.js, which keeps it
