@@ -89,14 +89,22 @@ async function openPalette() {
       for (const pl of PLATFORMS) rows.push([S._names[pl] || pl, () => go(`#${pl}`)]);
       let shown = rows.filter(([label]) => !q || fold(label).includes(q)).slice(0, q ? 6 : 8);
       if (q.length >= 2) {
-        const names = await get(`x/${here}/names.json`).catch(() => []);
+        // From the page of all the platforms, the games of each: the best known first, with the platform's name.
+        const everywhere = here === "all";
+        const lists = await Promise.all((everywhere ? PLATFORMS : [here]).map((p) =>
+          get(`x/${p}/names.json`).then((names) => [p, names], () => [p, []])));
         if (mineRun !== run) return;
         const games = [], once = new Set();
-        for (const [id, name] of names) {
-          if (fold(name).includes(q) && !once.has(id)) { once.add(id); games.push([name, () => go(`#${here}/game/${encodeURIComponent(id)}`)]); }
-          if (games.length >= 6) break;
+        for (const [p, names] of lists) {
+          for (const [id, name, score] of names) {
+            const key = `${p}/${id}`;
+            if (fold(name).includes(q) && !once.has(key)) { once.add(key); games.push([p, id, name, score]); }
+            if (!everywhere && games.length >= 6) break;
+          }
         }
-        shown = shown.concat(games);
+        if (everywhere) games.sort((a, b) => (b[3] - a[3]) || a[2].localeCompare(b[2]));
+        shown = shown.concat(games.slice(0, 6).map(([p, id, name]) => [everywhere ? `${name} · ${S._names[p] || p}` : name,
+          () => go(`#${p}/game/${encodeURIComponent(id)}`)]));
       }
       list.replaceChildren(...shown.map(([label, run1], i) => {
         const li = el("li", { role: "option", "aria-selected": "false", text: label });

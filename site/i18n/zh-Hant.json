@@ -570,5 +570,9 @@
   "fold_count": "{n} 個檔案",
   "footer_data": "資料",
   "status_branch_over": "僅在 GitHub",
-  "status_branch_ok": "由 jsDelivr 提供"
+  "status_branch_ok": "由 jsDelivr 提供",
+  "lost_title": "迷失在夜色中",
+  "lost_text": "此頁面不存在，或已不存在。",
+  "lost_back": "回到首頁",
+  "lost_page_title": "找不到頁面 · Atlas"
 }

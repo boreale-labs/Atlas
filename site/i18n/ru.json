@@ -570,5 +570,9 @@
   "fold_count": "Файлов: {n}",
   "footer_data": "Данные",
   "status_branch_over": "Только на GitHub",
-  "status_branch_ok": "На jsDelivr"
+  "status_branch_ok": "На jsDelivr",
+  "lost_title": "Потерялись в ночи",
+  "lost_text": "Такой страницы нет или уже нет.",
+  "lost_back": "На главную",
+  "lost_page_title": "Страница не найдена · Atlas"
 }

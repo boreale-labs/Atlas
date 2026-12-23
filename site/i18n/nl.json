@@ -570,5 +570,9 @@
   "fold_count": "{n} bestanden",
   "footer_data": "De data",
   "status_branch_over": "Alleen op GitHub",
-  "status_branch_ok": "Op jsDelivr"
+  "status_branch_ok": "Op jsDelivr",
+  "lost_title": "Verdwaald in de nacht",
+  "lost_text": "Deze pagina bestaat niet, of niet meer.",
+  "lost_back": "Terug naar de startpagina",
+  "lost_page_title": "Pagina niet gevonden · Atlas"
 }
