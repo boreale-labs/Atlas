@@ -511,6 +511,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "url": SITE_URL + folder(language) + path,
         "title": catalog[f"title_{page}"], "description": html.escape(catalog[f"description_{page}"], quote=True),
         "og_locale": OG_LOCALES[language],
+        "share_image": ATLAS.share_image(language, catalog["title_home"]),
         "first_visit": ' data-first-visit=""' if language == "en-US" and path == "" else "",
         "indexing": ATLAS.indexing(language, path),
         # The page's chrome (boreale-site's landscape.css and chrome.js): both themes, the skip link, the sky
