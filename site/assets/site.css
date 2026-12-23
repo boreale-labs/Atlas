@@ -69,6 +69,8 @@ h1, h2, h3 { hyphens: auto; }
 .chart-words time { white-space: nowrap; }
 .chart-words td { color: var(--muted); }
 .chart-words td.num { color: var(--text); font-weight: 600; }
+/* On a small phone, room for a long word (Известность): the date may take two lines. */
+@media (max-width: 380px) { .chart-words time { white-space: normal; } .chart-words table { font-size: 0.9375rem; } .chart-words thead th { font-size: 0.875rem; } .chart-words :is(th, td) { padding-right: 8px; } .chart-words tbody th { overflow-wrap: anywhere; } }
 .chart-words tr.c-top td.num { color: var(--accent); }
 .num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .chart-words p a, .section-head p > a:only-child { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }

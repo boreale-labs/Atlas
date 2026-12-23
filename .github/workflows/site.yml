@@ -35,7 +35,7 @@ jobs:
     permissions:
       contents: read
       pages: read   # asked by the reusable workflow (the site's address)
-    uses: boreale-labs/boreale-site/.github/workflows/site.yml@4c60b1f32fbc3023e476a78eb870873035ac3c61 # main, 2026-12-23
+    uses: boreale-labs/boreale-site/.github/workflows/site.yml@137becf8d257d5d3acaa49fe1028b1cc147a20c5 # main, 2026-12-23
     with:
       ref: ${{ github.event_name == 'workflow_run' && 'main' || '' }}
       # The data branch, and the sources' files from their own branch (the sheets read them).
