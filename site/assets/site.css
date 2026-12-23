@@ -18,6 +18,15 @@ h1, h2, h3 { hyphens: auto; }
 /* ---- The home page's place: the constellation the telescope is on. */
 .a-star { fill: var(--steel); }
 .a-link { fill: none; stroke: var(--steel); stroke-width: 1.6; stroke-linejoin: round; opacity: 0.6; }
+/* What moves: the telescope, from one star of the map to the next, and the star it is on. 588 428: the dome's middle. */
+.a-turn { transform-origin: 588px 428px; }
+.scene.live .a-turn { animation: a-turn 30s ease-in-out infinite; }
+@keyframes a-turn { 0%, 22% { transform: rotate(-2deg); } 32%, 54% { transform: rotate(10deg); } 64%, 86% { transform: rotate(25deg); } 100% { transform: rotate(-2deg); } }
+[class*="a-seen"] { transform-box: fill-box; transform-origin: center; }
+.scene.live [class*="a-seen"] { animation: a-seen 30s linear infinite; }
+.scene.live .a-seen-1 { animation-delay: 9.6s; }
+.scene.live .a-seen-2 { animation-delay: 19.2s; }
+@keyframes a-seen { 0%, 25%, 100% { transform: none; } 4%, 19% { transform: scale(1.9); } }
 @media (prefers-color-scheme: light) { .a-star { fill: var(--land); } .a-link { stroke: var(--land); } }
 
 /* The search under the title: the explorer's, from the first screen. */
