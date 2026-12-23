@@ -114,7 +114,9 @@ export async function render() {
   } catch (e) {
     setStatus(t("x_error"));
     // Shown to the visitor, and reported as well: in the console, and to the site check's browser, which fails on it.
-    if (typeof reportError === "function") reportError(e);
+    // A moment later: Firefox cuts the files being read when the visitor leaves the page, which is no fault, and the
+    // wait goes away with the page. Under half a second, which the site check waits for once the network is quiet.
+    if (typeof reportError === "function") setTimeout(reportError, 300, e);
   }
 }
 
