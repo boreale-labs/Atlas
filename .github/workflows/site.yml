@@ -13,9 +13,9 @@ name: site
 on:
   push:
     branches: [ main ]
-    paths: [ "site/**", "tools/build_site.py", "tools/site_data.py", "tools/common.py", "tools/check_site.py", "library/boreale-site", ".github/workflows/site.yml" ]
+    paths: [ "site/**", "tools/build_site.py", "tools/site_home.py", "tools/news.py", "tools/use_examples.py", "tools/site_data.py", "tools/common.py", "tools/check_site.py", "library/boreale-site", ".github/workflows/site.yml" ]
   pull_request:
-    paths: [ "site/**", "tools/build_site.py", "tools/site_data.py", "tools/common.py", "tools/check_site.py", "library/boreale-site", ".github/workflows/site.yml" ]
+    paths: [ "site/**", "tools/build_site.py", "tools/site_home.py", "tools/news.py", "tools/use_examples.py", "tools/site_data.py", "tools/common.py", "tools/check_site.py", "library/boreale-site", ".github/workflows/site.yml" ]
   workflow_run:
     workflows: [ build, daily ]
     types: [ completed ]
@@ -35,7 +35,7 @@ jobs:
     permissions:
       contents: read
       pages: read   # asked by the reusable workflow (the site's address)
-    uses: boreale-labs/boreale-site/.github/workflows/site.yml@2eff9e23f330e5d601f89ecc8bb908466b9eff3d # v1.2.0
+    uses: boreale-labs/boreale-site/.github/workflows/site.yml@4c60b1f32fbc3023e476a78eb870873035ac3c61 # main, 2026-12-23
     with:
       ref: ${{ github.event_name == 'workflow_run' && 'main' || '' }}
       # The data branch, and the sources' files from their own branch (the sheets read them).
@@ -52,6 +52,10 @@ jobs:
       wait: networkidle
       extra_if: x
       extra: '["explore/#steam/popular", "explore/#switch/trending", "fr/explore/#switch/game/0100000000010000", "explore/#steam/search/portal", "explore/#steam/game/620", "explore/#game/Q279446"]'
+      browsers: '["chromium", "firefox", "webkit"]'
+      wide: '["", "files/", "news/", "status/", "explore/"]'
+      timeout_minutes: 60
+      layout_timeout_minutes: 45
       pages_artifact: ${{ github.event_name != 'pull_request' }}
 
   deploy:

@@ -25,24 +25,25 @@ KINDS = ("new", "out_today", "trends")
 
 def load(data_dir: str, names: dict) -> dict:
     """{"generated": day, "platforms": [{id, name, new: [(id, name)], out_today: [...], trends: [(id, name, before, now)],
-    totals: {kind: n}}]} of data_dir's changes.json; names is {platform id: name}. {} when there is none to read."""
+    totals: {kind: n}}]} of data_dir's changes.json; names is {platform id: name}, whose order the platforms keep. A game
+    whose name is not known yet is left out: its id says nothing to a reader. {} when there is none to read."""
     body = site_data.read(os.path.join(data_dir, "changes.json"))
     if not body or not isinstance(body.get("platforms"), dict):
         return {}
     out = []
-    for pid in sorted(body["platforms"], key=lambda p: (names.get(p, p).lower(), p)):
+    for pid in [p for p in names if p in body["platforms"]]:
         found = body["platforms"][pid]
-        if not isinstance(found, dict) or pid not in names:
+        if not isinstance(found, dict):
             continue
         titles = site_data.names_of(site_data.platform_files(data_dir, pid))
         entry = {"id": pid, "name": names[pid], "totals": {}}
         for kind in ("new", "out_today"):
-            ids = [g for g in found.get(kind) or [] if isinstance(g, str)]
+            ids = [g for g in found.get(kind) or [] if isinstance(g, str) and titles.get(g)]
             entry["totals"][kind] = len(ids)
-            entry[kind] = [(g, titles.get(g) or g) for g in ids[:PAGE_LIST]]
-        moved = [m for m in found.get("trends") or [] if isinstance(m, list) and len(m) == 3 and isinstance(m[0], str)]
+            entry[kind] = [(g, titles[g]) for g in ids[:PAGE_LIST]]
+        moved = [m for m in found.get("trends") or [] if isinstance(m, list) and len(m) == 3 and isinstance(m[0], str) and titles.get(m[0])]
         entry["totals"]["trends"] = len(moved)
-        entry["trends"] = [(g, titles.get(g) or g, a, b) for g, a, b in moved[:PAGE_LIST]]
+        entry["trends"] = [(g, titles[g], a, b) for g, a, b in moved[:PAGE_LIST]]
         if any(entry["totals"].values()):
             out.append(entry)
     return {"generated": str(body.get("generated") or ""), "platforms": out}
@@ -53,11 +54,12 @@ def game_url(base: str, pid: str, gid: str) -> str:
     return f"{base}explore/#{quote(pid)}/game/{quote(gid)}"
 
 
-def move(a: int, b: int) -> str:
-    return f"{a} → {b}"
+def move(a: int, b: int, percent=lambda n: f"{n}%") -> str:
+    """A trend's two measures, the older first, each with its sign: a share more or less than the weeks before."""
+    return " → ".join(("+" if n > 0 else "−" if n < 0 else "") + percent(abs(n)) for n in (a, b))
 
 
-def kind_list(entry: dict, kind: str, base: str, catalog: dict, number) -> str:
+def kind_list(entry: dict, kind: str, base: str, catalog: dict, number, percent=lambda n: f"{n}%") -> str:
     """The <ul> of a kind's games, with its "and N more" line, "" when there are none."""
     rows = entry[kind]
     if not rows:
@@ -65,7 +67,7 @@ def kind_list(entry: dict, kind: str, base: str, catalog: dict, number) -> str:
     items = []
     for row in rows:
         link = f'<a href="{html.escape(game_url(base, entry["id"], row[0]), quote=True)}">{html.escape(row[1])}</a>'
-        items.append(f"<li>{link}" + (f' <span class="move">{move(row[2], row[3])}</span>' if kind == "trends" else "") + "</li>")
+        items.append(f"<li>{link}" + (f' <span class="move">{move(row[2], row[3], percent)}</span>' if kind == "trends" else "") + "</li>")
     rest = entry["totals"][kind] - len(rows)
     if rest > 0:
         items.append(f'<li class="rest">{html.escape(catalog["news_more"].replace("{n}", number(rest)))}</li>')

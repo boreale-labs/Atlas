@@ -89,7 +89,7 @@ export function renderSheet(m, backHref, views) {
   sheet.classList.toggle("with-backdrop", !!wide);
   noteRecent(m, es);
   // The way back, the steps through the list, the search, the comparison, the share and the heart: they float in the window's corners
-  // and bottom, and on a phone make one bar at its foot (site.css); outside the head, whose entrance animation would
+  // and bottom, and on a phone make one bar at its foot (explorer.css); outside the head, whose entrance animation would
   // make it their frame. The search, a phone's only (its search box is folded away on a sheet), brings the box back.
   const find = el("button", { type: "button", class: "find fab", title: t("x_search"), "aria-label": t("x_search") }, icon("i-ui-search"));
   find.addEventListener("click", () => { document.body.classList.add("x-sheet-find"); toTop(() => search.focus()); });
