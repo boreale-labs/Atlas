@@ -390,9 +390,9 @@ The names come from `tech.py`'s `img`. The explorer (`explore/`) draws:
 - The name opens the menu of Boréale's sites (boreale-site's `Site.switcher()` and `sites.json`), a popover placed by its `boreale.js`.
 - A link to another of them keeps the origin and carries `utm_source=atlas&utm_medium=nav` (`Site.links_out()`, over every page).
 - Unlike Lantern's, it shows no versions: the build reads nothing from boreale.dev.
-- **Branding**: the look is Boréale's (`branding/README.md` in boreale-labs/boreale), and so are the icons, the favicons and the preview image in `assets/`. They come from `branding/atlas/`, copied by its `tools/sync_branding.py`: change them there. The night, the aurora once at the top, Sora, Figtree and JetBrains Mono are served with the site.
+- **Branding**: the look is Boréale's (`branding/README.md` in boreale-labs/boreale), and so are the icons and the favicons in `assets/`. They come from `branding/atlas/`, copied by its `tools/sync_branding.py`: change them there. The night, the aurora once at the top, Sora, Figtree and JetBrains Mono are served with the site.
 - What Boréale's sites share is [boreale-site](https://github.com/boreale-labs/boreale-site), the submodule `library/boreale-site`: the fonts; the marks (`marks/atlas.svg` is Atlas's: the frame in the aurora's colours, a folded map and the pole star in snow); `boreale.css` and `boreale.js` (the colours, the language menu and the menu of Boréale's sites); `chrome.css` and `chrome.js` (the page chrome: sky and aurora, header, sections, buttons, cards, band, footer); `lang.js`; `umami.js`; and the texts of the two menus. They are copied into `assets/` at the build (`boreale.copy_assets()`).
-- `social-preview.html` is the source of `assets/social-preview.png`, taken with Chromium at 1280 × 640.
+- `assets/social/` holds the picture of a shared link in each language. `tools/share_images.py` of `library/boreale-site` draws them from the built home pages: the scene, and the page's title. Draw them again when one of those changes (Playwright for Python, and the package `fonts-noto-cjk`): `python3 tools/build_site.py build && python3 library/boreale-site/tools/share_images.py build site/assets/social`.
 
 ## Privacy, security and the audience
 
