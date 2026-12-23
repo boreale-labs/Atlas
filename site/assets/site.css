@@ -22,7 +22,8 @@ h1, h2, h3 { hyphens: auto; }
 
 /* The search under the title: the explorer's, from the first screen. */
 .finder { display: flex; align-items: center; gap: 8px; width: min(100%, 540px); padding: 7px; border: 1px solid var(--edge); border-radius: 999px; background: var(--menu); box-shadow: var(--card-shadow); }
-.finder input { flex: 1; min-width: 0; min-height: 46px; padding: 0 8px 0 20px; border: 0; border-radius: 999px; outline: none; background: none; color: var(--text); font: 500 1.0625rem var(--body); -webkit-appearance: none; appearance: none; }
+.hero .actions { justify-self: stretch; }
+.finder input { flex: 1; width: 0; min-width: 0; min-height: 46px; padding: 0 8px 0 20px; border: 0; border-radius: 999px; outline: none; background: none; color: var(--text); font: 500 1.0625rem var(--body); -webkit-appearance: none; appearance: none; }
 .finder input::placeholder { color: var(--muted); opacity: 1; }
 .finder:focus-within { border-color: transparent; outline: 2px solid var(--link); outline-offset: 2px; }
 .finder .button { flex: none; min-height: 46px; padding-inline: 24px; }
@@ -214,3 +215,5 @@ time.late, .late-tag { color: var(--warn); }
   .copy:hover { background: var(--hover); }
   .rows dt a:hover { text-decoration-color: currentcolor; }
 }
+/* The Japanese title breaks between phrases: its longest one must hold on the narrowest phone. */
+@media (max-width: 379px) { :lang(ja) .hero h1 { font-size: 1.7rem; } }

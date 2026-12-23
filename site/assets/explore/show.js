@@ -6,7 +6,7 @@ import { compareView, favoritesView } from "./favorites.js";
 import { game, unified } from "./game.js";
 import { homeView, list, roulette } from "./home.js";
 import { playView } from "./play.js";
-import { go, pressed, route, setStatus } from "./router.js";
+import { from, go, pressed, route, setStatus } from "./router.js";
 import { find, findAll } from "./search.js";
 import { barOff, trail } from "./sheetnav.js";
 import { playBox, statsBox, statsView, tipBox } from "./stats.js";
@@ -80,6 +80,7 @@ export async function render() {
   $("x-home").hidden = true;
   tipBox.hidden = true;
   if (view !== "searchall") setFromAll(false);
+  else if (!from) setFromAll(true);          // straight from the project page's search: no platform was looked at
   pressed("x-platforms", "platform", platform);
   syncPlatform(fromAll ? "all" : platform);
   pickerOpen(false);

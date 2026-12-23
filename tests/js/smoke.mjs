@@ -45,6 +45,14 @@ try {
   assert.equal(await page.locator("#x-search-all").isVisible(), false, "no scope pill beside the picker on all the platforms");
   await page.goto(`${SITE}/explore/#steam/popular`, { waitUntil: "networkidle" });
   assert.equal(await page.locator("#x-search-all").isVisible(), true, "the scope pill is there on one platform");
+  // The project page's search opens every platform at once: the picker says so, not the name of one never looked at.
+  const fresh = await (await browser.newContext()).newPage();
+  await fresh.goto(`${SITE}/`, { waitUntil: "networkidle" });
+  await fresh.locator(".finder input").fill("portal");
+  await fresh.locator(".finder button").click();
+  await fresh.locator("#x-results li").first().waitFor();
+  assert.equal(await fresh.locator("#x-platform-name").textContent(), "All platforms", "the search over all the platforms says so");
+  await fresh.context().close();
 
   // Names and targets: every button and link of the explorer has a name (the hidden ones too), and axe finds nothing
   // against WCAG 2.2 AA (target size 24 px, contrast, names) on the pages of the site, wide and on a phone.
