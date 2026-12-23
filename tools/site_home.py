@@ -210,12 +210,12 @@ def observatory() -> str:
     # The map's corners and folds as the mark has them, then to the sky.
     corners = [(70, 88), (104, 76), (152, 92), (186, 80), (186, 172), (152, 184), (104, 168), (70, 180)]
     at = [(690 + (x - 70) * 2.0, 258 + (y - 76) * 1.3) for x, y in corners]
-    dot = lambda x, y, r: f'<circle class="a-star" cx="{x:.0f}" cy="{y:.0f}" r="{r}"/>'  # noqa: E731
+    dot = lambda x, y, r, more="": f'<circle class="a-star{more}" cx="{x:.0f}" cy="{y:.0f}" r="{r}"/>'  # noqa: E731
     line = ("M" + "L".join(f"{x:.0f} {y:.0f}" for x, y in at) + "Z"
             + "".join(f"M{at[a][0]:.0f} {at[a][1]:.0f}L{at[b][0]:.0f} {at[b][1]:.0f}" for a, b in ((1, 6), (2, 5))))
     cx, cy = 690 + 58 * 2.0, 258 + 47 * 1.3
     pole = f"M{cx} {cy - 19}L{cx + 4.5} {cy - 4.5}L{cx + 19} {cy}L{cx + 4.5} {cy + 4.5}L{cx} {cy + 19}L{cx - 4.5} {cy + 4.5}L{cx - 19} {cy}L{cx - 4.5} {cy - 4.5}Z"
-    sky = (f'<path class="a-link" d="{line}"/>' + "".join(dot(x, y, r) for (x, y), r in zip(at, (5, 4, 6, 4.5, 5.5, 4, 5, 4)))
+    sky = (f'<path class="a-link" d="{line}"/>' + "".join(dot(x, y, r, f" a-seen-{k}" if k < 3 else "") for k, ((x, y), r) in enumerate(zip(at, (5, 4, 6, 4.5, 5.5, 4, 5, 4))))
            + f'<path class="a-star" d="{pole}"/>')
     x, y = 588, 428   # the dome's middle, on its drum
     building = (
@@ -226,8 +226,9 @@ def observatory() -> str:
         + f'<path class="s-build" d="M{x - 58} 486V{y}H{x + 58}V486Z"/>'
         + f'<path class="s-build-2" d="M{x - 64} {y}A64 64 0 0 1 {x + 64} {y}Z"/>'
         # The opening, lit, and the telescope in it, on the map.
-        + f'<path class="s-window" d="M{x + 6} {y - 8}L{x + 17.1:.1f} {y - 61.7:.1f}A64 64 0 0 1 {x + 49.8:.1f} {y - 40.3:.1f}L{x + 20} {y - 8}Z"/>'
-        + f'<path class="s-build" d="M{x + 5} {y - 12}L{x + 54} {y - 81}L{x + 68} {y - 71}L{x + 19} {y - 2}Z"/>'
+        # It goes from one of the map's stars to the next (site.css, .a-turn, about the dome's middle).
+        + f'<g class="a-turn"><path class="s-window" d="M{x + 6} {y - 8}L{x + 17.1:.1f} {y - 61.7:.1f}A64 64 0 0 1 {x + 49.8:.1f} {y - 40.3:.1f}L{x + 20} {y - 8}Z"/>'
+        + f'<path class="s-build" d="M{x + 5} {y - 12}L{x + 54} {y - 81}L{x + 68} {y - 71}L{x + 19} {y - 2}Z"/></g>'
         + f'<path class="s-build" d="M{x - 68} {y - 3}H{x + 68}V{y + 5}H{x - 68}Z"/>'
         + f'<path class="s-window" d="M{x + 22} 486V462A8 8 0 0 1 {x + 38} 462V486Z"/>')
     trees = "".join(landscape.pine(px, h) for px, h in ((330, 74), (352, 108), (381, 62), (770, 58), (792, 96), (822, 70), (1010, 48), (1034, 82), (1068, 56)))
