@@ -20,8 +20,8 @@ export function route() {
   const raw = location.hash.slice(1), q = raw.indexOf("?");
   const parts = decodeURIComponent(q < 0 ? raw : raw.slice(0, q)).split("/");
   const query = new URLSearchParams(q < 0 ? "" : raw.slice(q + 1));
-  if (parts[0] === "all" && parts[1] === "search") return { platform: from || PLATFORMS[0], view: "searchall", arg: parts.slice(2).join("/"), query };
-  if (parts[0] === "game" && parts[1]) return { platform: from || PLATFORMS[0], view: "ugame", arg: parts.slice(1).join("/"), query };
+  if (parts[0] === "all" && parts[1] === "search") return { platform: from || lastReal, view: "searchall", arg: parts.slice(2).join("/"), query };
+  if (parts[0] === "game" && parts[1]) return { platform: from || lastReal, view: "ugame", arg: parts.slice(1).join("/"), query };
   // The first page of all the platforms: its own address, and what an empty one opens when that was the last.
   if (S._all && ((parts[0] === "all" && (!parts[1] || parts[1] === "home")) || (!PLATFORMS.includes(parts[0]) && parts[0] !== "all"))) {
     return { platform: "all", view: "home", arg: "", query };
