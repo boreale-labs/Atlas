@@ -71,7 +71,10 @@ PAGES = {"": "home", "explore/": "explore", "news/": "news", "status/": "status"
 # daily views; tools/collect.py); the others every week. The status page
 # marks one late past 2 days, or 9.
 DAILY_SOURCES = {"wikipedia", "wikidata"}
-DAILY = re.compile(r"^platforms/(switch|steam)/popular\.json$|^sources/wikipedia/daily\.json$|^sources/wikidata/[a-z0-9]+-pages\.json$")
+# The daily run (daily.yml) also writes the trends' reach.json and, at each
+# publication, changes.json, report.json and index.json.
+DAILY = re.compile(r"^platforms/(switch|steam)/(popular|reach)\.json$|^(changes|report|index)\.json$"
+                   r"|^sources/wikipedia/daily\.json$|^sources/wikidata/[a-z0-9]+-pages\.json$")
 
 # Numbers and sizes as each language writes them: the thousands' and the
 # decimals' marks, the units.

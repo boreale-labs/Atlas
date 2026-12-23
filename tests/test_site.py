@@ -8,6 +8,7 @@ from xml.etree import ElementTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import editions
+import schemas  # noqa: E402
 import site_data  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -647,6 +648,22 @@ class MenuVersions(unittest.TestCase):
             self.assertNotIn("sites-version", build_site.header("en-US", catalog, "../", "explore/", "explore"))
         finally:
             build_site.VERSIONS = saved
+
+
+class FileDescriptions(unittest.TestCase):
+    def test_every_kind_of_data_file_is_described_in_the_files_table(self):
+        with open(os.path.join(ROOT, "site", "i18n", "en-US.json"), encoding="utf-8") as f:
+            catalog = json.load(f)
+        # games.lite.json has a schema of games' kind but its own row.
+        for kind in [*schemas.KINDS, "games.lite"]:
+            self.assertTrue(catalog.get(f"file_{kind}"), kind)
+
+    def test_the_files_the_daily_run_writes_are_said_made_every_day(self):
+        import build_site
+        for name in ("platforms/switch/popular.json", "platforms/steam/reach.json", "changes.json", "report.json", "index.json"):
+            self.assertTrue(build_site.DAILY.search(name), name)
+        for name in ("platforms/switch/games.json", "platforms/gog/popular.json", "links.json", "platforms.json"):
+            self.assertFalse(build_site.DAILY.search(name), name)
 
 
 class Size(unittest.TestCase):
