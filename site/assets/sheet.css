@@ -249,9 +249,10 @@ body.x-game { padding-bottom: 0; }
   @keyframes g-rise { from { opacity: 0; transform: translateY(14px); } }
   .g-cov img, .g-shots img { opacity: 0; transition: opacity 0.35s; }
   .g-cov.ready img, .g-shots .ready img { opacity: 1; }
-  .l-veils path { animation: g-veil 16s ease-in-out infinite alternate; } .l-veils path + path { animation-duration: 23s; animation-direction: alternate-reverse; }
+  /* Half a minute of life, then the sky rests where it is: a sheet left open costs the battery nothing. */
+  .l-veils path { animation: g-veil 16s ease-in-out 2 alternate both; } .l-veils path + path { animation: g-veil 23s ease-in-out reverse both; }
   @keyframes g-veil { from { transform: translateX(-36px); opacity: 0.55; } to { transform: translateX(36px); opacity: 1; } }
-  .l-twinkle { animation: g-twinkle 5s ease-in-out infinite alternate; } .l-twinkle:nth-child(2n) { animation-delay: -2.4s; }
+  .l-twinkle { animation: g-twinkle 5s ease-in-out 5 alternate both; } .l-twinkle:nth-child(2n) { animation-delay: -2.4s; }
   @keyframes g-twinkle { from { opacity: 0.25; } }
   .g-sky .k-line { stroke-dashoffset: 1; transition: stroke-dashoffset 1.6s cubic-bezier(0.4, 0, 0.2, 1); }
   .g-sky :is(g, text:not(.k-year)) { opacity: 0; transition: opacity 0.45s calc(0.1s + var(--k, 0) * 0.22s); }

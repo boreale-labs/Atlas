@@ -19,6 +19,7 @@ import { marksDrawing } from "./skymarks.js";
 
 const STILL = window.matchMedia("(prefers-reduced-motion: reduce)"), DAWN = window.matchMedia("(prefers-color-scheme: light)");
 const FIRST = dayOfYear(1970), LAST = dayOfYear(yearOfDay(sky.today) + 3), WHOLE = [dayOfYear(1975), sky.today + 560], BINS = 512;
+const REST = 20000, SETTLE = 4000;     // how long the aurora drifts once nobody touches the page, the last seconds slower and slower
 const between = (v, low, high) => Math.min(high, Math.max(low, v));
 const settle = (p) => 1 - (1 - p) ** 3, glide = (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2);
 const STRIP = { ratio: 350 / 1920, shore: 300 / 466 };        // tools/draw_shore.py's picture
@@ -35,19 +36,20 @@ function observatory() {
 }
 
 export function openScene(stage, host) {
-  const S = sky.stars, n = sky.n, phone = () => stage.clientWidth < 900;
+  const S = sky.stars, n = sky.n, phone = () => (W || stage.clientWidth) < 900;
   const canvas = (cls) => el("canvas", { class: cls, "aria-hidden": "true" });
   const veil = canvas("ks-aurora"), points = canvas("ks-stars"), under = canvas("ks-marks"), over = canvas("ks-over"), land = el("div", { class: "ks-land", "aria-hidden": "true" });
   const sun = el("div", { class: "ks-dawn", "aria-hidden": "true" }), [tower, scope] = observatory();
   $("ks-scene").replaceChildren(veil, sun, under, points, land, tower, over);
   // A game known by a few alone stands somewhere in the low sky, not on one of a few lines (renown is a whole number).
-  const height = Float32Array.from(S.renown, (v, i) => {
-    const chance = (k) => { const c = Math.sin(i * k) * 43758.5453; return c - Math.floor(c); }, u = chance(12.9898);
+  const chance = (i, k) => { const c = Math.sin(i * k) * 43758.5453; return c - Math.floor(c); }, height = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = S.renown[i], u = chance(i, 12.9898);
     // A game to come that nobody reads yet has all the low sky, or a thousand of them would be a line behind the mountains.
-    if (S.day[i] >= sky.today && v < 4) return 0.3 + v + 9 * u * u;
-    return S.day[i] === NO_DAY ? -999 : Math.max(0.2, v + (v < 28 ? (u + chance(78.233) - 1) * Math.min(6.5, v + 1.5) * (1 - Math.max(0, v - 9) / 21) : u - 0.5));
-  });
-  let stars = null, aurora = null, W = 0, H = 0, dpr = 1, slow = false, playing = true, dirty = true, frameAsked = 0, driftAsked = 0;
+    if (S.day[i] >= sky.today && v < 4) height[i] = 0.3 + v + 9 * u * u;
+    else height[i] = S.day[i] === NO_DAY ? -999 : Math.max(0.2, v + (v < 28 ? (u + chance(i, 78.233) - 1) * Math.min(6.5, v + 1.5) * (1 - Math.max(0, v - 9) / 21) : u - 0.5));
+  }
+  let stars = null, aurora = null, W = 0, H = 0, dpr = 1, slow = false, playing = false, dirty = true, frameAsked = 0, driftAsked = 0;
   let box = null, view = [...WHOLE], choice = null, known = [], was = null, pointed = -1, many = new Float32Array(BINS), few = 0, mixed = 1, seen = 1e6, raised = 1, grown = 1;
   const pen = over.getContext("2d"), marks = marksDrawing(under);
 
@@ -58,7 +60,7 @@ export function openScene(stage, host) {
     moves.set(key, { from: performance.now(), ms: STILL.matches ? 0 : ms, step, how, done });
     wake();
   }
-  function wake() { dirty = true; if (!frameAsked && playing) frameAsked = requestAnimationFrame(frame); }
+  function wake() { dirty = true; stir(); if (!frameAsked && playing) frameAsked = requestAnimationFrame(frame); }
   function frame(now) {
     frameAsked = 0;
     for (const [key, m] of [...moves]) {
@@ -68,24 +70,33 @@ export function openScene(stage, host) {
       if (p >= 1 && moves.get(key) === m) { moves.delete(key); if (m.done) m.done(); }
     }
     if (dirty && box) { dirty = false; drawStars(); drawMarks(now); const fading = drawNames(); standLand(); if (moves.size) drawAurora(now); if (fading) dirty = true; }
-    // A device that cannot keep up draws fewer pixels, and its aurora stays still.
-    if (!slow && last && now - last < 400 && paces.push(now - last) === 24) { slow = paces.sort((a, b) => a - b)[12] > 40; if (slow) resize(true); paces.length = 0; }
+    // A device that cannot keep up draws fewer pixels, and its aurora stays still. Not judged on the first seconds,
+    // when the page is still loading: play() gives it another chance.
+    if (seen < 1e6) paces.length = 0;
+    else if (!slow && last && now - last < 400 && paces.push(now - last) === 24) { slow = paces.sort((a, b) => a - b)[12] > 40; if (slow) resize(true); paces.length = 0; }
     last = moves.size || dirty ? now : 0;
     if (moves.size || dirty) frameAsked = requestAnimationFrame(frame);
   }
   // The curtains drift some fifteen times a second, which is enough for what is that slow; never while the page is hidden,
-  // the scene off the screen or paused, nor when the visitor asks for less motion.
+  // the scene off the screen or paused, nor when the visitor asks for less motion. Left alone for REST, they slow down and
+  // stand still, and nothing is drawn any more: a finger, a scroll or a key sets them going from where they were.
+  let air = 40, airAt = 0, stirred = performance.now(), asleep = true;
+  const calm = (now) => between((REST - (now - stirred)) / SETTLE, 0, 1);
+  function blow(now) { air += (between(now - airAt, 0, 100) / 1000) * calm(now); airAt = now; }
   function drift() {
     clearTimeout(driftAsked);
-    if (!playing || slow || STILL.matches || host.paused()) return;
+    asleep = !playing || slow || STILL.matches || host.paused() || !calm(performance.now());
+    if (asleep) return;
     if (!moves.size) requestAnimationFrame((now) => { drawAurora(now); if (box && marks.alive(choice)) drawMarks(now); });
     driftAsked = setTimeout(drift, 66);
   }
+  function stir() { stirred = performance.now(); if (asleep && playing) drift(); }
 
   /* ---- Where things stand. */
   const X = (d) => box.left + ((d - view[0]) / (view[1] - view[0])) * (box.right - box.left);
   const Y = (v) => box.base - Math.pow(Math.max(0, v) / 100, 0.85) * (box.base - box.top) * raised;
   const dayAt = (x) => view[0] + ((x - box.left) / (box.right - box.left)) * (view[1] - view[0]);
+  const fine = () => Math.min(window.devicePixelRatio || 1, slow ? 1.5 : 2);
   function resize(again) {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
@@ -94,18 +105,20 @@ export function openScene(stage, host) {
     if (!again && w === W && h === H && box && box.right === next.right && box.top === next.top) return;
     W = w; H = h; box = next;
     dpr = Math.min(window.devicePixelRatio || 1, slow ? 1 : 2);
-    for (const c of [points, under, over]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    // The names stay sharp on a slow device: they cost it little.
+    points.width = Math.round(W * dpr); points.height = Math.round(H * dpr);
+    over.width = Math.round(W * fine()); over.height = Math.round(H * fine());
+    under.width = under.height = 0;      // sized when a place has marks to draw
     veil.width = Math.ceil(W / 3); veil.height = Math.ceil(H / 3);
     wake();
     drawAurora(0);
   }
   function standLand() {
     const w = Math.max(W * 1.15, 760), h = w * STRIP.ratio, k = phone() ? 0.34 : 0.62;
+    // The mountains, far away, follow the journey a little: the strip slides, which paints nothing again.
     land.style.height = `${h}px`;
-    land.style.transform = `translateY(${box.shore - h * STRIP.shore}px)`;
-    // The mountains, far away, follow the journey a little.
-    land.style.backgroundPositionX = `${(-(((view[0] + view[1]) / 2 - FIRST) / (LAST - FIRST)) * 140).toFixed(1)}px`;
-    sun.style.transform = `translate(${between(X(sky.today), -400, W + 400)}px,${box.shore}px)`;
+    land.style.transform = `translate(${(-between(((view[0] + view[1]) / 2 - FIRST) / (LAST - FIRST), 0, 1) * 140).toFixed(1)}px,${box.shore - h * STRIP.shore}px)`;
+    sun.style.transform = `translate(${between(X(sky.today), -400, W + 400)}px,${box.shore}px) scale(4)`;
     tower.style.width = `${240 * k}px`;
     tower.style.transform = `translate(${box.right - 226 * k}px,${box.shore - 157 * k}px)`;
     let turn = -38;
@@ -122,11 +135,15 @@ export function openScene(stage, host) {
       zoom: between(Math.pow((WHOLE[1] - WHOLE[0]) / (view[1] - view[0]), 0.3), 1, 3) });
   }
   function drawMarks(now) {
-    if (choice) marks.draw(choice, { w: W, h: H, dpr, box, small: phone(), dawn: DAWN.matches, time: STILL.matches ? null : now / 1000, grown: seen < sky.today ? 0 : grown,
+    if (!choice) return;
+    if (marks.alive(choice) && !under.width) { under.width = Math.round(W * fine()); under.height = Math.round(H * fine()); }
+    if (now) blow(now);
+    marks.draw(choice, { w: W, h: H, dpr: fine(), box, small: phone(), dawn: DAWN.matches, time: STILL.matches ? null : air, grown: seen < sky.today ? 0 : grown,
       at: (i) => [X(S.at[i]), Y(height[i])], renown: S.renown });
   }
   function drawAurora(now) {
-    if (aurora && box) aurora({ from: view[0], to: view[1], w: W, box, shore: box.shore, ceiling: phone() ? 20 : 90, first: FIRST, last: LAST, many, seen, time: STILL.matches ? 40 : 40 + now / 1000, dawn: dawn() });
+    if (now) blow(now);
+    if (aurora && box) aurora({ from: view[0], to: view[1], w: W, box, shore: box.shore, ceiling: phone() ? 20 : 90, first: FIRST, last: LAST, many, seen, time: STILL.matches ? 40 : air, dawn: dawn() });
   }
   function light() {
     stars = starDrawing(points, S.at, height);
@@ -140,7 +157,10 @@ export function openScene(stage, host) {
   }
 
   /* ---- The shore's years and the best known games' names. */
-  const tags = new Map(), widths = new Map();
+  const tags = new Map(), widths = new Map(), labels = new Map();
+  const monthly = new Intl.DateTimeFormat(LANG, { month: "short", year: "2-digit", timeZone: "UTC" }), yearly = new Intl.DateTimeFormat(LANG, { year: "numeric", timeZone: "UTC" });
+  // A mark's words, written once: a formatter a frame cost more than all the stars.
+  const label = (d, months) => { const k = months ? d : `y${d}`; if (!labels.has(k)) labels.set(k, (months ? monthly : yearly).format(d * DAY_MS)); return labels.get(k); };
   const cut = (s, most) => (s.length > most ? `${s.slice(0, most - 1).trimEnd()}…` : s);
   const wide = (s, font) => { const k = font + s; if (!widths.has(k)) { pen.font = font; widths.set(k, pen.measureText(s).width); } return widths.get(k); };
   function drawYears(ink, warm, light) {
@@ -149,10 +169,8 @@ export function openScene(stage, host) {
     pen.textBaseline = "alphabetic";
     pen.fillStyle = `rgba(${ink},.3)`;
     pen.fillRect(box.left, box.shore - 1, box.right - box.left, 1.5);
-    const say = new Intl.DateTimeFormat(LANG, step < 1 ? { month: "short", year: "2-digit", timeZone: "UTC" } : { year: "numeric", timeZone: "UTC" });
     const y0 = Math.floor(yearOfDay(view[0]) / Math.max(1, step)) * Math.max(1, step), now = X(sky.today), font = "500 14px Figtree, sans-serif", word = t("x_sky_today");
-    pen.font = "600 14px Figtree, sans-serif";
-    const half = pen.measureText(word).width / 2, nowAt = between(now, box.left + half, box.right + 8 - half), nowShown = now > box.left && now < box.right + 4;
+    const half = wide(word, "600 14px Figtree, sans-serif") / 2, nowAt = between(now, box.left + half, box.right + 8 - half), nowShown = now > box.left && now < box.right + 4;
     pen.font = font;
     pen.textAlign = "center";
     for (let k = 0; k < 400; k++) {
@@ -161,7 +179,7 @@ export function openScene(stage, host) {
       if (x < box.left + 4 || x > box.right - 4) continue;
       pen.fillStyle = `rgba(${ink},.5)`;
       pen.fillRect(x - 0.5, box.shore - 5, 1, 9);
-      const text = say.format(d * DAY_MS), room = wide(text, font) / 2;
+      const text = label(d, step < 1), room = wide(text, font) / 2;
       if ((nowShown && Math.abs(x - nowAt) < room + half + 10) || x < box.left + room || x > box.right - room) continue;
       pen.fillStyle = `rgba(${ink},.9)`;
       if (light) pen.strokeText(text, x, box.shore + 22);
@@ -177,7 +195,7 @@ export function openScene(stage, host) {
   // A name keeps its place while it fits, so that none blinks along the way; then each part of the sky gets its best
   // known games, so that it reads from one end to the other. True while a name is coming or going.
   function drawNames() {
-    pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pen.setTransform(fine(), 0, 0, fine(), 0, 0);
     pen.clearRect(0, 0, W, H);
     const day = dawn(), ink = day ? "14,26,51" : "238,243,251", small = phone();
     if (!stars && choice) { // no WebGL: the best known as dots
@@ -202,7 +220,13 @@ export function openScene(stage, host) {
     for (const i of [...tags.keys()].sort((a, b) => a - b)) if (choice.match[i] && keep.size < most && !keep.has(i)) place(i);
     if (keep.size < most) {
       const parts = Array.from({ length: small ? 4 : 9 }, () => []);
-      for (const i of known) { const x = X(S.at[i]); if (x >= box.left && x < box.right && sky.names[i] !== undefined) { const part = parts[Math.floor(((x - box.left) / (box.right - box.left)) * parts.length)]; if (part.length < 8) part.push(i); } }
+      let room = parts.length * 8;
+      for (const i of known) {
+        const x = X(S.at[i]);
+        if (x < box.left || x >= box.right || sky.names[i] === undefined) continue;
+        const part = parts[Math.floor(((x - box.left) / (box.right - box.left)) * parts.length)];
+        if (part.length < 8) { part.push(i); if (!--room) break; }
+      }
       for (let k = 0; k < 8; k++) for (const i of parts.map((p) => p[k]).filter((v) => v !== undefined).sort((a, b) => a - b)) if (keep.size < most && !keep.has(i)) place(i);
     }
     let fading = false;
@@ -258,15 +282,16 @@ export function openScene(stage, host) {
   // Where the games lit are: the whole sky when nothing is asked, else their years.
   function around({ order, span }) {
     if (span) return span;
-    const days = order.map((i) => S.day[i]).filter((d) => d !== NO_DAY).sort((a, b) => a - b);
-    if (!days.length || order.length > n * 0.9) return WHOLE;
+    if (order.length > n * 0.9) return WHOLE;
+    const days = Int16Array.from(order, (i) => S.day[i]).filter((d) => d !== NO_DAY).sort();
+    if (!days.length) return WHOLE;
     const a = days[Math.floor(days.length * 0.004)], b = days[Math.ceil(days.length * 0.996) - 1], pad = Math.max(250, (b - a) * 0.07);
     return [a - pad, b + pad];
   }
 
   /* ---- The finger, the mouse, the keys. */
   const fingers = new Map();
-  let gone = 0, speed = 0, pinch = 0, atTime = 0, looking = 0;
+  let gone = 0, speed = 0, pinch = 0, edge = 0, atTime = 0, looking = 0;
   function nearest(x, y, reach) {
     let best = -1, score = Infinity;
     if (!choice || y > box.shore) return -1;
@@ -287,7 +312,7 @@ export function openScene(stage, host) {
     if (!ours(e) || e.button) return;
     fingers.set(e.pointerId, e);
     moves.delete("throw");
-    if (fingers.size === 1) gone = 0;
+    if (fingers.size === 1) { gone = 0; edge = stage.getBoundingClientRect().left; }
     speed = 0; pinch = 0; atTime = e.timeStamp;
   });
   stage.addEventListener("pointermove", (e) => {
@@ -307,7 +332,7 @@ export function openScene(stage, host) {
     const all = [...fingers.values()];
     if (all.length === 2) {
       const wideNow = Math.max(24, Math.abs(all[0].clientX - all[1].clientX));
-      if (pinch) zoom(pinch / wideNow, (all[0].clientX + all[1].clientX) / 2 - stage.getBoundingClientRect().left, 0);
+      if (pinch) zoom(pinch / wideNow, (all[0].clientX + all[1].clientX) / 2 - edge, 0);
       pinch = wideNow; gone = 99;
       return;
     }
@@ -390,10 +415,11 @@ export function openScene(stage, host) {
   }
   function play(on) {
     playing = on;
-    if (on) { resize(); wake(); drift(); } else { cancelAnimationFrame(frameAsked); frameAsked = 0; clearTimeout(driftAsked); last = 0; }
+    if (on) { if (slow) { slow = false; paces.length = 0; resize(true); } else resize(); airAt = performance.now(); wake(); drift(); } else { cancelAnimationFrame(frameAsked); frameAsked = 0; clearTimeout(driftAsked); last = 0; }
   }
   light();
   new ResizeObserver(() => { if (playing) resize(); }).observe(stage);
+  for (const type of ["pointerdown", "pointermove", "wheel", "scroll", "keydown"]) window.addEventListener(type, stir, { passive: true });
   for (const m of [STILL, DAWN]) m.addEventListener("change", () => { wake(); drawAurora(0); drift(); });
   resize();
   const names = Promise.all(["500 14px Figtree", "600 14px Figtree"].map((f) => document.fonts.load(f))).then(() => { widths.clear(); wake(); });

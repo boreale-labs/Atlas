@@ -12,6 +12,7 @@ python3 tools/check_site.py build         # links, catalogs, CSP, the explorer's
 python3 -m http.server -d build           # then http://localhost:8000/
 SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --skip data --skip x   # phones to desktop, with axe (Playwright; site.yml's adds the explorer's views)
 SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (WCAG 2.2 A and AA, targets of 24 px) on the pages, wide and on a phone
+SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a budget (add `-- webkit` for Safari's engine)
 ```
 
 - `.github/workflows/site.yml` builds the site and publishes it to GitHub Pages after each successful `build` or `daily` run, at each push to main touching it, and on demand. Its build and checks are `.github/workflows/site-build.yml`, which `test.yml` also calls on a pull request touching the site: `ci-ok`, the required check, waits for them.
@@ -110,7 +111,8 @@ The first page of all the platforms (`#all/home`, or no address) opens on a sky 
   - `#all/upcoming`, **Coming soon**: the sky from today to a year ahead, the most awaited with a glint; the list by month, each game with the days left. Many games dated the same day (a quarter's last) are spread over the weeks before it in the drawing only.
   - `#all/favorites`, **My stars**: the favorites joined in order of release, whatever list they are in. One the sky does not have is in the list. `?share=<code>` shows a list someone shared, with a button that adds it to one's own.
   - A search in a place looks among its games, and offers the same words in the whole sky.
-- **What it costs**: a frame is drawn only while something moves; the aurora drifts some 15 times a second and stops with the pause button, off the screen, in a hidden tab, with reduced motion, and on a device that cannot keep up (which also gets fewer pixels). Without WebGL the 2 500 best known are drawn as dots.
+- **What it costs**: a frame is drawn only while something moves; the aurora drifts some 15 times a second and stops with the pause button, off the screen, in a hidden tab, with reduced motion, and on a device that cannot keep up (which also gets fewer pixels, until the sky is opened again). Left alone for 20 seconds (`REST` in `sky.js`) it slows down and stands still; a finger, a scroll or a key starts it again. A game's drawn landscape rests after half a minute as well. Without WebGL the 2 500 best known are drawn as dots.
+- **Its budget** (`tests/js/pace.mjs`, in `test.yml`'s `smoke` job, Chromium slowed six times and WebKit): what the first screen loads, what the scene keeps in memory, the script's work in a frame, the longest wait while loading, and no drawing at all when the sky is left alone, scrolled away or under a game's sheet. A change that goes over it fails the check; raise a figure only on purpose. Another scene is held to the same.
 - **Another scene** is a module with the same `openScene(stage, host)` (described at the head of `sky.js`), added to `SCENES`. What a place asks of it beside the stars to light (`near`, `span`, `tall`, `trails`, `path`, `bright`) may be ignored. The data, the panel and the address are not its business.
 - The mountains and the lake are `assets/sky/night.webp` and `dawn.webp`, drawn by `tools/draw_shore.py` from boreale-site's landscape. The observatory is the project page's, its telescope turned to the star pointed at.
 - The games with no date (some 2 900) are in the list and the count, not in the sky.
