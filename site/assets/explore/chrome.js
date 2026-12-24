@@ -71,7 +71,7 @@ document.addEventListener("keydown", (e) => {
 
 // Ctrl+K (or Cmd+K): one box to jump to a game of the platform, another platform or a view.
 let palette = null;
-async function openPalette() {
+export async function openPalette() {
   if (typeof HTMLDialogElement === "undefined") return;
   if (!palette) {
     const input = el("input", { type: "search", class: "palette-input", placeholder: t("x_palette"), "aria-label": t("x_palette"), autocomplete: "off", spellcheck: "false",

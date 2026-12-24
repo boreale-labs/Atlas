@@ -1,0 +1,198 @@
+// The sections of a sheet, each a function that gives its element, or null when the game has nothing to say there.
+import { BROWSABLE, LANG, MAKERS_KINDS, PLATFORMS, S, STORES, STORE_NAMES, chip, el, get, labelOf, num, realDay, storePage, t, ymd } from "./core.js";
+import { atlasScore, distribution, languageName, ownLanguage, recipe, techRows } from "./facts.js";
+import { namedCover, readCurve, smallSky } from "./land.js";
+import { cover, tileOrigins } from "./media.js";
+import { dayOn, gameHref, joinedPlay, storeName } from "./platforms.js";
+import { fmt1 } from "./stats.js";
+import { trend } from "./tiles.js";
+
+export const part = (cls, title, ...content) => {
+  const inside = content.flat().filter(Boolean);
+  return inside.length ? el("section", { class: `g-sec ${cls}` }, title ? el("h2", { text: title }) : null, ...inside) : null;
+};
+const mean = (xs) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
+const bestKnown = (es) => es.filter((e) => e.popular).sort((x, y) => y.popular[0] - x.popular[0])[0];
+export const criticsOf = (es) => { const c = es.map((e) => (e.popular ? e.popular[2] : 0)).filter(Boolean); return c.length ? mean(c) : 0; };
+
+// Three figures at most: the critics, the players (the stores' reviews together, else IGDB's rating), the renown.
+export function figures(es) {
+  const list = [], critics = criticsOf(es), best = bestKnown(es);
+  let n = 0, sum = 0;
+  for (const e of es) for (const r of [e.reviews, e.rating]) if (r && r[0]) { n += r[0]; sum += r[0] * r[1]; }
+  const voters = es.filter((e) => e.igdb_rating && e.igdb_rating[1] >= 20).sort((x, y) => y.igdb_rating[1] - x.igdb_rating[1])[0];
+  const short = new Intl.NumberFormat(LANG, { notation: "compact", maximumSignificantDigits: 3 });
+  if (critics) list.push([critics, "", t("x_critics"), "/ 100", t("x_critics_help")]);
+  if (n) list.push([Math.round(sum / n), "%", t("x_players"), t("x_review_count", { n: short.format(n) }), t("x_pooled", { p: num(Math.round(sum / n)), n: num(n) })]);
+  else if (voters) list.push([voters.igdb_rating[0], "", t("x_players"), "/ 100", t("x_players_help", { n: num(voters.igdb_rating[1]) })]);
+  if (best && best.popular[0]) list.push([best.popular[0], "", t("x_score"), "/ 100", t("x_score_help")]);
+  return list.length ? el("dl", { class: "g-figs" }, ...list.map(([v, unit, label, small, help]) => el("div", { title: help },
+    el("dt", { text: label }), el("dd", {}, el("b", {}, el("span", { "data-count": String(v), text: num(v) }), unit ? `\u00a0${unit}` : null), el("small", { text: small }))))) : null;
+}
+
+// Where and when: a row a platform, the oldest first; the ones nothing is known of but that they have the game share one.
+export function whereToPlay(all, views, key) {
+  const joined = joinedPlay(all), rows = all.filter((e) => e !== joined).map((e) => ({ e, day: dayOn(e), rev: e.reviews || e.rating }))
+    .sort((x, y) => (x.day || 99999999) - (y.day || 99999999) || ((y.e.popular || [0])[0] - (x.e.popular || [0])[0]));
+  // A game of one platform: its name and its day are in the head already.
+  if (rows.length === 1 && !(rows[0].rev || rows[0].e.gamepass || storePage(rows[0].e))) return null;
+  const today = Number(new Date().toISOString().slice(0, 10).replace(/-/g, ""));
+  const title = (e) => (joined && e.p === "ps5" ? "PlayStation 4 · 5" : S._names[e.p] || e.p);
+  const name = (e) => (views ? views.link(e.p, title(e)) : el("b", { text: title(e) }));
+  const bare = rows.filter(({ e, day, rev }) => !day && !rev && !e.gamepass && !storePage(e)), folded = bare.length > 1 && bare.length < rows.length ? bare : [];
+  const list = el("ul", { class: "g-rel" }, views && views.on ? el("li", { class: "all" }, views.link("", t("x_all_platforms"))) : null, ...rows.filter((r) => !folded.includes(r)).map(({ e, day, rev }) => {
+    const shop = storePage(e), store = storeName(e.p), deck = e.tech && e.tech.deck;
+    const notes = [rev && rev[0] ? el("span", { text: t("x_reviews", { n: num(rev[0]), p: rev[1] }) }) : null,
+      e.gamepass ? el("strong", { text: "Game Pass" }) : null, deck >= 2 ? el("span", { text: `Steam Deck · ${t(`x_deck_${deck}`)}` }) : null].filter(Boolean);
+    return el("li", {}, name(e), el("span", { class: "when", text: !day ? "" : e.release && day <= today ? ymd(day) : t("x_coming", { date: ymd(day) }) }),
+      notes.length ? el("p", { class: "notes" }, ...notes) : null,
+      shop ? el("a", { class: "shop", href: shop, rel: "noreferrer noopener", referrerpolicy: "no-referrer", target: "_blank", "aria-label": t("x_open_store", { store }), title: t("x_open_store", { store }) }, `${t("x_store")} ↗`) : null);
+  }), folded.length ? el("li", { class: "also" }, el("span", { text: t("x_also") }), ...folded.map(({ e }) => name(e))) : null);
+  const dated = rows.filter((r) => r.day).map(({ e, day }) => ({ p: e.p, day, known: e.popular ? e.popular[0] : 0 }));
+  return part("where", t("x_where"), smallSky(dated, key), list);
+}
+
+// A row of covers. A row: { kind, ref, name, pic, meta, tip }. The names hold on two lines, the whole one is in the title.
+export function coverRow(cls, title, rows, here) {
+  if (!rows.length) return null;
+  const list = el("ul", { class: "g-cards", tabindex: "0", "aria-label": title }, ...rows.map((r) => {
+    const a = el("a", { href: gameHref(r.kind, r.ref), title: r.tip ? `${r.name}\n${r.tip}` : r.name }, cover(tileOrigins(r.kind, r.ref, r.pic), () => namedCover(r.ref, r.name || r.ref)),
+      el("b", { text: r.name || r.ref }), r.meta ? el("small", { text: r.meta }) : null);
+    if (here && here(r)) a.setAttribute("aria-current", "page");
+    return el("li", {}, a);
+  }));
+  return part(`wide ${cls}`, title, list);
+}
+const yearOf = (day) => (realDay(day) ? String(Math.floor(day / 10000)) : "");
+export const seriesRow = (m, es) => (m.family && m.family[1].length > 1 ? coverRow("series", t("x_same_series"),
+  m.family[1].map(([kind, ref, name, day, pic]) => ({ kind, ref, name, pic, meta: yearOf(day) })),
+  (r) => (r.kind === "u" ? r.ref === m.qid : es.some((e) => e.p === r.kind && e.id === r.ref))) : null);
+const NOTIONS = { g: "genres", t: "themes", m: "modes", p: "perspectives", y: "styles", o: "moods", h: "gameplay", c: "content", a: "access" };
+const notion = (x) => { const [k, v] = [x.slice(0, 1), x.slice(2)]; return NOTIONS[k] ? labelOf(NOTIONS[k], v) : ""; };
+// The figure under a similar game is left to its tip: what the two have in common says more.
+export const similarRow = (m) => coverRow("alike", t("x_similar"), (m.similar || []).map(([kind, ref, name, s, pic, shared]) => {
+  const common = (shared || []).map(notion).filter(Boolean), pct = t("x_alike_pct", { n: num(s) });
+  return { kind, ref, name, pic, meta: common[0] || pct, tip: common.length ? `${pct}\n${t("x_in_common")} · ${common.join(", ")}` : "" };
+}));
+export const studioRow = (m) => coverRow("studio", t("x_studio"), (m.studio || []).map(([kind, ref, name, pic]) => ({ kind, ref, name, pic })));
+
+export function about(m) {
+  const texts = m.wd && m.wd.about, own = LANG.split("-")[0], l = texts && (texts[own] ? own : texts.en ? "en" : "");
+  if (!l) return null;
+  const page = m.wd.wiki && m.wd.wiki[l], credit = t("x_wikipedia_text");
+  return part("about", t("x_about"), el("p", { lang: l, text: texts[l] }),
+    el("p", { class: "dim" }, page ? el("a", { href: `https://${l}.wikipedia.org/wiki/${page}`, rel: "noreferrer noopener", referrerpolicy: "no-referrer", text: `${credit} ↗` }) : credit));
+}
+
+// How much Wikipedia read it, a week at a time, then in which languages.
+export function reading(es) {
+  const weeks = (es.find((e) => e.views) || {}).views, reach = (es.find((e) => e.reach) || {}).reach;
+  const curve = [];
+  if (weeks && weeks.length >= 4) {
+    // The peak under the week's figure; a pointer over the curve reads the week under it there instead.
+    const peak = t("x_views_peak", { n: num(Math.max(...weeks)) }), line = el("span", { text: peak }), svg = readCurve(weeks);
+    svg.addEventListener("pointermove", (ev) => {
+      const box = svg.getBoundingClientRect(), i = Math.max(0, Math.min(weeks.length - 1, Math.round(((ev.clientX - box.left) / box.width) * (weeks.length - 1))));
+      line.textContent = i < weeks.length - 1 ? t("x_views_ago", { w: num(weeks.length - 1 - i), n: num(weeks[i]) }) : peak;
+    });
+    svg.addEventListener("pointerleave", () => { line.textContent = peak; });
+    curve.push(el("p", { class: "lead" }, el("b", { text: num(weeks[weeks.length - 1]) }), " ", t("x_read_week"), " ", line), svg);
+  }
+  const where = reach && reach.length > 1 ? el("details", { class: "g-more" }, el("summary", { text: t("x_reach_title") }), el("p", { class: "dim", text: t("x_reach_help") }),
+    el("ul", { class: "g-reach" }, ...reach.map(([lang, share, rank, many, ratio]) => {
+      const bar = el("i", { "aria-hidden": "true" });
+      bar.style.setProperty("width", `${Math.max(2, share)}%`);
+      return el("li", { class: ownLanguage(lang) ? "mine" : "" }, el("span", { text: languageName(lang) }), el("span", { class: "track" }, bar), el("b", { text: `${num(share)}\u00a0%` }),
+        rank || ratio >= 1.3 || (ratio && ratio <= 0.7) ? el("small", {}, [rank ? t("x_reach_rank", { r: num(rank), n: num(many) }) : "", ratio && (ratio >= 1.3 || ratio <= 0.7) ? t("x_reach_ratio", { x: fmt1.format(ratio) }) : ""].filter(Boolean).join(" · ")) : null);
+    }))) : null;
+  return part("read", t("x_views_title"), curve, where);
+}
+
+// What it is: each trait leads to the platform's games that have it, with how many there are once its menus are in.
+export function traits(m, home) {
+  const kinds = Object.entries(m.traits || {}).filter(([kind]) => BROWSABLE.includes(kind));
+  if (!kinds.length) return null;
+  const dl = el("dl", { class: "g-traits" }, ...kinds.map(([kind, names]) => el("div", { class: MAKERS_KINDS.has(kind) ? "makers" : "" }, el("dt", { text: t(`x_${kind}`) }), el("dd", {}, ...names.map((n) => {
+    const c = chip(kind, n, `#${home}/browse?${new URLSearchParams([[kind, n]])}`);
+    c.dataset.kind = kind;
+    c.dataset.value = n;
+    return c;
+  })))));
+  const platform = S._names[home] || home;
+  get(`x/${home}/facets.json`).then((f) => {
+    for (const c of dl.querySelectorAll("a.chip")) {
+      const found = ((f.facets || {})[c.dataset.kind] || []).find(([v]) => v === c.dataset.value);
+      if (!found) continue;
+      const sentence = t("x_trait_count", { n: num(found[1]), platform });
+      c.setAttribute("aria-label", `${c.textContent}: ${sentence}`);
+      c.title = sentence;
+      c.append(el("small", { text: num(found[1]) }));
+    }
+  }, () => {});
+  return part("traits", t("x_traits"), dl);
+}
+
+// The facts, a line each: what it runs on, who made it, where it is set. A long list shows its first names and folds the rest.
+export function sheetFacts(m, es) {
+  const wd = m.wd || {}, tr = m.traits || {}, rows = [];
+  const add = (label, list, first = 4) => { if (list && list.length) rows.push([label, list, first]); };
+  for (const r of techRows(es, wd)) add(...r);
+  for (const [role, key] of [["director", "x_director"], ["writer", "x_writer"], ["composer", "x_composer"]]) add(t(key), wd.team && wd.team[role]);
+  add(t("x_setting"), wd.setting);
+  add(t("x_based_on"), wd.based_on);
+  if (wd.sold) add(t("x_sold"), [new Intl.NumberFormat(LANG, { notation: "compact", maximumFractionDigits: 1 }).format(wd.sold)]);
+  add(t("x_awards"), (wd.awards || []).map(([name, year]) => (year ? `${name} (${year})` : name)), 2);
+  add(t("x_tags"), tr.tags);
+  add(t("x_keywords"), tr.keywords);
+  add(t("x_id"), [...new Set([m.id, m.qid].filter(Boolean))]);
+  const value = (list, first) => (list.length > first + 1
+    ? el("details", {}, el("summary", {}, `${list.slice(0, first).join(", ")} `, el("span", { text: `+${num(list.length - first)}` })), list.slice(first).join(", ")) : list.join(", "));
+  return part("g-facts", t("x_tech"), rows.length ? el("dl", {}, ...rows.map(([label, list, first]) => el("div", {}, el("dt", { text: label }), el("dd", {}, value(list, first))))) : null);
+}
+
+// The game among the others: the Atlas score and what it rests on, the trend, how it stands on its platform.
+export function standing(es, multi) {
+  const atlas = multi ? atlasScore(es) : null, best = bestKnown(es);
+  if (!atlas && !best) return null;
+  const items = el("ul", { class: "g-notes" }), chart = el("div", {});
+  if (best && best.popular[1]) items.append(el("li", {}, `${t("x_trend")} `, trend(best.popular[1])));
+  const steam = es.map((e) => e.steam).find((s) => s && (s.owners || s.ccu));
+  if (steam) items.append(el("li", { text: t("x_steam_figures", { owners: num(steam.owners || 0), ccu: num(steam.ccu || 0) }) }));
+  const critics = multi ? criticsOf(es) : best && best.popular[2];
+  if (best) get(multi ? "x/all/stats.json" : `x/${best.p}/stats.json`).then((st) => {
+    const q = (st.renown && st.renown.q) || [], platform = S._names[best.p] || best.p, avg = st.critics && st.critics.mean;
+    const d = critics && avg ? Math.round(critics - avg) : 0;
+    if (d) items.append(el("li", { text: t(`x_vs_${d > 0 ? "above" : "below"}${multi ? "_all" : ""}`, { d: num(Math.abs(d)), platform, avg: fmt1.format(avg) }) }));
+    if (q.length) chart.append(distribution(q, best.popular[0], platform, multi));
+  }, () => {});
+  return part("standing", t("x_figures"), atlas ? el("p", { class: "atlas", title: t("x_atlas_help", { n: num(atlas.parts.length) }) }, el("b", { text: num(atlas.score) }), el("span", {}, t("x_atlas_score"), el("small", { text: "/ 100" }))) : null,
+    atlas ? recipe(atlas) : null, items, chart);
+}
+
+export function editions(m, es) {
+  const line = (kind, ref, name, small) => el("li", {}, el("a", { href: gameHref(kind, ref) }, el("span", { text: name || ref }), small ? el("small", { text: small }) : null));
+  const items = [...es.filter((e) => e.edition_of).map((e) => line(e.p, e.edition_of[0], e.edition_of[1], t("x_edition_of"))), ...(m.editions || []).map(([kind, ref, name]) => line(kind, ref, name))];
+  return part("editions", t("x_editions"), items.length ? el("ul", { class: "g-lines" }, ...items) : null);
+}
+
+export function outside(m, es) {
+  const wd = m.wd || {}, items = [], own = LANG.split("-")[0];
+  const go = (label, href, small) => items.push(el("li", {}, el("a", { href, rel: "noreferrer noopener", referrerpolicy: "no-referrer" }, el("span", { text: `${label} ↗` }), small ? el("code", { text: small }) : null)));
+  if (wd.web) go(t("x_official_site"), wd.web);
+  // The visitor's language first (the catalogs' es-419, fr-CA, pt-BR… are Spanish, French, Portuguese), English after.
+  const langs = [own, "en"].filter((l, i, all) => wd.wiki && wd.wiki[l] && all.indexOf(l) === i);
+  for (const l of langs) go(langs.length > 1 ? `Wikipedia (${l})` : "Wikipedia", `https://${l}.wikipedia.org/wiki/${wd.wiki[l]}`);
+  if (/^Q\d+$/.test(m.qid || "")) go("Wikidata", `https://www.wikidata.org/wiki/${m.qid}`);
+  if (wd.pcgw) go("PCGamingWiki", `https://www.pcgamingwiki.com/wiki/${encodeURIComponent(wd.pcgw)}`);
+  (wd.yt || []).filter((id) => /^[\w-]{11}$/.test(id)).forEach((id, i, all) => go(all.length > 1 ? `${t("x_trailer")} ${num(i + 1)}` : t("x_trailer"), `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`));
+  for (const [p, ids] of Object.entries(m.links || {})) {
+    if (p === "ps_product") continue;
+    for (const other of ids) {
+      const label = p === "ps" ? "PlayStation Store" : STORE_NAMES[p] || S._names[p] || p;
+      if (PLATFORMS.includes(p)) { if (!es.some((e) => e.p === p)) items.push(el("li", {}, el("a", { href: gameHref(p, other) }, el("span", { text: `${label} →` })))); }
+      else if (STORES[p]) go(label, STORES[p](other), other);
+      else items.push(el("li", {}, el("span", { class: "plain" }, el("span", { text: label }), el("code", { text: other }))));
+    }
+  }
+  return part("links", t("x_links"), items.length ? el("ul", { class: "g-lines" }, ...items) : null);
+}

@@ -54,14 +54,13 @@ export const countFavs = () => { const n = favs().length; favButton.replaceChild
 export function heart(m, es) {
   const k = sheetKey(m, es);
   if (!k) return null;
-  const b = el("button", { type: "button", class: "fav fab" });
+  const b = el("button", { type: "button", class: "fav fab" }, icon("i-ui-heart"));
   const sync = () => { if (b.isConnected) draw(); else document.removeEventListener("atlas-favs", sync); };
   document.addEventListener("atlas-favs", sync);
   const draw = () => {
     const on = favs().some((f) => f.k === k), label = t(on ? "x_fav_remove" : "x_fav_add");
     b.classList.toggle("on", on);
-    b.textContent = on ? "♥" : "♡";
-    b.title = label;
+        b.title = label;
     b.setAttribute("aria-label", label);
   };
   b.addEventListener("click", () => {
