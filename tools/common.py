@@ -36,6 +36,7 @@ SOURCE_SCHEMA = 1
 SOURCES = "sources"    # each source's answers, as collected (tools/collect.py)
 BRANCH_LIMIT = 50_000_000   # what jsDelivr serves of a branch (over it, a 403 for every file of it)
 BRANCH_WARN = 0.8           # the share of it at which the run's alert speaks (tools/report.py)
+BRANCH_STEP = 2_000_000     # bytes a branch may take in one run before the alert says it, whatever its share
 SHARD_BYTES = 15_000_000   # a source file larger than this is cut in parts (jsDelivr serves 20 MB at most)
 
 

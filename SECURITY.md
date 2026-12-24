@@ -21,7 +21,7 @@ branches. Fixes are not backported.
 ## What is in scope
 
 - **The workflows** — a pull request, a branch or an issue running code with the repository's
-  secrets or write access, or writing to the `data`, `data-stores` or `sources` branches
+  secrets or write access, or writing to the `data`, `data-stores`, `data-retro` or `sources` branches
   (only the workflows write there).
 - **The keys** — IGDB's or Steam's key reaching a log, a published file, a source answer or
   the site.

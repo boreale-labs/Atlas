@@ -301,7 +301,7 @@ def check(directory, strict=True):
 def published(directory):
     """{branch: [messages]} of a publication left half done. index.json (the
     last branch pushed, `data`) says each file's `generated` and hash as they
-    were when the run published; a file, on `data`, `sources` or `data-stores`,
+    were when the run published; a file, on `data` or a branch beside it,
     that is missing or says otherwise is from another run than the index's:
     one branch was pushed and not the others. No index.json: nothing to say."""
     try:

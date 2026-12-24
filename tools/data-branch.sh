@@ -2,7 +2,7 @@
 # The data branch's last files in ./data-branch (a worktree, on branch `data`,
 # a new orphan one when the repository has none yet): each job reads the last
 # run's files there, and the publishing job commits into it. The files of
-# the branches beside it (tools/branches.conf: `sources`, `data-stores`) are
+# the branches beside it (tools/branches.conf: `sources`, `data-stores`, `data-retro`) are
 # put in ./data-branch at their own paths.
 #
 # Usage: tools/data-branch.sh   (from the repository's root)

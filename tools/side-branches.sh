@@ -1,8 +1,9 @@
 #!/bin/bash
 # The files of the branches beside `data` (tools/branches.conf) put in <dir>,
 # at their own paths: what each source answered (`sources`, several hundred
-# MB, since 2026-11-10) and the PC stores' files and links.json
-# (`data-stores`, since 2026-11-13), kept apart because jsDelivr serves no
+# MB, since 2026-11-10), the PC stores' files and links.json
+# (`data-stores`, since 2026-11-13) and the old machines' (`data-retro`,
+# since 2026-12-24), kept apart because jsDelivr serves no
 # branch over 50 MB: the `data` branch, without them, is served whole. The
 # tools read <dir> as before. A branch not there yet (a new repository, or
 # the run before the first one that publishes it): nothing done for it, <dir>

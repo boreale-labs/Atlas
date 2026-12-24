@@ -9,13 +9,19 @@ They live on the [`data`](https://github.com/boreale-labs/Atlas/tree/data) branc
 jsDelivr: read them at `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/<file>`
 rather than from GitHub (a CDN, cached, with no limit on the requests of one
 address). jsDelivr serves no branch over 50 MB (over it, it answers 403 for
-any file not in its cache yet), so the branch holds the platforms' files, the
+any file not in its cache yet), so the branch holds the current platforms' files, the
 registry, the index and the schemas, and nothing else. The heaviest files are
 on branches beside it ([`tools/branches.conf`](../tools/branches.conf)): the PC
 stores' (`platforms/steam/`, `platforms/gog/`) and `links.json` on
 [`data-stores`](https://github.com/boreale-labs/Atlas/tree/data-stores), read at
 `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/<file>` since
-2026-11-13 (their addresses on `@data` stopped then), and what the sources
+2026-11-13 (their addresses on `@data` stopped then); the old machines' (every platform
+of kind `retro` in `platforms.json`: `nes`, `snes`, `gba`, `ps2`, `ps3`,
+`psv`, `wiiu`, `xbox360`…) on
+[`data-retro`](https://github.com/boreale-labs/Atlas/tree/data-retro), read at
+`https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-retro/<file>` since
+2026-12-24 (**their addresses on `@data` stopped then**: a reader changes
+`@data` to `@data-retro`, the paths and the files are the same); and what the sources
 answered on a branch of its own (see [The sources](sources.md)). `index.json`
 lists every file, whatever its branch. Each platform has a folder of its own in `platforms/`, by its id
 (`platforms.json` lists them); the Switch's is `platforms/switch/`:
@@ -40,7 +46,7 @@ lists every file, whatever its branch. Each platform has a folder of its own in 
 | `platforms/xbox/popular.json`, `platforms/xbox/games.json`, `platforms/xbox/gamepass.json`, `platforms/xbox/upcoming.json`, `platforms/xbox/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/xbox/popular.json`… |
 | `platforms/3ds/games.json`, `popular.json`, `similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/3ds/games.json`… |
 | `platforms/ps4/games.json`, `popular.json`, `similar.json`, `upcoming.json` (and `platforms/ps5/`) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/ps4/games.json`… |
-| `platforms/<machine>/popular.json`, `games.json`, `similar.json` (the old machines: `nes`, `snes`, `gba`, `ps2`…) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/nes/popular.json`… |
+| `platforms/<machine>/popular.json`, `games.json`, `similar.json` (the old machines: `nes`, `snes`, `gba`, `ps2`…) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-retro/platforms/nes/popular.json`… |
 | `platforms.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms.json` |
 | `links.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/links.json` |
 | `index.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/index.json` |
@@ -108,7 +114,7 @@ files against this branch's schemas.
 `report.json` says how the data is: for each source its files, records,
 size and the last day it answered; for each platform its games, how many
 have a name, a score, a link to another platform (`linked`) and reviews or
-a rating (`reviewed`), as shares of 1; for each branch (`data`, `data-stores`, `sources`) its size
+a rating (`reviewed`), as shares of 1; for each branch (`data`, `data-stores`, `data-retro`, `sources`) its size
 in bytes, the 50 MB limit jsDelivr serves (`limit`) and the share of it used
 (`branches`, added with no new schema: a reader that does not know it skips
 it); and how long each step of the run took. A file of another schema
@@ -116,7 +122,7 @@ counts as none there. Its own `schema` is 2 since 2026-10-30, when its
 `priced` and `countries` went (no schema 1 kept: its one reader is the
 website's status page, which reads 2 and takes any other as no report).
 
-The `data` branch is one commit with no history, replaced at each run (`tools/publish.sh`), and so are the branches beside it (`data-stores`, `sources`): each run only needs the last files, and keeping every day's files would grow the repository by hundreds of MB a year.
+The `data` branch is one commit with no history, replaced at each run (`tools/publish.sh`), and so are the branches beside it (`data-stores`, `data-retro`, `sources`): each run only needs the last files, and keeping every day's files would grow the repository by hundreds of MB a year.
 
 Each has a `schema` (1 for now: a new field may come, an old one keeps its
 meaning), the day it was `generated` and its `source`; a platform's files
