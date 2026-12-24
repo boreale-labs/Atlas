@@ -36,6 +36,8 @@ export const STORE_NAMES = { switch: "Nintendo Switch", steam: "Steam", ps: "Pla
   xbox: "Xbox", gog: "GOG", epic: "Epic Games" };
 export const status = $("x-status"), results = $("x-results"), sheet = $("x-sheet");
 export const search = $("x-search");
+// The search box in reach: the first page's own under its sky (skyhome.js), else the controls'.
+export const searchBox = () => (document.body.classList.contains("x-sky") ? $("ks-q") : search);
 export const panel = $("x-browse"), facetBox = $("x-facets"), sortBox = $("x-sort");
 export const more = $("x-more"), loadAll = $("x-loadall"), active = $("x-active"), foot = $("x-foot");
 export const rtools = $("x-rtools"), filtersBtn = $("x-filters-btn"), filtersTitle = $("x-filters-title"), apply = $("x-apply");

@@ -1,6 +1,43 @@
 <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">{{icons}}</svg>
+  <a class="skip" href="#x-status">{{x_skip}}</a>
+  <div class="ks-home">
+    <div class="ks-stage" id="ks-stage" role="group" tabindex="0" aria-label="{{x_sky_stage}}">
+      <div id="ks-scene" aria-hidden="true"></div>
+      <div class="ks-say" id="ks-say">
+        <h1 id="ks-count">{{sky_count}}</h1>
+        <p id="ks-line"><span>{{x_sky_line}}</span><span>{{x_sky_short}}</span></p>
+      </div>
+      <a class="ks-peek" id="ks-peek" href="#all/home" tabindex="-1" aria-label="{{x_see_sheet}}" hidden></a>
+      <div class="ks-zoom">
+        <button type="button" id="ks-out" aria-label="{{x_sky_out}}" title="{{x_sky_out}}"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-minus"></use></svg></button>
+        <button type="button" id="ks-in" aria-label="{{x_sky_in}}" title="{{x_sky_in}}"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-plus"></use></svg></button>
+        <button type="button" class="s-pause" id="ks-pause" aria-label="{{chrome_pause}}" hidden></button>
+        <button type="button" id="ks-whole" hidden>{{x_all_years}}</button>
+      </div>
+    </div>
+    <section class="ks-panel" id="ks-panel" aria-labelledby="ks-title">
+      <div class="ks-find" role="search">
+        <div class="ks-field">
+          <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-search"></use></svg>
+          <input id="ks-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="{{x_sky_search}}" aria-label="{{x_sky_search}}">
+        </div>
+        <div class="ks-pills">
+          <button type="button" id="ks-platform" data-none="{{x_platform}}" aria-haspopup="dialog" aria-expanded="false"><span>{{x_platform}}</span></button>
+          <button type="button" id="ks-genre" data-none="{{x_genres}}" aria-haspopup="dialog" aria-expanded="false"><span>{{x_genres}}</span></button>
+          <button type="button" id="ks-years" data-none="{{x_year}}" aria-haspopup="dialog" aria-expanded="false"><span>{{x_year}}</span></button>
+        </div>
+      </div>
+      <div class="ks-list">
+        <div class="ks-head"><h2 id="ks-title" tabindex="-1">{{x_popular}}</h2><p id="ks-note"></p></div>
+        <ol id="ks-rows"></ol>
+        <p class="ks-none" id="ks-none" hidden>{{x_empty_hint}}</p>
+        <button type="button" class="more" id="ks-more" hidden>{{x_more}}</button>
+        <a class="ks-all" id="ks-all" href="#all/home" hidden>{{x_empty_browse}}</a>
+      </div>
+      <p class="sr" id="ks-live" role="status"></p>
+    </section>
+  </div>
   <section class="section explorer" id="explorer" aria-live="polite">
-    <a class="skip" href="#x-status">{{x_skip}}</a>
     <div class="controls">
       <div class="xc-top">
         <div class="picker">

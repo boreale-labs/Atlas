@@ -8,6 +8,7 @@ import { homeView, list, roulette } from "./home.js";
 import { playView } from "./play.js";
 import { from, go, pressed, route, setStatus } from "./router.js";
 import { find, findAll } from "./search.js";
+import { leaveSky, skyView } from "./skyhome.js";
 import { trail } from "./sheetnav.js";
 import { playBox, statsBox, statsView, tipBox } from "./stats.js";
 import { MOTION, cards, setCards } from "./tiles.js";
@@ -74,6 +75,10 @@ export async function render() {
   document.body.classList.toggle("x-on-sheet", view === "game" || view === "ugame" || view === "compare");
   // A game's sheet is the whole page: the header and the controls leave it to the game (sheet.css).
   document.body.classList.toggle("x-game", view === "game" || view === "ugame");
+  // The first page of all the platforms opens on the sky (skyhome.js, sky.css).
+  const onSky = view === "home" && platform === "all";
+  if (!onSky) leaveSky();
+  document.body.classList.toggle("x-sky", onSky);
   if (view === "compare") sheet.classList.remove("g-sheet");
   const tr = trail();
   setRestore(tr && tr.hash === location.hash && !["game", "ugame", "compare", "favorites"].includes(view) ? tr : null);
@@ -100,7 +105,8 @@ export async function render() {
   results.classList.toggle("podium", view === "popular" || view === "trending"
     || (view === "browse" && ["popular", "atlas", "trending", "critics"].includes(query.get("sort") || "popular")));
   try {
-    if (view === "home") await homeView(platform);
+    if (onSky) { skyView(query); await homeView(platform); }
+    else if (view === "home") await homeView(platform);
     else if (view === "browse") await browse(platform, query);
     else if (view === "ugame") await unified(arg, query);
     else if (view === "game") await game(platform, arg, query);

@@ -1,5 +1,5 @@
 // Moving about a sheet and a list: the scroll fades, the section bar, the pager, the way back to the top and the arrows.
-import { el, num, search, sheet, status, t } from "./core.js";
+import { $, el, num, searchBox, sheet, status, t } from "./core.js";
 import { calm } from "./home.js";
 import { go } from "./router.js";
 
@@ -29,7 +29,7 @@ export function pager(es) {
 
 
 // The bar at the foot of a phone: where a thumb reaches (home, browse, search, favorites). Search takes the focus.
-document.querySelector('#x-bottom [data-go="search"]').addEventListener("click", () => { window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }); search.focus(); });
+document.querySelector('#x-bottom [data-go="search"]').addEventListener("click", () => { window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }); searchBox().focus(); });
 // A round arrow at the foot of the window (a phone's only: explorer.css) that takes the page back to its top, shown once
 // more than a screen has been scrolled.
 const toTopBtn = el("button", { type: "button", class: "totop", title: t("x_to_top"), "aria-label": t("x_to_top"), hidden: "", text: "↑" });
@@ -40,7 +40,7 @@ const syncToTop = () => { const on = window.scrollY > window.innerHeight; if (on
 window.addEventListener("scroll", syncToTop, { passive: true });
 syncToTop();
 // "Skip to results": the address is the router's, so the link moves the focus itself.
-document.querySelector(".skip").addEventListener("click", (e) => { e.preventDefault(); status.focus(); status.scrollIntoView({ block: "start" }); });
+document.querySelector(".skip").addEventListener("click", (e) => { e.preventDefault(); const to = document.body.classList.contains("x-sky") ? $("ks-title") : status; to.focus(); to.scrollIntoView({ block: "start" }); });
 // The arrows step through the list a sheet was opened from.
 document.addEventListener("keydown", (e) => {
   if (!pagerNow || sheet.hidden || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !["ArrowLeft", "ArrowRight"].includes(e.key)

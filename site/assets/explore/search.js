@@ -2,7 +2,7 @@
 // of the search box.
 import { leaveBrowse } from "./browse.js";
 import { timer } from "./controls.js";
-import { $, PLATFORMS, S, el, fold, get, num, results, search, sheet, t } from "./core.js";
+import { $, PLATFORMS, S, el, fold, get, num, results, search, searchBox, sheet, t } from "./core.js";
 import { favHref, recents } from "./favs.js";
 import { action, from, go, nothing, pressed, route, setStatus } from "./router.js";
 import { bars, cards, row, score } from "./tiles.js";
@@ -92,7 +92,7 @@ export function section(title, ...content) {
 document.addEventListener("keydown", (e) => {
   if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, select, textarea, [contenteditable], dialog")) return;
   e.preventDefault();
-  search.focus();
+  searchBox().focus();
 });
 search.addEventListener("keydown", (e) => {
   if (!suggestBox.hidden && ["ArrowDown", "ArrowUp"].includes(e.key)) {

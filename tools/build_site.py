@@ -68,7 +68,7 @@ MAKERS = [
     ("Atari", ["atari2600", "atarist"]),
     ("x_plat_computers", ["c64", "amiga", "zxspectrum", "amstradcpc", "msx", "apple2", "dos"]),
 ]
-UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows"]
+UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows", "minus", "plus"]
 MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
 # The pages, by their path under each language's folder.
 PAGES = {"": "home", "explore/": "explore", "files/": "files", "news/": "news", "status/": "status"}
@@ -526,7 +526,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "feed_link": f'<link rel="alternate" type="application/atom+xml" title="{html.escape(catalog["title_news"], quote=True)}" '
                      f'href="{root}{folder(language)}news/feed.xml">',
         # The explorer's own: its styles and its modules.
-        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet")) if page == "explore" else "",
+        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "sky")) if page == "explore" else "",
         "scripts": f'<script type="module" src="{root}assets/explore/main.js"></script>' if page == "explore" else "",
         "audience": ATLAS.audience(root),
         "hero": hero(page, catalog, root, language),
@@ -536,6 +536,9 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "ideas": landscape.rows((catalog[f"idea_{k}"], f'<code>{f}</code> {catalog[f"idea_{k}_text"]}') for k, f in IDEAS) if page == "home" else "",
         "platform_picker": platform_picker(language, catalog, summary) if page == "explore" else "",
         "strings": strings(catalog, language, summary) if page == "explore" else "",
+        # The explorer opens on its sky (sky.css, before any script): how many games are in it.
+        "body_class": " x-sky" if page == "explore" else "",
+        "sky_count": catalog["x_count"].replace("{n}", number((drawn or {}).get("sky") or 0, language)) if page == "explore" else "",
         "icons": icon_sprite() if page == "explore" else "",
     })
     values["body"] = fill(body, values)
@@ -555,7 +558,7 @@ def lost_page(template: str, language: str, catalog: dict) -> str:
         "first_visit": f' data-lost="{root}"' if language == "en-US" else "",
         "indexing": ATLAS.indexing(language, "", True), "theme": landscape.theme(), "skip": ATLAS.skip(catalog), "sky": ATLAS.sky(),
         "header": header(language, catalog, root, "", "lost"), "footer": footer(language, catalog, root),
-        "feed_link": "", "styles": "", "scripts": "", "audience": ATLAS.audience(root), "body": "",
+        "feed_link": "", "styles": "", "scripts": "", "body_class": "", "audience": ATLAS.audience(root), "body": "",
         "hero": f'<section class="hero hero-inner">\n    <h1>{catalog["lost_title"]}</h1>\n    <p class="lede">{catalog["lost_text"]}</p>\n'
                 f'    <div class="actions"><a class="button primary" href="{root}{folder(language)}">{catalog["lost_back"]}</a></div>\n  </section>',
     })
@@ -591,7 +594,8 @@ def main() -> None:
         report = site_data.read(str(data / "report.json"), REPORT_SCHEMA) or {}
         # changes.json: one of another schema reads as none, and the page and the feed say nothing new.
         found = news.load(str(data), dict(PLATFORMS))
-        drawn = {"games": site_home.games(out), "trends": site_home.trends(out), "linked": site_home.linked(out)}
+        drawn = {"games": site_home.games(out), "trends": site_home.trends(out), "linked": site_home.linked(out),
+                 "sky": (site_home.read(out / "x" / "sky.json") or {}).get("games")}
     catalogs = boreale.catalogs(SITE / "i18n")
     template = (SITE / "template.html").read_text(encoding="utf-8")
     urls = []

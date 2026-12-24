@@ -9,16 +9,20 @@ import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 
 const DIR = fileURLToPath(new URL("../../site/assets/explore/", import.meta.url));
+// A scene of the first page is asked for later (skyhome.js): it is not in the joined script.
+const LATER = /\bimport\("\.\/([\w-]+\.js)"\)/g;
 const IMPORT = /^import\s+(?:[^"']*?\sfrom\s+)?"\.\/([\w-]+\.js)";[ \t]*$/gm;
 
 // The modules in evaluation order: depth first, a module's imports (in the order written) before the module.
-export function moduleOrder(entry = "main.js") {
+// `later`: with the ones loaded on demand.
+export function moduleOrder(entry = "main.js", later = false) {
   const seen = new Set(), order = [];
   const visit = (file) => {
     if (seen.has(file)) return;
     seen.add(file);
     const src = readFileSync(DIR + file, "utf8");
     for (const m of src.matchAll(IMPORT)) visit(m[1]);
+    if (later) for (const m of src.matchAll(LATER)) visit(m[1]);
     order.push(file);
   };
   visit(entry);
@@ -42,6 +46,10 @@ const INNER = {
   "x-saved": "<ul></ul>",
   "x-menu": "<summary></summary>",
   "x-mini-plat": "<span></span>",
+  "ks-platform": "<span></span>",
+  "ks-genre": "<span></span>",
+  "ks-years": "<span></span>",
+  "ks-panel": '<div class="ks-list"></div>',
 };
 
 export function load({ platforms = ["switch", "steam", "gog"], hash = "", storage = {} } = {}) {
