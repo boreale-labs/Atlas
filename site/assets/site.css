@@ -227,3 +227,6 @@ time.late, .late-tag { color: var(--warn); }
 }
 /* The Japanese title breaks between phrases: its longest one must hold on the narrowest phone. */
 @media (max-width: 379px) { :lang(ja) .hero h1 { font-size: 1.7rem; } }
+
+/* A name of one sign (Chinese) is still wide enough for a finger. */
+.footer-cols a { min-width: 24px; }

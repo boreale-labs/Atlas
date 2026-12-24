@@ -1,0 +1,52 @@
+# Atlas's website built from the data branch and checked: its links, catalogs
+# and size, then the layout of its pages on phones to desktops, in three
+# browsers, with axe. Called by site.yml, which deploys it, and by test.yml on
+# a pull request: a page that would stop the deployment is seen before the
+# merge, not after it.
+#
+# The checkout, the layout check and the Pages artifact are boreale-site's
+# reusable workflow (library/boreale-site's README, "Reusable workflow").
+name: site (build and check)
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The ref to check out; empty is the event's own."
+        type: string
+        default: ""
+      pages_artifact:
+        description: "Keep the built folder for GitHub Pages."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    permissions:
+      contents: read
+      pages: read   # asked by the reusable workflow (the site's address)
+    uses: boreale-labs/boreale-site/.github/workflows/site.yml@e589f515a24169a7372965cd3f0051bafc492d91 # main, 2026-12-23
+    with:
+      ref: ${{ inputs.ref }}
+      # The data branch, and the sources' files from their own branch (the sheets read them).
+      setup: git clone --quiet --depth 1 --branch data "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/data" && tools/side-branches.sh "$RUNNER_TEMP/data"
+      build: python3 tools/build_site.py build "$RUNNER_TEMP/data"
+      check: |
+        # Their links, catalogs and Content-Security-Policy, then the size.
+        python3 tools/check_site.py build
+        du -sh build build/data build/x | tee -a "$GITHUB_STEP_SUMMARY"
+      # The explorer is also opened on a list, the trending and a game's
+      # sheet, in English and another language, and on a game's sheet across
+      # platforms by its address alone, once its data is built (x/).
+      skip: '["data", "x"]'
+      wait: networkidle
+      extra_if: x
+      extra: '["explore/#steam/popular", "explore/#switch/trending", "fr/explore/#switch/game/0100000000010000", "explore/#steam/search/portal", "explore/#steam/game/620", "explore/#game/Q279446"]'
+      browsers: '["chromium", "firefox", "webkit"]'
+      wide: '["", "files/", "news/", "status/", "explore/"]'
+      timeout_minutes: 60
+      layout_timeout_minutes: 45
+      pages_artifact: ${{ inputs.pages_artifact }}
