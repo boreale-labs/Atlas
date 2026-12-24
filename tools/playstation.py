@@ -30,7 +30,6 @@ playstation-<kind>.json, playstation-dates.json,
 wikidata/links.json, wikipedia/monthly.json)
 """
 import datetime
-import re
 import sys
 
 import build
@@ -62,7 +61,6 @@ SELECT DISTINCT ?tid ?date ?precision ?on WHERE {
   OPTIONAL { ?st pq:P400 ?on. }
 }""" % retro.values(ITEMS)
 DAY_PRECISION = 11   # Wikidata's precision of a date said to the day
-DATE = re.compile(r"^\+?(\d{4})-(\d{2})-(\d{2})T")
 
 
 def query(kind):
@@ -88,7 +86,7 @@ def releases(rows, item):
     for b in rows:
         game = retro.qid(b["tid"]["value"])
         on = retro.qid(b["on"]["value"]) if "on" in b else None
-        m = DATE.match(b.get("date", {}).get("value", ""))
+        m = retro.DATE.match(b.get("date", {}).get("value", ""))
         try:
             precise = int(b.get("precision", {}).get("value", "0")) >= DAY_PRECISION
         except ValueError:

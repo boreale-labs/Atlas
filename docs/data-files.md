@@ -442,6 +442,14 @@ say) is here too, by its Wikidata item: `links.json` gives its store ids.
   games; `critics` is 0.
 - `games.json`: each game's `name`, `platforms` (`[[QID, name]]`) and
   traits as `[QID, name]`: `series`, `developers`, `publishers`, `genres`.
+  `first_release` is the game's first publication date
+  ([P577](https://www.wikidata.org/wiki/Property:P577)), a string as precise
+  as Wikidata says it: `"1986-09-13"` (the day), `"1986-09"` (the month) or
+  `"1986"` (the year; not the 1st of January). It is the first release *of
+  the game*, on any machine and in any country, not its release on this one:
+  a port has its original's date, the same in each machine's folder. It is
+  therefore not named `release`, the day on the platform in the other files.
+  Some 9 games in 10 have one; the others have no such field.
 - `similar.json`: the 12 most alike among the machine's games, by their traits.
 
 ## What changed

@@ -35,6 +35,21 @@ class Retro(unittest.TestCase):
             "Q900002": {"name": "Pebble Pilots", "platforms": [["Q206261", ""]]},
             "Q900003": {"name": "Tiny Owl", "platforms": [["Q206261", ""]]}})
 
+    def test_first_releases(self):
+        def on(game, day, precision):
+            return {"tid": {"value": E + game}, "date": {"value": f"{day}T00:00:00Z"}, "precision": {"value": precision}}
+        rows = [on("Q900001", "1990-02-01", "11"), on("Q900001", "1986-09-13", "11"),     # the earliest day
+                on("Q900002", "1984-01-01", "9"), on("Q900002", "1987-05-02", "11"),      # a year stays a year
+                on("Q900003", "1991-06-01", "10"),                                        # a month, a month
+                on("Q900004", "1986-01-01", "9"), on("Q900004", "1986-12-26", "11"),      # a day completes its year
+                on("Q900005", "1992-11-01", "10"), on("Q900005", "1992-11-20", "11"), on("Q900005", "1992-12-01", "11"),
+                on("Q900006", "1992-11-01", "10"), on("Q900006", "1992-12-01", "11"),     # another month's day does not
+                on("Q900007", "1980-01-01", "8"),                                         # a decade dates nothing
+                on("L1", "1986-01-01", "11"), {"tid": {"value": E + "Q900008"}}]
+        self.assertEqual(retro.first_releases(rows), {
+            "Q900001": "1986-09-13", "Q900002": "1984", "Q900003": "1991-06", "Q900004": "1986-12-26",
+            "Q900005": "1992-11-20", "Q900006": "1992-11"})
+
     def test_platforms(self):
         self.assertEqual(len(retro.PLATFORMS), len(set(retro.PLATFORMS)))
         self.assertTrue(all(retro.QID.match(p) for p in retro.PLATFORMS))

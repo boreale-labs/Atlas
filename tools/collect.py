@@ -11,7 +11,7 @@ is kept and said (common.publish_source).
     (series, developers, publishers, genres, modes), switch-steam (P1733),
     switch-igdb (P5794), others-igdb (P5794 of every other platform's
     games), steam (P1733), gog (P2725), xbox (P5885), links
-    (every store's ids), retro (P400) and retro-<kind>, playstation (the
+    (every store's ids), retro (P400), retro-<kind> and retro-dates (P577), playstation (the
     PS4's and PS5's games, P400), playstation-<kind> (their series,
     developers, publishers, genres, modes) and playstation-dates (P577), 3ds
     (the 3DS's games' Japanese labels, English aliases, dates and GameTDB
@@ -92,6 +92,7 @@ def wikidata_weekly():
     for kind in retro.KINDS:
         out.append((f"retro-{kind}", lambda kind=kind: retro.query(
             retro.TRAITS.replace("{prop}", features.KINDS[kind][0]))))
+    out.append(("retro-dates", lambda: retro.query(retro.DATES)))
     out.append(("playstation", lambda: common.sparql(playstation.GAMES)))
     for kind in playstation.KINDS:
         out.append((f"playstation-{kind}", lambda kind=kind: common.sparql(playstation.query(kind))))

@@ -8,8 +8,10 @@ Wikidata alone:
 - popular.json: [score, trend, critics] as platforms/switch/popular.json,
   the game's renown on Wikipedia (its sitelinks, its English page's views
   for the best known) among the machine's games; critics 0 (not asked);
-- games.json: each game's name, platforms ([QID, name]) and traits
-  (series, developers, publishers, genres);
+- games.json: each game's name, platforms ([QID, name]), traits
+  (series, developers, publishers, genres) and first release anywhere
+  (first_release: "1986-09-13", "1986-09" or "1986", as precisely as
+  Wikidata says it: P577), which is the game's, not the machine's;
 - similar.json: the machine's games most like each one, by their traits.
 
 Usage: tools/retro.py <out-dir> <previous-dir> <sources-dir>   (writes
@@ -52,6 +54,17 @@ TRAITS_QUERY = PREFIXES + """SELECT ?tid ?value ?valueLabel WHERE {
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }
 }"""
 
+# Every publication date (P577) Wikidata gives the games of the machines, with how precisely it is said.
+DATES_QUERY = PREFIXES + """PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX psv: <http://www.wikidata.org/prop/statement/value/>
+SELECT DISTINCT ?tid ?date ?precision WHERE {
+  VALUES ?platform { %s }
+  ?tid wdt:P400 ?platform; wdt:P31 wd:Q7889; p:P577 ?st.
+  ?st psv:P577 ?v; wikibase:rank ?rank.
+  FILTER(?rank != wikibase:DeprecatedRank)
+  ?v wikibase:timeValue ?date; wikibase:timePrecision ?precision.
+}"""
+
 
 def values(items):
     """A SPARQL VALUES list of Wikidata items."""
@@ -65,6 +78,11 @@ def games_query(items):
 
 GAMES = games_query(PLATFORMS)
 TRAITS = TRAITS_QUERY.replace("%s", values(PLATFORMS))
+DATES = DATES_QUERY % values(PLATFORMS)
+DATE = re.compile(r"^\+?(\d{4})-(\d{2})-(\d{2})T")
+# Wikidata's precisions of a date (a vaguer one, a decade or a century, dates nothing here), and how much of
+# YYYY-MM-DD each one says.
+PRECISIONS = {"9": 4, "10": 7, "11": 10}
 KINDS = ("series", "developers", "publishers", "genres")
 QID = re.compile(r"^Q[0-9]+$")
 
@@ -91,6 +109,26 @@ def games_of(rows):
     return out
 
 
+def first_releases(rows):
+    """{QID: "YYYY-MM-DD", "YYYY-MM" or "YYYY"} from DATES' rows: each game's earliest date, no more precise than
+    Wikidata says it. A year that a day or a month of the same year completes gives way to it (1986 and 1986-09-13:
+    the 13th of September 1986), and so does a month to one of its days."""
+    said = {}
+    for b in rows:
+        game = qid(b["tid"]["value"])
+        m = DATE.match(b.get("date", {}).get("value", ""))
+        length = PRECISIONS.get(b.get("precision", {}).get("value", ""))
+        if game and m and length:
+            said.setdefault(game, set()).add("-".join(m.groups())[:length])
+    out = {}
+    for game, dates in said.items():
+        first = min(dates, key=lambda d: d[:4])[:4]              # the earliest year, then its earliest month and day
+        for length in (7, 10):
+            first = min((d[:length] for d in dates if len(d) >= length and d.startswith(first)), default=first)
+        out[game] = first
+    return out
+
+
 def query(text):
     return common.sparql(text)
 
@@ -111,6 +149,11 @@ def consolidate(src, out_dir, previous_dir, today):
     for game, kinds in traits.items():
         if game in games:
             games[game].update(kinds)
+    dates = first_releases(common.bindings(src("wikidata/retro-dates.json").get("rows") or []))
+    for game in games:
+        if game in dates:
+            games[game]["first_release"] = dates[game]
+    print(f"retro: a first release for {sum(g in dates for g in games)} games", file=sys.stderr)
     print(f"retro: IGDB's traits or rating for {igdb.complete(games, igdb.others(src))} games", file=sys.stderr)
     starts, end = build.months(today)
     read = build.views_from(known, src("wikipedia/monthly.json").get("pages") or {})
@@ -125,7 +168,7 @@ def consolidate(src, out_dir, previous_dir, today):
             return {"schema": common.SCHEMA, "platform": pid, "generated": today.isoformat(), **extra, "source": source,
                     "games": entries}
         common.publish(out_dir, platforms.path(pid, "games.json"), payload(
-            "Wikidata (P400, P179, P178, P123, P136)", by_id(mine)), previous_dir, report)
+            "Wikidata (P400, P577, P179, P178, P123, P136)", by_id(mine)), previous_dir, report)
         common.publish(out_dir, platforms.path(pid, "popular.json"), payload(
             "Wikidata (P400, sitelinks), Wikimedia pageviews (en.wikipedia)",
             by_id(build.popular({g: known[g] for g in mine if g in known}, {}, read)),
