@@ -26,8 +26,8 @@ function storeReviews(es, all) {
   return spied ? add([["Steam (PC)", [spied.positive + spied.negative, (100 * spied.positive) / (spied.positive + spied.negative)]]]) : own;
 }
 
-// The PlayStation's players: Sony's own ratings may not be collected, so Steam's reviews of the same game and IGDB's
-// rating make one figure. Each weighs what it does in the Atlas score (facts.js): Steam twice IGDB, less with few reviews.
+// The players of a console whose store Atlas has no reviews of: Steam's reviews of the same game and IGDB's rating
+// make one figure. Each weighs what it does in the Atlas score (facts.js): Steam twice IGDB, less with few reviews.
 const pooled = (a, n, b, m) => { const x = 2 * (n / (n + 100)), y = m / (m + 30); return Math.round((a * x + b * y) / (x + y)); };
 
 // Three figures at most: the critics, the players (the stores' reviews together, else IGDB's rating), the renown.
@@ -44,7 +44,7 @@ export function figures(es, all = es) {
     list.push([press[0], "", t("x_critics"), ["/ 100", press[2], of(press[1]), wide], t("x_critics_from", { source: press[2], n: num(press[1]) })]);
   }
   if (store.n) {
-    const p = Math.round(store.sum / store.n), borrowed = store.from[0] === "Steam (PC)" && es.some((e) => e.p === "ps4" || e.p === "ps5");
+    const p = Math.round(store.sum / store.n), borrowed = store.from[0] === "Steam (PC)";
     if (borrowed && voters) {
       const [b, m] = voters.igdb_rating;
       list.push([pooled(store.sum / store.n, store.n, b, m), "", t("x_players"), ["/ 100", store.from[0], of(store.n), "IGDB", of(m)], t("x_players_both", { a: num(p), n: num(store.n), b: num(b), m: num(m) })]);
