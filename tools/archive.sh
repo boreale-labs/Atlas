@@ -50,6 +50,20 @@ PY
 
 files=$(wc -l < "$list" | tr -d ' ')
 notes="Atlas' data files as published on $day: $files files, those of the \`data\` branch but the catalogs of \`sources/\` that every build collects again (\`platforms/switch/popular.json\` is \`platforms-switch-popular.json\` here; the zip keeps the folders). Their format is in docs/data-files.md."
+# The tag pushed by git first, the release then made on it: the first run
+# (2026-10-30) had the API refuse a release that made its own tag (403).
+# Refused too when main moved during the run and changed a workflow ("without
+# `workflows` permission", twice on 2026-12-24): the tag then goes on main as
+# it is now, and the notes say which commit made the files.
+push_tag() {
+  git push --force origin "$GITHUB_SHA:refs/tags/$1" && return
+  git fetch --quiet --depth 1 origin main
+  git push --force origin "FETCH_HEAD^{commit}:refs/tags/$1" || return 1
+  later=" Made by commit $GITHUB_SHA; the tag is on a later one."
+}
+later=""
+# Before the day's earlier release is deleted: a tag refused leaves it there.
+push_tag "$tag"
 # The releases of an earlier run of this day, and the drafts left by a run
 # that failed half way (the release made, not all its files sent), are of no
 # use: deleted by id if GitHub lets us. It does not always: a draft answered
@@ -70,15 +84,13 @@ while grep -qxF "$tag" <<<"$taken"; do
 done
 title="Data of $day"
 [ "$version" -eq 1 ] || title="$title, version $version"
-# The tag pushed by git first, the release then made on it: the first run
-# (2026-10-30) had the API refuse a release that made its own tag (403).
-git push --force origin "$GITHUB_SHA:refs/tags/$tag"
+[ "$tag" = "$base" ] || push_tag "$tag"
 # Made as a draft, the files sent one by one, then published: sending 200
 # files in one `gh release create` ran into GitHub's secondary rate limit
 # (403 on 2026-11-07, the release left as a draft). One file a second, and a
 # file that gets the limit is sent again after a wait.
 gh release create "$tag" --draft --verify-tag \
-  --title "$title" --notes "$notes"
+  --title "$title" --notes "$notes$later"
 for f in "$out"/*; do
   n=0
   until gh release upload "$tag" "$f" --clobber; do

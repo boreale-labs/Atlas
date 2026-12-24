@@ -16,7 +16,8 @@ product id (upper case), a GOG page's slug, an Epic Games Store page's slug.
 A game may have several of a platform (editions, regions); a platform it has
 none of is left out. The 3DS's games are by their family (tools/n3ds.py),
 the PS4's and PS5's by their Wikidata item (ps4, ps5: tools/playstation.py's
-folders), for the games tied to another platform.
+folders), the Switch 2's, Xbox One's and Xbox Series X|S's too (switch2,
+xboxone, xboxseries: tools/consoles.py's), for the games tied to another platform.
 
 When sources/igdb/external.json exists (IGDB's keys), tools/identity.py adds the ids IGDB gives a
 game on Steam, GOG, Epic and the Microsoft Store, and the games only IGDB knows, by "igdb:<id>"
@@ -162,10 +163,14 @@ def main():
     n3ds_games, by_qid = n3ds.built(src)
     for qid, found in by_qid.items():
         games.setdefault(qid, {})[n3ds.N3DS] = found
-    # The PS4's and PS5's games, by their Wikidata item: tied to the ones it has
-    # ids of elsewhere, or to each other when a game is on both.
+    # The PS4's, PS5's, Switch 2's and last two Xbox's games, by their Wikidata item: tied to the
+    # ones it has ids of elsewhere, or to each other when a game is on several.
+    import consoles
     import playstation
-    for qid, machines in playstation.machines_by_game(src).items():
+    on = playstation.machines_by_game(src)
+    for qid, machines in consoles.machines_by_game(src).items():
+        on.setdefault(qid, []).extend(machines)
+    for qid, machines in on.items():
         if qid in games or len(machines) > 1:
             for pid in machines:
                 games.setdefault(qid, {})[pid] = [qid]

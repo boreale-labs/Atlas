@@ -123,6 +123,7 @@
   "x_studio": "From the same studio",
   "x_first_out": "First released: {date}",
   "x_no_day": "Date unknown",
+  "x_also_runs": "Also runs on {platforms} (backward compatibility)",
   "x_also": "Also on",
   "x_traits": "What it is like",
   "x_figures": "In numbers",

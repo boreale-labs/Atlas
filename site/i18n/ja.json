@@ -123,6 +123,7 @@
   "x_studio": "同じスタジオの作品",
   "x_first_out": "初回発売：{date}",
   "x_no_day": "発売日不明",
+  "x_also_runs": "{platforms}でもプレイ可能（後方互換）",
   "x_also": "ほかの対応機種",
   "x_traits": "このゲームの特徴",
   "x_figures": "数字で見る",

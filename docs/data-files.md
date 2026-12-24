@@ -46,6 +46,7 @@ lists every file, whatever its branch. Each platform has a folder of its own in 
 | `platforms/xbox/popular.json`, `platforms/xbox/games.json`, `platforms/xbox/gamepass.json`, `platforms/xbox/upcoming.json`, `platforms/xbox/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/xbox/popular.json`… |
 | `platforms/3ds/games.json`, `popular.json`, `similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/3ds/games.json`… |
 | `platforms/ps4/games.json`, `popular.json`, `similar.json`, `upcoming.json` (and `platforms/ps5/`) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/ps4/games.json`… |
+| `platforms/switch2/games.json`, `popular.json`, `similar.json`, `upcoming.json` (and `platforms/xboxone/`, `platforms/xboxseries/`) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch2/games.json`… |
 | `platforms/<machine>/popular.json`, `games.json`, `similar.json` (the old machines: `nes`, `snes`, `gba`, `ps2`…) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-retro/platforms/nes/popular.json`… |
 | `platforms.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms.json` |
 | `links.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/links.json` |
@@ -94,7 +95,8 @@ qid, igdb, aurore, kind}}}`: its Wikidata item, its IGDB platform (slug),
 [Aurore](https://github.com/boreale-labs/Aurore)'s id when Aurore runs there
 (`switch`, `3ds`, `psv`, `ps4`…: the same ids), and its kind: `store`, `console`
 (a folder of its own but no store's data: the 3DS, whose eShop closed; the
-PS4 and the PS5, whose store Atlas does not read)
+PS4 and the PS5, whose store Atlas does not read; the Switch 2, the Xbox One
+and the Xbox Series X|S, by game rather than by store id)
 or `retro` (Wikidata alone). It has a
 `schema` like every file: a reader skips an entry's fields, and a kind, it
 does not know.
@@ -359,7 +361,9 @@ and the Game Pass's (some 6,700), from the store's catalog
 - `platforms/xbox/popular.json` (half the game's renown on Wikipedia,
   half its players' ratings on the store; a game in the Game Pass lifted),
   `platforms/xbox/games.json` (each game's `name`, `release` (`first_release` instead,
-  `"2008-10-28"`, for a day before the Xbox One's: a game of an older Xbox), `rating` as `[count,
+  `"2008-10-28"`, for a day before the Xbox One's: a game of an older Xbox), `consoles`
+  (the Xbox it is made for: `xboxone`, `xboxseries`) and `compatible` (those it only runs on;
+  an Xbox 360's or first Xbox's game has both there, and no `release`: the day it began to run on the Xbox One is none), `rating` as `[count,
   percent]`, its stars out of 5 into a percent, `gamepass`, `qid`, and its
   traits as `[id, name]`: `developers`, `publishers`, `genres`),
   `platforms/xbox/gamepass.json` (the games in the Game Pass: `["console", "pc"]`, from
@@ -448,9 +452,40 @@ use forbid collecting their data and building a database of it. The PS3,
 PSP and Vita stay with the old machines below (Wikidata alone too, and their
 stores sell nothing new).
 
+### Switch 2, Xbox One and Xbox Series X|S
+
+`platforms/switch2/`, `platforms/xboxone/` and `platforms/xboxseries/`, every
+Monday (`tools/consoles.py`), are a console each, in the formats of the PS4's
+and PS5's above, their games by Wikidata item (`"Q900001"`). They stand beside two folders that go
+by a store's ids and do not change: `platforms/switch/` (the Switch's title
+ids, `0100…`) and `platforms/xbox/` (the Microsoft Store's products, every
+Xbox and the PC together). `links.json` ties a game's `switch2`, `xboxone` and
+`xboxseries` to its other platforms.
+
+- **A game is on a console when it was released for it**: Wikidata says so
+  (P400 = Q122761124, the Switch 2; Q13361286, the Xbox One; Q98973368, the
+  Xbox Series X|S), or, for an Xbox, the Microsoft Store lists a product made
+  for it that is out. A game released on both generations is in both folders.
+- **Its `release` is its day on that console**: Wikidata's for it, else
+  IGDB's, else the store's when the product is made for that Xbox alone. A
+  Switch game that came to the Switch 2 later has its Switch day in one folder
+  and its Switch 2 day in the other. Without a day for the console, there is
+  none: `first_release` is the game's first anywhere.
+- **A game that only runs there is not released there.** The store tells the
+  Xbox a product is optimized for from the ones it is compatible with. An Xbox
+  One game an Xbox Series only runs is in `xboxone` alone, with
+  `compatible: ["xboxseries"]`; when Wikidata puts it on the newer console
+  with no day and against the store, the store is followed.
+- Its ids: `xbox`, the store's products made for that console; `title_ids`,
+  its Switch 2 title ids (`0400…`), for the few Wikidata has.
+
+Not known, and not guessed: which Switch games run on the Switch 2 (no open
+source says it game by game), and whether a Switch 2 game is a Nintendo Switch
+2 Edition or an upgrade of the Switch's: it is a game with a day on each.
+
 ### Critics
 
-`critics`, in the `games.json` of the Switch, the PS4, the PS5, Steam, GOG and Xbox, is what the press gave the
+`critics`, in the `games.json` of the Switch, the Switch 2, the PS4, the PS5, the Xbox One, the Xbox Series X|S, Steam, GOG and Xbox, is what the press gave the
 game: `[score 0..100, number of reviews, aggregator]`, such as `[71, 50, "OpenCritic"]`. It comes from Wikidata's
 review scores (P444, CC0), never from the aggregators' own sites (`tools/critics.py`):
 

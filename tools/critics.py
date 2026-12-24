@@ -19,7 +19,8 @@ AVERAGES = {"Q114712322", "Q132178503", "Q106515043", "Q202785"}
 LEAST = 3                     # fewer reviews make no average
 # The machines of each platform (P400), for the scores that name one.
 MACHINES = {
-    "switch": {"Q19610114"}, "ps4": {"Q5014725"}, "ps5": {"Q63184502"}, "xbox": {"Q13361286", "Q98973368"},
+    "switch": {"Q19610114"}, "ps4": {"Q5014725"}, "ps5": {"Q63184502"}, "switch2": {"Q122761124"},
+    "xboxone": {"Q13361286"}, "xboxseries": {"Q98973368"}, "xbox": {"Q13361286", "Q98973368"},
     "steam": {"Q1406"}, "gog": {"Q1406"},      # Windows
 }
 SOURCE = "wikidata/critics.json"

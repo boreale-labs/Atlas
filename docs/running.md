@@ -25,6 +25,7 @@ python3 tools/xbox.py catalog out/ last/ out/   # out/platforms/xbox/*.json
 python3 tools/retro.py out/ last/ out/          # out/platforms/<machine>/*.json
 python3 tools/n3ds.py out/ last/ out/           # out/platforms/3ds/*.json
 python3 tools/playstation.py out/ last/ out/    # out/platforms/ps4/*.json, out/platforms/ps5/*.json
+python3 tools/consoles.py out/ last/ out/       # out/platforms/switch2/*.json, xboxone/*.json, xboxseries/*.json
 python3 tools/trends.py out/ last/ out/         # last/platforms/*/popular.json with today's trends, and trending.json
 python3 -m unittest discover -s tests
 ```

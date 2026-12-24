@@ -31,7 +31,7 @@ GAMES = [
 TRENDS = 6
 # A platform's short name, on its star (site/assets/explore/platforms.js has the same).
 SHORT = {"switch": "Switch", "ps4": "PS4", "ps5": "PS5", "3ds": "3DS", "psv": "Vita", "wiiu": "Wii U", "ps3": "PS3",
-         "xbox": "Xbox", "xbox360": "Xbox 360"}
+         "xbox": "Xbox", "xbox360": "Xbox 360", "switch2": "Switch 2", "xboxone": "Xbox One", "xboxseries": "Xbox Series"}
 LONG = {"xbox": "Xbox"}
 # The drawing's two sizes, in pixels as they show, so that its words keep theirs: a wide screen's, a phone's.
 SIZES = {"wide": (680, 460), "small": (346, 330)}

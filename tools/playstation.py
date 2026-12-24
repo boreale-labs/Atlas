@@ -49,7 +49,7 @@ KINDS = tuple(features.KINDS)   # series, developers, genres, publishers, modes
 GAMES = retro.games_query(ITEMS)
 # A query a kind (one for all of them runs past the query service's minute).
 TRAITS = retro.TRAITS_QUERY.replace("%s", retro.values(ITEMS))
-DATES = retro.PREFIXES + """PREFIX p: <http://www.wikidata.org/prop/>
+DATES_QUERY = retro.PREFIXES + """PREFIX p: <http://www.wikidata.org/prop/>
 PREFIX psv: <http://www.wikidata.org/prop/statement/value/>
 PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
 SELECT DISTINCT ?tid ?date ?precision ?on WHERE {
@@ -59,7 +59,8 @@ SELECT DISTINCT ?tid ?date ?precision ?on WHERE {
   FILTER(?rank != wikibase:DeprecatedRank)
   ?v wikibase:timeValue ?date; wikibase:timePrecision ?precision.
   OPTIONAL { ?st pq:P400 ?on. }
-}""" % retro.values(ITEMS)
+}"""      # tools/consoles.py asks the same of its own machines
+DATES = DATES_QUERY % retro.values(ITEMS)
 DAY_PRECISION = 11   # Wikidata's precision of a date said to the day
 
 
@@ -68,9 +69,9 @@ def query(kind):
     return TRAITS.replace("{prop}", features.KINDS[kind][0])
 
 
-def traits_of(src):
-    """{QID: {kind: [[QID, name]]}} from each kind's rows (wikidata/playstation-<kind>.json)."""
-    return features.traits({kind: common.bindings(src(f"wikidata/playstation-{kind}.json").get("rows") or [])
+def traits_of(src, name="playstation"):
+    """{QID: {kind: [[QID, name]]}} from each kind's rows (wikidata/<name>-<kind>.json)."""
+    return features.traits({kind: common.bindings(src(f"wikidata/{name}-{kind}.json").get("rows") or [])
                             for kind in KINDS}, retro.qid)
 
 
@@ -113,19 +114,21 @@ def upcoming(games, today, days=build.UPCOMING_DAYS):
     return {g: [e["release"], e.get("name", "")] for g, e in games.items() if first < e.get("release", 0) <= last}
 
 
-def machines_of(src):
-    """{folder: {QID: games.json's entry}} from the sources collected."""
-    rows = common.bindings(src("wikidata/playstation.json").get("rows") or [])
+def machines_of(src, name="playstation", machines=None):
+    """{folder: {QID: games.json's entry}} from the sources collected (wikidata/<name>.json, <name>-<kind>.json and
+    <name>-dates.json) of `machines` ({folder: (Wikidata item, the prefix of its PlayStation Store products)})."""
+    machines = machines or MACHINES
+    rows = common.bindings(src(f"wikidata/{name}.json").get("rows") or [])
     found = retro.games_of(rows)
-    traits = traits_of(src)
-    dates = common.bindings(src("wikidata/playstation-dates.json").get("rows") or [])
+    traits = traits_of(src, name)
+    dates = common.bindings(src(f"wikidata/{name}-dates.json").get("rows") or [])
     first = retro.first_releases(dates)
     ids = links.links(common.bindings(src("wikidata/links.json").get("rows") or []))
     others = igdb.others(src)
     igdb_days = igdb.releases(src)
     registry = platforms.registry()["platforms"]
     out = {}
-    for pid, (item, prefix) in MACHINES.items():
+    for pid, (item, prefix) in machines.items():
         named = releases(dates, item)
         slug = registry[pid]["igdb"]
         days = {g: d[slug] for g, d in igdb_days.items() if slug in d} | named
@@ -138,7 +141,8 @@ def machines_of(src):
                 entry["release"] = days[game]
             if game in first:
                 entry["first_release"] = first[game]
-            entry.update(store_ids(ids.get(game) or {}, prefix))
+            if prefix:
+                entry.update(store_ids(ids.get(game) or {}, prefix))
             entry.update({k: v for k, v in traits.get(game, {}).items() if k in KINDS})
             mine[game] = entry
         print(f"{pid}: a day on the machine for {sum('release' in e for e in mine.values())} games, "
@@ -161,12 +165,19 @@ def views_known(src):
 
 def consolidate(src, out_dir, previous_dir, today):
     """platforms/ps4/ and platforms/ps5/ from the sources collected (tools/collect.py)."""
+    publish(src, machines_of(src), views_known(src), out_dir, previous_dir, today, {
+        "games": "Wikidata (P400, P577, P12332, P5944, P5971, P5999, P179, P178, P123, P136, P404, P444), IGDB (release_dates)",
+        "upcoming": "Wikidata (P577), IGDB (release_dates)"})
+
+
+def publish(src, machines, known, out_dir, previous_dir, today, sources):
+    """The files of `machines` (machines_of()'s), each its folder. `known`: views_known()'s, of all their games;
+    `sources`: what games.json and upcoming.json say they are made from."""
     report = []
-    known = views_known(src)
     read = build.views_from(known, src("wikipedia/monthly.json").get("pages") or {})
     starts, _ = build.months(today)
     by_id = lambda d: dict(sorted(d.items(), key=lambda kv: int(kv[0][1:])))   # noqa: E731
-    for pid, games in machines_of(src).items():
+    for pid, games in machines.items():
         print(f"{pid}: {len(games)} games", file=sys.stderr)
         if not games:
             continue
@@ -177,8 +188,7 @@ def consolidate(src, out_dir, previous_dir, today):
             return {"schema": common.SCHEMA, "platform": pid, "generated": today.isoformat(), **extra, "source": source,
                     "games": entries}
         common.publish(out_dir, platforms.path(pid, "games.json"), payload(
-            "Wikidata (P400, P577, P12332, P5944, P5971, P5999, P179, P178, P123, P136, P404, P444), IGDB (release_dates)", by_id(games)),
-            previous_dir, report)
+            sources["games"], by_id(games)), previous_dir, report)
         common.publish(out_dir, platforms.path(pid, "popular.json"), payload(
             "Wikidata (P400, sitelinks, P444 with P7887), Wikimedia pageviews (en.wikipedia)",
             by_id(build.popular({g: known[g] for g in games if g in known}, critics.weighed({g: s for g, s in scores.items() if g in games}), read)),
@@ -188,7 +198,7 @@ def consolidate(src, out_dir, previous_dir, today):
                 {g: {k: e[k] for k in KINDS if k in e} for g, e in games.items()}, max_shared=300))),
             previous_dir, report)
         common.publish(out_dir, platforms.path(pid, "upcoming.json"), payload(
-            "Wikidata (P577), IGDB (release_dates)", by_id(upcoming(games, today))), previous_dir, report)
+            sources["upcoming"], by_id(upcoming(games, today))), previous_dir, report)
     print(common.summary(report), file=sys.stderr)
 
 

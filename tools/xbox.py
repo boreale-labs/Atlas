@@ -9,7 +9,8 @@
     game in the Game Pass lifted;
   - platforms/xbox/games.json: each game's name, release (first_release when it is from
     before the Xbox One), players' rating, Game Pass,
-    Wikidata item and traits (developers, publishers, genres);
+    Wikidata item and traits (developers, publishers, genres), the Xbox it is made for (consoles) and
+    those it only runs on through their compatibility (compatible), as the store says;
   - platforms/xbox/gamepass.json: the games in the Game Pass, ["console", "pc"];
   - platforms/xbox/upcoming.json and platforms/xbox/similar.json.
 
@@ -41,6 +42,10 @@ PRODUCTS = ("https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={ids}&
             "&languages=en-us&fieldsTemplate=details")
 GAMEPASS = "https://catalog.gamepass.com/sigls/v2?id={list}&language=en-us&market=US"
 GAMEPASS_LISTS = {"console": "f6f1f99f-9b49-4ccd-b3bf-4d9767a77f5e", "pc": "fdd9e2a7-0fee-49f6-ad69-4354098401ff"}
+# The generations as the store names them, by Atlas' folder (tools/consoles.py). An Xbox 360's or first Xbox's game
+# is one of ConsoleGen8 too, since it runs there: its package's family says what it is.
+GENERATIONS = {"ConsoleGen8": "xboxone", "ConsoleGen9": "xboxseries"}
+OLDER = "Xbox360BackwardCompatibil."
 QUERY = """
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
@@ -104,6 +109,24 @@ def day_of(text):
     return int(digits) if ok else 0
 
 
+def is_older(product):
+    """Whether the product is an Xbox 360's or the first Xbox's game, which newer ones run through their compatibility."""
+    return ((product.get("Properties") or {}).get("PackageFamilyName") or "").startswith(OLDER)
+
+
+def generations(product):
+    """(consoles the product is made for, consoles it only runs on), of GENERATIONS' folders: the store says which it
+    is optimized for and which it is compatible with."""
+    props = product.get("Properties") or {}
+    made = {GENERATIONS.get(g) for g in props.get("XboxConsoleGenOptimized") or ()} - {None}
+    runs = {GENERATIONS.get(g) for g in props.get("XboxConsoleGenCompatible") or ()} - {None}
+    if any(a.get("Name") == "ConsoleGen9Optimized" for a in props.get("Attributes") or ()):
+        made.add("xboxseries")
+    if is_older(product):
+        made, runs = set(), made | runs
+    return sorted(made), sorted(runs - made)
+
+
 def entry(product, qid=None, gamepass=()):
     local = (product.get("LocalizedProperties") or [{}])[0]
     out = {"name": (local.get("ProductTitle") or "")[:200]}
@@ -112,6 +135,10 @@ def entry(product, qid=None, gamepass=()):
     day = day_of(((product.get("MarketProperties") or [{}])[0]).get("OriginalReleaseDate"))
     # A game of the Xbox 360 or the first Xbox keeps its first day in the store: the game's, not the Xbox One's.
     common.date_entry(out, day, LAUNCH)
+    if is_older(product):
+        out.pop("release", None)        # the day it began to run on the Xbox One is no release
+    made, runs = generations(product)
+    out.update({k: v for k, v in (("consoles", made), ("compatible", runs)) if v})
     r = rating(product)
     if r:
         out["rating"] = r

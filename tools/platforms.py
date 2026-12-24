@@ -9,7 +9,8 @@ Store's games, Xbox and PC), and a machine's short name for the others
 (the retro ones, a folder a machine, from Wikidata's P400). Each has its
 kind: store, console (a machine with a folder of its own but no store's
 data: the 3DS, whose eShop closed, from Nlib API and Wikidata; the PS4 and
-the PS5, whose store's terms forbid collecting it, from Wikidata alone) or
+the PS5, whose store's terms forbid collecting it, from Wikidata alone; the
+Switch 2, the Xbox One and the Xbox Series X|S, by Wikidata item too) or
 retro (Wikidata alone).
 """
 import datetime
@@ -24,12 +25,17 @@ STORES = [
     ("switch", "Nintendo Switch", "Q19610114", "switch", "switch", "store"),
     ("steam", "Steam", "Q337535", "win", None, "store"),
     ("gog", "GOG", None, "win", None, "store"),
-    ("xbox", "Xbox and Microsoft Store", "Q13361286", "xboxone", None, "store"),
+    ("xbox", "Xbox and Microsoft Store", None, None, None, "store"),
 ]
 # Machines with files of their own but no store's data: the 3DS (tools/n3ds.py), the
-# PS4 and the PS5 (tools/playstation.py: Wikidata alone, nothing of the PlayStation Store).
+# PS4 and the PS5 (tools/playstation.py: Wikidata alone, nothing of the PlayStation Store), the
+# Switch 2 and the two last Xbox (tools/consoles.py), whose games `switch` (title ids) and `xbox`
+# (the Microsoft Store's products, every Xbox and the PC) do not tell apart.
 CONSOLES = [
+    ("switch2", "Nintendo Switch 2", "Q122761124", "switch-2", None, "console"),
     ("3ds", "Nintendo 3DS", "Q203597", "3ds", "3ds", "console"),
+    ("xboxone", "Xbox One", "Q13361286", "xboxone", None, "console"),
+    ("xboxseries", "Xbox Series X|S", "Q98973368", "series-x-s", None, "console"),
     ("ps4", "PlayStation 4", "Q5014725", "ps4--1", "ps4", "console"),
     ("ps5", "PlayStation 5", "Q63184502", "ps5", None, "console"),
 ]
