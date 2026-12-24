@@ -1,0 +1,150 @@
+/* The explorer's first page (site/assets/explore/skyhome.js): a scene across the window, the sky of all the games
+   (sky.js), and the panel that finds one. Beside each other from 900px; on a phone the scene is a strip at the head,
+   so that games are on the first screen. The page is built with `x-sky` on it: this is there before any script. */
+body:not(.x-sky) .ks-home { display: none; }
+.x-sky .sky { position: absolute; inset: 0 0 auto; overflow: visible; background: none; }
+.x-sky .sky::before, .x-sky .hero-inner, .x-sky .xc-top { display: none; }
+.x-sky .section.explorer { padding-top: 24px; }
+.x-sky .rbar:has(> .status:empty) { display: none; }
+
+.ks-home {
+  --glass: rgb(12 23 45 / 0.8); --solid: #101d36; --warm: #ffc983; --c: 1; --h: 215;
+  position: relative;
+}
+.ks-stage {
+  --drawn: #081020, #081020 12%, #0c1e3d 55%, #12345a 80%, #1f5a72;
+  position: relative; height: clamp(620px, 100svh - 84px, 1000px); overflow: hidden; background: var(--bg) linear-gradient(var(--drawn)) no-repeat;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; outline-offset: -4px;
+}
+.ks-stage.live { cursor: grab; }
+.ks-stage.live.drag { cursor: grabbing; }
+.ks-stage.live.hit { cursor: pointer; }
+/* Before the scene, and without it: the sky alone, down to the page's colour. */
+.ks-stage:not(.live)::after { content: ""; position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(transparent, var(--bg)); }
+#ks-scene { position: absolute; inset: 0; pointer-events: none; }
+#ks-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ks-land { position: absolute; inset: 0 0 auto; background: url("sky/night.webp") repeat-x 0 0 / auto 100%; }
+.ks-land::after { content: ""; position: absolute; inset: calc(100% - 2px) 0 auto; height: 900px; background: var(--bg); }
+.ks-dawn { position: absolute; left: 0; top: 0; width: 900px; height: 600px; margin: -420px 0 0 -450px; background: radial-gradient(closest-side, rgb(255 180 94 / 0.2), transparent); }
+.ks-obs { position: absolute; left: 0; top: 0; overflow: visible; }
+.ks-obs .s-window { fill: var(--window); }
+.ks-scope { transform-origin: 588px 428px; transition: transform 0.5s cubic-bezier(0.3, 0.8, 0.2, 1); }
+.ks-lamp { fill: var(--glow); opacity: 0.07; }
+
+.ks-say { position: absolute; left: var(--edge-l); top: calc(var(--top) + clamp(16px, 4svh, 44px)); max-width: min(560px, 100% - var(--edge-l) - var(--edge-r) - 424px); pointer-events: none; }
+.ks-say h1 { font-size: clamp(2.5rem, 4.6vw, 4.25rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.ks-say p { margin-top: 14px; font-size: 1.125rem; line-height: 1.45; color: var(--text); }
+/* What the sky is: whole on a wide screen, in a few words on a phone. */
+.ks-say p span + span { display: none; }
+.ks-zoom { position: absolute; left: var(--edge-l); bottom: 20px; display: flex; gap: 8px; }
+.ks-zoom button:not(.s-pause) { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border: 1px solid var(--edge); border-radius: 999px; background: var(--glass); color: var(--text); font: 500 0.9375rem var(--body); cursor: pointer; }
+.ks-zoom #ks-whole { padding: 0 18px; }
+.ks-zoom button:not(.s-pause):hover, .ks-pills button:hover { background: var(--solid); }
+.ks-stage:not(.live) .ks-zoom, .ks-zoom button[hidden][hidden] { display: none; }
+.ks-zoom .s-pause { position: static; }
+.ks-zoom .s-pause::before { width: 42px; height: 42px; background: var(--glass); }
+
+/* ---- What finds a game. */
+.ks-panel { position: absolute; top: calc(var(--top) + 12px); right: var(--edge-r); bottom: 24px; display: flex; flex-direction: column; width: 384px; border: 1px solid var(--edge); border-radius: 24px; background: var(--glass); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); overflow: hidden; }
+.ks-find { padding: 14px 14px 10px; }
+.ks-field { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 999px; background: var(--solid); }
+.ks-field:focus-within { outline: 2px solid var(--link); outline-offset: 1px; }
+.ks-field .ico { color: var(--muted); }
+.ks-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: 400 1.0625rem var(--body); -webkit-appearance: none; appearance: none; }
+.ks-field input::placeholder { color: var(--muted); opacity: 1; }
+.ks-pills { display: flex; gap: 8px; margin-top: 10px; }
+.ks-pills button { flex: 0 1 auto; display: flex; align-items: center; gap: 9px; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: var(--text); font: 500 0.9375rem var(--body); cursor: pointer; }
+.ks-pills button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ks-pills button::after { content: ""; flex: none; width: 7px; height: 7px; margin-top: -4px; border: solid; border-width: 0 1.7px 1.7px 0; rotate: 45deg; }
+.ks-pills button.on::after { display: none; }
+.ks-pills button.on { border-color: transparent; background: var(--action); color: var(--action-text); }
+.ks-list { flex: 1; min-height: 0; padding: 0 10px 14px; overflow-y: auto; scrollbar-width: thin; }
+.ks-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 8px 8px 6px; }
+.ks-head h2 { font-size: 1.125rem; }
+.ks-head h2:focus { outline: 0; }
+.ks-head p, .ks-none { font-size: 0.875rem; color: var(--muted); }
+#ks-rows { list-style: none; margin: 0; padding: 0; }
+/* The room of the first games, kept until they are there: what is under them does not jump. */
+#ks-rows:empty:has(+ .ks-none[hidden]) { min-height: 768px; }
+.ks-row { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 6px 8px; border-radius: 14px; color: var(--text); text-decoration: none; outline-offset: -2px; }
+.ks-row:hover { background: var(--hover); }
+.ks-home .g-cov { flex: none; width: 42px; border-radius: 7px; }
+.ks-home .c-name { display: none; }
+.ks-t { flex: 1; min-width: 0; }
+.ks-t .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
+.ks-t small { display: block; overflow: hidden; font-size: 0.875rem; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.ks-n { font: 600 1rem var(--display); font-variant-numeric: tabular-nums; }
+.ks-panel .more { width: 100%; margin-top: 8px; border-radius: 999px; background: none; }
+.ks-panel .more:hover { background: var(--hover); }
+.ks-none { padding: 4px 8px 12px; }
+.ks-all { display: block; margin: 8px 8px 0; padding: 10px 0; font-weight: 600; font-size: 0.9375rem; }
+.ks-all[hidden] { display: none; }
+
+/* A game's card, beside its star. */
+.ks-peek { position: absolute; z-index: 2; left: 0; top: 0; display: flex; align-items: center; gap: 12px; width: max-content; max-width: 300px; padding: 8px 14px 8px 8px; border: 1px solid var(--edge); border-radius: 14px; background: var(--solid); color: var(--text); text-decoration: none; transform: translate(var(--x, 0), var(--y, 0)); pointer-events: none; }
+.ks-peek[hidden] { display: none; }
+.ks-peek.touch { left: 12px; right: 12px; top: auto; bottom: 8px; width: auto; max-width: 420px; transform: none; pointer-events: auto; }
+
+/* The platform's, the genre's and the years' lists. */
+.ks-pick { --solid: #101d36; position: fixed; inset: auto; left: var(--x); top: var(--y); width: var(--w); max-height: min(560px, 100dvh - var(--y) - 16px); margin: 0; padding: 0; border: 1px solid var(--edge); border-radius: 24px; background: var(--solid); color: var(--text); overflow: hidden; }
+.ks-pick[open] { display: flex; flex-direction: column; }
+.ks-pick::backdrop { background: rgb(4 9 22 / 0.35); }
+.ks-pick-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 6px 20px; }
+.ks-pick-head h2 { font-size: 1.125rem; }
+.ks-close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; }
+.ks-close:hover, .ks-pick li button:hover { background: var(--hover); }
+.ks-pick input { flex: none; height: 46px; margin: 0 14px 8px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 999px; background: var(--bg); color: var(--text); font: 400 1rem var(--body); }
+.ks-pick ul { flex: 1; min-height: 0; margin: 0; padding: 0 10px 12px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.ks-pick li[hidden] { display: none; }
+.ks-pick li button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: inherit; font: 500 1rem var(--body); text-align: start; cursor: pointer; outline-offset: -2px; }
+.ks-pick li span { flex: 1; min-width: 0; }
+.ks-pick li small { color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.ks-pick li [aria-pressed="true"] { background: var(--action); color: var(--action-text); }
+.ks-pick li [aria-pressed="true"] small { color: inherit; }
+
+@media (max-width: 1180px) and (min-width: 900px) {
+  .ks-panel { width: 336px; }
+  .ks-say { max-width: calc(100% - var(--edge-l) - var(--edge-r) - 370px); }
+}
+@media (max-width: 899px) {
+  .ks-stage { height: clamp(236px, 40svh, 320px); }
+  .ks-say { left: var(--gutter-l); right: var(--gutter-r); top: calc(var(--top) + 2px); max-width: none; }
+  .ks-say h1 { font-size: 1.875rem; }
+  .ks-say p { margin-top: 5px; font-size: 0.9375rem; line-height: 1.35; }
+  .ks-say p span:first-child:not(:last-child) { display: none; }
+  .ks-say p span + span { display: inline; }
+  .ks-zoom { inset: calc(var(--top) - 4px) calc(var(--gutter-r) - 8px) auto auto; }
+  .ks-zoom button:not(.s-pause) { display: none; }
+  .ks-zoom .s-pause::before { width: 32px; height: 32px; }
+  .ks-stage:has(.s-pause:not([hidden])) .ks-say h1 { padding-inline-end: 44px; }
+  .ks-panel { position: static; width: auto; border: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; }
+  .ks-find { padding: 8px var(--gutter-r) 6px var(--gutter-l); }
+  .ks-field { height: 48px; }
+  .ks-pills { margin-top: 8px; }
+  .ks-list { padding: 0 calc(var(--gutter-r) - 8px) 4px calc(var(--gutter-l) - 8px); overflow: visible; }
+  .ks-head { padding-block: 4px 2px; }
+  .ks-row { min-height: 64px; padding-block: 4px; }
+  .ks-row:hover { background: none; }
+  .ks-pick { inset: auto 0 0; width: auto; max-width: none; max-height: 78dvh; border-width: 1px 0 0; border-radius: 24px 24px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+
+@media (prefers-color-scheme: light) {
+  .ks-home { --glass: rgb(255 255 255 / 0.84); --solid: #ffffff; --warm: #8a4b00; }
+  .ks-stage { --drawn: #bcd5f2, #bcd5f2 12%, #d9dff5 42%, #f4dfe9 66%, #ffdccb 84%, #ffeedb; }
+  .ks-land { background-image: url("sky/dawn.webp"); }
+  .ks-dawn { background: radial-gradient(closest-side, rgb(255 242 210 / 0.95), transparent); }
+  .ks-pick { --solid: #ffffff; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #ks-scene { opacity: 0; transition: opacity 0.7s; }
+  .live > #ks-scene { opacity: 1; }
+  .ks-row, .ks-zoom button, .ks-pills button { transition: background 0.15s; }
+  .ks-pick[open] { animation: ks-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes ks-in { from { opacity: 0; transform: translateY(var(--from, -8px)); } }
+  @media (max-width: 899px) { .ks-pick { --from: 60px; } }
+}
+@media (prefers-reduced-motion: reduce) { .ks-scope { transition: none; } }
+@media (forced-colors: active) {
+  .ks-pills button.on, .ks-pick li [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+}
+@media (max-width: 370px) { .ks-pills { gap: 6px; } .ks-pills button { padding: 0 13px; } .ks-pills button::after { display: none; } }

@@ -18,7 +18,7 @@ SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (
 
 ## Files
 
-- `template.html` is every page's frame: boreale-site's landscape (`landscape.css`, the header, the ground and the footer of `boreale_site.landscape`), then `assets/site.css`, and on the explorer `assets/explorer.css` and `assets/sheet.css` (a game's sheet).
+- `template.html` is every page's frame: boreale-site's landscape (`landscape.css`, the header, the ground and the footer of `boreale_site.landscape`), then `assets/site.css`, and on the explorer `assets/explorer.css`, `assets/sheet.css` (a game's sheet) and `assets/sky.css` (its first page).
 - The top of a page is `hero()` in `build_site.py`. The project page's has a search box, which `assets/site.js` sends to the explorer (`#all/search/<words>`), over a drawing of its own: an observatory whose telescope looks at the folded map of the mark (`observatory()` in `tools/site_home.py`).
 - `home.html` is the rest of the project page. What the day's data draws in it is made at the build by `tools/site_home.py`:
   - A game's constellation: a star a platform, further right the later it came out there, higher the better known it is there, with the same figures in a table beside it. The games are the list `GAMES`, chosen by hand; one the data no longer has is left out.
@@ -40,7 +40,7 @@ SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (
   - `browse/<page>.json`: every named game, best known first, 5 000 a page of some 380 kB, with the rows of the page that have each facet value. The explorer fetches the next page only when it needs more.
   - `u/<shard>.json` with `u/meta.json`: one sheet for each game on several of the platforms the data has, by its Wikidata item. It holds the platforms' figures side by side, the traits' union, the games alike and the other stores. A platform's own sheet says `unified`, and the explorer goes to it.
   - `g/<shard>.json`: each game's sheet, what every file says of it, its ids on the other stores.
-  - `x/sky.json` and `x/sky/<page>.json` (`tools/sky.py`, whose head describes the format): every game of every platform once, for the sky the explorer is moving to. No page reads them yet.
+  - `x/sky.json` and `x/sky/<page>.json` (`tools/sky.py`, whose head describes the format): every game of every platform once, for the sky the explorer opens on ("The sky", below).
     - `sky.json` is the stars, best known first, as columns of numbers: date and its precision, renown, trend, platforms, genres. Some 64 000 games, 1 170 kB, 313 kB gzipped; `check_site.py` stops past 400 kB gzipped (`BUDGET`).
     - A page holds 5 000 games' sheet, name and picture, in the same order: some 240 kB, 108 kB gzipped.
     - The games with no date (some 2 900) are there with no day: for the search and the list, not the sky.
@@ -58,7 +58,10 @@ SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (
 | `router.js` | `route()`, `go()`, `setStatus()`, the empty state |
 | `show.js` | `show()` and `render()` (which view the address asks for), the saved views |
 | `tiles.js` | A game as a row, a tile or a card; trend, critics, score, bars; the lean toward the pointer |
-| `home.js` | Lists, the first page (hero, confetti, roulette), `homeView()` |
+| `skyhome.js` | The first page of all the platforms: the search, the filters, the list, the address, and which scene is over it (`SCENES`) |
+| `skydata.js` | The sky's data: the stars, the names, `choose()` and `counts()` |
+| `sky.js`, `skygl.js` | The scene "sky", loaded on demand: the stars, the aurora, the shore's years, moving about; its two WebGL drawings |
+| `home.js` | Lists, a platform's first page (hero, confetti, roulette), the rows under both, `homeView()` |
 | `search.js` | `near()`, `find()`, `findAll()`, the suggestions and the search box's keys |
 | `browse.js`, `controls.js` | The browse view (facets, sort, pages); the layout, platform picker and filters panel |
 | `sheet.js`, `game.js` | A game's sheet: its bar, its head and its order (`renderSheet()`); one sheet a game, and one platform's side of it |
@@ -91,9 +94,24 @@ Browse works like this:
 - The sorts other than the best known cover what is loaded, until "Load every game".
 - The facets' values are Wikidata's and the stores' words, not translated.
 
+### The sky
+
+The first page of all the platforms (`#all/home`, or no address) opens on a sky where every star is a game: further right the newer, higher the better known, an aurora over the years many came out. The page is built with `x-sky` on `body` and its count in the heading, so it stands before any script.
+
+- **The panel** (`skyhome.js`) is what finds a game, and needs no scene: the search, the platform, the genre, the years, and the list, best known first. The list is drawn from the first names page; the stars' file brings the filters; the scene is asked last. On a phone the scene is a strip of 40 % of the height at most, so that the first games are on the first screen (the smoke test holds it).
+- **The address** keeps what is asked: `#all/home?q=<words>&platform=<id>&genre=<key>&years=<from>-<to>`. A sheet opened from the list or a star has the list in its pager, and the way back finds it as it was.
+- **The search** reads the 13 names pages at the first letter (some 1.4 MB gzipped, kept); the best known answer at once. A search with no match tries the names a letter or two away (`near()`).
+- **Moving about**: drag or a sideways wheel to travel, pinch or Ctrl+wheel to zoom, a press on the shore to go nearer; the arrows, `+`, `-` and `0` when the sky has the focus. The wheel alone scrolls the page. The years' button does the same without any gesture. On a phone a touched star shows its card, which opens the game.
+- **What it costs**: a frame is drawn only while something moves; the aurora drifts some 15 times a second and stops with the pause button, off the screen, in a hidden tab, with reduced motion, and on a device that cannot keep up (which also gets fewer pixels). Without WebGL the 2 500 best known are drawn as dots.
+- **Another scene** is a module with the same `openScene(stage, host)` (described at the head of `sky.js`), added to `SCENES`. The data, the panel and the address are not its business.
+- The mountains and the lake are `assets/sky/night.webp` and `dawn.webp`, drawn by `tools/draw_shore.py` from boreale-site's landscape. The observatory is the project page's, its telescope turned to the star pointed at.
+- The games with no date (some 2 900) are in the list and the count, not in the sky.
+
 ### First page
 
-- An address without a view (`#steam`, or none) opens rows of cards that scroll sideways: seen recently, trending, coming soon, the best known. Each row has "See all n" toward its list. `#platform/popular` and the others are as before.
+Under the sky, and on each platform's own first page:
+
+- An address without a view (`#steam`) opens rows of cards that scroll sideways: seen recently, trending, coming soon, the best known. Each row has "See all n" toward its list. `#platform/popular` and the others are as before.
 - Coming soon is grouped by month, each game with how far away it is (`Intl.RelativeTimeFormat`).
 - **More rows and close names** (`explore/` `homeView()`, `near()`, `favoritesView()`; `tools/site_data.py` `by_release()`):
   - "Just out": `lists.json` `recent`, the games out in the last 60 days, the page showing the last 14.
@@ -108,14 +126,14 @@ Browse works like this:
   - From a list to a sheet, the picture pressed flies into the sheet's (View Transitions, `view-transition-name: game-pic`, only where the browser has them and motion is not reduced).
 - **Since your last visit** (`atlas-visit`): per platform, the trending and just-out ids of the last day seen. The row holds those that are new since, so it is empty on a first visit.
 - **A first page that stands out** (`explore/` `hero()`, `confetti()`, `roulette()`; `explorer.css`, "The big picture of the first page"):
-  - The first page opens on a large picture of the five trending games (the best known where fewer than three trend), one at a time. Each has its name, figures and a button to its sheet (`.stage`). The picture is Steam's wide library art, else the store header or cover. It is asked at the stage's width and never enlarged: a picture that comes back narrower than 70 % of that is shown at its own size over a blurred copy of itself (`.small`). It turns every 6.5 s unless the pointer or keyboard is on it, never with reduced motion.
+  - A platform's first page opens on a large picture of the five trending games (the best known where fewer than three trend), one at a time. Each has its name, figures and a button to its sheet (`.stage`). The picture is Steam's wide library art, else the store header or cover. It is asked at the stage's width and never enlarged: a picture that comes back narrower than 70 % of that is shown at its own size over a blurred copy of itself (`.small`). It turns every 6.5 s unless the pointer or keyboard is on it, never with reduced motion.
   - The page behind it takes a blurred tint of that picture (`--amb`).
   - In a ranking in cards, the first card is drawn large and the first three ask a sharper picture (`data-o` on the tile's image keeps its origin).
   - Cards zoom their picture on hover. Cards and rows come in as they scroll (CSS scroll-driven animation, where the browser has it).
   - A favorite out today gets a line above the rows and a burst of paper, once a day (`atlas-confetti`).
   - "A random game" draws like a wheel: names go by, slower and slower, then the sheet opens (straight there with reduced motion).
 - **Where the explorer opens** (`explore/` `FIRST_VISIT`, `homeView()`; `explorer.css` `.platiles`; `site_data.py` `all_lists()`):
-  - An empty address opens the first page of **all the platforms** (`#all/home`), always, whatever was visited before. `x/all/lists.json` is written by the build when there are two platforms or more, and flagged `_all` in the page. It holds the popular, trending, coming-soon and just-out lists of every platform in one. A game on several platforms appears once, on the better ranked platform's row, today's big platforms winning a tie. A row has its platform in front, and `explore/` puts it on the row as `row.p`.
+  - An empty address opens the first page of **all the platforms** (`#all/home`, the sky), always, whatever was visited before. `x/all/lists.json` is written by the build when there are two platforms or more, and flagged `_all` in the page. It holds the popular, trending, coming-soon and just-out lists of every platform in one. A game on several platforms appears once, on the better ranked platform's row, today's big platforms winning a tie. A row has its platform in front, and `explore/` puts it on the row as `row.p`.
   - No platform is kept in the browser any more: `atlas-platform` was, and is removed on the first visit after this change. That line of `explore/` goes after 2026-12-31.
   - The picker's first choice is "All platforms".
   - The other views (Browse, Stats, Play, Favorites…) need a platform. From `#all/…` they show the one last looked at (`lastReal`, else the first of `FIRST_VISIT` the data has: Steam, Switch, PS5, Xbox, GOG). A search from there covers all the platforms.

@@ -96,6 +96,19 @@ export function namedCover(key, name) {
   return box;
 }
 
+// The same, wide: the picture of a tile or a row that has none.
+export function drawnTile({ id, name }, cls) {
+  const key = id || name || "", roll = dice(hueOf(key) + 11), sun = 150 + roll() * 160;
+  const a = range(roll, 460, 160, 70, 110, 215, sun), b = range(roll, 460, 192, 40, 140, 215, sun);
+  const box = el("figure", { class: `cover drawn ${cls}` },
+    svgEl("svg", { viewBox: "0 0 460 215", preserveAspectRatio: "xMidYMid slice", "aria-hidden": "true" },
+      svgEl("rect", { width: 460, height: 215, class: "c-0" }), svgEl("circle", { cx: at(sun), cy: 82, r: 13, class: "c-sun" }),
+      svgEl("path", { class: "c-1", d: a.body }), svgEl("path", { class: "c-1l", d: a.lit }), svgEl("path", { class: "c-2", d: b.body })),
+    el("figcaption", { text: name || id || "" }));
+  box.style.setProperty("--ch", String(hueOf(key)));
+  return box;
+}
+
 // The small sky of "Where to play": a star a release, further right the later, higher the better known the game is
 // there, joined in order. Only when they are more than two months apart: closer, the dates below say it all.
 const SKY_GAP = 60;

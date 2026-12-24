@@ -3,7 +3,8 @@ import { leaveBrowse } from "./browse.js";
 import { tintOf } from "./controls.js";
 import { $, LANG, PLATFORMS, el, get, num, realDay, results, sheet, t, ymd } from "./core.js";
 import { favHref, favs, picOf, recents } from "./favs.js";
-import { STORE_PICTURES, drawnCover, proxied } from "./media.js";
+import { drawnTile } from "./land.js";
+import { STORE_PICTURES, proxied } from "./media.js";
 import { dayOf, shortName } from "./platforms.js";
 import { FIRST_VISIT, pressed, setStatus } from "./router.js";
 import { bars, card, crit, row, score, tileOrigin, trend } from "./tiles.js";
@@ -71,7 +72,7 @@ function hero(platform, root, rows, kicker) {
     const [id, name, s, tr, , pic] = row, p = row.p || platform;     // on the first page of all the platforms a row has its own
     const [wide, plain] = art(p, id, pic);
     const figure = el("figure", { class: "stage-art" });
-    const draw = () => figure.replaceChildren(drawnCover({ id, name }, "tile"));
+    const draw = () => figure.replaceChildren(drawnTile({ id, name }, "tile"));
     if (wide || plain) {
       // Asked at the width the stage is drawn at (not a fixed 1280) and never enlarged (`we`): a picture smaller than that
       // comes back as it is, then the page shows it small and sharp over a blurred copy instead of stretching it.
@@ -221,7 +222,7 @@ export async function homeView(platform) {
         .map((r) => card(`#${r.p}/game/${encodeURIComponent(r.id)}`, r.p, r.id, r.name, [score(r.s)], r.pic));
     }
   } catch (e) { /* no storage: no such row */ }
-  const lead = hero(platform, home, (lists.trending || []).length >= 3 ? lists.trending : (lists.popular || []), (lists.trending || []).length >= 3 ? t("x_trending") : t("x_popular"));
+  const lead = everywhere ? null : hero(platform, home, (lists.trending || []).length >= 3 ? lists.trending : (lists.popular || []), (lists.trending || []).length >= 3 ? t("x_trending") : t("x_popular"));
   // The other platforms, the biggest first, each a tile to its own first page.
   const tiles = every && Array.isArray(every.platforms) ? every.platforms.filter((r) => PLATFORMS.includes(r[0]) && r[0] !== platform && r[1])
     .sort((x, y) => (FIRST_VISIT.indexOf(x[0]) + 1 || 99) - (FIRST_VISIT.indexOf(y[0]) + 1 || 99)).slice(0, everywhere ? 24 : 16) : [];   // today's big platforms first, then by size
@@ -241,7 +242,7 @@ export async function homeView(platform) {
     row(t("x_out_now"), null, out),
     row(t("x_trending"), all("trending", (lists.trending || []).length), known(lists.trending || [])),
     row(t("x_upcoming"), all("upcoming", (lists.upcoming || []).length), soon),
-    row(t("x_popular"), all("popular", (lists.popular || []).length), known(lists.popular || [])),
+    everywhere ? null : row(t("x_popular"), all("popular", (lists.popular || []).length), known(lists.popular || [])),
   ].filter(Boolean));
   bars(home);
   results.replaceChildren();
