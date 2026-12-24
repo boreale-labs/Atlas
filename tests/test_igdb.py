@@ -275,6 +275,14 @@ class Others(unittest.TestCase):
         self.assertEqual(igdb.releases(lambda name: {}), {})
         self.assertIn("release_dates.platform.slug", igdb.releases_query(["a"]))
 
+    def test_release_day(self):
+        at = calendar.timegm((2021, 8, 13, 0, 0, 0))
+        self.assertEqual(igdb.release_day({"date": at, "date_format": {"format": "YYYYMMMMDD"}}), 20210813)
+        self.assertEqual(igdb.release_day({"date": at, "date_format": 0, "human": "Aug 13, 2021"}), 20210813)
+        self.assertEqual(igdb.release_day({"human": "Aug 13, 2021", "y": 2021, "m": 8, "d": 13}), 20210813)
+        for words in ("Aug 2021", "Q3 2021", "2021", "TBD", ""):
+            self.assertEqual(igdb.release_day({"date": at, "date_format": {"id": 1, "format": "YYYYMMMM"}, "human": words, "y": 2021, "m": 8, "d": 13}), 0, words)
+
     def test_collect_without_keys(self):
         with tempfile.TemporaryDirectory() as out, mock.patch.dict(os.environ, {}, clear=True):
             collect.collect_igdb("weekly", out, out, [], datetime.date(2026, 11, 2), [])

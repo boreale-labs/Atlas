@@ -40,6 +40,7 @@ Usage: tools/collect.py <source> weekly|daily <out-dir> <previous-dir> [fresh-di
   (fresh-dir: this run's collected sources a source needs, e.g. wikidata's)
 """
 import datetime
+import json
 import os
 import re
 import sys
@@ -513,7 +514,10 @@ def collect_igdb(what, out_dir, previous_dir, fresh, today, report, client=None)
     # Each PlayStation game's day on each machine, which Wikidata seldom says; last, so that a refusal costs nothing else.
     machines = retro.games_of(common.bindings(common.source(f"{common.SOURCES}/wikidata/playstation.json", *fresh).get("rows") or []))
     names = sorted(n for n, qids in wanted.items() if any(q in machines for q in qids))
-    dated = igdb.read_releases(igdb.read_records(client, names, igdb.releases_query))
+    records = igdb.read_records(client, names, igdb.releases_query)
+    dated = igdb.read_releases(records)
+    if records and len(dated) < len(records) / 2:      # what IGDB answers is not what is read: said, with an example
+        print(f"::warning::igdb: {len(dated)} of {len(records)} games dated, such as {json.dumps(records[0])[:600]}", file=sys.stderr)
     print(f"igdb: {len(dated)} of the {len(names)} PlayStation games have a day on a platform", file=sys.stderr)
     common.publish_source(out_dir, f"{common.SOURCES}/igdb/releases.json", payload(
         "igdb", today, "IGDB (api.igdb.com: games' release_dates)", terms, items=dated), previous_dir, report)
