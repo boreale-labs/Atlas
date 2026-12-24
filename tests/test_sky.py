@@ -1,0 +1,86 @@
+"""tools/sky.py: the stars and their names, from made-up games."""
+import array
+import base64
+import json
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+import sky  # noqa: E402
+import site_data  # noqa: E402
+from test_site import put, sample  # noqa: E402
+
+
+class Dates(unittest.TestCase):
+    def test_a_day_a_month_a_year(self):
+        self.assertEqual(sky.day_of("1970-01-02"), (1, 0))
+        self.assertEqual(sky.day_of("1986-09"), ((sky.datetime.date(1986, 9, 1) - sky.EPOCH).days, 1))
+        self.assertEqual(sky.day_of("1969"), (-365, 2))
+        for no in ("", "1986-02-31", "9999-12-31", "0001"):
+            self.assertEqual(sky.day_of(no), (sky.NO_DAY, 0))
+
+    def test_what_a_sheet_says(self):
+        self.assertEqual(sky.said({"release": 20160102, "first_release": "1986"}), ["1986", "2016-01-02"])
+        self.assertEqual(sky.said({"upcoming": 20270000}), ["2027"])
+        self.assertEqual(sky.said({"release": 99991231}), [])
+
+
+class Sky(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.out = os.path.join(self.tmp.name, "out")
+        data = os.path.join(self.tmp.name, "data")
+        sample(data)
+        put(data, "platforms/nes/popular.json", {"schema": 1, "generated": "2026-11-02", "games": {"Q900005": [40, 0, 0]}})
+        put(data, "platforms/nes/games.json", {"schema": 1, "games": {
+            "Q900005": {"name": "Owl Quest", "first_release": "1986", "genres": [["Q1", "platformer"]]},
+            "Q900006": {"name": "Unranked"}}})
+        site_data.build(data, self.out)
+        self.sky = self.read("x/sky.json")
+        self.names = self.read("x/sky/0.json")["games"]
+
+    def read(self, path):
+        with open(os.path.join(self.out, path), encoding="utf-8") as f:
+            return json.load(f)
+
+    def column(self, name, kind):
+        return list(array.array(kind, base64.b64decode(self.sky["stars"][name])))
+
+    def test_every_game_once_best_known_first(self):
+        self.assertEqual(self.sky["schema"], sky.SKY_SCHEMA)
+        self.assertEqual(self.sky["generated"], "2026-11-02")
+        # The game on two platforms is one star; its edition, the Switch game with no name and the unranked one are none.
+        self.assertEqual(self.names, [["Q900001", "Amber Lantern", "s900010"], ["steam/900020", "Moss & Märchen"],
+                                      ["nes/Q900005", "Owl Quest"], ["switch/0100C0C0C0C0C000", "Frost Harbor"]])
+        self.assertEqual(self.column("renown", "B"), [80, 40, 40, 0])
+        self.assertEqual(self.column("trend", "B"), [12, 0, 0, 0])
+
+    def test_dates_platforms_and_genres(self):
+        day = self.column("day", "h")
+        self.assertEqual(day[:3], [sky.NO_DAY, sky.NO_DAY, (sky.datetime.date(1986, 1, 1) - sky.EPOCH).days])
+        self.assertEqual(self.column("precision", "B"), [0, 0, 2, 0])
+        self.assertEqual(day[3], (sky.datetime.date(2026, 12, 4) - sky.EPOCH).days)      # still to come
+        sets = self.sky["sets"]
+
+        def named(kind, star):
+            return {self.sky[kind][n] for n in sets[kind][self.column(kind, "H")[star]]}
+        self.assertEqual(named("platforms", 0), {"steam", "switch"})
+        self.assertEqual(named("genres", 2), {"platformer", "action"})                   # in the larger genre too
+        self.assertEqual(named("genres", 1), set())
+
+    def test_the_check(self):
+        self.assertEqual(sky.errors(self.out), [])
+        with mock.patch.object(sky, "BUDGET", 10):
+            self.assertIn("more than 10", sky.errors(self.out)[0])
+        put(self.out, "x/sky/0.json", {"games": self.names[:-1] + [self.names[0]]})
+        self.assertIn("3 of them once", sky.errors(self.out)[0])
+        os.remove(os.path.join(self.out, "x/sky/0.json"))
+        self.assertIn("FileNotFoundError", sky.errors(self.out)[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

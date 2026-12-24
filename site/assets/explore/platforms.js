@@ -41,7 +41,7 @@ export function ring(v, label, help) {
 
 // A sheet is drawn from one model, whether it is of a game on one platform or on several:
 //   { name, id, qid, platforms: [{ p, id, release, upcoming, popular, reviews, rating, igdb_rating, steam,
-//     gamepass, editions, edition_of }], traits, similar: [[kind, ref, name, score]], links }
+//     gamepass, edition_of }], traits, similar: [[kind, ref, name, score]], editions: [[kind, ref, name]], links }
 // (a similar game's kind is "u" for a game with a sheet of all its platforms, else its platform).
 export const gameHref = (kind, ref) => (kind === "u" ? `#game/${encodeURIComponent(ref)}` : `#${kind}/game/${encodeURIComponent(ref)}`);
 export const storeName = (p) => (p === "steam" ? "Steam" : STORE_NAMES[p] || S._names[p] || p);

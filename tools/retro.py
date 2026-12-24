@@ -111,8 +111,7 @@ def games_of(rows):
 
 def first_releases(rows):
     """{QID: "YYYY-MM-DD", "YYYY-MM" or "YYYY"} from DATES' rows: each game's earliest date, no more precise than
-    Wikidata says it. A year that a day or a month of the same year completes gives way to it (1986 and 1986-09-13:
-    the 13th of September 1986), and so does a month to one of its days."""
+    Wikidata says it (common.earliest())."""
     said = {}
     for b in rows:
         game = qid(b["tid"]["value"])
@@ -120,13 +119,7 @@ def first_releases(rows):
         length = PRECISIONS.get(b.get("precision", {}).get("value", ""))
         if game and m and length:
             said.setdefault(game, set()).add("-".join(m.groups())[:length])
-    out = {}
-    for game, dates in said.items():
-        first = min(dates, key=lambda d: d[:4])[:4]              # the earliest year, then its earliest month and day
-        for length in (7, 10):
-            first = min((d[:length] for d in dates if len(d) >= length and d.startswith(first)), default=first)
-        out[game] = first
-    return out
+    return {game: common.earliest(dates) for game, dates in said.items()}
 
 
 def query(text):

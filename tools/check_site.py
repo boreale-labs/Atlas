@@ -17,7 +17,8 @@
   repeated here;
 - sitemap.xml reads; with a data copy built in, each platform's
   x/<platform>/lists.json and its sheets' shards, and x/<platform>/facets.json and its
-  browse pages (every page there, every facet adding up);
+  browse pages (every page there, every facet adding up), and the sky's stars
+  and names (x/sky.json, tools/sky.py: every game once, within its weight);
 - its size: GitHub Pages takes a site of 1 GB at most; past SIZE_WARN a
   warning in the run (time to cut data/ or x/), past SIZE_MAX an error.
 """
@@ -31,6 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "library" / "boreale-site"))
 import boreale_site as boreale  # noqa: E402
 from boreale_site import check  # noqa: E402
+import sky  # noqa: E402
 
 SIZE_WARN = 500 * 1000 ** 2   # bytes: half of what Pages takes
 SIZE_MAX = 900 * 1000 ** 2    # bytes: a margin below Pages' 1 GB
@@ -144,6 +146,7 @@ def main() -> None:
 
     if (site / "x").is_dir():
         errors += unified_errors(site)
+        errors += sky.errors(site)
 
     total = size(site)
     if total > SIZE_MAX:

@@ -340,7 +340,7 @@ export function renderSheet(m, backHref, views) {
   // The games of its series, oldest first (the build's `family`): the one on this sheet marked.
   if (m.family && m.family[1].length > 1) {
     main.append(section(`${t("x_series")} · ${labelOf("series", m.family[0])}`, el("ul", { class: "cardgrid family carousel" }, ...m.family[1].map(([kind, ref, name, when, pic]) => {
-      const here = es.some((e) => e.p === kind && e.id === ref);
+      const here = kind === "u" ? ref === m.qid : es.some((e) => e.p === kind && e.id === ref);
       const c = card(gameHref(kind, ref), kind, ref, name, realDay(when) ? [el("span", { class: "dim", text: String(Math.floor(when / 10000)) })] : [], pic);
       if (here) { c.setAttribute("aria-current", "page"); c.classList.add("here"); }
       return el("li", {}, c);
@@ -367,10 +367,10 @@ export function renderSheet(m, backHref, views) {
       const [o, name] = e.edition_of;
       main.append(section(t("x_edition_of"), el("ul", { class: "cardgrid" }, el("li", {}, card(gameHref(e.p, o), e.p, o, name, [])))));
     }
-    if (e.editions) {
-      main.append(section(t("x_editions"), el("ul", { class: "cardgrid" }, ...e.editions.map(([o, name]) =>
-        el("li", {}, card(gameHref(e.p, o), e.p, o, name, []))))));
-    }
+  }
+  if (m.editions) {
+    main.append(section(t("x_editions"), el("ul", { class: "cardgrid" }, ...m.editions.map(([kind, ref, name]) =>
+      el("li", {}, card(gameHref(kind, ref), kind, ref, name, []))))));
   }
   const wd = m.wd || {};
   const outside = [];

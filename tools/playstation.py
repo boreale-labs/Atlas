@@ -127,6 +127,7 @@ def machines_of(src):
     found = retro.games_of(rows)
     traits = traits_of(src)
     dates = common.bindings(src("wikidata/playstation-dates.json").get("rows") or [])
+    first = retro.first_releases(dates)
     ids = links.links(common.bindings(src("wikidata/links.json").get("rows") or []))
     others = igdb.others(src)
     out = {}
@@ -139,6 +140,8 @@ def machines_of(src):
             entry = {"name": g["name"]} if g["name"] else {}
             if game in days:
                 entry["release"] = days[game]
+            if game in first:
+                entry["first_release"] = first[game]
             entry.update(store_ids(ids.get(game) or {}, prefix))
             entry.update({k: v for k, v in traits.get(game, {}).items() if k in KINDS})
             mine[game] = entry

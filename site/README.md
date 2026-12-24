@@ -40,6 +40,10 @@ SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (
   - `browse/<page>.json`: every named game, best known first, 5 000 a page of some 380 kB, with the rows of the page that have each facet value. The explorer fetches the next page only when it needs more.
   - `u/<shard>.json` with `u/meta.json`: one sheet for each game on several of the platforms the data has, by its Wikidata item. It holds the platforms' figures side by side, the traits' union, the games alike and the other stores. A platform's own sheet says `unified`, and the explorer goes to it.
   - `g/<shard>.json`: each game's sheet, what every file says of it, its ids on the other stores.
+  - `x/sky.json` and `x/sky/<page>.json` (`tools/sky.py`, whose head describes the format): every game of every platform once, for the sky the explorer is moving to. No page reads them yet.
+    - `sky.json` is the stars, best known first, as columns of numbers: date and its precision, renown, trend, platforms, genres. Some 64 000 games, 1 170 kB, 313 kB gzipped; `check_site.py` stops past 400 kB gzipped (`BUDGET`).
+    - A page holds 5 000 games' sheet, name and picture, in the same order: some 240 kB, 108 kB gzipped.
+    - The games with no date (some 2 900) are there with no day: for the search and the list, not the sky.
 - A sheet costs one small file. The explorer reads nothing else from anywhere.
 
 ## The explorer
@@ -147,6 +151,9 @@ Browse works like this:
   - Game Pass and Steam Deck (verified or playable) chips.
   - A link to its store (`↗`). Steam and Xbox: their ids are the stores'. GOG's are numbers and PlayStation's Wikidata items, with no page to name.
   - A card of an alike game says **how alike** (`x_alike_pct`: the figure was always the similarity, not the renown the tooltip said).
+  - **A game is named once on a sheet** (`tools/alike.py`, `others()` in `site_data.py`; `tests/test_alike.py` has the names it must read right). The names without their edition's words are the key: an alike game is proposed once, as its best known entry with a picture. The game's own editions go to `editions`, the games of its series to `family`, and another series takes one place. Demos, soundtracks, extensions and tools are never proposed.
+    - The rows name a game without its edition's words; `editions` keeps the whole names.
+    - `studio` is there when fewer than three games are alike: the studio's others, `[id, name, picture]`. No page shows it yet.
   - It shows up to three notions the two games have in common, the rarest first. The build adds them to each alike row as `"<letter>:<key>"`, in `[id, name, similarity, picture, shared]`, the empty tail left out. Sheets are 8 to 13 % heavier: Switch 7.0 to 7.6 MB, Steam 69 to 77 MB, `u/` 23 to 26 MB.
   - On a sheet of several platforms, the card shows the platform of a game that is on one only.
   - On a phone, the long rows of cards (alike games, best rated, gems) scroll sideways.
@@ -309,7 +316,7 @@ Browse works like this:
 - **Sheet compare and favorites** (see "Favorites, compare and shared lists" below): a heart on a sheet keeps the game in favorites; a compare button sits among the round ones.
 - **More on a sheet** (`explore/` `timeline()`, `pager()`, `heart()`, `favoritesView()`, `compareView()`; `tools/site_data.py` `families()`):
   - A game on several platforms with different release dates gets one axis: a row a platform, a dot where its date falls, the date as text.
-  - The build adds `family` to the sheet of a game whose first series has other named games (`[series, [[id, name, release, picture], …]]`, 12 at most, the game itself kept). None for a "series" of more than 30 games: on Steam those are publishers' and stores' labels. It weighs about 7 MB over the site (253 to 260 MB).
+  - The build adds `family` to the sheet of a game whose series has other named games (`[series, [[id, name, release, picture], …]]`, on a sheet of several platforms with the row's kind in front: the 12 out nearest to it, the game itself among them). None for a "series" of more than 30 games: on Steam those are publishers' and stores' labels.
   - The sections' entrance is the class `unveil`. `reveal` is the shared base's, which hides every `.card` under it until its own script adds `in`.
   - Texts `x_timeline`, `x_prev`, `x_next`: machine-translated, not proofread.
 - **Pager** (`explore/` `pager()`): a row clicked in a list remembers the list in `sessionStorage` (`atlas-trail`: its address, scroll, how many rows, its games in order, 400 at most). The sheet shows `‹ n / N ›`, and the left and right arrows step through it. The back link brings the list back scrolled and as long as it was.
