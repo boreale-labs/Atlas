@@ -189,6 +189,7 @@
   "x_critics_from": "La media di {n} recensioni della critica secondo {source}, su 100, come la riporta Wikidata.",
   "x_critics_wide": "tutte le piattaforme",
   "x_players_help": "Il voto dei giocatori su IGDB, su 100, da {n} valutazioni.",
+  "x_players_both": "Due fonti insieme: il {a} % di {n} recensioni su Steam (PC) è positivo, e i giocatori di IGDB danno {b} su 100 con {m} voti. Steam conta il doppio; una fonte con poche recensioni conta meno.",
   "x_alike_pct": "{n} % simile",
   "x_open_store": "Apri su {store}",
   "x_in_common": "In comune",

@@ -189,6 +189,7 @@
   "x_critics_from": "{source}이(가) 집계한 평론 {n}개의 평균 점수(100점 만점), 위키데이터 기준.",
   "x_critics_wide": "모든 플랫폼",
   "x_players_help": "IGDB의 플레이어 평점(100점 만점, 평가 {n}개 기준).",
+  "x_players_both": "두 출처를 합친 평가입니다. Steam(PC)은 리뷰 {n}개 중 {a} %가 긍정적이고, IGDB 플레이어 평점은 {m}개 기준 100점 만점에 {b}점입니다. Steam은 두 배로 반영되며, 리뷰가 적은 출처는 덜 반영됩니다.",
   "x_alike_pct": "유사도 {n}%",
   "x_open_store": "{store}에서 열기",
   "x_in_common": "공통점",

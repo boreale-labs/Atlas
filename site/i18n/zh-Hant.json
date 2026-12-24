@@ -189,6 +189,7 @@
   "x_critics_from": "{source} 彙整的 {n} 篇媒體評論的平均分（滿分 100），來自維基數據。",
   "x_critics_wide": "所有平台",
   "x_players_help": "IGDB 上的玩家評分（滿分 100，根據 {n} 個評分）。",
+  "x_players_both": "綜合兩個來源：Steam（PC）的 {n} 篇評論中 {a} % 為好評，IGDB 玩家根據 {m} 個評分給出 {b} 分（滿分 100）。Steam 的權重是兩倍；評價較少的來源權重較低。",
   "x_alike_pct": "相似度 {n}%",
   "x_open_store": "在 {store} 開啟",
   "x_in_common": "共同點",
