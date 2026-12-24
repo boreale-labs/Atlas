@@ -35,6 +35,7 @@ jobs:
       smoke: ${{ steps.files.outputs.smoke }}
       workflows: ${{ steps.files.outputs.workflows }}
       schemas: ${{ steps.files.outputs.schemas }}
+      site: ${{ steps.files.outputs.site }}
       matrix: ${{ steps.files.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,6 +61,8 @@ jobs:
           flag smoke '^(site/|tests/js/|tools/|library/|package(-lock)?\.json$)'
           flag workflows '^\.github/'
           flag schemas '^(tools/|tests/)'
+          # What site.yml's push watches
+          flag site '^(site/|tools/(build_site|site_home|news|use_examples|site_data|alike|sky|common|check_site)\.py$|library/boreale-site$|\.github/workflows/site(-build)?\.yml$)'
           if [ "$full" = true ]; then echo 'matrix=["3.12","3.13"]'; else echo 'matrix=["3.12"]'; fi
           } | tee -a "$GITHUB_OUTPUT"
         shell: bash
@@ -117,7 +120,7 @@ jobs:
       - run: npm test
 
   # The explorer in a real browser on the site built from the data branch: its views open without a script error or a
-  # missing file, and a favourite is kept, shared and read back. (The layout of the pages is site.yml's.)
+  # missing file, and a favourite is kept, shared and read back. (The layout of the pages is site-build.yml's.)
   smoke:
     needs: changes
     if: needs.changes.outputs.smoke == 'true'
@@ -182,10 +185,20 @@ jobs:
           tools/side-branches.sh "$RUNNER_TEMP/data"
           python3 tools/schemas.py check "$RUNNER_TEMP/data"
 
+  # The whole site built and its pages' layout checked, as before a deployment
+  # (site.yml does it itself on main).
+  site:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.site == 'true'
+    permissions:
+      contents: read
+      pages: read   # asked by the reusable workflow (the site's address)
+    uses: ./.github/workflows/site-build.yml
+
   # The one required check: green when every job above passed or was skipped
   ci-ok:
     if: always()
-    needs: [changes, test, lint, javascript, smoke, workflows, schemas]
+    needs: [changes, test, lint, javascript, smoke, workflows, schemas, site]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:

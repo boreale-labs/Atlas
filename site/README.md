@@ -14,7 +14,7 @@ SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --sk
 SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (WCAG 2.2 A and AA, targets of 24 px) on the pages, wide and on a phone
 ```
 
-- `.github/workflows/site.yml` builds the site and publishes it to GitHub Pages after each successful `build` or `daily` run, at each push to main touching it, and on demand.
+- `.github/workflows/site.yml` builds the site and publishes it to GitHub Pages after each successful `build` or `daily` run, at each push to main touching it, and on demand. Its build and checks are `.github/workflows/site-build.yml`, which `test.yml` also calls on a pull request touching the site: `ci-ok`, the required check, waits for them.
 
 ## Files
 
