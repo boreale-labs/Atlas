@@ -82,8 +82,23 @@ NOT_OUT = {"alpha", "beta", "offline", "cancelled", "digital compatibility relea
 
 
 def releases_query(batch):
-    fields = ["slug"] + [f"release_dates.{f}" for f in ("date", "date_format.format", "platform.slug", "status.name")]
+    fields = ["slug"] + [f"release_dates.{f}" for f in ("date", "human", "y", "m", "d", "date_format.format", "platform.slug", "status.name")]
     return f"fields {','.join(fields)}; where slug = ({quoted(batch)}); limit {BATCH};"
+
+
+def release_day(r):
+    """YYYYMMDD of one of IGDB's release dates, 0 when it is not said to the day: a month, a quarter or a year has a
+    `date` too. Its format says so, or else its words (`human`: "Aug 13, 2021", but "Aug 2021" or "Q3 2021")."""
+    said = r.get("date_format")
+    said = str(said.get("format") or "") if isinstance(said, dict) else ""
+    words = str(r.get("human") or "")
+    if "DD" not in said and not (re.search(r"\b\d{1,2}\b", words) and re.search(r"\b\d{4}\b", words)):
+        return 0
+    if isinstance(r.get("date"), int):
+        day = datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=r["date"])
+        return int(day.strftime("%Y%m%d"))
+    parts = [r.get(k) for k in ("y", "m", "d")]
+    return parts[0] * 10000 + parts[1] * 100 + parts[2] if all(isinstance(p, int) and p > 0 for p in parts) else 0
 
 
 def read_releases(records):
@@ -93,13 +108,12 @@ def read_releases(records):
     for g in records:
         days = {}
         for r in g.get("release_dates") or []:
-            if not isinstance(r, dict) or not isinstance(r.get("date"), int):
+            if not isinstance(r, dict):
                 continue
-            said, platform, status = ((r.get(k) or {}) if isinstance(r.get(k), dict) else {} for k in ("date_format", "platform", "status"))
-            if said.get("format") != "YYYYMMMMDD" or not platform.get("slug") or str(status.get("name") or "").lower() in NOT_OUT:
+            day = release_day(r)
+            platform, status = (r[k] if isinstance(r.get(k), dict) else {} for k in ("platform", "status"))
+            if not day or not platform.get("slug") or str(status.get("name") or "").lower() in NOT_OUT:
                 continue
-            day = datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=r["date"])
-            day = int(day.strftime("%Y%m%d"))
             days[platform["slug"]] = min(day, days.get(platform["slug"], day))
         if days and g.get("slug"):
             out.append({"slug": g["slug"], "days": dict(sorted(days.items()))})
