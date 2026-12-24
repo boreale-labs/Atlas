@@ -19,7 +19,7 @@ others' in `schemas/`. A file larger than 15 MB is cut in parts
 
 | Folder | What it keeps | When |
 |---|---|---|
-| `sources/wikidata/` | Each query's rows, `{variable: value}`: `switch`, `switch-<series, developers, publishers, genres, modes>`, `switch-steam`, `switch-igdb`, `others-igdb` (every console's games' IGDB slugs), `steam`, `gog`, `xbox`, `critics` (the aggregators' averages of the press), `links`, `retro`, `retro-<kind>`, `retro-dates`, `playstation`, `playstation-<kind>`, `playstation-dates`, `3ds` (the 3DS games' Japanese labels, English aliases, dates, GameTDB codes); `facts-age`, `facts-people`, `facts-engine`, `facts-setting` (where and when a game is set), `facts-origin` (the work it is based on), `facts-sales` (copies sold), `facts-website`, `facts-pcgw`, `facts-youtube`, `facts-awards` (the awards for the game of the year or the best game, with their year), `remakes` (the games Wikidata says are remakes, `v` the original's item), `facts-wiki` (for the games with a platform: age ratings, director, composer and screenwriter, engine, official site, PCGamingWiki page, trailers and Wikipedia pages in the site's 11 wikis, `{qid, p, label}` or `{qid, p, v}`); `switch-pages`, `steam-pages` (daily) | Monday, every day |
+| `sources/wikidata/` | Each query's rows, `{variable: value}`: `switch`, `switch-<series, developers, publishers, genres, modes>`, `switch-steam`, `switch-igdb`, `others-igdb` (every console's games' IGDB slugs), `steam`, `gog`, `xbox`, `critics` (the aggregators' averages of the press), `links`, `retro`, `retro-<kind>`, `retro-dates`, `playstation`, `playstation-<kind>`, `playstation-dates`, `consoles`, `consoles-<kind>`, `consoles-dates` (the Switch 2, the Xbox One and the Xbox Series X\|S), `3ds` (the 3DS games' Japanese labels, English aliases, dates, GameTDB codes); `facts-age`, `facts-people`, `facts-engine`, `facts-setting` (where and when a game is set), `facts-origin` (the work it is based on), `facts-sales` (copies sold), `facts-website`, `facts-pcgw`, `facts-youtube`, `facts-awards` (the awards for the game of the year or the best game, with their year), `remakes` (the games Wikidata says are remakes, `v` the original's item), `facts-wiki` (for the games with a platform: age ratings, director, composer and screenwriter, engine, official site, PCGamingWiki page, trailers and Wikipedia pages in the site's 11 wikis, `{qid, p, label}` or `{qid, p, v}`); `switch-pages`, `steam-pages` (daily) | Monday, every day |
 | `sources/titledb/` | `versions.json` (every version of every game, `{title id: [[version, YYYYMMDD]]}`, the 100 newest of a game); `US.json`, `GB.json`, `JP.json`: titledb's lists by its key (the US one with names, descriptions, categories, publishers, languages, number of players and age rating; the others with ids and names; each with `upstream_updated`, the day of the list's last upstream commit, and `newest_release`, the latest base game out) | Monday |
 | `sources/steam-store/` | `apps.json` (GetItems by app id: its names, reviews, release, franchise, developers, publishers, tags, and for the sheets the platforms it runs on, the Steam Deck's verdict, the player and feature categories, the names of its header, small capsule and first 6 screenshots, and its languages with the voiced ones), `tags.json`, `most-played.json` | Monday |
 | `sources/steamspy/` | `apps.json`: owners and players by app id; the games not known first, then 250 of the known ones a week, a different slice each week (all in about two months), the others keeping the last run's figures in `games.json` | Monday |
@@ -45,7 +45,7 @@ left as it was), and skips the fields it does not know.
 | [SteamSpy](https://steamspy.com/api.php) | Steam owners and players, for the games also on Steam (Wikidata's Steam id, [P1733](https://www.wikidata.org/wiki/Property:P1733)) | as published there |
 | [Steam's store](https://store.steampowered.com/) (`IStoreBrowseService/GetItems`, `IStoreService/GetTagList`, `ISteamChartsService/GetMostPlayedGames`, no key) | Steam's games: names, reviews, releases, franchises, developers, publishers, tags, most played | [Steam Web API terms](https://steamcommunity.com/dev/apiterms); data from Valve, not endorsed by it |
 | [GOG's catalog](https://www.gog.com/) (`catalog.gog.com`, no key) | GOG's games: names, releases, reviews, developers, publishers, genres, tags, trending order | as published there; data from GOG |
-| [Microsoft Store's catalog](https://www.xbox.com/) (`displaycatalog.mp.microsoft.com`, `catalog.gamepass.com`, no key) | The Xbox and PC games: names, releases, players' ratings, developers, publishers, genres, the Game Pass | as published there; data from Microsoft |
+| [Microsoft Store's catalog](https://www.xbox.com/) (`displaycatalog.mp.microsoft.com`, `catalog.gamepass.com`, no key) | The Xbox and PC games: names, releases, players' ratings, developers, publishers, genres, the Xbox a product is made for or only runs on, the Game Pass | as published there; data from Microsoft |
 | [Nlib API](https://api.nlib.cc/ctr/) (3DS, no key; asked as `Atlas/1.0 (+https://atlas.boreale.dev)`, two requests at a time) | The 3DS's titles: names, regions, publishers, product codes, first days on the eShop; their updates', add-ons' and demos' title ids | as published there (no terms stated) |
 | [IGDB](https://www.igdb.com/) (only with its keys) | Themes, keywords, player perspectives, popularity and hype of the Switch's games, the consoles' missing traits and every game's players' rating, for the games Wikidata links to it ([P5794](https://www.wikidata.org/wiki/Property:P5794)) | [IGDB's API terms](https://api-docs.igdb.com/#about); data from IGDB.com |
 
@@ -87,7 +87,7 @@ public data set that anyone may copy:
 ## When a source fails
 
 A file that comes out with fewer than 70 % of the games (or, for a source's
-file, of the records) the last run's had (a source down or answering half,
+file, of the records; Wikidata's rows of games count by game) the last run's had (a source down or answering half,
 rather than the world changing) is not published: the last run's file stays on the `data` branch, the run says so
 with a warning, and the workflow's summary lists each file's games against
 the last run's.
@@ -124,7 +124,7 @@ Every source works without a key, but IGDB, which needs one:
 
 | Platform | Source | Key | Where | Secret |
 |---|---|---|---|---|
-| Switch, 3DS, PS4, PS5, Xbox, retro | IGDB | optional (more traits, popularity and hype on the Switch, players' rating) | [Twitch's developer console](https://dev.twitch.tv/console/apps) | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` |
+| Switch, Switch 2, 3DS, PS4, PS5, Xbox, retro | IGDB | optional (more traits, popularity and hype on the Switch, players' rating) | [Twitch's developer console](https://dev.twitch.tv/console/apps) | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` |
 | GOG | GOG's catalog | none | — | — |
 | Xbox / Microsoft Store | the store's catalog, the Game Pass's lists | none | — | — |
 | Retro | Wikidata | none | — | — |

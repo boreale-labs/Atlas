@@ -61,7 +61,7 @@ FACET_VALUES = 300      # values a facet keeps (the most common), year aside
 FACET_MIN = 2           # games a value needs to be worth a filter
 SIMILAR = 12            # games a sheet lists as alike
 # Whose name a unified sheet takes when the platforms disagree and none is more common.
-PRIORITY = ("steam", "switch", "gog", "xbox", "ps5", "ps4", "3ds")
+PRIORITY = ("steam", "switch", "gog", "xbox", "ps5", "ps4", "switch2", "xboxseries", "xboxone", "3ds")
 SHARD_BYTES = 160_000   # about what a shard of sheets weighs, at most on average
 # Each store's page of a game, by the platform's id in links.json.
 STORES = {
@@ -667,7 +667,7 @@ def unify(entries: dict) -> dict:
     for p in order:
         gid, sheet = entries[p]
         entry = {"p": p, "id": gid}
-        for k in ("name", "release", "upcoming", "popular", "reviews", "rating", "critics", "igdb_rating", "igdb_cover", "igdb_art", "views", "rise", "reach", "steam", "gamepass", "tech", "edition_of", "slug"):
+        for k in ("name", "release", "upcoming", "popular", "reviews", "rating", "critics", "igdb_rating", "igdb_cover", "igdb_art", "views", "rise", "reach", "steam", "gamepass", "compatible", "xbox", "tech", "edition_of", "slug"):
             if k in sheet:
                 entry[k] = sheet[k]
         out["platforms"].append(entry)
@@ -847,7 +847,7 @@ def build(data_dir: str, out_dir: str) -> dict:
                 traits = trait_names(game, tags, spelled)
                 if traits:
                     sheet["traits"] = traits
-                for k in ("release", "reviews", "rating", "critics", "gamepass", "qid", "slug", "igdb_rating", "igdb_cover", "igdb_art", "first_release"):
+                for k in ("release", "reviews", "rating", "critics", "gamepass", "compatible", "xbox", "qid", "slug", "igdb_rating", "igdb_cover", "igdb_art", "first_release"):
                     if game.get(k):
                         sheet[k] = game[k]
                 if isinstance(game.get("steam"), dict):

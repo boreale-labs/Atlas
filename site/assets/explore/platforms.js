@@ -27,12 +27,12 @@ export const gameHref = (kind, ref) => (kind === "u" ? `#game/${encodeURICompone
 export const storeName = (p) => (p === "steam" ? "Steam" : STORE_NAMES[p] || S._names[p] || p);
 
 // The platforms' short names.
-export const SHORT = { switch: "Switch", steam: "Steam", gog: "GOG", xbox: "Xbox", ps4: "PS4", ps5: "PS5", ps3: "PS3", ps2: "PS2", ps1: "PS1",
+export const SHORT = { switch: "Switch", switch2: "Switch 2", xboxone: "Xbox One", xboxseries: "Xbox Series", steam: "Steam", gog: "GOG", xbox: "Xbox", ps4: "PS4", ps5: "PS5", ps3: "PS3", ps2: "PS2", ps1: "PS1",
   psp: "PSP", psv: "Vita", "3ds": "3DS", nds: "DS", wiiu: "Wii U", wii: "Wii", gamecube: "GameCube", n64: "N64", snes: "SNES", nes: "NES",
   "xbox-og": "Xbox", xbox360: "360", genesis: "Mega Drive", dreamcast: "Dreamcast", saturn: "Saturn", gb: "Game Boy", gbc: "GBC", gba: "GBA" };
 // Each platform's own colour, the one its machines and stores are known by (a colour, not a mark); a hue from
 // the id for the others.
-export const TINTS = { switch: "#e60012", "3ds": "#ce181e", nds: "#b8bcc6", wii: "#34bedd", wiiu: "#009ac7", gamecube: "#6a5acd",
+export const TINTS = { switch: "#e60012", switch2: "#ff5a4f", xboxone: "#2f8f2f", xboxseries: "#52b043", "3ds": "#ce181e", nds: "#b8bcc6", wii: "#34bedd", wiiu: "#009ac7", gamecube: "#6a5acd",
   n64: "#2c9a3c", snes: "#8f7fd0", nes: "#e60012", fds: "#e8b400", gb: "#8bac0f", gbc: "#f5b60a", gba: "#5a4fcf",
   steam: "#1a9fff", gog: "#a649d6", xbox: "#107c10", "xbox-og": "#3fa535", xbox360: "#9bc848",
   ps1: "#b7b7b7", ps2: "#2d50c8", ps3: "#5a6e8c", ps4: "#0070d1", ps5: "#2f6ff0", psp: "#6d7c95", psv: "#1f63c6",
@@ -47,11 +47,13 @@ export const dayOf = (n) => { const x = String(n); return Date.UTC(+x.slice(0, 4
 const LAUNCH = { steam: 20030912, gog: 20080714, xbox: 20131122, ps4: 20131115, ps5: 20201112, ps3: 20061111, ps2: 20000304,
   ps1: 19941203, psp: 20041212, psv: 20111217, "3ds": 20110226, nds: 20041121, wiiu: 20121118, wii: 20061119, gamecube: 20010914,
   n64: 19960623, snes: 19901121, nes: 19830715, "xbox-og": 20011115, xbox360: 20051122, genesis: 19881029, dreamcast: 19981127,
-  saturn: 19941122, gb: 19890421, gbc: 19981121, gba: 20010621, switch: 20170303 };
+  saturn: 19941122, gb: 19890421, gbc: 19981121, gba: 20010621, switch: 20170303, switch2: 20250605, xboxone: 20131122, xboxseries: 20201110 };
 export const shortName = (p) => SHORT[p] || S._names[p] || p;
 // A game's day on a platform, 0 when it is the game's, from before the platform existed.
 // A store's placeholder for a game not dated yet (the Microsoft Store's 9998-12-30) is no day either.
 export const dayOn = (e) => { const d = e.release || e.upcoming; return d && d < 21000101 && !(LAUNCH[e.p] && d < LAUNCH[e.p]) ? d : 0; };
+// The Microsoft Store's entry of a game whose Xbox consoles have theirs: its date is one of theirs, and says not which.
+export const storeOnly = (es) => (es.some((e) => e.p === "xboxone" || e.p === "xboxseries") ? es.find((e) => e.p === "xbox") : undefined);
 // PlayStation 4 and 5 with the same date and score are one tile (and one row of the dates): the PS4's entry.
 export const joinedPlay = (es) => {
   const ps4 = es.find((e) => e.p === "ps4"), ps5 = es.find((e) => e.p === "ps5");

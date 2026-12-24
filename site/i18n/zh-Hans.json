@@ -123,6 +123,7 @@
   "x_studio": "同一工作室的作品",
   "x_first_out": "首次发行：{date}",
   "x_no_day": "日期未知",
+  "x_also_runs": "也可在 {platforms} 上运行（向后兼容）",
   "x_also": "还可在以下平台游玩",
   "x_traits": "游戏特点",
   "x_figures": "数据一览",

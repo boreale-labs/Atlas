@@ -368,14 +368,24 @@ def source(name, *directories):
     return {}
 
 
+def counted(records):
+    """How many games a source's records hold, for the guard: Wikidata's rows of games are counted by game, since a query
+    asked another way (a row a game instead of one a critic's score) loses rows and no game; any other record is one."""
+    if isinstance(records, list) and records and isinstance(records[0], dict):
+        for key in ("game", "item"):
+            if key in records[0]:
+                return len({str(r.get(key)) for r in records})
+    return len(records)
+
+
 def publish_source(out_dir, name, payload, previous_dir, report):
     """A source's file written as out_dir/name, cut in parts when too large
     (read_records puts them together), unless it has lost too many records
     against the last run's: then the last run's is kept, and said."""
     key = records_key(payload)
-    now = len(payload[key])
+    now = counted(payload[key])
     last = read_records(previous_dir, name) if previous_dir else None
-    before = len(last[records_key(last)]) if last and records_key(last) else None
+    before = counted(last[records_key(last)]) if last and records_key(last) else None
     kept = before is not None and before >= GUARD_FLOOR and now < before * GUARD_KEEP
     if kept:
         payload = last

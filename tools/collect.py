@@ -13,7 +13,8 @@ is kept and said (common.publish_source).
     games), steam (P1733), gog (P2725), xbox (P5885), links
     (every store's ids), retro (P400), retro-<kind> and retro-dates (P577), playstation (the
     PS4's and PS5's games, P400), playstation-<kind> (their series,
-    developers, publishers, genres, modes) and playstation-dates (P577), 3ds
+    developers, publishers, genres, modes) and playstation-dates (P577), the same for the
+    Switch 2, Xbox One and Xbox Series X|S (consoles…), 3ds
     (the 3DS's games' Japanese labels, English aliases, dates and GameTDB
     codes, for tools/n3ds.py's match);
   - daily: switch-pages (the best known Switch games' pages in LANGS).
@@ -50,6 +51,7 @@ import zlib
 
 import build
 import common
+import consoles
 import critics
 import extracts
 import features
@@ -91,7 +93,7 @@ def wikidata_weekly():
         out.append((f"switch-{kind}", lambda prop=prop: common.sparql(features.TRAIT_QUERY.format(prop=prop))))
     out += [("switch-steam", lambda: common.sparql(features.STEAM_QUERY)),
             ("switch-igdb", lambda: common.sparql(igdb.SLUG_QUERY)),
-            ("others-igdb", lambda: common.sparql(igdb.others_query(retro.PLATFORMS + playstation.ITEMS))),
+            ("others-igdb", lambda: common.sparql(igdb.others_query(retro.PLATFORMS + playstation.ITEMS + consoles.ITEMS))),
             ("steam", steam.wikidata_rows), ("gog", gog.wikidata_rows), ("xbox", xbox.wikidata_rows),
             ("critics", lambda: common.sparql(critics.QUERY)), ("links", links.rows), ("retro", lambda: retro.query(retro.GAMES))]
     for kind in retro.KINDS:
@@ -102,6 +104,10 @@ def wikidata_weekly():
     for kind in playstation.KINDS:
         out.append((f"playstation-{kind}", lambda kind=kind: common.sparql(playstation.query(kind))))
     out.append(("playstation-dates", lambda: common.sparql(playstation.DATES)))
+    out.append((consoles.NAME, lambda: common.sparql(consoles.GAMES)))
+    for kind in playstation.KINDS:
+        out.append((f"{consoles.NAME}-{kind}", lambda kind=kind: common.sparql(consoles.query(kind))))
+    out.append((f"{consoles.NAME}-dates", lambda: common.sparql(consoles.DATES)))
     out.append(("3ds", lambda: common.sparql(n3ds.EXTRA)))
     out += wdfacts.queries()
     return out
@@ -433,7 +439,8 @@ def ms_product(p):
            "LocalizedProperties": [{k: local[k] for k in ("ProductTitle", "DeveloperName", "PublisherName")
                                     if k in local}],
            "MarketProperties": [{k: market[k] for k in ("OriginalReleaseDate", "UsageData") if k in market}],
-           "Properties": {"Categories": props.get("Categories") or []}}
+           "Properties": {"Categories": props.get("Categories") or [],
+                          **{k: props[k] for k in ("XboxConsoleGenOptimized", "XboxConsoleGenCompatible", "PackageFamilyName") if props.get(k)}}}
     ratings = [{"RatingSystem": r["RatingSystem"], "RatingId": r["RatingId"]} for r in market.get("ContentRatings") or []
                if isinstance(r, dict) and r.get("RatingSystem") and r.get("RatingId")]
     if ratings:
@@ -511,14 +518,15 @@ def collect_igdb(what, out_dir, previous_dir, fresh, today, report, client=None)
     print(f"igdb: {len(external)} store pages of games", file=sys.stderr)
     common.publish_source(out_dir, f"{common.SOURCES}/igdb/external.json", payload(
         "igdb", today, "IGDB (api.igdb.com: external_games)", terms, items=external), previous_dir, report)
-    # Each PlayStation game's day on each machine, which Wikidata seldom says; last, so that a refusal costs nothing else.
-    machines = retro.games_of(common.bindings(common.source(f"{common.SOURCES}/wikidata/playstation.json", *fresh).get("rows") or []))
+    # Each game's day on each PlayStation, Xbox and Switch 2, which Wikidata seldom says; last, so that a refusal costs nothing else.
+    machines = {game for name in ("playstation", consoles.NAME) for game in retro.games_of(
+        common.bindings(common.source(f"{common.SOURCES}/wikidata/{name}.json", *fresh).get("rows") or []))}
     names = sorted(n for n, qids in wanted.items() if any(q in machines for q in qids))
     records = igdb.read_records(client, names, igdb.releases_query)
     dated = igdb.read_releases(records)
     if records and len(dated) < len(records) / 2:      # what IGDB answers is not what is read: said, with an example
         print(f"::warning::igdb: {len(dated)} of {len(records)} games dated, such as {json.dumps(records[0])[:600]}", file=sys.stderr)
-    print(f"igdb: {len(dated)} of the {len(names)} PlayStation games have a day on a platform", file=sys.stderr)
+    print(f"igdb: {len(dated)} of the {len(names)} games of the recent consoles have a day on a platform", file=sys.stderr)
     common.publish_source(out_dir, f"{common.SOURCES}/igdb/releases.json", payload(
         "igdb", today, "IGDB (api.igdb.com: games' release_dates)", terms, items=dated), previous_dir, report)
 
@@ -551,7 +559,7 @@ def monthly_wanted(fresh, previous_dir):
     src = lambda name: common.source(f"{common.SOURCES}/{name}", *fresh, previous_dir)   # noqa: E731
     wanted = []
     for known in (build.views_known(src), steam.views_known(src), gog.views_known(src), xbox.views_known(src),
-                  retro_.views_known(src), playstation.views_known(src)):
+                  retro_.views_known(src), playstation.views_known(src), consoles.views_known(src)):
         for article in build.best_articles(known):
             if article not in wanted:
                 wanted.append(article)

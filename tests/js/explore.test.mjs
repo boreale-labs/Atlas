@@ -111,6 +111,17 @@ test("sheet: the critics and the players say whose they are and how many reviews
     [["88", "/ 100", "Metacritic", "40 reviews"], ["75\u00a0%", "Steam (PC)", "40 reviews"]], "Metacritic's average is the machine's own");
 });
 
+test("sheet: an Xbox is said for itself, the one a game only runs on is said as such, the store has no date", () => {
+  const { window: w } = load({ platforms: ["switch", "switch2", "xbox", "xboxone", "xboxseries"], texts: { x_also_runs: "runs on {platforms}", x_no_day: "no day", x_reviews: "{n} reviews" } });
+  const rows = (es) => [...w.__ATLAS_TEST__.api.whereToPlay(es).querySelectorAll("li")].map((li) => [li.querySelector("b").textContent, li.querySelector(".when").textContent, ...[...li.querySelectorAll(".notes > *")].map((x) => x.textContent), (li.querySelector("a.shop") || { href: "" }).href.slice(-12)]);
+  const store = { p: "xbox", id: "9ZZZZZZZZZZ1", release: 20180201, rating: [50, 80], compatible: ["xboxseries"] };
+  assert.deepEqual(rows([store, { p: "xboxone", id: "Q1", release: 20180201, xbox: ["9ZZZZZZZZZZ1"], compatible: ["xboxseries"] }]),
+    [["xboxone", "Feb 1, 2018", "runs on xboxseries", "9ZZZZZZZZZZ1"], ["xbox", "", "50 reviews", ""]]);
+  assert.deepEqual(rows([{ p: "switch2", id: "Q1", release: 20250605 }, { p: "switch", id: "0100000000010000", release: 20170303 }]).map((r) => r.slice(0, 2)),
+    [["switch", "Mar 3, 2017"], ["switch2", "Jun 5, 2025"]], "a day on each console");
+  assert.deepEqual(rows([store, { p: "steam", id: "1", release: 20180101 }])[1].slice(0, 2), ["xbox", "Feb 1, 2018"], "without a console's own entry the store's date stays");
+});
+
 test("the sky: the search, the platform and the genre, and how many each has", () => {
   const { api } = load(), names = ["Portal", "Portal 2", "Old Portal", "Moss Road", "Pokémon"];
   const stars = { platforms: ["steam", "switch"], genres: ["puzzle", "racing"], sets: { platforms: [[0], [0, 1]], genres: [[0], [1], []] },

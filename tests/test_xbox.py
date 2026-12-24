@@ -44,6 +44,26 @@ class Xbox(unittest.TestCase):
         self.assertNotIn("release", got)
         self.assertEqual(got["first_release"], "2008-10-28")
 
+    def test_generations(self):
+        def made(optimized, compatible, family="LanternWorks.Game_1", *attributes):
+            return xbox.generations({"Properties": {
+                "XboxConsoleGenOptimized": optimized, "XboxConsoleGenCompatible": compatible, "PackageFamilyName": family,
+                "Attributes": [{"Name": a} for a in attributes]}})
+        one, both = ["ConsoleGen8"], ["ConsoleGen8", "ConsoleGen9"]
+        self.assertEqual(made(one, both), (["xboxone"], ["xboxseries"]))
+        self.assertEqual(made(both, both), (["xboxone", "xboxseries"], []))
+        self.assertEqual(made(one, both, "x", "ConsoleGen9Optimized"), (["xboxone", "xboxseries"], []))
+        self.assertEqual(made(one, both, "Xbox360BackwardCompatibil.Moss_1"), ([], ["xboxone", "xboxseries"]))
+        self.assertEqual(made(["None"], None), ([], []))                    # a PC game, or one the store says nothing of
+
+    def test_the_day_an_older_game_began_to_run_is_no_release(self):
+        old = product(A, "Amber Lantern")
+        old["Properties"].update({"PackageFamilyName": "Xbox360BackwardCompatibil.Amber_1", "XboxConsoleGenCompatible": ["ConsoleGen8", "ConsoleGen9"]})
+        got = xbox.entry(old)
+        self.assertNotIn("release", got)
+        self.assertNotIn("consoles", got)
+        self.assertEqual(got["compatible"], ["xboxone", "xboxseries"])
+
     def test_read_products(self):
         def fetch(url):
             self.assertIn("market=JP", url)
