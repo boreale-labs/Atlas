@@ -33,6 +33,7 @@ import critics
 import features
 
 STEAM = "steam"
+LAUNCH = 20030912       # Steam's own: a date before is the game's, from elsewhere
 QUERY = """
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
@@ -157,8 +158,7 @@ def entry(item, qid=None):
     if qid:
         out["qid"] = qid
     day = day_of(release.get("steam_release_date") or release.get("original_steam_release_date"))
-    if day:
-        out["release"] = day
+    common.date_entry(out, day, LAUNCH)
     if release.get("is_coming_soon"):
         out["coming_soon"] = True
     if reviews.get("review_count"):

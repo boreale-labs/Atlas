@@ -44,7 +44,7 @@ export const dayOf = (n) => { const x = String(n); return Date.UTC(+x.slice(0, 4
 
 // The day each platform came out (its first machines or its store): a game's date before it is the game's, not the
 // platform's (Wikidata says one first date for every machine when it names none), and is not shown there.
-const LAUNCH = { steam: 20030912, gog: 20080908, xbox: 20131122, ps4: 20131115, ps5: 20201112, ps3: 20061111, ps2: 20000304,
+const LAUNCH = { steam: 20030912, gog: 20080714, xbox: 20131122, ps4: 20131115, ps5: 20201112, ps3: 20061111, ps2: 20000304,
   ps1: 19941203, psp: 20041212, psv: 20111217, "3ds": 20110226, nds: 20041121, wiiu: 20121118, wii: 20061119, gamecube: 20010914,
   n64: 19960623, snes: 19901121, nes: 19830715, "xbox-og": 20011115, xbox360: 20051122, genesis: 19881029, dreamcast: 19981127,
   saturn: 19941122, gb: 19890421, gbc: 19981121, gba: 20010621, switch: 20170303 };

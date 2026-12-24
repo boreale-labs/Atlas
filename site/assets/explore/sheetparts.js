@@ -70,7 +70,7 @@ export function whereToPlay(all, views, key) {
     const shop = storePage(e), store = storeName(e.p), deck = e.tech && e.tech.deck;
     const notes = [rev && rev[0] ? el("span", { text: t("x_reviews", { n: num(rev[0]), p: rev[1] }) }) : null,
       e.gamepass ? el("strong", { text: "Game Pass" }) : null, deck >= 2 ? el("span", { text: `Steam Deck · ${t(`x_deck_${deck}`)}` }) : null].filter(Boolean);
-    return el("li", {}, name(e), el("span", { class: "when", text: !day ? "" : e.release && day <= today ? ymd(day) : t("x_coming", { date: ymd(day) }) }),
+    return el("li", {}, name(e), el("span", { class: "when", text: !day ? t("x_no_day") : e.release && day <= today ? ymd(day) : t("x_coming", { date: ymd(day) }) }),
       notes.length ? el("p", { class: "notes" }, ...notes) : null,
       shop ? el("a", { class: "shop", href: shop, rel: "noreferrer noopener", referrerpolicy: "no-referrer", target: "_blank", "aria-label": t("x_open_store", { store }), title: t("x_open_store", { store }) }, `${t("x_store")} ↗`) : null);
   }), folded.length ? el("li", { class: "also" }, el("span", { text: t("x_also") }), ...folded.map(({ e }) => name(e))) : null);

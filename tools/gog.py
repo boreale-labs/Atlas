@@ -6,8 +6,8 @@
     the game's renown on Wikipedia (by the Wikidata item that gives its GOG
     page, P2725), half its GOG reviews, its rank in GOG's "trending" order
     a lift;
-  - platforms/gog/games.json: each game's name, slug, release, reviews, Wikidata item
-    and traits (developers, publishers, genres, tags);
+  - platforms/gog/games.json: each game's name, slug, release (its day on GOG),
+    first_release (the game's, when earlier), reviews, Wikidata item and traits (developers, publishers, genres, tags);
   - platforms/gog/upcoming.json: the games still to come, [YYYYMMDD, name];
   - platforms/gog/similar.json: the games most like each one, by their traits.
 
@@ -83,14 +83,15 @@ def day_of(text):
     return int(digits) if len(digits) == 8 and digits.isdigit() else 0
 
 
-def entry(product, qid=None):
-    """A game's gog/games.json entry."""
+def entry(product, qid=None, today=99999999):
+    """A game's gog/games.json entry, as of `today` (YYYYMMDD)."""
     out = {"name": (product.get("title") or "")[:200], "slug": product.get("slug") or ""}
     if qid:
         out["qid"] = qid
-    day = day_of(product.get("releaseDate"))
-    if day:
-        out["release"] = day
+    # `storeReleaseDate` is GOG's own day, `releaseDate` the game's, on any store or machine. One GOG does not sell yet
+    # has the second alone: still to come, it is the day GOG announces.
+    day, game_day = day_of(product.get("storeReleaseDate")), day_of(product.get("releaseDate"))
+    common.date_entry(out, day or (game_day if game_day > today else 0), game_day=game_day)
     if product.get("productType") == "pack":
         out["pack"] = True
     if product.get("reviewsCount"):
@@ -169,7 +170,8 @@ def catalog(src, out_dir, previous_dir, today):
         slug = slug_of(b["tid"]["value"])
         if slug and slug not in qids:
             qids[slug] = b["item"]["value"].rsplit("/", 1)[-1]
-    games = {str(p["id"]): entry(p, qids.get((p.get("slug") or "").lower())) for p, _ in found}
+    first = int(today.strftime("%Y%m%d"))
+    games = {str(p["id"]): entry(p, qids.get((p.get("slug") or "").lower()), first) for p, _ in found}
     scores = critics.of(critics.read(src, GOG), {pid: g["qid"] for pid, g in games.items() if g.get("qid")})
     print(f"gog: {critics.attach(games, scores)} games with critics' scores", file=sys.stderr)
     by_slug = {games[pid]["slug"]: score for pid, score in scores.items()}
@@ -178,7 +180,6 @@ def catalog(src, out_dir, previous_dir, today):
     slugs = {g["slug"] for g in games.values()}
     read = build.views_from({s: known[s] for s in known if s in slugs}, src("wikipedia/monthly.json").get("pages") or {})
     table = popular({s: known[s] for s in known if s in slugs}, critics.weighed(by_slug), read, games, ranks)
-    first = int(today.strftime("%Y%m%d"))
     last = int((today + datetime.timedelta(days=UPCOMING_DAYS)).strftime("%Y%m%d"))
     coming = {pid: [g["release"], g["name"]] for pid, g in sorted(games.items(), key=lambda kv: int(kv[0]))
               if first < g.get("release", 0) <= last}
