@@ -48,6 +48,7 @@ import zlib
 
 import build
 import common
+import critics
 import extracts
 import features
 import gog
@@ -89,7 +90,7 @@ def wikidata_weekly():
             ("switch-igdb", lambda: common.sparql(igdb.SLUG_QUERY)),
             ("others-igdb", lambda: common.sparql(igdb.others_query(retro.PLATFORMS + playstation.ITEMS))),
             ("steam", steam.wikidata_rows), ("gog", gog.wikidata_rows), ("xbox", xbox.wikidata_rows),
-            ("links", links.rows), ("retro", lambda: retro.query(retro.GAMES))]
+            ("critics", lambda: common.sparql(critics.QUERY)), ("links", links.rows), ("retro", lambda: retro.query(retro.GAMES))]
     for kind in retro.KINDS:
         out.append((f"retro-{kind}", lambda kind=kind: retro.query(
             retro.TRAITS.replace("{prop}", features.KINDS[kind][0]))))

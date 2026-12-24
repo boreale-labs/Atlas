@@ -186,6 +186,8 @@
   "x_remove_filter": "Remover o filtro {name}",
   "x_score_help": "Quão conhecido é o jogo, de 100: suas páginas e visualizações na Wikipédia, as críticas e as avaliações nas lojas, frente aos mais conhecidos.",
   "x_critics_help": "A média da crítica, de 100, conforme a Wikidata.",
+  "x_critics_from": "A média de {n} críticas segundo {source}, de 100, conforme a Wikidata.",
+  "x_critics_wide": "todas as plataformas",
   "x_players_help": "A nota dos jogadores no IGDB, de 100, a partir de {n} avaliações.",
   "x_alike_pct": "{n} % de semelhança",
   "x_open_store": "Abrir no {store}",

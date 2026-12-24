@@ -186,6 +186,8 @@
   "x_remove_filter": "Remove the filter {name}",
   "x_score_help": "How well known the game is, out of 100: its Wikipedia pages and views, its critics' reviews and its store reviews, against the best known.",
   "x_critics_help": "The critics' average, out of 100, as Wikidata gives it.",
+  "x_critics_from": "{source}'s average of {n} critics' reviews, out of 100, as Wikidata gives it.",
+  "x_critics_wide": "all platforms",
   "x_players_help": "The players' rating on IGDB, out of 100, from {n} ratings.",
   "x_alike_pct": "{n} % alike",
   "x_open_store": "Open on {store}",

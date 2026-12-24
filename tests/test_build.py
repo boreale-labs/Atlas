@@ -1,5 +1,5 @@
-"""tools/build.py's parts that need no network: the critics' scores read,
-the reviews kept, the months, the scores and trends, the upcoming games."""
+"""tools/build.py's parts that need no network: the games and
+their items, the months, the scores and trends, the upcoming games."""
 import datetime
 import json
 import os
@@ -19,26 +19,6 @@ class Build(unittest.TestCase):
         self.assertEqual(build.base_id(" 0100b0c013912000 "), "0100B0C013912000")
         for other in ("0100B0C013912800", "0100B0C013913000"[:-1], "", None, "zzzz"):
             self.assertIsNone(build.base_id(other))
-
-    def test_score_of(self):
-        self.assertEqual(build.score_of("84%"), 84)
-        self.assertEqual(build.score_of("8.5/10"), 85)
-        self.assertEqual(build.score_of("80 / 100"), 80)
-        for bad in ("84", "A+", "11/10", "5/0", "", None):
-            self.assertIsNone(build.score_of(bad))
-
-    def test_reviews(self):
-        rows = [binding(tid="01000B3012F3A000", score="84%", count="31"),
-                binding(tid="01000B3012F3A000", score="80/100", count="30"),
-                binding(tid="01008DF00B78E000", score="7/10"),
-                binding(tid="01008DF00B78E800", score="90%", count="9"),
-                binding(tid="0100000000010000", score="great", count="50"),
-                # An unknown number of reviews: Wikidata gives a blank node.
-                binding(tid="0100000000020000", score="75%",
-                        count="http://www.wikidata.org/.well-known/genid/06bbd14e8fb318f31861d45c712357df")]
-        self.assertEqual(build.reviews(rows), {"01000B3012F3A000": (31, 84.0), "01008DF00B78E000": (0, 70.0),
-                                               "0100000000020000": (0, 75.0)})
-        self.assertEqual([build.count_of(v) for v in ("12", "3.0", "-4", "inf", "nan", "", None)], [12, 3, 0, 0, 0, 0, 0])
 
     def test_games(self):
         rows = [binding(tid="0100000000010000", links="10", article="https://en.wikipedia.org/wiki/A%27s_game"),

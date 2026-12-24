@@ -52,8 +52,8 @@ const INNER = {
   "ks-panel": '<div class="ks-list"></div>',
 };
 
-export function load({ platforms = ["switch", "steam", "gog"], hash = "", storage = {} } = {}) {
-  const strings = { _platforms: Object.fromEntries(platforms.map((p) => [p, p])), _names: {}, _all: false };
+export function load({ platforms = ["switch", "steam", "gog"], hash = "", storage = {}, texts = {} } = {}) {
+  const strings = { ...texts, _platforms: Object.fromEntries(platforms.map((p) => [p, p])), _names: {}, _all: false };
   const body = IDS.filter((id) => id !== "x-strings").map((id) => `<div id="${id}">${INNER[id] || ""}</div>`).join("")
     + '<div id="x-bottom"><button data-go="search"></button></div><a class="skip" href="#x-status"></a>';
   const dom = new JSDOM(`<!doctype html><html lang="en"><body data-root="">${body}<script id="x-strings" type="application/json">${JSON.stringify(strings)}</script></body></html>`,

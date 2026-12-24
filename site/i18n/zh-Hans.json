@@ -186,6 +186,8 @@
   "x_remove_filter": "移除筛选条件 {name}",
   "x_score_help": "游戏的知名度（满分100）：依据其维基百科页面与浏览量、评论家评价和商店评价，与最知名的游戏相比。",
   "x_critics_help": "评论家平均分（满分100），来自维基数据。",
+  "x_critics_from": "{source} 汇总的 {n} 篇媒体评测的平均分（满分 100），来自维基数据。",
+  "x_critics_wide": "所有平台",
   "x_players_help": "IGDB 上的玩家评分（满分 100，基于 {n} 个评分）。",
   "x_alike_pct": "相似度 {n}%",
   "x_open_store": "在 {store} 打开",
