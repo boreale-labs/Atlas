@@ -145,7 +145,6 @@ jobs:
           sleep 2
           status=0
           SITE=http://localhost:8000 npm run smoke || status=$?
-          for engine in chromium webkit; do SITE=https://atlas.boreale.dev PACE_REPORT=only npm run pace -- "$engine" || true; done
           for engine in chromium webkit; do SITE=http://localhost:8000 npm run pace -- "$engine" || status=$?; done
           kill "$server"
           exit "$status"

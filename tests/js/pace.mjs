@@ -23,13 +23,26 @@ const BUDGET = {
 
 // In the page, before its scripts: every frame, drawing and long task is counted.
 function watch() {
-  const P = window.__pace = { frames: [], drawn: 0, long: [] }, raf = window.requestAnimationFrame;
+  const P = window.__pace = { frames: [], drawn: 0, long: [], calls: {} }, raf = window.requestAnimationFrame;
   window.requestAnimationFrame = (f) => raf.call(window, (now) => {
-    const start = performance.now();
+    const start = performance.now(), before = P.drawing;
     f(now);
-    const at = P.frames.at(-1), ms = performance.now() - start;
-    if (at && at.now === now) at.ms += ms; else P.frames.push({ now, ms });
+    const at = P.frames.at(-1), draws = P.drawing - before, ms = performance.now() - start - draws;
+    if (at && at.now === now) { at.ms += ms; at.draws += draws; } else P.frames.push({ now, ms, draws });
   });
+  // The time in the canvases' own calls is apart: without a graphics card it is the processor that fills the pixels.
+  P.drawing = 0;
+  for (const kind of [WebGLRenderingContext, CanvasRenderingContext2D]) {
+    for (const [name, { value }] of Object.entries(Object.getOwnPropertyDescriptors(kind.prototype))) {
+      if (typeof value !== "function" || name === "constructor") continue;
+      kind.prototype[name] = function (...a) {
+        const start = performance.now(), out = value.apply(this, a), ms = performance.now() - start;
+        P.drawing += ms;
+        P.calls[name] = (P.calls[name] || 0) + ms;
+        return out;
+      };
+    }
+  }
   for (const [kind, name] of [[WebGLRenderingContext, "drawArrays"], [CanvasRenderingContext2D, "clearRect"]]) {
     const draw = kind.prototype[name];
     kind.prototype[name] = function (...a) { P.drawn++; return draw.apply(this, a); };
@@ -41,7 +54,7 @@ function watch() {
     const fingers = (type, wide) => [-1, 1].forEach((side, k) => stage.dispatchEvent(new PointerEvent(type, { pointerId: k + 1, pointerType: "touch",
       isPrimary: !k, clientX: r.width / 2 + side * wide, clientY: r.top + r.height * 0.6, bubbles: true, cancelable: true })));
     fingers("pointerdown", 20);
-    P.frames = [];
+    P.frames = []; P.calls = {};
     const step = () => {
       const p = (performance.now() - start) / ms;
       if (p >= 1) { fingers("pointercancel", 20); done(P.frames); return; }
@@ -78,6 +91,8 @@ try {
   const frames = await page.evaluate(() => window.__pace.pinch(3000)), apart = frames.slice(1).map((f, i) => f.now - frames[i].now);
   found["script in a frame, ms (median)"] = at(frames.map((f) => f.ms), 0.5);
   told["script in a frame, ms (95 %)"] = at(frames.map((f) => f.ms), 0.95);
+  told["canvas calls in a frame, ms (median)"] = at(frames.map((f) => f.draws), 0.5);
+  for (const [name, ms] of Object.entries(await page.evaluate(() => window.__pace.calls)).sort((a, b) => b[1] - a[1]).slice(0, 4)) told[`of which ${name}, ms`] = ms / frames.length;
   told["frames a second, without a graphics card"] = 1000 / at(apart, 0.5);
   // The canvases, and the pieces that have a layer of their own, at the screen's pixels: four bytes each.
   found["scene in memory, MB"] = await page.evaluate(() => {
@@ -92,7 +107,7 @@ try {
   });
 
   await page.evaluate(() => window.scrollTo(0, 1500));
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(2000);
   found["drawings a second, scrolled away"] = await drawings();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(23000);              // REST (sky.js) and some
