@@ -189,6 +189,7 @@
   "x_critics_from": "Het gemiddelde van {n} recensies van critici volgens {source}, op 100, zoals Wikidata het geeft.",
   "x_critics_wide": "alle platforms",
   "x_players_help": "De spelersscore op IGDB, op 100, uit {n} beoordelingen.",
+  "x_players_both": "Twee bronnen samen: {a} % van {n} recensies op Steam (pc) is goed, en de spelers op IGDB geven {b} van de 100 uit {m} beoordelingen. Steam telt dubbel; een bron met weinig recensies telt minder.",
   "x_alike_pct": "{n} % overeenkomst",
   "x_open_store": "Openen op {store}",
   "x_in_common": "Gemeenschappelijk",

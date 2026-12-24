@@ -26,6 +26,10 @@ function storeReviews(es, all) {
   return spied ? add([["Steam (PC)", [spied.positive + spied.negative, (100 * spied.positive) / (spied.positive + spied.negative)]]]) : own;
 }
 
+// The PlayStation's players: Sony's own ratings may not be collected, so Steam's reviews of the same game and IGDB's
+// rating make one figure. Each weighs what it does in the Atlas score (facts.js): Steam twice IGDB, less with few reviews.
+const pooled = (a, n, b, m) => { const x = 2 * (n / (n + 100)), y = m / (m + 30); return Math.round((a * x + b * y) / (x + y)); };
+
 // Three figures at most: the critics, the players (the stores' reviews together, else IGDB's rating), the renown.
 // The first two say whose they are and how many reviews they rest on. `all`: the game's platforms, when `es` is one of them.
 export function figures(es, all = es) {
@@ -40,8 +44,11 @@ export function figures(es, all = es) {
     list.push([press[0], "", t("x_critics"), ["/ 100", press[2], of(press[1]), wide], t("x_critics_from", { source: press[2], n: num(press[1]) })]);
   }
   if (store.n) {
-    const p = Math.round(store.sum / store.n);
-    list.push([p, "%", t("x_players"), [store.from.join(", "), of(store.n)], t("x_pooled", { p: num(p), n: num(store.n) })]);
+    const p = Math.round(store.sum / store.n), borrowed = store.from[0] === "Steam (PC)" && es.some((e) => e.p === "ps4" || e.p === "ps5");
+    if (borrowed && voters) {
+      const [b, m] = voters.igdb_rating;
+      list.push([pooled(store.sum / store.n, store.n, b, m), "", t("x_players"), ["/ 100", store.from[0], of(store.n), "IGDB", of(m)], t("x_players_both", { a: num(p), n: num(store.n), b: num(b), m: num(m) })]);
+    } else list.push([p, "%", t("x_players"), [store.from.join(", "), of(store.n)], t("x_pooled", { p: num(p), n: num(store.n) })]);
   } else if (voters) list.push([voters.igdb_rating[0], "", t("x_players"), ["/ 100", "IGDB", of(voters.igdb_rating[1])], t("x_players_help", { n: num(voters.igdb_rating[1]) })]);
   if (best && best.popular[0]) list.push([best.popular[0], "", t("x_score"), ["/ 100"], t("x_score_help")]);
   return list.length ? el("dl", { class: "g-figs" }, ...list.map(([v, unit, label, small, help]) => el("div", { title: help },

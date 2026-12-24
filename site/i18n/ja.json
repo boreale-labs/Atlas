@@ -189,6 +189,7 @@
   "x_critics_from": "{source}による批評家レビュー{n}件の平均点（100点満点）。Wikidataによる。",
   "x_critics_wide": "全プラットフォーム",
   "x_players_help": "IGDBでのプレイヤー評価（100点満点、{n}件の評価から）。",
+  "x_players_both": "2つの情報源を合わせた評価です。Steam (PC) は{n}件のレビューのうち{a} %が好評、IGDBのプレイヤー評価は{m}件で100点中{b}点です。Steamは2倍に数え、件数の少ない情報源は軽く数えます。",
   "x_alike_pct": "類似度 {n}%",
   "x_open_store": "{store}で開く",
   "x_in_common": "共通点",

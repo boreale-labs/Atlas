@@ -99,7 +99,11 @@ test("sheet: the critics and the players say whose they are and how many reviews
   const lines = (...a) => [...w.__ATLAS_TEST__.api.figures(...a).querySelectorAll("div")].map((d) => [d.querySelector("b").textContent, ...[...d.querySelectorAll("small span")].map((x) => x.textContent)]);
   const ps5 = { p: "ps5", id: "Q1", critics: [78, 64, "OpenCritic"], igdb_rating: [81, 140] }, steam = { p: "steam", id: "10", critics: [78, 64, "OpenCritic"], reviews: [100, 90] };
   assert.deepEqual(lines([ps5]), [["78", "/ 100", "OpenCritic", "64 reviews", "all platforms"], ["81", "/ 100", "IGDB", "140 reviews"]]);
-  assert.deepEqual(lines([ps5], [ps5, steam])[1], ["90\u00a0%", "Steam (PC)", "100 reviews"], "a console's players are Steam's, said to be the PC's");
+  // Steam weighs 2 x 100/200, IGDB 140/170: (90 + 81 x 0.824) / 1.824.
+  assert.deepEqual(lines([ps5], [ps5, steam])[1], ["86", "/ 100", "Steam (PC)", "100 reviews", "IGDB", "140 reviews"], "a PlayStation's players are Steam's and IGDB's together");
+  const few = { ...ps5, igdb_rating: [81, 19] }, nswitch = { p: "switch", id: "2", igdb_rating: [81, 140] };
+  assert.deepEqual(lines([few], [few, steam])[1], ["90\u00a0%", "Steam (PC)", "100 reviews"], "under 20 ratings IGDB does not count");
+  assert.deepEqual(lines([nswitch], [nswitch, steam])[0], ["90\u00a0%", "Steam (PC)", "100 reviews"], "another console's are Steam's alone, said to be the PC's");
   assert.deepEqual(lines([ps5, steam]), [["78", "/ 100", "OpenCritic", "64 reviews"], ["90\u00a0%", "Steam", "100 reviews"]]);
   assert.deepEqual(lines([{ p: "switch", id: "1", critics: [88, 40, "Metacritic"], steam: { app: 10, positive: 30, negative: 10 } }]),
     [["88", "/ 100", "Metacritic", "40 reviews"], ["75\u00a0%", "Steam (PC)", "40 reviews"]], "Metacritic's average is the machine's own");
