@@ -189,6 +189,7 @@ Under the sky are the platforms, then three doors: Browse, Stats and Play. On ea
   - Three rows of covers, all the same size: its series (`family`, the game itself marked), the games alike (`similar`), its studio's others (`studio`). A name holds two lines, then is cut; its whole name is the link's tooltip. A game with no picture has the cover drawn with its name (`namedCover()`), a store's wide banner is laid across a ground of the page's colour.
   - Under an alike game's name, the first notion it shares with this one; how alike it is (`x_alike_pct`) and all they share are in the tooltip.
   - **A game is named once on a sheet** (`tools/alike.py`, `others()` in `site_data.py`; `tests/test_alike.py` has the names it must read right). The names without their edition's words are the key: an alike game is proposed once, as its best known entry with a picture. The game's own editions go to `editions`, the games of its series to `family`, and another series takes one place. Demos, soundtracks, extensions and tools are never proposed.
+    - In doubt two entries stay two games. A figure or a word the rules do not know is never cut ("Quest 3 Gold Edition" is Quest 3's), "Bundle" alone may be several games, a VR version is a game. On a machine without a store today, only a remaster is told by its name. A remake by Wikidata (`sources/wikidata/remakes.json`) is a game, in the series of the first. An edition is never one of a game out five years or more after it.
     - The rows name a game without its edition's words; `editions` keeps the whole names.
     - `studio` is there when fewer than three games are alike: the studio's others, `[id, name, picture]`, the row "From the same studio" (`x_studio`).
   - The notions the two games share come the rarest first, three at most. The build adds them to each alike row as `"<letter>:<key>"`, in `[id, name, similarity, picture, shared]`, the empty tail left out. Sheets are 8 to 13 % heavier: Switch 7.0 to 7.6 MB, Steam 69 to 77 MB, `u/` 23 to 26 MB.
@@ -261,8 +262,9 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - The links are named for what they are ("Wikidata", "Trailer" `x_trailer`).
   - The release timeline appears only when the dates are more than 14 days apart (the tiles already say "+1 day").
 - **Editions** (`tools/editions.py` `by_name()`, `tools/site_data.py` `edition_map()`, `alike()`):
-  - A game's other editions ("X - Gold Edition", "X Deluxe", a season pass) are one game with it.
-  - Titledb's mapping (the Switch) and, on every platform, a name that is another's plus edition words from a company they share (a developer or a publisher), give `edition -> game`.
+  - A game's other editions ("X - Gold Edition", "X Deluxe") are one game with it. A season pass goes with its game too, but is no edition on its sheet.
+  - Titledb's mapping (the Switch) and, on the platforms of today's stores (`MODERN`), a name that is another's plus edition words from a company they share (a developer or a publisher), give `edition -> game`.
+  - A remake by Wikidata, a "Bundle" with no other word, and an edition out five years or more before the game are left apart.
   - The game is the one with no edition word in its name. A plain name is never an edition (two "Resident Evil 4" are two games). An edition with no such game stays apart.
   - Editions are out of the lists, the browse view, the figures, the alike lists (an edition becomes its game, the game itself and its own editions are dropped, once each) and the series strip.
   - The game's sheet lists them (`editions`). An edition's sheet says it is one (`edition_of`) and is not part of the sheet of all platforms.

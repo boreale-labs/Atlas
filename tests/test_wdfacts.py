@@ -15,8 +15,8 @@ def src_of(files):
 class Queries(unittest.TestCase):
     def test_a_query_for_each_group(self):
         names = [n for n, _ in wdfacts.queries()]
-        self.assertEqual(names, list(wdfacts.GROUPS) + ["facts-wiki", "facts-awards"])
-        self.assertEqual(len(names), 11)
+        self.assertEqual(names, list(wdfacts.GROUPS) + ["facts-wiki", "facts-awards", "remakes"])
+        self.assertEqual(len(names), 12)
 
     def test_labels_only_where_the_value_is_an_item(self):
         with_labels = wdfacts.query(("P908",), True)
@@ -96,6 +96,13 @@ class Facts(unittest.TestCase):
         self.assertEqual(got["Q1"]["sold"], 4_000_000)                         # the most, a believable number
         self.assertNotIn("Q2", got)                                           # nothing it says is kept
         self.assertNotIn("Q3", got)
+
+    def test_remakes(self):
+        rows = [{"qid": "Q2", "p": "remake", "v": "Q1"}, {"qid": "Q2", "p": "remake", "v": "Q3"}, {"qid": "Q4", "p": "remake", "v": "Q4"},
+                {"qid": "Q5", "p": "remake", "v": "x"}]
+        self.assertEqual(wdfacts.remakes(src_of({"wikidata/remakes.json": rows})), {"Q2": {"Q1", "Q3"}})
+        self.assertEqual(wdfacts.remakes(src_of({})), {})
+        self.assertIn("P4969", wdfacts.remakes_query())
 
     def test_the_pages_a_wiki_at_a_time(self):
         asked = []
