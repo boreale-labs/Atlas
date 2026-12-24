@@ -84,6 +84,25 @@ export function about(m) {
     el("p", { class: "dim" }, page ? el("a", { href: `https://${l}.wikipedia.org/wiki/${page}`, rel: "noreferrer noopener", referrerpolicy: "no-referrer", text: `${credit} ↗` }) : credit));
 }
 
+// Why it is trending: how much more it is read than usual, in which languages, on which day, and what the calendar
+// says of that time (tools/reasons.py). Facts beside the rise, not its proven cause: the words say no more.
+function risen(es) {
+  const rise = (es.find((e) => e.rise) || {}).rise;
+  if (!rise) return null;
+  const today = Number(new Date().toISOString().slice(0, 10).replace(/-/g, "")), name = (p) => S._names[p] || p;
+  const say = {
+    out: ([, day, p]) => t("x_rise_out", { platform: name(p), date: ymd(day) }),
+    soon: ([, day, p]) => t(day <= today ? "x_rise_out" : "x_rise_soon", { platform: name(p), date: ymd(day) }),
+    years: ([, n]) => t("x_rise_years", { n: num(n) }),
+    series: ([, day, p, id, title]) => el("a", { href: gameHref(p, id), text: t(day <= today ? "x_rise_series" : "x_rise_series_soon", { name: title, date: ymd(day) }) }),
+  };
+  const lines = (rise.why || []).filter(([kind]) => say[kind]).map((w) => say[w[0]](w));
+  if (rise.langs && rise.langs.length) lines.push(t("x_rise_langs", { langs: rise.langs.slice(0, 3).map(([lang, share]) => `${languageName(lang)} (${num(share)}\u00a0%)`).join(", ") }));
+  if (rise.peak) lines.push(t("x_rise_peak", { date: ymd(Number(rise.peak.replace(/-/g, ""))) }));
+  return el("div", { class: "g-rise" }, el("p", {}, el("b", { text: t("x_rise_title") }), " ", t("x_rise_more", { p: num(rise.trend) })),
+    el("ul", { class: "g-notes" }, ...lines.map((l) => el("li", {}, l))));
+}
+
 // How much Wikipedia read it, a week at a time, then in which languages.
 export function reading(es) {
   const weeks = (es.find((e) => e.views) || {}).views, reach = (es.find((e) => e.reach) || {}).reach;
@@ -98,6 +117,7 @@ export function reading(es) {
     svg.addEventListener("pointerleave", () => { line.textContent = peak; });
     curve.push(el("p", { class: "lead" }, el("b", { text: num(weeks[weeks.length - 1]) }), " ", t("x_read_week"), " ", line), svg);
   }
+  const rise = risen(es);
   const where = reach && reach.length > 1 ? el("details", { class: "g-more" }, el("summary", { text: t("x_reach_title") }), el("p", { class: "dim", text: t("x_reach_help") }),
     el("ul", { class: "g-reach" }, ...reach.map(([lang, share, rank, many, ratio]) => {
       const bar = el("i", { "aria-hidden": "true" });
@@ -105,7 +125,7 @@ export function reading(es) {
       return el("li", { class: ownLanguage(lang) ? "mine" : "" }, el("span", { text: languageName(lang) }), el("span", { class: "track" }, bar), el("b", { text: `${num(share)}\u00a0%` }),
         rank || ratio >= 1.3 || (ratio && ratio <= 0.7) ? el("small", {}, [rank ? t("x_reach_rank", { r: num(rank), n: num(many) }) : "", ratio && (ratio >= 1.3 || ratio <= 0.7) ? t("x_reach_ratio", { x: fmt1.format(ratio) }) : ""].filter(Boolean).join(" · ")) : null);
     }))) : null;
-  return part("read", t("x_views_title"), curve, where);
+  return part("read", t("x_views_title"), curve, rise, where);
 }
 
 // What it is: each trait leads to the platform's games that have it, with how many there are once its menus are in.

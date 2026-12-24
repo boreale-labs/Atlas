@@ -28,7 +28,7 @@ others' in `schemas/`. A file larger than 15 MB is cut in parts
 | `sources/msstore/` | `products.json` (with each product's age ratings, capabilities, platforms and the names of its box art, poster, hero art and first 6 screenshots), `gamepass.json` | Monday |
 | `sources/nlib-ctr/` | `categories.json` (the 3DS's title ids by category), `titles.json` (each base game's name, region, publisher, product code, first day; kept from run to run) | Monday |
 | `sources/igdb/` | `games.json`, `popularity.json`: IGDB's records of the Switch's games; `others.json`, of every console's (with its keys only) | Monday |
-| `sources/wikipedia/` | `monthly.json` (the best known games' English pages' views a month: the last three whole months, so the pages are asked once a month, and the weeks between keep the last run's), `daily.json` (the Switch's and Steam's best known games' pages' views a day, in the site's 11 languages; a page read little is asked once in 3 or 7 days, each on a day of its own, and the last run's series moved forward between two readings: about 45 % of the requests of asking every page every day, for under 1.1 % of the views moved), `extracts.json` (the first lines of the best known games' English and French pages, `{qid: {lang: text}}`, CC BY-SA 4.0: 2,500 games a Monday, most-translated first, the known ones kept; the sheet credits Wikipedia and links the page) | Monday, every day |
+| `sources/wikipedia/` | `monthly.json` (the best known games' English pages' views a month: the last three whole months, so the pages are asked once a month, and the weeks between keep the last run's), `daily.json` (the Switch's and Steam's best known games' pages' views a day, in the site's 11 languages; a page read little is asked once in 3 or 7 days, each on a day of its own, and the last run's series moved forward between two readings: about 45 % of the requests of asking every page every day, for under 1.1 % of the views moved), `all.json` (every game's pages, on every platform, in the same 11 languages: their views on each of the last 35 days, from Wikimedia's daily dumps; `read` lists the days read, `[]` is a page nobody read, `null` a day before the page was known), `extracts.json` (the first lines of the best known games' English and French pages, `{qid: {lang: text}}`, CC BY-SA 4.0: 2,500 games a Monday, most-translated first, the known ones kept; the sheet credits Wikipedia and links the page) | Monday, every day |
 
 Each file says its source, its licence or terms, the day it was
 collected (`generated`) and its `schema` (1), which moves up like a
@@ -40,7 +40,7 @@ left as it was), and skips the fields it does not know.
 | Source | What it gives | Licence |
 |---|---|---|
 | [Wikidata](https://www.wikidata.org/) | The stores' ids for `links.json` ([P1733](https://www.wikidata.org/wiki/Property:P1733) Steam, [P12332](https://www.wikidata.org/wiki/Property:P12332), [P5944](https://www.wikidata.org/wiki/Property:P5944), [P5971](https://www.wikidata.org/wiki/Property:P5971), [P5999](https://www.wikidata.org/wiki/Property:P5999) PlayStation, [P5885](https://www.wikidata.org/wiki/Property:P5885) Microsoft, [P2725](https://www.wikidata.org/wiki/Property:P2725) GOG, [P6278](https://www.wikidata.org/wiki/Property:P6278) Epic); Switch title ids ([P11072](https://www.wikidata.org/wiki/Property:P11072)), sitelinks, English pages, review scores ([P444](https://www.wikidata.org/wiki/Property:P444)) and their number of reviews ([P7887](https://www.wikidata.org/wiki/Property:P7887)); the games of each machine ([P400](https://www.wikidata.org/wiki/Property:P400)), their traits and, for the old machines, the PS4 and the PS5, their publication dates ([P577](https://www.wikidata.org/wiki/Property:P577)) | CC0 |
-| [Wikimedia pageviews](https://wikitech.wikimedia.org/wiki/Analytics/AQS/Pageviews) | Monthly views of each English Wikipedia page | CC0 |
+| [Wikimedia pageviews](https://wikitech.wikimedia.org/wiki/Analytics/AQS/Pageviews) | Monthly views of each English Wikipedia page, daily views of the best known games' pages; every page's daily views from the [dumps](https://dumps.wikimedia.org/other/pageview_complete/readme.html) ("All Analytics datasets are available under the Creative Commons CC0 dedication") | CC0 |
 | [blawar/titledb](https://github.com/blawar/titledb) | The US eShop's release dates and names, and each game's description, categories and publisher (for `similar.json`) | as published there |
 | [SteamSpy](https://steamspy.com/api.php) | Steam owners and players, for the games also on Steam (Wikidata's Steam id, [P1733](https://www.wikidata.org/wiki/Property:P1733)) | as published there |
 | [Steam's store](https://store.steampowered.com/) (`IStoreBrowseService/GetItems`, `IStoreService/GetTagList`, `ISteamChartsService/GetMostPlayedGames`, no key) | Steam's games: names, reviews, releases, franchises, developers, publishers, tags, most played | [Steam Web API terms](https://steamcommunity.com/dev/apiterms); data from Valve, not endorsed by it |
@@ -62,12 +62,27 @@ a daily run never ask at the same time):
 | `steamspy.com` | 1.05 s | a request a second |
 | `catalog.gog.com`, `displaycatalog.mp.microsoft.com`, `catalog.gamepass.com`, `api.nlib.cc` | 0.2 to 0.25 s | no limit published: a few a second, a few at a time |
 | `wikimedia.org` (pageviews) | 0.1 s | far below its limit |
+| `dumps.wikimedia.org` | two files at a time, one file (some 480 MB) a day once the first 35 are read, 40 minutes a run at most | the dumps allow 3 connections an address; reading one file replaces some 100 000 requests to the API |
 
 IGDB keeps its own pace (4 requests a second, its limit). A **429** waits what `Retry-After` says, a minute
 at least, and is raised at once when it would be longer than half an hour; a **502, 503 or 504** waits what it
 says, or 5, 10, 20 seconds with some jitter. All the waits for one host in a run stop at 45 minutes: past
 that its refusals are raised, and the caller keeps the last run's file (see below), so a service that will not
 answer cannot hold the run. The requests say who asks (`Atlas/1.0 (https://github.com/boreale-labs/Atlas)`).
+
+## What the trends do not use
+
+Other signals of what people play or look for were read for the trends and left out, for what their terms say of a
+public data set that anyone may copy:
+
+| Source | Why not |
+|---|---|
+| Google Trends | its API is an alpha one applies to, with no published terms or quota; its pages are not for programs (`robots.txt` refuses `/explore`) |
+| Twitch, and IGDB's popularity figures that come with it | "Re-syndication and re-distribution of Program Materials or data as available from a Twitch API is prohibited" |
+| YouTube | API data kept 30 days at most, and no "new or derived data or metrics" from it |
+| Reddit | a licence to show content in one's own app, nothing kept beyond it |
+| Steam's players at the moment | given "to end users for their personal use via your Application"; Steam only |
+| GDELT (the press) | open, but it finds a game by its name: "Control" or "Inside" would trend with the news |
 
 ## When a source fails
 
