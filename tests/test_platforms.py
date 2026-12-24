@@ -12,6 +12,7 @@ import build  # noqa: E402
 import common  # noqa: E402
 import platforms  # noqa: E402
 import retro  # noqa: E402
+import schemas  # noqa: E402
 
 A, B = "0100000000010000", "0100000000020000"
 
@@ -46,7 +47,8 @@ class Machines(unittest.TestCase):
     def test_a_folder_each(self):
         rows = [row("Q900001", "Q172742", "Lantern Tale", 30), row("Q900001", "Q183259", "Lantern Tale", 30),
                 row("Q900002", "Q172742", "Quiet Pond", 5)]
-        src = {"wikidata/retro.json": {"rows": rows}}
+        dates = [{"tid": "http://www.wikidata.org/entity/Q900001", "date": "1986-01-01T00:00:00Z", "precision": "9"}]
+        src = {"wikidata/retro.json": {"rows": rows}, "wikidata/retro-dates.json": {"rows": dates}}
         with tempfile.TemporaryDirectory() as out:
             retro.consolidate(lambda n: src.get(n, {}), out, None, datetime.date(2026, 10, 30))
             with open(os.path.join(out, "platforms/nes/games.json")) as f:
@@ -54,6 +56,9 @@ class Machines(unittest.TestCase):
             with open(os.path.join(out, "platforms/snes/popular.json")) as f:
                 snes = json.load(f)
             self.assertEqual(sorted(nes["games"]), ["Q900001", "Q900002"])
+            self.assertEqual(nes["games"]["Q900001"]["first_release"], "1986")
+            self.assertNotIn("first_release", nes["games"]["Q900002"])
+            self.assertEqual(schemas.errors(nes, schemas.KINDS["games"]), [])
             self.assertEqual(nes["platform"], "nes")
             self.assertEqual(nes["schema"], common.SCHEMA)
             self.assertEqual(list(snes["games"]), ["Q900001"])

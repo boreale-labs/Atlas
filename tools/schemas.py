@@ -50,6 +50,7 @@ KINDS = {
     "games": file_schema("A platform's games: name, Wikidata item, release, reviews, traits", {
         "type": "object", "properties": {
             "name": {"type": "string"}, "qid": {"type": "string", "pattern": r"^Q\d+$"}, "release": DAY,
+            "first_release": {"type": "string", "pattern": r"^\d{4}(-\d{2}(-\d{2})?)?$"},
             "slug": {"type": "string"}, "pack": {"type": "boolean"}, "coming_soon": {"type": "boolean"},
             "reviews": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
             "rating": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
