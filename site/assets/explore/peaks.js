@@ -122,7 +122,7 @@ export function openScene(stage, host) {
     shown = depth.filter((m) => { m.on = toward(m.on, keep.has(m) ? 1 : 0); m.pick = toward(m.pick, m.seed === mine ? 1 : m.seed === hovered ? 0.35 : 0); return m.on > 0; });
     const from = Math.floor(dayAt(-12) / grid) * grid, until = dayAt(W + 12), others = mine >= 0 ? 0.45 : 0, step = grid / pace;
     shown.forEach((m, k) => {
-      const start = Math.max(from, Math.floor((FIRST + (m.from - 1) * BIN) / grid) * grid), end = Math.min(until, FIRST + (m.till + 2) * BIN), x0 = X(start);
+      const start = Math.max(from, Math.floor((FIRST + (m.from - 1) * BIN) / grid) * grid), end = Math.min(until, FIRST + (m.till + 2) * BIN + grid), x0 = X(start);
       let top = 0, at = 0;
       m.len = 0; m.day = start; m.summit = null;
       for (let d = start, x = x0; d <= end && m.len < 1024; d += grid, x += step) {
