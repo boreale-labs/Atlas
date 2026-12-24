@@ -1,5 +1,6 @@
 // What the explorer's sky costs a phone, held under a budget, on the built site served:
-// SITE=http://localhost:8000 node tests/js/pace.mjs [chromium|webkit]
+// SITE=http://localhost:8000 node tests/js/pace.mjs [chromium|webkit] [sky|peaks]
+// Every look of the first page (skylooks.js) is held to the same.
 // A runner has no graphics card, so its frames a second say little: they are printed, never judged. What is judged is
 // the same everywhere, or has room to spare: what is loaded, what is kept in memory, the script's work in a frame, and
 // that nothing is drawn when nobody looks or moves.
@@ -7,7 +8,7 @@ import * as engines from "playwright";
 import { appendFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
-const SITE = (process.env.SITE || "http://localhost:8000").replace(/\/$/, ""), ENGINE = process.argv[2] || "chromium", REPORT = process.env.PACE_REPORT === "only";
+const SITE = (process.env.SITE || "http://localhost:8000").replace(/\/$/, ""), ENGINE = process.argv[2] || "chromium", LOOK = process.argv[3] || "sky", REPORT = process.env.PACE_REPORT === "only";
 // Chromium's processor is slowed, for a phone some years old; WebKit has no such switch.
 const SLOWER = ENGINE === "chromium" ? 6 : 1;
 const BUDGET = {
@@ -16,6 +17,7 @@ const BUDGET = {
   "script in a frame, ms (median)": SLOWER > 1 ? 6 : 4,
   "longest wait while loading, ms": 350,        // Chromium alone says it
   "drawings a second, left alone": 0,
+  "endless animations, left alone": 0,
   "drawings a second, scrolled away": 0,
   "drawings a second, on a game's sheet": 0,
   "endless animations on a game's sheet": 0,
@@ -74,6 +76,7 @@ try {
   // Weighed as the site is served, whatever serves it here: text gzipped, fonts and pictures as they are.
   page.on("response", (r) => { if (r.url().startsWith(`${SITE}/`) && r.ok()) sizes.push(r.body().then((b) => (/\.(woff2|webp|png|jpg)$/.test(r.url()) ? b.length : gzipSync(b).length), () => 0)); });
   await page.addInitScript(watch);
+  await page.addInitScript((look) => localStorage.setItem("atlas-look", look), LOOK);
   const drawings = async (ms = 2000) => {
     const before = await page.evaluate(() => window.__pace.drawn);
     await page.waitForTimeout(ms);
@@ -83,10 +86,11 @@ try {
   await page.goto(`${SITE}/fr/explore/`);
   await page.locator(".ks-stage.live").waitFor();
   await page.waitForTimeout(5000);
+  if (await page.locator("#ks-stage").getAttribute("data-look") !== LOOK) throw new Error(`the look is not ${LOOK}`);
   found["first screen, KB gzipped"] = (await Promise.all(sizes)).reduce((a, v) => a + v, 0) / 1024;
   const long = await page.evaluate(() => window.__pace.long);
   if (SLOWER > 1) found["longest wait while loading, ms"] = Math.max(0, ...long);
-  told["drawings a second, the aurora drifting"] = await drawings();
+  told["drawings a second, before it rests"] = await drawings();
 
   const frames = await page.evaluate(() => window.__pace.pinch(3000)), apart = frames.slice(1).map((f, i) => f.now - frames[i].now);
   found["script in a frame, ms (median)"] = at(frames.map((f) => f.ms), 0.5);
@@ -100,6 +104,7 @@ try {
     let bytes = 0;
     for (const c of document.querySelectorAll("#ks-scene canvas")) bytes += c.width * c.height * 4;
     for (const e of document.querySelectorAll("#ks-scene > :not(canvas)")) {
+      if (!e.getClientRects().length) continue;                                   // not there at this size
       const under = parseFloat(getComputedStyle(e, "::after").height) || 0;       // the ground below the mountains
       bytes += (e.clientWidth || width) * ((e.clientHeight || height) + under) * ratio * ratio * 4;
     }
@@ -112,6 +117,7 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(23000);              // REST (sky.js) and some
   found["drawings a second, left alone"] = await drawings();
+  found["endless animations, left alone"] = await page.evaluate(() => document.getElementById("ks-scene").getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
   await page.locator(".ks-row").first().click();
   await page.locator(".g-who h1").waitFor();
   await page.waitForTimeout(1500);
@@ -122,7 +128,7 @@ try {
 }
 
 const round = (v) => Math.round(v * 10) / 10, over = Object.entries(found).filter(([k, v]) => v > BUDGET[k]);
-const lines = [`| ${ENGINE}${SLOWER > 1 ? `, ${SLOWER} times slower` : ""} | measured | budget |`, "|---|---|---|",
+const lines = [`| ${LOOK}, ${ENGINE}${SLOWER > 1 ? `, ${SLOWER} times slower` : ""} | measured | budget |`, "|---|---|---|",
   ...Object.entries(found).map(([k, v]) => `| ${k} | ${round(v)} | ${BUDGET[k]}${v > BUDGET[k] ? " **over**" : ""} |`), ...Object.entries(told).map(([k, v]) => `| ${k} | ${round(v)} | |`)].join("\n");
 console.log(lines);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n${lines}\n`);

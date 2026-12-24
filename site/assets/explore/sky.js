@@ -2,26 +2,24 @@
 // star a game, further right the newer, higher the better known, an aurora over the years many came out, and the shore
 // as the line of time. It draws only when something moves.
 //
-// What every scene is: `openScene(stage, host)` gives { show(choice, years), years(range), point(i), zoom(by), play(on), redraw() }.
+// What every scene is: `openScene(stage, host)` gives { show(choice, years), years(range), point(i), zoom(by), play(on), redraw(), close() }.
 //   show    the games lit: `choice` is choose()'s (skydata.js); `years` [from, to] or null for all of them. The place
 //           (skyplaces.js) may ask for more: `near` opens on its games' years, or on `span`; `tall` uses the height for
 //           games hardly known yet; `trails` (Map: star, %) a trail under those that rise; `path` stars joined in order;
 //           `bright` stars that glint
 //   years   goes to these years; point: marks a game's place (-1: none); zoom: fewer years (under 1) or more
-//   play    false while the scene is not on screen; redraw: more names are there
+//   play    false while the scene is not on screen; redraw: more names are there;
+//           close: another scene takes the stage, nothing of this one listens or draws any more
 // and it tells `host`: free() the part of the stage nothing lies on, moved(range) when the visitor travels,
 // peek(i, x, y, touch) a game under the pointer (-1: none), open(i).
-import { $, LANG, el, t } from "./core.js";
+import { $, el } from "./core.js";
 import { svgEl } from "./land.js";
-import { DAY_MS, NO_DAY, dayOfYear, sky, yearOfDay } from "./skydata.js";
+import { NO_DAY, sky } from "./skydata.js";
 import { auroraDrawing, starDrawing } from "./skygl.js";
 import { marksDrawing } from "./skymarks.js";
+import { DAWN, FIRST, LAST, REST, STILL, WHOLE, between, clockOf, glide, tripOver, writerOf } from "./skytrip.js";
 
-const STILL = window.matchMedia("(prefers-reduced-motion: reduce)"), DAWN = window.matchMedia("(prefers-color-scheme: light)");
-const FIRST = dayOfYear(1970), LAST = dayOfYear(yearOfDay(sky.today) + 3), WHOLE = [dayOfYear(1975), sky.today + 560], BINS = 512;
-const REST = 20000, SETTLE = 4000;     // how long the aurora drifts once nobody touches the page, the last seconds slower and slower
-const between = (v, low, high) => Math.min(high, Math.max(low, v));
-const settle = (p) => 1 - (1 - p) ** 3, glide = (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2);
+const BINS = 512, SETTLE = 4000;     // the aurora's last seconds, slower and slower, before it stands still (REST)
 const STRIP = { ratio: 350 / 1920, shore: 300 / 466 };        // tools/draw_shore.py's picture
 
 // The observatory of the site's home page (tools/site_home.py), its telescope apart: it turns to the star pointed at.
@@ -49,34 +47,33 @@ export function openScene(stage, host) {
     if (S.day[i] >= sky.today && v < 4) height[i] = 0.3 + v + 9 * u * u;
     else height[i] = S.day[i] === NO_DAY ? -999 : Math.max(0.2, v + (v < 28 ? (u + chance(i, 78.233) - 1) * Math.min(6.5, v + 1.5) * (1 - Math.max(0, v - 9) / 21) : u - 0.5));
   }
-  let stars = null, aurora = null, W = 0, H = 0, dpr = 1, slow = false, playing = false, dirty = true, frameAsked = 0, driftAsked = 0;
-  let box = null, view = [...WHOLE], choice = null, known = [], was = null, pointed = -1, many = new Float32Array(BINS), few = 0, mixed = 1, seen = 1e6, raised = 1, grown = 1;
-  const pen = over.getContext("2d"), marks = marksDrawing(under);
+  let stars = null, aurora = null, W = 0, H = 0, dpr = 1, slow = false, playing = false, driftAsked = 0;
+  let box = null, choice = null, known = [], was = null, pointed = -1, many = new Float32Array(BINS), few = 0, mixed = 1, seen = 1e6, raised = 1, grown = 1;
+  const pen = over.getContext("2d"), marks = marksDrawing(under), ended = new AbortController(), { signal } = ended;
 
   /* ---- One clock: a frame is asked only while something moves. */
-  const moves = new Map(), paces = [];
+  const paces = [];
   let last = 0;
-  function move(key, ms, step, how = settle, done) {
-    moves.set(key, { from: performance.now(), ms: STILL.matches ? 0 : ms, step, how, done });
-    wake();
-  }
-  function wake() { dirty = true; stir(); if (!frameAsked && playing) frameAsked = requestAnimationFrame(frame); }
-  function frame(now) {
-    frameAsked = 0;
-    for (const [key, m] of [...moves]) {
-      const p = m.ms ? between((now - m.from) / m.ms, 0, 1) : 1;
-      m.step(m.how(p));
-      dirty = true;
-      if (p >= 1 && moves.get(key) === m) { moves.delete(key); if (m.done) m.done(); }
-    }
-    if (dirty && box) { dirty = false; drawStars(); drawMarks(now); const fading = drawNames(); standLand(); if (moves.size) drawAurora(now); if (fading) dirty = true; }
+  const clock = clockOf({
+    woken: () => stir(),
+    paint(now) {
+      if (!box) return false;
+      drawStars(); drawMarks(now);
+      const fading = drawNames();
+      standLand();
+      if (moves.size) drawAurora(now);
+      return fading;
+    },
     // A device that cannot keep up draws fewer pixels, and its aurora stays still. Not judged on the first seconds,
     // when the page is still loading: play() gives it another chance.
-    if (seen < 1e6) paces.length = 0;
-    else if (!slow && last && now - last < 400 && paces.push(now - last) === 24) { slow = paces.sort((a, b) => a - b)[12] > 40; if (slow) resize(true); paces.length = 0; }
-    last = moves.size || dirty ? now : 0;
-    if (moves.size || dirty) frameAsked = requestAnimationFrame(frame);
-  }
+    paced(now, busy) {
+      if (seen < 1e6) paces.length = 0;
+      else if (!slow && last && now - last < 400 && paces.push(now - last) === 24) { slow = paces.sort((a, b) => a - b)[12] > 40; if (slow) resize(true); paces.length = 0; }
+      last = busy ? now : 0;
+    },
+  }), { moves, move, wake } = clock;
+  const trip = tripOver(stage, host, clock, { box: () => box, home: () => (choice && choice.near ? around(choice) : WHOLE), near: () => !!(choice && choice.near),
+    nearest, point, pointed: () => pointed, spot: (i) => [X(S.at[i]), Y(height[i])] }, signal), { X } = trip, writer = writerOf(pen, phone), { wide } = writer;
   // The curtains drift some fifteen times a second, which is enough for what is that slow; never while the page is hidden,
   // the scene off the screen or paused, nor when the visitor asks for less motion. Left alone for REST, they slow down and
   // stand still, and nothing is drawn any more: a finger, a scroll or a key sets them going from where they were.
@@ -93,9 +90,7 @@ export function openScene(stage, host) {
   function stir() { stirred = performance.now(); if (asleep && playing) drift(); }
 
   /* ---- Where things stand. */
-  const X = (d) => box.left + ((d - view[0]) / (view[1] - view[0])) * (box.right - box.left);
   const Y = (v) => box.base - Math.pow(Math.max(0, v) / 100, 0.85) * (box.base - box.top) * raised;
-  const dayAt = (x) => view[0] + ((x - box.left) / (box.right - box.left)) * (view[1] - view[0]);
   const fine = () => Math.min(window.devicePixelRatio || 1, slow ? 1.5 : 2);
   function resize(again) {
     const w = stage.clientWidth, h = stage.clientHeight;
@@ -117,6 +112,7 @@ export function openScene(stage, host) {
     const w = Math.max(W * 1.15, 760), h = w * STRIP.ratio, k = phone() ? 0.34 : 0.62;
     // The mountains, far away, follow the journey a little: the strip slides, which paints nothing again.
     land.style.height = `${h}px`;
+    const view = trip.view();
     land.style.transform = `translate(${(-between(((view[0] + view[1]) / 2 - FIRST) / (LAST - FIRST), 0, 1) * 140).toFixed(1)}px,${box.shore - h * STRIP.shore}px)`;
     sun.style.transform = `translate(${between(X(sky.today), -400, W + 400)}px,${box.shore}px) scale(4)`;
     tower.style.width = `${240 * k}px`;
@@ -130,7 +126,7 @@ export function openScene(stage, host) {
   const dawn = () => (DAWN.matches ? 1 : 0);
   function drawStars() {
     if (!stars) return;
-    const small = phone();
+    const small = phone(), view = trip.view();
     stars.draw({ from: view[0], to: view[1], w: W, h: H, box: { ...box, top: box.base - (box.base - box.top) * raised }, dpr, mixed, seen, few, dawn: dawn(), size: small ? 0.62 : 1, dense: small ? 0.5 : 1,
       zoom: between(Math.pow((WHOLE[1] - WHOLE[0]) / (view[1] - view[0]), 0.3), 1, 3) });
   }
@@ -143,6 +139,7 @@ export function openScene(stage, host) {
   }
   function drawAurora(now) {
     if (now) blow(now);
+    const view = trip.view();
     if (aurora && box) aurora({ from: view[0], to: view[1], w: W, box, shore: box.shore, ceiling: phone() ? 20 : 90, first: FIRST, last: LAST, many, seen, time: STILL.matches ? 40 : air, dawn: dawn() });
   }
   function light() {
@@ -152,46 +149,12 @@ export function openScene(stage, host) {
   }
   // A phone takes the drawing back from a page left in the background, then gives it again.
   for (const c of [points, veil]) {
-    c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (c === points) stars = null; else aurora = null; });
-    c.addEventListener("webglcontextrestored", () => { light(); wake(); drawAurora(0); });
+    c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (c === points) stars = null; else aurora = null; }, { signal });
+    c.addEventListener("webglcontextrestored", () => { light(); wake(); drawAurora(0); }, { signal });
   }
 
-  /* ---- The shore's years and the best known games' names. */
-  const tags = new Map(), widths = new Map(), labels = new Map();
-  const monthly = new Intl.DateTimeFormat(LANG, { month: "short", year: "2-digit", timeZone: "UTC" }), yearly = new Intl.DateTimeFormat(LANG, { year: "numeric", timeZone: "UTC" });
-  // A mark's words, written once: a formatter a frame cost more than all the stars.
-  const label = (d, months) => { const k = months ? d : `y${d}`; if (!labels.has(k)) labels.set(k, (months ? monthly : yearly).format(d * DAY_MS)); return labels.get(k); };
-  const cut = (s, most) => (s.length > most ? `${s.slice(0, most - 1).trimEnd()}…` : s);
-  const wide = (s, font) => { const k = font + s; if (!widths.has(k)) { pen.font = font; widths.set(k, pen.measureText(s).width); } return widths.get(k); };
-  function drawYears(ink, warm, light) {
-    pen.lineJoin = "round"; pen.lineWidth = 5; pen.strokeStyle = "rgba(243,247,252,.6)";
-    const span = (view[1] - view[0]) / 365.25, step = [1 / 12, 0.25, 0.5, 1, 2, 5, 10, 20].find((s) => span / s <= (box.right - box.left) / (phone() ? 66 : 90)) || 20;
-    pen.textBaseline = "alphabetic";
-    pen.fillStyle = `rgba(${ink},.3)`;
-    pen.fillRect(box.left, box.shore - 1, box.right - box.left, 1.5);
-    const y0 = Math.floor(yearOfDay(view[0]) / Math.max(1, step)) * Math.max(1, step), now = X(sky.today), font = "500 14px Figtree, sans-serif", word = t("x_sky_today");
-    const half = wide(word, "600 14px Figtree, sans-serif") / 2, nowAt = between(now, box.left + half, box.right + 8 - half), nowShown = now > box.left && now < box.right + 4;
-    pen.font = font;
-    pen.textAlign = "center";
-    for (let k = 0; k < 400; k++) {
-      const d = dayOfYear(y0, Math.round(k * step * 12)), x = X(d);
-      if (d > view[1]) break;
-      if (x < box.left + 4 || x > box.right - 4) continue;
-      pen.fillStyle = `rgba(${ink},.5)`;
-      pen.fillRect(x - 0.5, box.shore - 5, 1, 9);
-      const text = label(d, step < 1), room = wide(text, font) / 2;
-      if ((nowShown && Math.abs(x - nowAt) < room + half + 10) || x < box.left + room || x > box.right - room) continue;
-      pen.fillStyle = `rgba(${ink},.9)`;
-      if (light) pen.strokeText(text, x, box.shore + 22);
-      pen.fillText(text, x, box.shore + 22);
-    }
-    if (!nowShown) return;
-    pen.fillStyle = `rgb(${warm})`;
-    pen.fillRect(now - 1, box.shore - 1, 2, 9);
-    pen.font = "600 14px Figtree, sans-serif";
-    if (light) pen.strokeText(word, nowAt, box.shore + 22);
-    pen.fillText(word, nowAt, box.shore + 22);
-  }
+  /* ---- The best known games' names. */
+  const tags = new Map(), cut = (s, most) => (s.length > most ? `${s.slice(0, most - 1).trimEnd()}…` : s);
   // A name keeps its place while it fits, so that none blinks along the way; then each part of the sky gets its best
   // known games, so that it reads from one end to the other. True while a name is coming or going.
   function drawNames() {
@@ -202,7 +165,7 @@ export function openScene(stage, host) {
       pen.fillStyle = `rgba(${ink},.8)`;
       for (const i of choice.order.slice(0, 2500)) { const x = X(S.at[i]); if (x > box.left && x < box.right) { const r = 0.6 + S.renown[i] / 45; pen.fillRect(x - r / 2, Y(height[i]) - r / 2, r, r); } }
     }
-    drawYears(ink, day ? "122,62,0" : "255,201,131", day);
+    writer.years({ view: trip.view(), box, X, ink, warm: day ? "122,62,0" : "255,201,131", light: day });
     if (seen < sky.today || !choice) return false;
     const font = small ? "500 13px Figtree, sans-serif" : "500 14px Figtree, sans-serif", most = small ? 5 : 20, long = small ? 20 : 26, taken = [], keep = new Set();
     if (small) taken.push([box.right - 90, box.shore - 60, W, box.shore]);
@@ -257,28 +220,6 @@ export function openScene(stage, host) {
     return fading;
   }
 
-  /* ---- Travelling. */
-  // What "all the years" are for the games lit: a place's own, else the whole sky.
-  const home = () => (choice && choice.near ? around(choice) : WHOLE);
-  const isWhole = () => view[1] - view[0] > (WHOLE[1] - WHOLE[0]) * 0.985;
-  let telling = 0;
-  const tell = () => { clearTimeout(telling); telling = setTimeout(() => host.moved(isWhole() ? null : [...view]), 160); };
-  function bound([a, b]) {
-    const whole = WHOLE[1] - WHOLE[0], size = between(b - a, 60, whole), start = between((a + b) / 2 - size / 2, WHOLE[0], WHOLE[1] - size);
-    return [start, start + size];
-  }
-  function fly(to, ms = 900, told = true) {
-    const [a, b] = bound(to), [a0, b0] = view, w0 = b0 - a0, w1 = b - a, m0 = (a0 + b0) / 2, m1 = (a + b) / 2;
-    move("view", ms, (p) => {
-      const w = Math.exp(Math.log(w0) + (Math.log(w1) - Math.log(w0)) * p), k = Math.abs(w1 - w0) < 1 ? p : (w - w0) / (w1 - w0), m = m0 + (m1 - m0) * k;
-      view = [m - w / 2, m + w / 2];
-    }, glide, told ? tell : null);
-  }
-  const jump = (to) => { moves.delete("view"); view = bound(to); wake(); tell(); };
-  function zoom(by, x = (box.left + box.right) / 2, ms = 350) {
-    const d = dayAt(x), to = [d - (d - view[0]) * by, d + (view[1] - d) * by];
-    if (ms) fly(to, ms); else jump(to);
-  }
   // Where the games lit are: the whole sky when nothing is asked, else their years.
   function around({ order, span }) {
     if (span) return span;
@@ -289,9 +230,6 @@ export function openScene(stage, host) {
     return [a - pad, b + pad];
   }
 
-  /* ---- The finger, the mouse, the keys. */
-  const fingers = new Map();
-  let gone = 0, speed = 0, pinch = 0, edge = 0, atTime = 0, looking = 0;
   function nearest(x, y, reach) {
     let best = -1, score = Infinity;
     if (!choice || y > box.shore) return -1;
@@ -305,83 +243,6 @@ export function openScene(stage, host) {
     }
     return best;
   }
-  const place = (e) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const ours = (e) => !e.target.closest("a, button, input, .ks-panel");
-  function look(i, touch) { point(i); host.peek(i, i < 0 ? 0 : X(S.at[i]), i < 0 ? 0 : Y(height[i]), touch); }
-  stage.addEventListener("pointerdown", (e) => {
-    if (!ours(e) || e.button) return;
-    fingers.set(e.pointerId, e);
-    moves.delete("throw");
-    if (fingers.size === 1) { gone = 0; edge = stage.getBoundingClientRect().left; }
-    speed = 0; pinch = 0; atTime = e.timeStamp;
-  });
-  stage.addEventListener("pointermove", (e) => {
-    const old = fingers.get(e.pointerId);
-    if (!old) {
-      if (e.pointerType !== "mouse" || looking) return;
-      looking = requestAnimationFrame(() => {
-        looking = 0;
-        if (e.target.closest && e.target.closest(".ks-peek")) return;
-        const i = ours(e) ? nearest(...place(e), 16) : -1;
-        stage.classList.toggle("hit", i >= 0);
-        if (i !== pointed && (i >= 0 || ours(e))) look(i, false);
-      });
-      return;
-    }
-    fingers.set(e.pointerId, e);
-    const all = [...fingers.values()];
-    if (all.length === 2) {
-      const wideNow = Math.max(24, Math.abs(all[0].clientX - all[1].clientX));
-      if (pinch) zoom(pinch / wideNow, (all[0].clientX + all[1].clientX) / 2 - edge, 0);
-      pinch = wideNow; gone = 99;
-      return;
-    }
-    const dx = e.clientX - old.clientX;
-    gone += Math.abs(dx) + Math.abs(e.clientY - old.clientY) * 0.5;
-    if (gone < 6) return;
-    if (!stage.hasPointerCapture(e.pointerId)) stage.setPointerCapture(e.pointerId);
-    stage.classList.add("drag");
-    const days = (view[1] - view[0]) / (box.right - box.left);
-    jump([view[0] - dx * days, view[1] - dx * days]);
-    speed = speed * 0.6 + (dx / Math.max(1, e.timeStamp - atTime)) * 0.4;
-    atTime = e.timeStamp;
-  });
-  function lift(e) {
-    if (!fingers.delete(e.pointerId)) return;
-    pinch = 0;
-    if (fingers.size) return;
-    stage.classList.remove("drag");
-    if (e.type !== "pointerup") return;
-    if (gone < 6) {
-      const [x, y] = place(e), touch = e.pointerType !== "mouse", i = nearest(x, y, touch ? 26 : 16);
-      if (y > box.shore - 4) { zoom(0.4, between(x, box.left, box.right), 700); return; }
-      if (i >= 0 && !touch) host.open(i); else look(i, touch);
-    } else if (Math.abs(speed) > 0.15 && e.timeStamp - atTime < 60) {
-      const v = speed;
-      let done = 0;
-      move("throw", STILL.matches ? 1 : 900, (p) => { const go = v * 260 * (p - done) * ((view[1] - view[0]) / (box.right - box.left)); done = p; view = bound([view[0] - go, view[1] - go]); }, settle, tell);
-    }
-  }
-  stage.addEventListener("pointerup", lift);
-  stage.addEventListener("pointercancel", lift);
-  stage.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !fingers.size) { stage.classList.remove("hit"); look(-1, false); } });
-  // The wheel scrolls the page as anywhere; sideways it travels, and with Ctrl (a pinch on a touchpad) it zooms.
-  stage.addEventListener("wheel", (e) => {
-    if (!ours(e)) return;
-    const side = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-    if (!side && !e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    const days = ((view[1] - view[0]) / (box.right - box.left)) * e.deltaX;
-    if (e.ctrlKey || e.metaKey) zoom(Math.exp(between(e.deltaY, -60, 60) * 0.008), place(e)[0], 0); else jump([view[0] + days, view[1] + days]);
-  }, { passive: false });
-  stage.addEventListener("keydown", (e) => {
-    if (e.target !== stage || e.ctrlKey || e.metaKey || e.altKey) return;
-    const far = (view[1] - view[0]) * 0.2;
-    const to = { ArrowLeft: () => fly([view[0] - far, view[1] - far], 300), ArrowRight: () => fly([view[0] + far, view[1] + far], 300),
-      "+": () => zoom(0.6), "=": () => zoom(0.6), "-": () => zoom(1.7), 0: () => fly(home()), Home: () => fly(home()) }[e.key];
-    if (to) { e.preventDefault(); to(); }
-  });
-
   /* ---- What the first page asks. */
   function point(i) { if (i !== pointed) { pointed = i; wake(); } }
   function show(next, range) {
@@ -408,21 +269,31 @@ export function openScene(stage, host) {
     move("grown", next.path ? 1600 : 1000, (p) => { grown = p; }, glide);
     // The first time, the stars come up in the order the games came out.
     if (!was) {
-      view = bound(range || around(next));
+      trip.start(range || around(next));
       if (!STILL.matches) { seen = FIRST; move("rise", 2200, (p) => { seen = FIRST + (LAST + 600 - FIRST) * p; }, glide, () => { seen = 1e6; drift(); }); }
-    } else fly(range || around(next), 900, false);
+    } else trip.fly(range || around(next), 900, false);
     if (STILL.matches) requestAnimationFrame(() => drawAurora(0));
   }
   function play(on) {
     playing = on;
-    if (on) { if (slow) { slow = false; paces.length = 0; resize(true); } else resize(); airAt = performance.now(); wake(); drift(); } else { cancelAnimationFrame(frameAsked); frameAsked = 0; clearTimeout(driftAsked); last = 0; }
+    if (on) { if (slow) { slow = false; paces.length = 0; resize(true); } else resize(); airAt = performance.now(); clock.run(true); drift(); } else { clock.run(false); clearTimeout(driftAsked); last = 0; }
   }
   light();
-  new ResizeObserver(() => { if (playing) resize(); }).observe(stage);
-  for (const type of ["pointerdown", "pointermove", "wheel", "scroll", "keydown"]) window.addEventListener(type, stir, { passive: true });
-  for (const m of [STILL, DAWN]) m.addEventListener("change", () => { wake(); drawAurora(0); drift(); });
+  const watch = new ResizeObserver(() => { if (playing) resize(); });
+  watch.observe(stage);
+  for (const type of ["pointerdown", "pointermove", "wheel", "scroll", "keydown"]) window.addEventListener(type, stir, { passive: true, signal });
+  for (const m of [STILL, DAWN]) m.addEventListener("change", () => { wake(); drawAurora(0); drift(); }, { signal });
   resize();
-  const names = Promise.all(["500 14px Figtree", "600 14px Figtree"].map((f) => document.fonts.load(f))).then(() => { widths.clear(); wake(); });
+  const names = Promise.all(["500 14px Figtree", "600 14px Figtree"].map((f) => document.fonts.load(f))).then(() => { writer.forget(); wake(); });
   names.catch(() => {});
-  return { show, point, play, zoom, years: (range) => (range ? fly(range) : fly(home(), 900, !(choice && choice.near))), redraw: wake };
+  return {
+    show, point, play, zoom: trip.zoom, years: trip.years, redraw: wake,
+    close() {
+      play(false);
+      ended.abort();
+      watch.disconnect();
+      // A browser keeps a few drawings of this kind at once: these are given back now, not when it finds the time.
+      for (const c of [points, veil]) { const gl = c.getContext("webgl"), lose = gl && gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext(); }
+    },
+  };
 }

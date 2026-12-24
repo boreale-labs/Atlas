@@ -12,7 +12,7 @@ python3 tools/check_site.py build         # links, catalogs, CSP, the explorer's
 python3 -m http.server -d build           # then http://localhost:8000/
 SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --skip data --skip x   # phones to desktop, with axe (Playwright; site.yml's adds the explorer's views)
 SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (WCAG 2.2 A and AA, targets of 24 px) on the pages, wide and on a phone
-SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a budget (add `-- webkit` for Safari's engine)
+SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a budget (`-- webkit` for Safari's engine, `-- chromium peaks` for the mountains)
 ```
 
 - `.github/workflows/site.yml` builds the site and publishes it to GitHub Pages after each successful `build` or `daily` run, at each push to main touching it, and on demand. Its build and checks are `.github/workflows/site-build.yml`, which `test.yml` also calls on a pull request touching the site: `ci-ok`, the required check, waits for them.
@@ -60,10 +60,13 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `router.js` | `route()`, `go()`, `setStatus()`, the empty state |
 | `show.js` | `show()` and `render()` (which view the address asks for), the saved views |
 | `tiles.js` | A game as a row, a tile or a card; trend, critics, score, bars; the lean toward the pointer |
-| `skyhome.js` | The first page of all the platforms: the search, the filters, the list, the address, and which scene is over it (`SCENES`) |
+| `skyhome.js` | The first page of all the platforms: the search, the filters, the list, the address, and the scene over it |
+| `skylooks.js` | The looks of the first page (`LOOKS`): which scene stands over the list, the one chosen, its words |
 | `skydata.js` | The sky's data: the stars, the names, `choose()` and `counts()` |
 | `skyplaces.js` | The sky's places: what each says, a game's figure and heading in its list, what it asks the scene to draw |
-| `sky.js`, `skygl.js`, `skymarks.js` | The scene "sky", loaded on demand: the stars, the aurora, the shore's years, moving about; its two WebGL drawings; the trails, the constellation and the glints over them |
+| `skytrip.js` | What the scenes over the years share: the clock that draws only while something moves, the travelling (finger, wheel, keys), the line of the years |
+| `peaks.js` | The scene "mountains", loaded on demand: a platform a mountain |
+| `sky.js`, `skygl.js`, `skymarks.js` | The scene "sky", loaded on demand: the stars, the aurora, the names; its two WebGL drawings; the trails, the constellation and the glints over them |
 | `home.js` | Lists, a platform's first page (hero, confetti, roulette), the rows under both, `homeView()` |
 | `search.js` | `near()`, `find()`, `findAll()`, the suggestions and the search box's keys |
 | `browse.js`, `controls.js` | The browse view (facets, sort, pages); the layout, platform picker and filters panel |
@@ -113,7 +116,15 @@ The first page of all the platforms (`#all/home`, or no address) opens on a sky 
   - A search in a place looks among its games, and offers the same words in the whole sky.
 - **What it costs**: a frame is drawn only while something moves; the aurora drifts some 15 times a second and stops with the pause button, off the screen, in a hidden tab, with reduced motion, and on a device that cannot keep up (which also gets fewer pixels, until the sky is opened again). Left alone for 20 seconds (`REST` in `sky.js`) it slows down and stands still; a finger, a scroll or a key starts it again. A game's drawn landscape rests after half a minute as well. Without WebGL the 2 500 best known are drawn as dots.
 - **Its budget** (`tests/js/pace.mjs`, in `test.yml`'s `smoke` job, Chromium slowed six times and WebKit): what the first screen loads, what the scene keeps in memory, the script's work in a frame, the longest wait while loading, and no drawing at all when the sky is left alone, scrolled away or under a game's sheet. A change that goes over it fails the check; raise a figure only on purpose. Another scene is held to the same.
-- **Another scene** is a module with the same `openScene(stage, host)` (described at the head of `sky.js`), added to `SCENES`. What a place asks of it beside the stars to light (`near`, `span`, `tall`, `trails`, `path`, `bright`) may be ignored. The data, the panel and the address are not its business.
+- **The looks** (`LOOKS` in `skylooks.js`): the button at the foot of the scene, at its head on a phone, opens the list of them. The one chosen is kept in the browser (`atlas-look`), the sky being the one that opens at first; the search, the filters, the place, the address and the list are the same under each, and only the module of the one chosen is loaded.
+- **The mountains** (`peaks.js`): every platform is a mountain, as high at each year as it had games then.
+  - The genre asked changes their shape. The heights go by a root of the number of games (`LOW`), or Steam alone would be seen, and the highest on screen takes the whole height: going nearer the old machines makes them grow. The number under a name is the platform's games.
+  - A game counts at its first release, wherever that was, as in the sky: its date on each platform is not in `sky.json`.
+  - Those drawn are the highest of each part of the years on screen, then the highest: 15, or 8 on a phone.
+  - A press on a mountain asks for its platform, a second one or a press on the open sky for all of them.
+  - The platform's best known games, and those of a search or of a place, are lights on the slopes, the better known the higher up.
+  - One canvas, no WebGL. On a wide screen the mist is two elements moved by CSS, which wait while anything else moves and rest after `REST` as the aurora does; a phone has none, nor the mountains' image in the lake.
+- **Another look** is a line in `LOOKS`, its texts, and a module with the same `openScene(stage, host)` (described at the head of `sky.js`), `close()` included. One over the years takes its clock and its travelling from `skytrip.js`. What a place asks of it beside the stars to light (`near`, `span`, `tall`, `trails`, `path`, `bright`) may be ignored. The data, the panel and the address are not its business. Its budget is the sky's: add it to the `pace` step of `test.yml`.
 - The mountains and the lake are `assets/sky/night.webp` and `dawn.webp`, drawn by `tools/draw_shore.py` from boreale-site's landscape. The observatory is the project page's, its telescope turned to the star pointed at.
 - The games with no date (some 2 900) are in the list and the count, not in the sky.
 

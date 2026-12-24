@@ -78,6 +78,30 @@ try {
   await up.locator(".ks-places [data-place=mine]").click();
   await up.locator("#ks-none").waitFor();
   assert.equal(await up.locator(".ks-row").count(), 0, "no star of one's own yet, and it says how to have one");
+  // Another look over the same games: chosen by its button, it keeps what is asked, and is there again at the next visit.
+  await up.goto(`${SITE}/explore/#all/home?genre=puzzle`, { waitUntil: "networkidle" });
+  await up.locator(".ks-stage.live").waitFor();
+  await up.waitForTimeout(1000);                 // the count has run to its end
+  const games = await up.locator("#ks-count").textContent();
+  await up.locator("#ks-look").click();
+  await up.locator(".ks-pick-look li:nth-child(2) button").click();
+  await up.locator(".ks-stage.live[data-look=peaks]").waitFor();
+  assert.equal(await up.locator("#ks-count").textContent(), games, "another look keeps the games asked");
+  assert.match(up.url(), /#all\/home\?genre=puzzle$/, "and the address");
+  await up.goto(`${SITE}/explore/`);
+  await up.reload({ waitUntil: "networkidle" });
+  await up.locator(".ks-stage.live[data-look=peaks]").waitFor();
+  await up.waitForTimeout(4000);                 // the mountains are up
+  // A press on a mountain asks for its platform, and one on the open sky for them all again.
+  const { x, y, width } = await up.locator("#ks-stage").boundingBox(), foot = await up.locator("#ks-stage").evaluate((s) => s.clientHeight - 118);
+  await up.mouse.click(x + width * 0.42, y + foot - 12);
+  await up.waitForURL(/#all\/home\?platform=[\w-]+$/);
+  await up.waitForTimeout(1500);
+  await up.mouse.click(x + width * 0.3, y + foot * 0.45);
+  await up.waitForURL((url) => !url.hash.includes("platform"));
+  await up.locator("#ks-look").click();
+  await up.locator(".ks-pick-look li:nth-child(1) button").click();
+  await up.locator(".ks-stage.live[data-look=sky]").waitFor();
   // Stats and Play are pages of their own, a press away in the header.
   for (const view of ["stats", "play"]) {
     await up.locator(`.top a[href$="#all/${view}"]`).first().click();
@@ -86,13 +110,14 @@ try {
   }
   await up.context().close();
   // On a phone the sky leaves the first screen to the games; nothing is wider than the window.
-  for (const [width, height] of [[390, 664], [320, 568]]) {
+  for (const [width, height, look] of [[390, 664, "sky"], [320, 568, "sky"], [390, 664, "peaks"], [320, 568, "peaks"]]) {
     const small = await (await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })).newPage();
-    watch(small, `sky ${width}`);
+    watch(small, `${look} ${width}`);
+    await small.addInitScript((name) => localStorage.setItem("atlas-look", name), look);
     await small.goto(`${SITE}/fr/explore/`, { waitUntil: "networkidle" });
     const bar = (await small.locator(".bottombar:visible").boundingBox()).y, rows = await small.locator(".ks-row").evaluateAll((all) => all.slice(0, 5).map((r) => r.getBoundingClientRect().bottom));
     assert.ok(rows.filter((y) => y <= bar).length >= (height > 600 ? 3 : 1), `games on the first screen of ${width}x${height}: ${rows.map(Math.round)} over ${Math.round(bar)}`);
-    assert.equal(await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `the sky is no wider than ${width}`);
+    assert.equal(await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `the ${look} are no wider than ${width}`);
     for (const place of ["week", "soon"]) {
       await small.locator(`.bottombar:visible [data-place=${place}]`).click();
       await small.locator(`.ks-row .ks-n.${place === "week" ? "up" : "when"}`).first().waitFor();
@@ -136,6 +161,14 @@ try {
         .then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`)), AXE_TAGS);
       assert.deepEqual(found, [], `axe ${width}px ${route || "/"}`);
     }
+    await axed.evaluate(() => localStorage.setItem("atlas-look", "peaks"));
+    await axed.goto(`${SITE}/explore/`);
+    await axed.reload({ waitUntil: "networkidle" });
+    await axed.locator(".ks-stage.live[data-look=peaks]").waitFor();
+    await axed.locator("#ks-look").click();
+    await axed.evaluate(AXE);
+    const inPeaks = await axed.evaluate((tags) => window.axe.run(document, { runOnly: { type: "tag", values: tags } }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`)), AXE_TAGS);
+    assert.deepEqual(inPeaks, [], `axe ${width}px the mountains, their looks open`);
   }
 
   // A sheet, on a phone: the game fills the page and nothing is wider than the window, whatever the address it came by;
