@@ -103,4 +103,19 @@ test("sheet: the critics and the players say whose they are and how many reviews
   assert.deepEqual(lines([ps5, steam]), [["78", "/ 100", "OpenCritic", "x_review_count"], ["90\u00a0%", "Steam", "x_review_count"]]);
   assert.deepEqual(lines([{ p: "switch", id: "1", critics: [88, 40, "Metacritic"], steam: { app: 10, positive: 30, negative: 10 } }]),
     [["88", "/ 100", "Metacritic", "x_review_count"], ["75\u00a0%", "Steam (PC)", "x_review_count"]], "Metacritic's average is the machine's own");
+
+test("the sky: the search, the platform and the genre, and how many each has", () => {
+  const { api } = load(), names = ["Portal", "Portal 2", "Old Portal", "Moss Road", "Pokémon"];
+  const stars = { platforms: ["steam", "switch"], genres: ["puzzle", "racing"], sets: { platforms: [[0], [0, 1]], genres: [[0], [1], []] },
+    platformsOf: [0, 1, 1, 0, 1], genresOf: [0, 0, 2, 1, 1], renown: [90, 95, 80, 40, 30] };
+  const order = (asked) => api.choose(asked).order;
+  api.setSky({ stars: null, names, folded: names.map(api.fold), n: names.length });
+  assert.deepEqual(order({ q: "moss" }), [3], "the names alone can be searched, before the stars");
+  api.setSky({ stars });
+  assert.deepEqual(order({}), [0, 1, 2, 3, 4]);
+  assert.deepEqual(order({ q: "portal" }), [0, 1, 2], "the very name first, then the ones that start with it");
+  assert.deepEqual(order({ q: "pokemon" }), [4], "accents do not count");
+  assert.deepEqual(order({ platform: "switch", genre: "racing" }), [4]);
+  assert.deepEqual(api.counts("platforms", {}), [["steam", 5], ["switch", 3]]);
+  assert.deepEqual(api.counts("platforms", { platform: "steam", genre: "racing" }), [["steam", 2], ["switch", 1]], "a filter's counts keep the other one");
 });

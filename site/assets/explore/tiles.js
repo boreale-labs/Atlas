@@ -1,7 +1,8 @@
 // A game as a tile, a card or a row, what is drawn on them (trend, critics, score, bars), their entrance, the lean
 // toward the pointer and a click on a result.
 import { LANG, NOTION, el, icon, iconOf, labelOf, num, results, t } from "./core.js";
-import { STORE_PICTURES, drawnCover, proxied } from "./media.js";
+import { drawnTile } from "./land.js";
+import { STORE_PICTURES, proxied } from "./media.js";
 import { nameOf } from "./router.js";
 import { TRAIL } from "./sheetnav.js";
 import { setFlying } from "./show.js";
@@ -22,7 +23,7 @@ export function tileOrigin(kind, ref, pic) {
 
 export function tile(kind, ref, name, thumb, pic) {
   const cls = thumb ? "tile thumb" : "tile";
-  const draw = () => drawnCover({ id: ref, name }, cls);
+  const draw = () => drawnTile({ id: ref, name }, cls);
   const origin = tileOrigin(kind, ref, pic);
   if (!origin) return draw();
   const [w, h] = thumb ? [128, 60] : [320, 150];
@@ -146,12 +147,17 @@ document.addEventListener("pointerout", (e) => {
   if (c && !c.contains(e.relatedTarget)) for (const v of ["--rx", "--ry", "--mx", "--my"]) c.style.removeProperty(v);
 });
 
+// A game pressed in a list: its picture grows into the sheet's, and the list is kept for the sheet's pager and the way
+// back (sheetnav.js). `links`: the list's, in order; `pic`: the picture that flies.
+const SHEET_LINK = /^#(game|[\w-]+\/game)\//;
+export function depart(links, pic, n) {
+  const rows = links.slice(0, 400).map((x) => [x.getAttribute("href"), ((x.querySelector(".name") || x).textContent || "").trim()]);
+  if (pic && document.startViewTransition) { pic.style.setProperty("view-transition-name", "game-pic"); setFlying(pic); }
+  try { sessionStorage.setItem(TRAIL, JSON.stringify({ hash: location.hash, y: Math.round(window.scrollY), n, rows })); } catch (err) { /* no storage: no trail */ }
+}
+export const plainClick = (e, a) => a && !(e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) && SHEET_LINK.test(a.getAttribute("href"));
 results.addEventListener("click", (e) => {
   const a = e.target.closest && e.target.closest("a[href^='#']");
-  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || !/^#(game|[\w-]+\/game)\//.test(a.getAttribute("href"))) return;
-  const rows = [...results.querySelectorAll("a[href^='#']")].filter((x) => /^#(game|[\w-]+\/game)\//.test(x.getAttribute("href"))).slice(0, 400)
-    .map((x) => [x.getAttribute("href"), ((x.querySelector(".name") || x).textContent || "").trim()]);
-  const pic = a.querySelector("figure, img");
-  if (pic && document.startViewTransition) { pic.style.setProperty("view-transition-name", "game-pic"); setFlying(pic); }
-  try { sessionStorage.setItem(TRAIL, JSON.stringify({ hash: location.hash, y: Math.round(window.scrollY), n: results.children.length, rows })); } catch (err) { /* no storage: no trail */ }
+  if (!plainClick(e, a)) return;
+  depart([...results.querySelectorAll("a[href^='#']")].filter((x) => SHEET_LINK.test(x.getAttribute("href"))), a.querySelector("figure, img"), results.children.length);
 });

@@ -12,7 +12,7 @@ const DIR = fileURLToPath(new URL("../../site/assets/explore/", import.meta.url)
 const FILES = readdirSync(DIR).filter((f) => f.endsWith(".js")).sort();
 
 test("every module is reached from main.js", () => {
-  assert.deepEqual(moduleOrder().sort(), FILES);
+  assert.deepEqual(moduleOrder("main.js", true).sort(), FILES);
 });
 
 test("no module grows past 450 lines", () => {

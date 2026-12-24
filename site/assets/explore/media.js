@@ -1,5 +1,5 @@
 // A game's pictures: covers, the gallery and its viewer, the wide picture and the colour of a sheet.
-import { SVG, el, num, t } from "./core.js";
+import { el, num, t } from "./core.js";
 
 // The pictures of a game (tools/tech.py's `img`: the stores' own names for them). The visitor's browser
 // never asks a store: it asks wsrv.nl (an image cache and resize service in the European Union), which asks
@@ -74,29 +74,6 @@ export const hueOf = (text) => {
   for (const c of String(text)) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0;
   return h % 360;
 };
-
-// A cover drawn by the page: no tracker, no request, always there.
-export function drawnCover(m, extra) {
-  const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("viewBox", "0 0 460 215");
-  svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
-  svg.setAttribute("aria-hidden", "true");
-  const hue = hueOf(m.qid || m.id || m.name || "");
-  const rect = document.createElementNS(SVG, "rect");
-  for (const [k, v] of [["width", "460"], ["height", "215"], ["fill", `hsl(${hue} 42% 22%)`]]) rect.setAttribute(k, v);
-  svg.append(rect);
-  const glow = document.createElementNS(SVG, "circle");
-  for (const [k, v] of [["cx", "360"], ["cy", "40"], ["r", "170"], ["fill", `hsl(${(hue + 40) % 360} 60% 38%)`], ["opacity", "0.35"]]) glow.setAttribute(k, v);
-  svg.append(glow);
-  const genre = m.traits && m.traits.genres && m.traits.genres[0];
-  if (genre && document.getElementById(`i-g-${genre}`)) {
-    const use = document.createElementNS(SVG, "use");
-    for (const [k, v] of [["href", `#i-g-${genre}`], ["x", "290"], ["y", "30"], ["width", "150"], ["height", "150"],
-      ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "1.2"], ["opacity", "0.35"]]) use.setAttribute(k, v);
-    svg.append(use);
-  }
-  return el("figure", { class: `cover drawn${extra ? ` ${extra}` : ""}` }, svg, el("figcaption", { text: m.name || m.id || "" }));
-}
 
 // A screenshot opens in a dialog on the page (arrows, Escape, a swipe) instead of a new tab; the link still goes
 // to the picture for a middle click. Only the opened picture is fetched at its large size.

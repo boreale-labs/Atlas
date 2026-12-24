@@ -15,7 +15,7 @@ const ROUTES = ["explore/#switch/popular", "explore/#steam/trending", "explore/#
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 // The pages that axe reads (WCAG 2.2 A and AA: names, contrasts, targets of 24 px at least) on a desktop and a phone.
-const AXE_ROUTES = ["", "status/", "explore/", "explore/#switch/popular", "explore/#switch/browse", "explore/#steam/stats",
+const AXE_ROUTES = ["", "status/", "explore/", "explore/#steam/home", "explore/#switch/popular", "explore/#switch/browse", "explore/#steam/stats",
   "explore/#game/Q279446", "explore/#steam/game/620", "explore/#game/Q1"];
 
 const problems = [];
@@ -38,12 +38,47 @@ try {
     if (!/favorites$/.test(route)) assert.ok(await page.locator("#x-results li, #x-results a").count() > 0, `${route}: nothing listed`);
   }
 
-  // The first screen: the featured game stays at 320 px, and the picker is the only platform control on the page of all
-  // the platforms (the scope pill says it twice there); on a platform the pill is back.
-  await page.goto(`${SITE}/explore/`, { waitUntil: "networkidle" });
+  // The sky (explore/ without an address): the scene opens, the search and the filters bring the list and the address with
+  // them, and a sheet's way back finds the list as it was.
+  const up = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  watch(up, "sky");
+  await up.goto(`${SITE}/explore/`, { waitUntil: "networkidle" });
+  await up.locator(".ks-stage.live").waitFor();
+  const first = up.locator(".ks-row .name").first(), whole = await up.locator("#ks-count").textContent(), best = await first.textContent();
+  await up.locator("#ks-q").fill(best);
+  await up.waitForFunction((n) => document.getElementById("ks-count").textContent !== n, whole);
+  assert.equal(await first.textContent(), best, "the search finds the game by its name");
+  await up.keyboard.press("Escape");
+  await up.locator("#ks-platform").click();
+  await up.locator(".ks-pick li:nth-child(2) button").click();
+  assert.match(up.url(), /#all\/home\?platform=[\w-]+$/, "the address keeps the platform");
+  await up.locator("#ks-stage").focus();
+  await up.keyboard.press("+");
+  await up.waitForURL(/&years=\d{4}-\d{4}$/);
+  const asked = up.url(), listed = await up.locator(".ks-row").count();
+  await up.locator(".ks-row").nth(1).click();
+  await up.locator(".g-who h1").waitFor();
+  await up.goBack();
+  await up.locator(".ks-row").first().waitFor();
+  assert.equal(up.url(), asked, "back to what was asked");
+  assert.equal(await up.locator(".ks-row").count(), listed, "and to its list");
+  await up.context().close();
+  // On a phone the sky leaves the first screen to the games; nothing is wider than the window.
+  for (const [width, height] of [[390, 664], [320, 568]]) {
+    const small = await (await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })).newPage();
+    watch(small, `sky ${width}`);
+    await small.goto(`${SITE}/fr/explore/`, { waitUntil: "networkidle" });
+    const bar = (await small.locator("#x-bottom").boundingBox()).y, rows = await small.locator(".ks-row").evaluateAll((all) => all.slice(0, 5).map((r) => r.getBoundingClientRect().bottom));
+    assert.ok(rows.filter((y) => y <= bar).length >= (height > 600 ? 3 : 1), `games on the first screen of ${width}x${height}: ${rows.map(Math.round)} over ${Math.round(bar)}`);
+    assert.equal(await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `the sky is no wider than ${width}`);
+    await small.context().close();
+  }
+
+  // The first screen of a platform: the featured game stays at 320 px, and the scope pill is there (the picker is the
+  // only platform control on the pages of all the platforms).
+  await page.goto(`${SITE}/explore/#steam/home`, { waitUntil: "networkidle" });
   await page.locator(".stage").waitFor();
   assert.ok((await page.locator(".stage").boundingBox()).height <= 320, "the featured game is at most 320 px tall");
-  assert.equal(await page.locator("#x-search-all").isVisible(), false, "no scope pill beside the picker on all the platforms");
   await page.goto(`${SITE}/explore/#steam/popular`, { waitUntil: "networkidle" });
   assert.equal(await page.locator("#x-search-all").isVisible(), true, "the scope pill is there on one platform");
   // The project page's search opens every platform at once: the picker says so, not the name of one never looked at.
