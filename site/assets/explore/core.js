@@ -75,7 +75,10 @@ export const shard = (id, shards) => {
   for (const c of id) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0;
   return h % shards;
 };
-export const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+// Most names are plain letters, which need no decomposing: 64,000 of them are folded for the sky's search.
+// eslint-disable-next-line no-control-regex
+const PLAIN = /^[\x00-\x7f]*$/;
+export const fold = (s) => (PLAIN.test(s) ? s : s.normalize("NFD").replace(/[̀-ͯ]/g, "")).toLowerCase();
 // The notions the data names once for every source (genres, themes, modes, perspectives, styles, moods,
 // gameplay, content, access) have a
 // name in the page's language and an icon (x_<letter>_<key>, #i-<letter>-<key>); the other

@@ -47,9 +47,9 @@ export function figures(es, all = es) {
     const p = Math.round(store.sum / store.n), borrowed = store.from[0] === "Steam (PC)";
     if (borrowed && voters) {
       const [b, m] = voters.igdb_rating;
-      list.push([pooled(store.sum / store.n, store.n, b, m), "", t("x_players"), ["/ 100", store.from[0], of(store.n), "IGDB", of(m)], t("x_players_both", { a: num(p), n: num(store.n), b: num(b), m: num(m) })]);
-    } else list.push([p, "%", t("x_players"), [store.from.join(", "), of(store.n)], t("x_pooled", { p: num(p), n: num(store.n) })]);
-  } else if (voters) list.push([voters.igdb_rating[0], "", t("x_players"), ["/ 100", "IGDB", of(voters.igdb_rating[1])], t("x_players_help", { n: num(voters.igdb_rating[1]) })]);
+      list.push([pooled(store.sum / store.n, store.n, b, m), "", t("x_players_rating"), ["/ 100", store.from[0], of(store.n), "IGDB", of(m)], t("x_players_both", { a: num(p), n: num(store.n), b: num(b), m: num(m) })]);
+    } else list.push([p, "%", t("x_players_rating"), [store.from.join(", "), of(store.n)], t("x_pooled", { p: num(p), n: num(store.n) })]);
+  } else if (voters) list.push([voters.igdb_rating[0], "", t("x_players_rating"), ["/ 100", "IGDB", of(voters.igdb_rating[1])], t("x_players_help", { n: num(voters.igdb_rating[1]) })]);
   if (best && best.popular[0]) list.push([best.popular[0], "", t("x_score"), ["/ 100"], t("x_score_help")]);
   return list.length ? el("dl", { class: "g-figs" }, ...list.map(([v, unit, label, small, help]) => el("div", { title: help },
     el("dt", { text: label }), el("dd", {}, el("b", {}, el("span", { "data-count": String(v), text: num(v) }), unit ? `\u00a0${unit}` : null),

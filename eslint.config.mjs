@@ -24,8 +24,8 @@ export default [
     languageOptions: { sourceType: "module", ecmaVersion: 2023, globals: { ...globals.node } },
   },
   {
-    // Its callbacks run in the page.
-    files: ["tests/js/smoke.mjs"],
+    // Their callbacks run in the page.
+    files: ["tests/js/smoke.mjs", "tests/js/pace.mjs"],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ];

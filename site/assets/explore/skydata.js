@@ -9,7 +9,11 @@ export const DAY_MS = 864e5;
 // `mates`: those that come after the first of their series.
 export const sky = { stars: null, week: null, soon: null, rise: new Map(), mates: new Set(), n: 0, page: 5000, names: [], folded: [], pics: [], refs: [], today: Math.floor(Date.now() / DAY_MS) };
 
-const column = (text, Kind) => new Kind(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer);
+function column(text, Kind) {
+  const raw = atob(text), bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);     // Uint8Array.from() takes ten times as long
+  return new Kind(bytes.buffer);
+}
 export const yearOfDay = (d) => new Date(d * DAY_MS).getUTCFullYear();
 export const dayOfYear = (y, month = 0) => Date.UTC(y, month, 1) / DAY_MS;
 
@@ -25,7 +29,12 @@ export function readStars() {
     // A store writes "this quarter" as its last day: a crowd on one day to come is spread over the weeks before it.
     const crowd = new Map();
     for (const d of s.day) if (d >= sky.today) crowd.set(d, (crowd.get(d) || 0) + 1);
-    s.at = Float32Array.from(s.day, (v, i) => (v === NO_DAY ? NO_DAY : v + ((crowd.get(v) || 0) > 24 && !s.precision[i] ? -24 : [0, 28, 360][s.precision[i]]) * ((i * 0.7548776) % 1)));
+    const SPREAD = [0, 28, 360];
+    s.at = new Float32Array(s.day.length);
+    for (let i = 0; i < s.at.length; i++) {
+      const v = s.day[i], over = !s.precision[i] && v >= sky.today && crowd.get(v) > 24 ? -24 : SPREAD[s.precision[i]];
+      s.at[i] = v === NO_DAY ? NO_DAY : v + over * ((i * 0.7548776) % 1);
+    }
     sky.n = d.games;
     sky.page = d.page;
     sky.stars = s;
@@ -101,7 +110,7 @@ export function choose({ q = "", platform = "", genre = "", among = null }, clos
       const name = sky.folded[i];
       if (name === undefined) continue;
       const at = name.indexOf(words);
-      if (at < 0 && !(close && near(words, sky.names[i]))) continue;
+      if (at < 0 && !(close && near(words, name))) continue;
       rank.push([i, (s ? s.renown[i] : 100 - i / 50) + (name === words ? 72 : at === 0 ? 12 : at > 0 && name[at - 1] !== " " ? -25 : 0)]);
     } else order.push(i);
     match[i] = 1;

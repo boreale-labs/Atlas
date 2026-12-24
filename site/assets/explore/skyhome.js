@@ -314,10 +314,13 @@ document.addEventListener("visibilitychange", playNow);
 function openLook() {
   opening = opening || SCENES.sky().then((m) => {
     scene = m.openScene(stage, host);
-    stage.classList.add("live");
-    namePause();
-    playNow();
-    scene.show(found, state.range);
+    // The scene is built, then it starts: two short tasks rather than one, so that the list answers in between.
+    setTimeout(() => {
+      stage.classList.add("live");
+      namePause();
+      playNow();
+      scene.show(found, state.range);
+    });
   }, () => { opening = null; });
 }
 

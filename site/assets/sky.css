@@ -25,9 +25,12 @@ body:not(.x-sky) .ks-home { display: none; }
 #ks-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #ks-scene canvas.ks-front { z-index: 1; }
 #ks-scene .ks-over { z-index: 2; }
-.ks-land { position: absolute; inset: 0 0 auto; background: url("sky/night.webp") repeat-x 0 0 / auto 100%; }
-.ks-land::after { content: ""; position: absolute; inset: calc(100% - 2px) 0 auto; height: 900px; background: var(--bg); }
-.ks-dawn { position: absolute; left: 0; top: 0; width: 900px; height: 600px; margin: -420px 0 0 -450px; background: radial-gradient(closest-side, rgb(255 180 94 / 0.2), transparent); }
+/* What moves by a transform has a layer of its own, no larger than what is seen of it: a phone keeps each in memory. */
+.ks-land, .ks-dawn, .ks-obs { will-change: transform; }
+.ks-land { position: absolute; inset: 0 -140px auto 0; background: url("sky/night.webp") repeat-x 0 0 / auto 100%; }
+.ks-land::after { content: ""; position: absolute; inset: calc(100% - 2px) 0 auto; height: 140px; background: var(--bg); }
+/* A soft light needs few pixels: drawn at a quarter, shown four times as large (sky.js). */
+.ks-dawn { position: absolute; left: 0; top: 0; width: 225px; height: 150px; margin: -195px 0 0 -112.5px; background: radial-gradient(closest-side, rgb(255 180 94 / 0.2), transparent); }
 .ks-obs { position: absolute; left: 0; top: 0; overflow: visible; }
 .ks-obs .s-window { fill: var(--window); }
 .ks-scope { transform-origin: 588px 428px; transition: transform 0.5s cubic-bezier(0.3, 0.8, 0.2, 1); }
