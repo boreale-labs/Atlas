@@ -23,6 +23,8 @@ class Editions(unittest.TestCase):
         self.assertEqual(editions.core("Hollow Manor: Game of the Year Edition"), "hollow manor")
         self.assertEqual(editions.core("Hollow Manor + Haunted Wing Pack"), "hollow manor")
         self.assertEqual(editions.core("Hollow Manor Remastered"), "hollow manor remastered")
+        self.assertEqual(editions.core("Hollow Manor Deluxe Bundle"), "hollow manor")
+        self.assertEqual(editions.core("Hollow Manor Bundle"), "hollow manor bundle")          # several games, often
         self.assertEqual(editions.core("Fight Night Special"), "fight night special")
         self.assertEqual(editions.core("Lanterns + Embers"), "lanterns embers")
         # A machine in brackets is the same game; other brackets are part of the name.

@@ -268,16 +268,22 @@ class SiteData(unittest.TestCase):
         self.assertNotIn("d", got)                      # no game of that name to belong to
         self.assertEqual(got["g"], "e")                 # two games of that name: the one out first
         self.assertNotIn("f", got)                      # a plain name is never an edition
+        self.assertEqual(editions.by_name({"a": "Venetica", "b": "Venetica Enhanced Bundle", "c": "Venetica Gold"}, dict.fromkeys("abc", {"deck"}),
+                                          {"a": 20230101, "c": 19940101}), {})       # out years before the game: another's
+        games = {g: {"developers": ["Deck"]} for g in "ab"}
+        pair = {"a": "Venetica", "b": "Venetica: Definitive Edition"}
+        self.assertEqual(site_data.edition_map("steam", pair, games, {}), {"b": "a"})
+        self.assertEqual(site_data.edition_map("steam", pair, games, {}, {"a": "Q1", "b": "Q2"}.get, {"Q2": {"Q1"}}), {})    # a remake
+        self.assertEqual(site_data.edition_map("arcade", pair, games, {"x": "y"}), {"x": "y"})      # an old machine: what its source says
         self.assertEqual(site_data.without_editions("x", [("b", 80), ("a", 70), ("y", 60), ("x", 99)], {"b": "a"}), [("a", 80), ("y", 60)])
         self.assertEqual(site_data.without_editions("a", [("b", 80), ("y", 60)], {"b": "a"}), [("y", 60)])      # its own edition is not a game like it
 
     def relations(self, platform, *entries):
         """others() of the first of `entries`, all of them alike 90, 89…"""
-        names = alike.Names(e.name for e in entries)
         for e in entries:
-            e.key = names.key(e.name)
+            e.key = alike.key(e.name)
         return site_data.others(entries[0], [(e, 90 - i, ["g:rpg"] if i else []) for i, e in enumerate(entries[1:])], [],
-                                alike.Games(entries), names, platform)
+                                alike.Games(entries), platform)
 
     def test_the_rows_of_a_sheet(self):
         def entry(kind, ref, name, **more):
@@ -291,6 +297,10 @@ class SiteData(unittest.TestCase):
         self.assertEqual(found["editions"], [["gog", "4", "Quest 2 - Gold Edition"]])                # its whole name
         self.assertEqual(found["similar"], [["gog", "5", "Moss", 88, "gf00.png", ["g:rpg"]]])        # without its edition's words
         self.assertNotIn("studio", found)
+        fan = entry("gog", "6", "Quest 2: Season Pass", companies={"owl"})
+        for e in (me, fan):
+            e.key = alike.key(e.name)
+        self.assertNotIn("editions", site_data.others(me, [], [fan], alike.Games([me, fan])))       # known as one, but no game
 
     def test_a_series_is_shown_around_the_game(self):
         mates = [alike.Entry(("steam", str(n)), {"steam": str(n)}, f"Q{n:02d}", f"q{n:02d}", release=20000101 + n * 10000) for n in range(20)]

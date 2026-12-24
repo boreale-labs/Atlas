@@ -15,6 +15,7 @@ Each query gives {qid, p, label or v} for the games with a platform (P400):
     sources/wikidata/facts-pcgw.json     P6337 PCGamingWiki id
     sources/wikidata/facts-youtube.json  P1651 YouTube video id
     sources/wikidata/facts-awards.json   P166 the awards a game won, those for the game of the year or the best game ({qid, p: "award", label, v: year})
+    sources/wikidata/remakes.json        the games Wikidata says are remakes ({qid, p: "remake", v: the original's item})
     sources/wikidata/facts-wiki.json     the game's Wikipedia pages in the site's languages ({qid, p: "wiki", lang, v: title})
 
 facts() reduces them to {qid: {"web": url, "pcgw": id, "yt": [ids], "wiki": {lang: title}, "awards": [[label, year]], "age": [[system, value]],
@@ -123,11 +124,32 @@ def awards_query():
 }}"""
 
 
+def remakes_query():
+    """The query of the remakes: {qid, p, v} of the games Wikidata says are based on another (P144), or the other's
+    derivative (P4969), in the role (P3831, P2868, P1552) of a remake (Q4393107)."""
+    return PREFIXES + """PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX ps: <http://www.wikidata.org/prop/statement/>
+PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
+PREFIX wd: <http://www.wikidata.org/entity/>
+SELECT DISTINCT ?qid ?p ?v WHERE {
+  { ?item p:P144 ?st . ?st ps:P144 ?first }
+  UNION
+  { ?first p:P4969 ?st . ?st ps:P4969 ?item }
+  ?st pq:P3831|pq:P2868|pq:P1552 wd:Q4393107 .
+  ?item wdt:P400 [] .
+  ?first wdt:P400 [] .
+  BIND(STRAFTER(STR(?item), "/entity/") AS ?qid)
+  BIND("remake" AS ?p)
+  BIND(STRAFTER(STR(?first), "/entity/") AS ?v)
+}"""
+
+
 def queries():
     """[(file, ask)] of the group queries, for the weekly collection."""
     out = [(name, lambda props=props, labels=labels: common.sparql(query(props, labels)))
            for name, (props, labels) in GROUPS.items()]
-    return out + [("facts-wiki", wiki_rows), ("facts-awards", lambda: common.sparql(awards_query()))]
+    return out + [("facts-wiki", wiki_rows), ("facts-awards", lambda: common.sparql(awards_query())),
+                  ("remakes", lambda: common.sparql(remakes_query()))]
 
 
 QID = re.compile(r"^Q[0-9]+$")
@@ -164,6 +186,15 @@ def rows(src, name):
     """The rows of a file that are of a Wikidata item, in an order that does not depend on the service's."""
     found = [r for r in (src(name).get("rows") or []) if isinstance(r, dict) and QID.match(str(r.get("qid") or ""))]
     return sorted(found, key=lambda r: (int(r["qid"][1:]), str(r.get("p") or ""), str(r.get("lang") or ""), str(r.get("label") or ""), str(r.get("v") or "")))
+
+
+def remakes(src) -> dict:
+    """{a remake's item: the items of the games it is one of}, from remakes.json."""
+    out = {}
+    for r in rows(src, "wikidata/remakes.json"):
+        if QID.match(str(r.get("v") or "")) and r["v"] != r["qid"]:
+            out.setdefault(r["qid"], set()).add(r["v"])
+    return out
 
 
 def facts(src) -> dict:

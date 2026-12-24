@@ -5,40 +5,48 @@ sheet's alike games, its series and its other editions, tools/sky.py for the
 sky's stars.
 
 It reads names, so it can be wrong on an unusual one: tests/test_alike.py is
-the list of the cases it must get right. tools/editions.py stays what
-editions.json is made of (an edition by its publisher, on one platform); this
-one goes further, for what a page shows.
+the list of the cases it must get right. In doubt two entries stay two games:
+only words known to say an edition are cut, never a figure ("Moto Racer 3 Gold
+Edition" is no "Moto Racer") nor a word it does not know; an old machine's
+"Deluxe" is a game of its own; a remake is one too, where Wikidata says it.
+tools/editions.py stays what editions.json is made of (an edition by its
+publisher, on one platform); this one goes further, for what a page shows.
 """
 import collections
 import functools
 import re
 import unicodedata
 
+from editions import APART_YEARS, MODERN, years_before
+
 ALIKE_MIN = 30      # likeness under which a game is not proposed: a stretch (explore/sheet.js has the same)
-APART_YEARS = 5     # years between two Wikidata items of one name that make them two games ("Doom", 1993 and 2016)
 FEW = 3             # alike games under which a sheet also names its studio's others
 STUDIO = 6          # games of the studio it names
 EDITIONS = 8        # other editions it names
 SERIES_MAX = 30     # a "series" of more games than this is a publisher's or a store's label, not a series
 
 # What an edition's name adds to the game's. A word of _MORE says nothing alone ("Pokémon Gold", "Super Smash Bros.
-# Ultimate" are games): it goes only with a word of _END after it.
+# Ultimate" are games): it goes only with a word of _END after it. "Bundle" alone may be several games ("Resident Evil
+# Bundle"): it goes with a word that says what is in it (_BUNDLED). So does "Edition": "Cultist Edition" is not cut. A VR version is a game of its own.
 _MORE = (r"(?:digital|deluxe|complete|definitive|ultimate|ultra|gold|golden|silver|platinum|premium|collector'?s|collectors"
          r"|special|limited|standard|enhanced|extended|expanded|legendary|royal|launch|anniversary|super|classic|remastered"
-         r"|game\s+of\s+the\s+year|goty|day\s+one|director'?s\s+cut|full|\d+(?:st|nd|rd|th)|\d+\s+year|year\s+(?:\d+|one|two)"
+         r"|game\s+of\s+the\s+year|goty|day\s+one|director'?s\s+cut|full|hd|\d+(?:st|nd|rd|th)\s+anniversary|\d+\s+year|year\s+(?:\d+|one|two)"
+         r"|supporter'?s?|starter|founder'?s|(?:original\s+)?soundtrack|cross-gen|next[\s-]gen"
          r"|nintendo\s+switch|xbox(?:\s+one|\s+series\s+x\s*\|?\s*s)?|ps[45]|playstation\s*[45]|pc|windows(?:\s+10)?|console)")
-_END = (r"(?:edition|bundle|version|remaster(?:ed)?|goty|game\s+of\s+the\s+year|director'?s\s+cut|(?:the\s+)?final\s+cut"
-        r"|(?:ultra\s+|digital\s+)?deluxe|redux|hd|vr)")
-_TAIL = re.compile(rf"\s*(?:[-:–—,(\[]\s*|\s)(?:the\s+)?(?:{_MORE}\s+)*{_END}\s*[)\]]?\s*$", re.I)
+_BUNDLED = (r"(?:edition|deluxe|digital|gold|premium|collector'?s|ultimate|complete|limited|standard|supporter'?s?|starter"
+            r"|soundtrack|cross-gen)")
+_END = (rf"(?:(?<!\w){_BUNDLED}\s+bundle|remaster(?:ed)?|goty|game\s+of\s+the\s+year|director'?s\s+cut|(?:the\s+)?final\s+cut"
+        r"|(?:ultra\s+|digital\s+)?deluxe|redux|hd)")
+_TAIL = re.compile(rf"\s*(?:[-:–—,(\[]\s*|\s)(?:the\s+)?(?:(?:{_MORE}\s+)+(?:edition|version)|(?:{_MORE}\s+)*{_END})\s*[)\]]?\s*$", re.I)
 _PLATFORM = re.compile(r"\s*[(\[]\s*(?:xbox\b|playstation\s*[1-5]|ps\s*[1-5]\b|pc\b|windows\b|nintendo switch|switch\b|steam\b)[^)\]]*[)\]]\s*$", re.I)
 _YEAR = re.compile(r"\s*[(\[]\d{4}[)\]]\s*$")
 _WITH = re.compile(r"\s*[+&]\s+[^+&]*\b(?:soundtracks?|ost|art\s?book|dlc|season pass|expansion pass|add-?ons?)\b.*$", re.I)
-# A name that ends so may be an edition under words of its own ("Back to School Bundle"): see Names.
-_OWN_WORDS = re.compile(r"\b(?:edition|bundle|pack)\s*[)\]]?\s*$", re.I)
+# The same game made anew for later machines: by its name an edition on any of them, however late.
+_REMASTER = re.compile(r"\b(?:remaster(?:ed)?|hd|redux)\b", re.I)
 _SEPARATOR = re.compile(r"\s*[:–—]\s*|\s+-\s+")
 # What is not a game to propose.
 _NO_GAME = re.compile(r"\b(?:soundtracks?|ost|art\s?book|demo|playtest|season pass|expansion(?: pass| pack)?|prologue|dlc|toolkit|redkit|sdk|digital contents?"
-                      r"|dedicated server|(?:deluxe|edition) upgrade|modding tools?|wallpapers?)\b", re.I)
+                      r"|dedicated server|(?:deluxe|edition) upgrade|upgrade (?:bundle|pack|to)|(?:costumes?|cosmetics?) (?:bundle|pack)|modding tools?|wallpapers?)\b", re.I)
 _ROMAN = {"ii": "2", "iii": "3", "iv": "4", "vi": "6", "vii": "7", "viii": "8", "ix": "9", "xi": "11", "xii": "12",
           "xiii": "13", "xiv": "14", "xv": "15", "xvi": "16"}      # not I, V and X alone: "Mega Man X" is no tenth
 
@@ -70,36 +78,9 @@ def is_game(name: str) -> bool:
     return bool(name) and not _NO_GAME.search(plain(name))
 
 
-class Names:
-    """The names of all the games, to read one against the others: "The Coma: Back to School Bundle" is an edition
-    of "The Coma" because there is a game of that name, "Penumbra: Black Plague Gold Edition" is one of "Penumbra:
-    Black Plague" and not of "Penumbra"."""
-
-    def __init__(self, names):
-        self.known = {fold(n) for n in names if n and plain(n) == n}
-        self.cache = {}
-
-    def short(self, name: str) -> str:
-        """The name of the game `name` is an edition of, or `name` itself."""
-        if name not in self.cache:
-            self.cache[name] = self._short(name or "")
-        return self.cache[name]
-
-    def _short(self, name):
-        out = plain(name)
-        if fold(out) in self.known or not _OWN_WORDS.search(name):
-            return out
-        parts = list(_SEPARATOR.finditer(out))
-        words = out.split()
-        for cut in ([out[:parts[-1].start()]] if parts else []) + [" ".join(words[:-n]) for n in (1, 2, 3) if len(words) > n + 1]:
-            cut = cut.strip(" -:–—,")
-            if len(fold(cut)) > 3 and fold(cut) in self.known:
-                return cut
-        return out
-
-    def key(self, name: str) -> str:
-        """What a game and its editions share."""
-        return fold(self.short(name))
+def key(name: str) -> str:
+    """What a game and its editions share."""
+    return fold(plain(name))
 
 
 @functools.lru_cache(maxsize=None)
@@ -127,13 +108,13 @@ def same_licence(a: str, b: str, share_company: bool) -> bool:
 class Entry:
     """A game's entry as the rules read it. `ref` is (platform, id), or ("u", Wikidata item) for a game with one
     sheet for all its platforms; `home` is its {platform: id}; `item` its Wikidata item, "" when it has none; `release`
-    its first day, YYYYMMDD, 0 when unknown."""
-    __slots__ = ("ref", "home", "name", "key", "pic", "renown", "companies", "studio", "series", "release", "item")
+    its first day, YYYYMMDD, 0 when unknown; `remakes` the items of the games it is a remake of (wdfacts.remakes())."""
+    __slots__ = ("ref", "home", "name", "key", "pic", "renown", "companies", "studio", "series", "release", "item", "remakes")
 
-    def __init__(self, ref, home, name, key, pic="", renown=0, companies=(), studio="", series="", release=0, item=""):
+    def __init__(self, ref, home, name, key, pic="", renown=0, companies=(), studio="", series="", release=0, item="", remakes=()):
         self.ref, self.home, self.name, self.key, self.pic, self.renown = ref, home, name, key, pic, renown
         self.companies, self.studio, self.series, self.release = frozenset(companies), studio, series, release
-        self.item = item
+        self.item, self.remakes = item, frozenset(remakes)
 
     def rank(self) -> tuple:
         """The order in which the entries of one game stand for it: a picture first (Steam's rows need none named:
@@ -143,10 +124,31 @@ class Entry:
 
 def one_game(a: Entry, b: Entry) -> bool:
     """Two entries a page shows once: the same key, unless they are two items of Wikidata's years apart with no word of
-    an edition in either ("Doom"). A store's second entry of a game has no item of its own."""
-    if a.key != b.key or a.item == b.item or not a.item or not b.item or not a.release or not b.release:
-        return a.key == b.key
+    an edition in either ("Doom"), one a remake of the other, or one no edition of the other (edition_of()). A store's
+    second entry of a game has no item of its own."""
+    if a.key != b.key:
+        return False
+    if a.item and a.item == b.item:
+        return True
+    if remake(a, b) or not (edition_of(a, b) and edition_of(b, a)):
+        return False
+    if not a.item or not b.item or not a.release or not b.release:
+        return True
     return abs(a.release - b.release) < APART_YEARS * 10000 or not (undated(a.name) == undated(b.name) == a.key)
+
+
+def remake(a: Entry, b: Entry) -> bool:
+    """One of the two is a remake of the other by Wikidata, and its name does not call it a remaster."""
+    return any(y.item in x.remakes and not _REMASTER.search(x.name) for x, y in ((a, b), (b, a)))
+
+
+def edition_of(e: Entry, game: Entry) -> bool:
+    """False when `e` has an edition's words in its name and yet cannot be an edition of `game`: a remaster always can;
+    the rest only on the machines of today's stores (an old one's "Asteroids Deluxe" is another game), and not when out
+    years before the game itself ("System Shock: Enhanced Edition" is one of the first, not of the remake)."""
+    if undated(e.name) == e.key or _REMASTER.search(e.name):
+        return True
+    return not MODERN.isdisjoint(e.home) and (undated(game.name) != game.key or not years_before(e.release, game.release))
 
 
 def undated(name: str) -> str:
@@ -183,8 +185,11 @@ class Games:
                 mine = next((g for g in groups if e.item and any(e.item == o.item for o in g)), None)
                 if mine is None:
                     found = [g for g in groups if e.companies & g[0].companies and one_game(e, g[0])]
-                    # An edition of one of two namesakes is the nearest one's.
-                    mine = min(found, key=lambda g: abs(e.release - g[0].release) if e.release and g[0].release else 0, default=None)
+                    # An edition of one of two namesakes is the one's that has its very name (a remake sold as one), else the
+                    # nearest one's.
+                    mine = min(found, default=None, key=lambda g: (
+                        fold(e.name) != e.key and fold(e.name) != fold(g[0].name),
+                        abs(e.release - g[0].release) if e.release and g[0].release else 0))
                 if mine is None:
                     groups.append(mine := [])
                 mine.append(e)
