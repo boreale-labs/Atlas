@@ -3,7 +3,7 @@ import { leaveBrowse } from "./browse.js";
 import { toast } from "./chrome.js";
 import { PLATFORMS, S, chip, el, get, labelOf, num, results, shard, sheet, t, ymd } from "./core.js";
 import { atlasScore } from "./facts.js";
-import { CMP_MAX, compared, countFavs, favHref, favs, keepCompared, keepFavs, keepLists, listNames, picOf } from "./favs.js";
+import { CMP_MAX, compared, countFavs, favHref, favs, keepCompared, keepFavs, keepLists, listNames, listSharer, picOf } from "./favs.js";
 import { platformSheet } from "./game.js";
 import { roundBack } from "./sheet.js";
 import { gameHref, miniRing } from "./platforms.js";
@@ -11,40 +11,13 @@ import { favImage } from "./play.js";
 import { go, nameOf, pressed, route, setStatus } from "./router.js";
 import { tile } from "./tiles.js";
 
-// A shared list in the address (`?share=`): [key, name] pairs as JSON, in base64 the address allows (- and _ for + and /,
-// no padding). Read back, what is not a game of a platform the data has is left out (60 at most); a code that is no list
-// gives none.
-export function encodeShare(list) {
-  return btoa(unescape(encodeURIComponent(JSON.stringify(list.map((f) => [f.k, f.name || ""]))))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-export function decodeShare(code) {
-  try {
-    const json = decodeURIComponent(escape(atob(code.replace(/-/g, "+").replace(/_/g, "/"))));
-    return JSON.parse(json).filter((g) => Array.isArray(g) && typeof g[0] === "string" && /^(u|[a-z0-9-]+)\/[^/\s]+$/.test(g[0]) && (g[0].startsWith("u/") || PLATFORMS.includes(g[0].split("/")[0])))
-      .slice(0, 60).map(([k, name]) => ({ k, name: typeof name === "string" ? name.slice(0, 120) : "" }));
-  } catch (e) { return []; /* not a list */ }
-}
+// The favourites' own page: their lists, the file, the picture, the comparison. A list to look at is a place of the sky
+// (skyhome.js, `#all/favorites`), where a shared one opens too.
 export async function favoritesView(query) {
   leaveBrowse();
   sheet.hidden = true;
   results.hidden = false;
   pressed("x-views", "view", "favorites");
-  // A list opened from a shared address: its games, to look at and to add to one's own favourites.
-  const shared = query && query.get("share");
-  if (shared) {
-    const games = decodeShare(shared);
-    const add = el("button", { type: "button", class: "compare", text: t("x_fav_shared_add") });
-    add.addEventListener("click", () => {
-      const have = new Set(favs().map((f) => f.k));
-      keepFavs(favs().concat(games.filter((g) => !have.has(g.k))));
-      countFavs();
-      go(`#${route().platform}/favorites`);
-    });
-    results.replaceChildren(el("li", { class: "fav-bar" }, el("span", { class: "dim", text: t("x_fav_shared") }), el("span", { class: "fav-actions" }, games.length ? add : "")),
-      ...games.map((f) => { const at = f.k.indexOf("/"); return el("li", { class: "fav-item" }, el("a", { href: favHref(f.k) }, tile(f.k.slice(0, at), f.k.slice(at + 1), f.name, true, picOf(f)), nameOf(f.k.slice(at + 1), f.name))); }));
-    setStatus(games.length ? t("x_count", { n: num(games.length) }) : t("x_not_found"));
-    return;
-  }
   const cur = (query && query.get("list")) || "";
   const names = listNames(), here = names.includes(cur) ? cur : "";
   const every = favs();
@@ -117,16 +90,7 @@ export async function favoritesView(query) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
-  const shareBtn = el("button", { type: "button", class: "compare", text: t("x_fav_share") });
-  shareBtn.addEventListener("click", async () => {
-    // The list in the address (names and keys, 60 at most), read by whoever opens it: nothing is sent anywhere.
-    const code = encodeShare(list);
-    const link = `${location.origin}${location.pathname}#${route().platform}/favorites?share=${code}`;
-    try {
-      if (navigator.share) await navigator.share({ title: t("x_favorites"), url: link });
-      else { await navigator.clipboard.writeText(link); shareBtn.textContent = t("x_link_copied"); setTimeout(() => { shareBtn.textContent = t("x_fav_share"); }, 1800); }
-    } catch (e) { /* cancelled */ }
-  });
+  const shareBtn = listSharer(list, { class: "compare" });
   const imageBtn = el("button", { type: "button", class: "compare", text: t("x_fav_image") });
   imageBtn.addEventListener("click", () => favImage(list, imageBtn));
   const compare = el("button", { type: "button", class: "compare", disabled: "", text: t("x_compare_pick") });

@@ -1,7 +1,7 @@
 // A list of games, the first page (the hero, the confetti, the roulette) and the home view of a platform.
 import { leaveBrowse } from "./browse.js";
 import { tintOf } from "./controls.js";
-import { $, LANG, PLATFORMS, el, get, num, realDay, results, sheet, t, ymd } from "./core.js";
+import { $, LANG, PLATFORMS, el, get, icon, num, realDay, results, sheet, t, ymd } from "./core.js";
 import { favHref, favs, picOf, recents } from "./favs.js";
 import { drawnTile } from "./land.js";
 import { STORE_PICTURES, proxied } from "./media.js";
@@ -189,6 +189,10 @@ export async function homeView(platform) {
   // Just out: the last two weeks of the list (it holds sixty days, the data being a few days old at most).
   const cut = new Date(Date.now() - 14 * 864e5), since = cut.getFullYear() * 10000 + (cut.getMonth() + 1) * 100 + cut.getDate();
   const out = (lists.recent || []).filter((r) => r[2] >= since).slice(0, 12).map(dated);
+  // The pages that are no list, a door each: the filters, the figures, the duel and the quiz.
+  const doors = el("ul", { class: "doors" }, ...[["browse", "compass", ["x_genres", "x_themes", "x_tags"]], ["stats", "mountain", ["x_st_timeline", "x_st_map"]], ["play", "gamepad-2", ["x_duel", "x_quiz"]]]
+    .filter(([view]) => everywhere || view !== "browse").map(([view, ico, says]) => el("li", {}, el("a", { href: `#${platform}/${view}` }, icon(`i-ui-${ico}`),
+      el("span", {}, el("b", { text: t(`x_${view}`) }), el("small", { text: says.map((k) => t(k)).join(" · ") }))))));
   // The favourites that come out soon (the coming-soon list of the platform being looked at).
   const mine = new Set(favs().map((f) => f.k));
   const mineSoon = (lists.upcoming || []).filter((r) => mine.has(`${of(r)}/${r[0]}`)).slice(0, 12).map(dated);
@@ -236,13 +240,16 @@ export async function homeView(platform) {
     banner,
     lead,
     platRow,
+    everywhere ? doors : null,
     row(t("x_recent"), null, seen),
     row(t("x_since"), null, fresh),
     row(t("x_fav_soon"), null, mineSoon),
     row(t("x_out_now"), null, out),
-    row(t("x_trending"), all("trending", (lists.trending || []).length), known(lists.trending || [])),
-    row(t("x_upcoming"), all("upcoming", (lists.upcoming || []).length), soon),
+    // The sky has its places for these two.
+    everywhere ? null : row(t("x_trending"), all("trending", (lists.trending || []).length), known(lists.trending || [])),
+    everywhere ? null : row(t("x_upcoming"), all("upcoming", (lists.upcoming || []).length), soon),
     everywhere ? null : row(t("x_popular"), all("popular", (lists.popular || []).length), known(lists.popular || [])),
+    everywhere ? null : doors,
   ].filter(Boolean));
   bars(home);
   results.replaceChildren();
@@ -255,6 +262,6 @@ export async function homeView(platform) {
     const rows = ((d.days || {})[day] || []).map(([id, name, when, , pic]) =>
       card(`#${platform}/game/${encodeURIComponent(id)}`, platform, id, name, [el("span", { class: "date", text: ymd(when) })], pic));
     const block = row(t("x_this_day"), null, rows);
-    if (block && !home.hidden && home.dataset.platform === platform) { home.append(block); bars(block); }
+    if (block && !home.hidden && home.dataset.platform === platform) { home.lastElementChild.before(block); bars(block); }
   }, () => {});
 }

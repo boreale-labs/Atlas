@@ -1,25 +1,31 @@
 // The explorer's first page: the scene (sky.js), and beside it what finds a game, which every scene shares: the search,
 // the platform, the genre, the years, and the list that follows them. The address keeps what is asked:
 //   #all/home?q=<words>&platform=<id>&genre=<key>&years=<from>-<to>
+// and which place of the sky: #all/home, #all/trending, #all/upcoming, #all/favorites (skyplaces.js), the last one with
+// `share=<code>` for a list someone else made.
 // The list and the search work on their own; the scene is asked once the list is drawn (`SCENES`, one a look).
-import { $, LANG, el, icon, iconOf, labelOf, num, t, ymd } from "./core.js";
+import { $, LANG, el, fold, icon, iconOf, labelOf, num, t, ymd } from "./core.js";
+import { countFavs, decodeShare, favHref, favs, keepFavs, listSharer, picOf } from "./favs.js";
 import { namedCover } from "./land.js";
 import { cover, tileOrigins } from "./media.js";
 import { gameHref, shortName, storeName } from "./platforms.js";
-import { NO_DAY, choose, counts, dayOfYear, namesFor, pageCount, readNames, readStars, sky, yearOfDay } from "./skydata.js";
+import { NO_DAY, choose, counts, dayOfYear, findRefs, namesFor, pageCount, readNames, readPlaces, readStars, sky, yearOfDay } from "./skydata.js";
+import { countIn, figureIn, groupIn, lookOf, noteIn, titleIn } from "./skyplaces.js";
 import { MOTION, depart, plainClick } from "./tiles.js";
-import { go } from "./router.js";
+import { FIRST_VISIT, PLACES, from, go } from "./router.js";
 
 const SCENES = { sky: () => import("./sky.js") };
 const stage = $("ks-stage"), box = $("ks-q"), rows = $("ks-rows"), moreRows = $("ks-more"), panelBox = $("ks-panel"), peekBox = $("ks-peek"), pause = $("ks-pause");
 const NARROW = window.matchMedia("(max-width: 899px)");
-const state = { q: "", platform: "", genre: "", range: null };
+// `among`: the place's own games (null: all of them); `loose`: the visitor's that are no star, by the key they are kept with.
+const state = { place: "all", share: "", q: "", platform: "", genre: "", range: null, among: null, loose: [] };
 let found = { order: [], match: null }, scene = null, opening = null, shown = 0, rowsAsked = 0, started = false, atSky = false, listTop = 0, drawing = 0;
 const firstRows = () => (NARROW.matches ? 12 : 40);
 
 /* ---- The address. */
 const spanOf = ([a, b]) => [yearOfDay(a + 20), yearOfDay(b - 20)];
 const yearsText = (range) => { const [a, b] = spanOf(range); return a === b ? String(a) : `${a}–${b}`; };
+const placeAddress = (place) => `#all/${Object.keys(PLACES).find((view) => PLACES[view] === place)}`;
 function keepAddress() {
   if (!atSky) return;
   const q = new URLSearchParams();
@@ -27,64 +33,94 @@ function keepAddress() {
   if (state.platform) q.set("platform", state.platform);
   if (state.genre) q.set("genre", state.genre);
   if (state.range) q.set("years", spanOf(state.range).join("-"));
-  const text = q.toString(), hash = text ? `#all/home?${text}` : "#all/home";
-  if (location.hash !== hash && (text || location.hash)) history.replaceState(history.state, "", hash);
+  if (state.share) q.set("share", state.share);
+  const text = q.toString(), hash = `${placeAddress(state.place)}${text ? `?${text}` : ""}`;
+  if (location.hash !== hash && (text || location.hash || state.place !== "all")) history.replaceState(history.state, "", hash);
 }
 function readAddress(query) {
   const y = /^(\d{4})-(\d{4})$/.exec(query.get("years") || ""), s = sky.stars, known = (kind, v) => (!v || (s && !s[kind].includes(v)) ? "" : v);
-  return { q: query.get("q") || "", platform: known("platforms", query.get("platform")), genre: known("genres", query.get("genre")),
+  return { share: query.get("share") || "", q: query.get("q") || "", platform: known("platforms", query.get("platform")), genre: known("genres", query.get("genre")),
     range: y && +y[1] <= +y[2] ? [dayOfYear(+y[1]), dayOfYear(+y[2] + 1)] : null };
 }
 
-/* ---- The list. */
-const refOf = (i) => { const ref = sky.refs[i], at = ref.indexOf("/"); return at < 0 ? ["u", ref] : [ref.slice(0, at), ref.slice(at + 1)]; };
-const hrefOf = (i) => gameHref(...refOf(i));
-const coverOf = (i) => { const [kind, id] = refOf(i); return cover(tileOrigins(kind, id, sky.pics[i]), () => namedCover(sky.refs[i], sky.names[i])); };
+/* ---- The list. A row's number is its star's; the loose ones count down from -2 (-1 is none). */
+const looseAt = (i) => state.loose[-2 - i], nameAt = (i) => (i < 0 ? looseAt(i).name || looseAt(i).k : sky.names[i]);
+const refOf = (i) => { const ref = i < 0 ? looseAt(i).k : sky.refs[i], at = ref.indexOf("/"); return at < 0 ? ["u", ref] : [ref.slice(0, at), ref.slice(at + 1)]; };
+const hrefOf = (i) => (i < 0 ? favHref(looseAt(i).k) : gameHref(...refOf(i)));
+const coverOf = (i) => { const [kind, id] = refOf(i); return cover(tileOrigins(kind, id, i < 0 ? picOf(looseAt(i)) : sky.pics[i]), () => namedCover(i < 0 ? id : sky.refs[i], nameAt(i))); };
 // "2018 · Switch, Steam + 3"; a game to come says its day.
 function aboutOf(i) {
   const s = sky.stars;
-  if (!s) return "";
+  if (!s || i < 0) return i < 0 && refOf(i)[0] !== "u" ? storeName(refOf(i)[0]) : "";
   const on = s.sets.platforms[s.platformsOf[i]].map((k) => shortName(s.platforms[k])), d = s.day[i];
   const date = new Date(d * 864e5), when = d === NO_DAY ? "" : d > sky.today && !s.precision[i]
     ? ymd(date.getUTCFullYear() * 10000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate()) : String(yearOfDay(d));
   return [when, on.length > 3 ? `${on.slice(0, 2).join(", ")} + ${num(on.length - 2)}` : on.join(", ")].filter(Boolean).join(" · ");
 }
 function rowOf(i) {
-  const a = el("a", { class: "ks-row", href: hrefOf(i), "data-i": String(i) }, coverOf(i), el("span", { class: "ks-t" }, el("span", { class: "name", text: sky.names[i] }), el("small", { text: aboutOf(i) })),
-    sky.stars ? el("span", { class: "ks-n", title: t("x_score") }, String(sky.stars.renown[i])) : null);
+  const a = el("a", { class: "ks-row", href: hrefOf(i), "data-i": String(i) }, coverOf(i), el("span", { class: "ks-t" }, el("span", { class: "name", text: nameAt(i) }), el("small", { text: aboutOf(i) })),
+    sky.stars && i >= 0 ? figureIn(state.place, i) : null);
   return el("li", {}, a);
 }
+// The rows from the `start`-th on, a heading where a group begins (a search has none: it goes by the name).
+function itemsOf(list, start) {
+  const group = (k) => (k < 0 || list[k] < 0 || !sky.stars || state.q.trim() ? "" : groupIn(state.place, list[k]));
+  return list.slice(start).flatMap((i, k) => { const g = group(start + k); return g && g !== group(start + k - 1) ? [el("li", { class: "ks-group" }, el("h3", { text: g })), rowOf(i)] : [rowOf(i)]; });
+}
+// The loose ones follow, while nothing is asked that only a star can answer.
+const looseRows = () => (state.genre || state.range ? [] : state.loose.map((f, k) => [f, -2 - k])
+  .filter(([f]) => (!state.platform || f.k.startsWith(`${state.platform}/`)) && fold(f.name || f.k).includes(fold(state.q.trim()))).map(([, i]) => i));
+const howMany = () => found.order.length + looseRows().length;
 const inYears = () => (state.range && sky.stars ? found.order.filter((i) => sky.stars.at[i] >= state.range[0] && sky.stars.at[i] <= state.range[1]) : found.order);
 async function drawRows(again) {
-  const mine = ++drawing, near = inYears(), asked = near.slice(0, rowsAsked);
-  $("ks-title").textContent = state.q.trim() ? t("x_sky_found") : t("x_popular");
-  $("ks-note").textContent = near.length ? (state.range ? `${near.length === 1 ? t("x_count_one") : t("x_count", { n: num(near.length) })} · ${yearsText(state.range)}` : `${t("x_score")} / 100`) : "";
-  if (asked.some((i) => sky.names[i] === undefined)) {
-    try { await namesFor(asked); } catch (e) { $("ks-note").textContent = t("x_error"); }
+  const mine = ++drawing, near = inYears().concat(looseRows()), asked = near.slice(0, rowsAsked), words = state.q.trim();
+  $("ks-title").textContent = words ? t("x_sky_found") : titleIn(state.place);
+  $("ks-note").textContent = near.length ? (state.range ? `${countIn("all", near.length)} · ${yearsText(state.range)}` : NARROW.matches && state.place === "soon" ? "" : noteIn(state.place)) : "";   // the months say it already
+  drawActs();
+  if (asked.some((i) => nameAt(i) === undefined)) {
+    try { await namesFor(asked.filter((i) => i >= 0)); } catch (e) { $("ks-note").textContent = t("x_error"); }
     if (mine !== drawing) return;
     if (scene) scene.redraw();
   }
-  const list = asked.filter((i) => sky.names[i] !== undefined), old = again ? [] : [...rows.children].map((li) => +li.firstElementChild.dataset.i);
+  const list = asked.filter((i) => nameAt(i) !== undefined), old = again ? [] : links().map((a) => +a.dataset.i);
   // "Show more" adds to what is there; anything else is a new list, from its top.
-  if (!again && old.length && old.length < list.length && old.every((i, k) => i === list[k])) rows.append(...list.slice(old.length).map(rowOf));
-  else if (again || old.length !== list.length || old.some((i, k) => i !== list[k])) { rows.replaceChildren(...list.map(rowOf)); if (!again) panelBox.querySelector(".ks-list").scrollTop = 0; }
+  if (!again && old.length && old.length < list.length && old.every((i, k) => i === list[k])) rows.append(...itemsOf(list, old.length));
+  else if (again || old.length !== list.length || old.some((i, k) => i !== list[k])) { rows.replaceChildren(...itemsOf(list, 0)); if (!again) panelBox.querySelector(".ks-list").scrollTop = 0; }
   moreRows.hidden = near.length <= rowsAsked;
   $("ks-none").hidden = near.length > 0;
+  $("ks-none").textContent = t(state.place === "mine" && !state.among.length && !state.loose.length ? "x_mine_empty" : "x_empty_hint");
   const facets = new URLSearchParams(state.genre ? [["genres", state.genre]] : []).toString(), all = $("ks-all");
-  all.hidden = !state.platform;
+  all.hidden = !state.platform && !(words && state.place !== "all");
+  // What a place does not have, the whole sky may.
+  if (words && state.place !== "all") { all.href = `#all/home?${new URLSearchParams([["q", words]])}`; all.textContent = `${t("x_place_all")} · “${words}”`; return; }
   if (state.platform) { all.href = `#${state.platform}/browse${facets ? `?${facets}` : ""}`; all.textContent = `${t("x_empty_browse")} · ${storeName(state.platform)}`; }
 }
 moreRows.addEventListener("click", async () => {
-  const from = rows.children.length;
+  const before = links().length;
   rowsAsked += 40;
   await drawRows();
-  if (rows.children[from]) rows.children[from].firstElementChild.focus({ preventScroll: true });
+  if (links()[before]) links()[before].focus({ preventScroll: true });
 });
+// The visitor's stars: the list shared, or the page that sorts them; someone else's: joined to one's own.
+function drawActs() {
+  const acts = $("ks-acts"), list = favs();
+  acts.hidden = state.place !== "mine" || !(state.share ? state.among.length + state.loose.length : list.length);
+  if (acts.hidden) return;
+  if (!state.share) { acts.replaceChildren(listSharer(list, {}), el("a", { href: `#${from || FIRST_VISIT[0]}/favorites`, text: t("x_mine_manage") })); return; }
+  const add = el("button", { type: "button", text: t("x_fav_shared_add") });
+  add.addEventListener("click", () => {
+    const have = new Set(list.map((f) => f.k));
+    keepFavs(list.concat(decodeShare(state.share).filter((f) => !have.has(f.k))));
+    countFavs();
+    go(placeAddress("mine"));
+  });
+  acts.replaceChildren(add);
+}
 
 /* ---- What is asked: the count, the words under it, the three buttons. */
 let counting = 0;
 function sayCount(n) {
-  const title = $("ks-count"), say = (v) => { title.textContent = v === 0 ? t("x_nothing") : v === 1 ? t("x_count_one") : t("x_count", { n: num(v) }); };
+  const title = $("ks-count"), say = (v) => { title.textContent = v ? countIn(state.place, v) : t(state.place === "mine" ? "x_place_mine" : "x_nothing"); };
   cancelAnimationFrame(counting);
   if (!started || !MOTION.matches || !atSky || shown === n || !n) { shown = n; say(n); return; }
   const from = shown, start = performance.now();
@@ -98,7 +134,15 @@ function sayCount(n) {
 }
 function sayAsked() {
   const words = [state.q.trim() && `“${state.q.trim()}”`, state.platform && storeName(state.platform), state.genre && labelOf("genres", state.genre)].filter(Boolean);
-  $("ks-line").replaceChildren(...(words.length ? [words.join(", ")] : [el("span", { text: t("x_sky_line") }), el("span", { text: t("x_sky_short") })]));
+  $("ks-line").replaceChildren(...(words.length ? [words.join(", ")] : state.place === "all" ? [el("span", { text: t("x_sky_line") }), el("span", { text: t("x_sky_short") })]
+    : [t(state.share ? "x_fav_shared" : `x_${state.place}_line`)]));
+  // The way to the other places keeps the platform and the genre.
+  const kept = new URLSearchParams(["platform", "genre"].filter((k) => state[k]).map((k) => [k, state[k]])).toString();
+  for (const a of document.querySelectorAll("[data-place]")) {
+    a.setAttribute("href", `${placeAddress(a.dataset.place)}${kept ? `?${kept}` : ""}`);
+    if (a.dataset.place === state.place) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+  $("ks-years").hidden = state.place === "soon";
   for (const [id, on, text] of [["ks-platform", state.platform, storeName(state.platform)], ["ks-genre", state.genre, labelOf("genres", state.genre)], ["ks-years", state.range, state.range && yearsText(state.range)]]) {
     const b = $(id);
     b.firstElementChild.textContent = on ? text : b.dataset.none;
@@ -113,11 +157,12 @@ function ask({ refit = true, tell = true } = {}) {
   if (!found.order.length && state.q.trim().length > 3) found = choose(state, true);
   rowsAsked = firstRows();
   if (scene) { peek(-1); scene.point(-1); }
-  sayCount(found.order.length);
+  Object.assign(found, sky.stars ? lookOf(state.place, found.order) : {});
+  sayCount(howMany());
   sayAsked();
   keepAddress();
   if (scene) scene.show(found, refit ? state.range : state.range || undefined);
-  if (tell) $("ks-live").textContent = found.order.length === 1 ? t("x_count_one") : t("x_count", { n: num(found.order.length) });
+  if (tell) $("ks-live").textContent = howMany() ? countIn(state.place, howMany()) : t("x_nothing");
   return drawRows();
 }
 
@@ -130,7 +175,7 @@ async function searchNow() {
   state.q = q;
   if (q.trim()) state.range = null;
   ask();
-  if (!q.trim() || every === true) return;
+  if (!q.trim() || every === true || state.place !== "all") return;
   panelBox.setAttribute("aria-busy", "true");
   try { await readStars(); await readEvery(); every = true; } catch (e) { $("ks-note").textContent = t("x_error"); }
   panelBox.removeAttribute("aria-busy");
@@ -149,9 +194,9 @@ box.addEventListener("keydown", (e) => {
 });
 rows.addEventListener("keydown", (e) => {
   if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-  const li = e.target.closest("li"), to = li && (e.key === "ArrowDown" ? li.nextElementSibling : li.previousElementSibling);
+  const all = links(), to = all[all.indexOf(e.target.closest("a")) + (e.key === "ArrowDown" ? 1 : -1)];
   e.preventDefault();
-  if (to) to.firstElementChild.focus(); else if (e.key === "ArrowUp") box.focus();
+  if (to) to.focus(); else if (e.key === "ArrowUp") box.focus();
 });
 
 /* ---- The platform, the genre and the years: a list each, in a dialog. */
@@ -276,33 +321,77 @@ function openLook() {
   }, () => { opening = null; });
 }
 
+/* ---- The place's games, before they are asked. */
+let gathering = 0, keptThen = "";
+const keptNow = () => favs().map((f) => f.k).join(" ");
+async function gather() {
+  const run = ++gathering;
+  Object.assign(state, { among: null, loose: [] });
+  if (state.place === "all") return true;
+  if (state.place !== "mine") {
+    state.among = [];
+    await readPlaces();
+    if (run === gathering) state.among = sky[state.place];
+    return run === gathering;
+  }
+  const list = state.share ? decodeShare(state.share) : favs().reverse(), at = [], places = new Map(list.map((f, k) => [f.k.replace(/^u\//, ""), k]));
+  const put = () => { state.among = at.filter((i) => i !== undefined); state.loose = list.filter((f, k) => at[k] === undefined); };
+  keptThen = keptNow();
+  put();
+  // The best known are on the first page of names; the others light up as their page is read.
+  let waiting = true;
+  await new Promise((resolve) => {
+    findRefs(places.keys(), (i, ref) => { at[places.get(ref)] = i; }, () => {
+      if (run !== gathering) return;
+      put();
+      if (waiting) { waiting = false; resolve(); } else if (atSky) ask({ tell: false });
+    }).then(resolve, resolve);
+  });
+  return run === gathering;
+}
+
 /* ---- The page: opened, and left for another view. */
-export async function skyView(query) {
-  const back = started && !atSky, next = readAddress(query);
+let visits = 0;
+export async function skyView(query, place) {
+  const back = started && !atSky, next = { ...readAddress(query), place }, moved = atSky && place !== state.place;
   atSky = true;
   if (back) { panelBox.querySelector(".ks-list").scrollTop = listTop; peek(-1); playNow(); }
-  const same = started && ["q", "platform", "genre"].every((k) => next[k] === state[k]) && String(next.range && spanOf(next.range)) === String(state.range && spanOf(state.range));
+  const same = started && (place !== "mine" || keptThen === keptNow()) && ["place", "share", "q", "platform", "genre"].every((k) => next[k] === state[k]) && String(next.range && spanOf(next.range)) === String(state.range && spanOf(state.range));
   if (same) return;
   Object.assign(state, next);
   box.value = state.q;
-  if (started) { ask(); if (state.q) { state.q = ""; searchNow(); } return; }
+  if (started) {
+    // The place is on the screen from its first line, also when the last one's list was scrolled.
+    if (moved) window.scrollTo({ top: 0 });
+    sayAsked();
+    let ready = false;
+    try { ready = await gather(); } catch (e) { $("ks-note").textContent = t("x_error"); }
+    if (!ready) return;
+    ask();
+    if (state.q) { state.q = ""; searchNow(); }
+    return;
+  }
+  const visit = ++visits;
   // The names first: the list is there, and the search answers, before the stars are.
   sayAsked();
+  if (place !== "all") $("ks-count").textContent = titleIn(place);
   rowsAsked = firstRows();
-  const names = readNames(0).then(() => { if (!sky.stars && !state.q && !state.platform && !state.genre && !state.range) { found = choose(state); drawRows(); } });
+  const names = readNames(0).then(() => { if (!sky.stars && state.place === "all" && !state.q && !state.platform && !state.genre && !state.range) { found = choose(state); drawRows(); } });
   try { await Promise.all([names, readStars()]); } catch (e) {
     if (!sky.names.length) { $("ks-note").textContent = t("x_error"); return; }
   }
+  if (visit !== visits) return;      // another place was asked while the stars were read
   started = true;
   if (!sky.stars) return;
   Object.assign(state, readAddress(query), { q: box.value });
+  try { if (!await gather()) return; } catch (e) { $("ks-note").textContent = t("x_error"); }
   drawing++;
   found = choose(state);
   rowsAsked = firstRows();
-  shown = found.order.length;
+  shown = howMany();
   await ask({ tell: false }).then(() => drawRows(true));
   if (state.q) { state.q = ""; searchNow(); }
-  (window.requestIdleCallback || setTimeout)(openLook, { timeout: 400 });
+  (window.requestIdleCallback || setTimeout)(() => { openLook(); readPlaces().catch(() => {}); }, { timeout: 400 });
 }
 export function leaveSky() {
   if (!atSky) return;

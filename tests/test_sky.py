@@ -72,12 +72,29 @@ class Sky(unittest.TestCase):
         self.assertEqual(named("genres", 2), {"platformer", "action"})                   # in the larger genre too
         self.assertEqual(named("genres", 1), set())
 
+    def test_the_places(self):
+        """The week's games and the ones to come carry their names, and the star each is."""
+        self.assertEqual(self.read("x/sky/places.json"), {
+            "schema": sky.SKY_SCHEMA, "generated": "2026-11-02", "series": 1,
+            "week": [[0, "Q900001", "Amber Lantern", "s900010", 12]], "soon": [[3, "switch/0100C0C0C0C0C000", "Frost Harbor", ""]]})
+
+    def test_the_first_of_a_series_leads(self):
+        def star(name, trend, date="", series=()):
+            return {"ref": name, "name": name, "pic": "", "trend": trend, "date": date, "series": set(series)}
+        found = [star("Owl II", 40, "2026-11-02", ["owl"]), star("Owl", 90, "2026", ["owl"]), star("Moss", 400, "2027"), star("Calm", 9, "2026-11"),
+                 star("Late", 0, "2026-12"), star("Past", 0, "2026-11-01"), star("Undated", 0)]
+        got = sky.places(found, "2026-11-02")
+        self.assertEqual([(r[2], r[4]) for r in got["week"]], [("Moss", 400), ("Owl", 90), ("Owl II", 40)])
+        self.assertEqual(got["series"], 2)
+        self.assertEqual([r[2] for r in got["soon"]], ["Owl II", "Moss", "Late"])        # this year's and this month's may be out
+
     def test_the_check(self):
         self.assertEqual(sky.errors(self.out), [])
         with mock.patch.object(sky, "BUDGET", 10):
             self.assertIn("more than 10", sky.errors(self.out)[0])
         put(self.out, "x/sky/0.json", {"games": self.names[:-1] + [self.names[0]]})
         self.assertIn("3 of them once", sky.errors(self.out)[0])
+        self.assertIn("not the star", sky.errors(self.out)[1])
         os.remove(os.path.join(self.out, "x/sky/0.json"))
         self.assertIn("FileNotFoundError", sky.errors(self.out)[0])
 

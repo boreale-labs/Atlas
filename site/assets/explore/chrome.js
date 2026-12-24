@@ -85,7 +85,8 @@ export async function openPalette() {
       const mineRun = ++run, q = fold(input.value.trim()), here = route().platform || from || PLATFORMS[0];
       const rows = [];
       const views = [...document.querySelectorAll("#x-views [data-view]")].filter((b) => b.dataset.view);
-      for (const b of views) rows.push([b.textContent.trim(), () => go(`#${here}/${b.dataset.view}`)]);
+      for (const b of views) rows.push([b.textContent.trim(), () => go(`#${b.dataset.view === "favorites" ? "all" : here}/${b.dataset.view}`)]);
+      for (const own of ["stats", "play"]) rows.push([t(`x_${own}`), () => go(`#${here}/${own}`)]);
       for (const pl of PLATFORMS) rows.push([S._names[pl] || pl, () => go(`#${pl}`)]);
       let shown = rows.filter(([label]) => !q || fold(label).includes(q)).slice(0, q ? 6 : 8);
       if (q.length >= 2) {
