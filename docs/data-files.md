@@ -192,10 +192,10 @@ a person to read, best first: `{"steam:900010|switch:0100A1B2C3D4E000": [0.65,
 Each game is `[score, trend, critics]`:
 
 - **score**, 1 to 100: how well known it is. It weighs how many Wikipedias have a page on the game (Wikidata's sitelinks), how many critics reviewed it (Wikidata's review scores and their number of reviews, OpenCritic's mostly) and, when `views` is true, how often its English Wikipedia page was read last month. Each is on a log scale against the most of all. A game also sold on Steam can be lifted by its Steam reviews (a quarter of the score at most), never lowered; with IGDB, a game can be lifted the same way by its popularity there (its rank among the games for its visits on IGDB and the players who want to play it, play it or have played it).
-- **trend**, -100 to 999: how much more (or less) the game was read on Wikipedia in the last seven days than in a week of the four before, in percent, its pages in English, French, German, Spanish, Italian, Japanese, Dutch and Portuguese added up. It is measured every day for the 400 best known games ([`daily.yml`](../.github/workflows/daily.yml), `tools/trends.py`; a page Wikimedia turns away for too many requests is asked again after the time it says, up to 10 minutes of waiting a day), and `trends` gives the day; it is 0 when the game was read fewer than 300 times in the week. The same collection keeps 91 days (13 weeks) of views, `sources/wikipedia/daily.json`, from which the site draws each of those games' weekly curve. Between two measures, and for the others, the trend is the weekly build's: last month's English views against the two months before.
+- **trend**, -100 to 999: how much more (or less) the game was read on Wikipedia in the last seven days than in a week of the four before, in percent, its pages in the site's 11 languages (`en`, `fr`, `de`, `es`, `it`, `ja`, `nl`, `pt`, `ko`, `ru`, `zh`) added up. It is measured every day, on every platform, for every game with a Wikipedia page ([`daily.yml`](../.github/workflows/daily.yml), `tools/pageviews.py`, from Wikimedia's daily dumps), and `trends` gives the day. A game has one trend on all its platforms: a page is about the game. It is 0 when the game was read fewer than 300 times in the week, when too few days are known to compare it with, or when one day alone made more than 60 % of the rise: a burst, or a robot, is not a trend. The games are found by their Wikidata item, never by their name, so one named after a common word does not take the word's readers. While the dumps are not enough to measure (their first days, a week without them), the Switch and Steam have the trends of their 400 best known games' pages asked one by one (`tools/trends.py`), and the other platforms the weekly build's: last month's English views against the two months before.
 - **critics**, 0 to 100: the critics' average, `games.json`'s `critics` below without its source (0 when none is known).
 
-Wikimedia's pageviews are asked for the 400 best known games, one at a time (a page turned away for too many requests asked again once, after the time Wikimedia says, 30 s to 2 minutes). When too many are turned away (fewer than half read), `views` is false: every game is scored by its sitelinks and reviews alone, and none has a trend.
+For the score, Wikimedia's pageviews are asked for the 400 best known games, one at a time (a page turned away for too many requests asked again once, after the time Wikimedia says, 30 s to 2 minutes). When too many are turned away (fewer than half read), `views` is false: every game is scored by its sitelinks and reviews alone.
 
 `platforms/switch/upcoming.json`:
 
@@ -272,6 +272,17 @@ What the eShop knows of each base game that `games.json` does not carry (it list
 
 Where a game is read: for each game among the best known (the ones the trends measure) read 300 times or more in the days collected, its share of the views of its Wikipedia pages in each of `languages`, in percent and in that order (a game much read in Japanese, one much read in French). `languages` are the 11 languages of the site's 15 locales (Pulka's too): a locale's language is the part of its tag before the dash (`pt-BR` is `pt`, `zh-Hant` is `zh`). Read `languages`, not a fixed list: the first 8 keep their place, but more may come. The shares are rounded, so they may not add up to exactly 100. A game read less has none.
 
+`platforms/<platform>/trending.json`, made with the trends, on every platform: why the games that rise most do.
+
+```json
+{"schema": 1, "platform": "switch", "generated": "2026-12-24",
+ "source": "Wikimedia pageviews (daily dumps), Wikidata (the games' pages, their series), Atlas (releases)",
+ "games": {"0100000000010000": {"trend": 138, "views": [2000, 840], "langs": [["ja", 91], ["en", 9]],
+                                "peak": "2026-12-21", "why": [["out", 20261218, "steam"]]}}}
+```
+
+The 100 first at most of the games that rise by 10 % or more, by the renown times the logarithm of the rise. `trend` is `popular.json`'s; `views` the reads of the last week and of a usual one; `langs` the languages the rise comes from, with their share of it in percent (those under 5 % left out); `peak` the busiest day. `why` holds what Atlas knows of that time, two facts at most: `["out", YYYYMMDD, platform]`, the game came out there in the last three weeks; `["series", YYYYMMDD, platform, id, name]`, a new game of its series did, or does within a week; `["soon", YYYYMMDD, platform]`, it comes out there within two weeks; `["years", n]`, it first came out n years ago this week (every five years, from ten). They are dated facts beside the rise, not its proven cause; an empty `why` says nothing was found. Skip a kind you do not know.
+
 `platforms/switch/also.json`, made every Monday with `links.json`, which it is cut from:
 
 ```json
@@ -288,7 +299,7 @@ Each Switch game sold on another store, by its base game's title id, with its id
 `platforms/steam/` has the Switch's files' formats, by Steam app id (`"620"`), made every
 Monday by `tools/steam.py` in a job of its own:
 
-- `platforms/steam/popular.json`: `[score, trend, critics]` as `platforms/switch/popular.json`; its 400 best known games' trend is measured every day as the Switch's (their pages found by their Steam app id, P1733).
+- `platforms/steam/popular.json`: `[score, trend, critics]` as `platforms/switch/popular.json`; the trend is the Switch's, measured the same way.
   The score weighs half the game's renown on Wikipedia (as the Switch's:
   sitelinks, critics, the English page's views for the 400 best known) and
   half its Steam reviews, on a log scale against the most; Steam's 100 most

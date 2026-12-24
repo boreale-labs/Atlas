@@ -1,8 +1,9 @@
 # What changes every day, in two steps:
 # - the sources asked (tools/collect.py: sources/<source>/): the best known
 #   Switch and Steam games' pages on the Wikipedias of Pulka's languages
-#   (Wikidata), then their views a day (Wikimedia);
-# - platforms/switch/ and steam/popular.json's trends made from them, asking
+#   (Wikidata), then their views a day (Wikimedia), then every game's pages'
+#   views, on every platform (Wikimedia's daily dump);
+# - every platform's popular.json's trends and trending.json made from them, asking
 #   nothing (tools/trends.py); then everything committed to the `data`
 #   branch, where Pulka reads it through jsDelivr. A file made from
 #   nothing collected today is left as it was.
@@ -29,8 +30,9 @@ env:
 jobs:
   sources:
     runs-on: ubuntu-26.04
-    # The Switch's and Steam's best known games' pages, some 20 minutes, and up to 10 waiting for Wikimedia
-    timeout-minutes: 60
+    # The Switch's and Steam's best known games' pages, some 20 minutes, and up to 10 waiting for Wikimedia; then the
+    # dump, some 5 minutes a day, up to 50 while the window fills
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +48,12 @@ jobs:
       # The views of the pages Wikidata just gave.
       - name: Wikipedia
         run: python3 tools/collect.py wikipedia daily out data-branch out
+      # Every game's pages, on every platform, from Wikimedia's daily dump:
+      # one file of some 480 MB a day, read as it comes; the first runs read
+      # the days before, 40 minutes at most.
+      - name: Wikipedia, every game
+        continue-on-error: true
+        run: python3 tools/collect.py wikipedia all out data-branch out
       - name: Keep the files
         if: always()
         env:

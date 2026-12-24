@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Each popular game's trend, every day, on the Switch and on Steam
-(PLATFORMS): how much more (or less) it was read on the Wikipedias of
-Pulka's languages (LANGS) in the last seven days than in a week of the
-four before. It goes into the platform's popular.json's `trend`, the weekly
+"""Each game's trend, every day, on every platform: how much more (or less)
+it was read on the Wikipedias of Pulka's languages (LANGS) in the last seven
+days than in a week of the four before. It goes into the platform's popular.json's `trend`, the weekly
 build's scores kept (tools/build.py, tools/steam.py), with the day it was
 measured (`trends`).
 
-Each platform's best known games (TOP, by score) are measured: Wikidata
+Every game with a Wikipedia page is measured from Wikimedia's daily dumps
+(tools/pageviews.py), once for all its platforms. Until enough of their days
+are read, the Switch and Steam have the trends of the pages asked one by one:
+
+The Switch's and Steam's best known games (TOP, by score): Wikidata
 gives their pages in each language (by the platform's id: the Switch's title
 id, Steam's app id), Wikimedia their views a day. A game read fewer than
 MIN_VIEWS times in the week has no trend; one whose views could not be read
@@ -15,10 +18,16 @@ The same views also give `platforms/<platform>/reach.json`: for each game read M
 days collected, the share of its views in each of LANGS (percent, in LANGS' order) and its rank in each
 language among those games (`ranks`, with `counts` and `base`: standing_of()).
 
-Usage: tools/trends.py <out-dir> <previous-dir> <sources-dir>   (each platform's popular.json from
-previous-dir, the pages and their views from the sources tools/collect.py keeps)
+`platforms/<platform>/trending.json` says why the games that rise most do: the views, the languages they come from,
+the busiest day and what the calendar says of that time (tools/reasons.py).
+
+Usage: tools/trends.py <out-dir> <previous-dir> <sources-dir> [last]   (each platform's popular.json from
+previous-dir, the pages and their views from the sources tools/collect.py keeps: today's, or with `last` the last
+daily run's, for the weekly build, whose popular.json would else have no trend of the week until the next morning)
 """
 import datetime
+import math
+import os
 import sys
 import time
 import urllib.error
@@ -27,6 +36,8 @@ import zlib
 
 import build
 import common
+import pageviews
+import reasons
 import steam
 
 # The Wikipedias of the site's languages (site/i18n: the 15 locales, Pulka's too, are these 11 languages; the first 8
@@ -46,6 +57,9 @@ CADENCE = ((300, 7), (1000, 3))
 MAX_AGE = 8          # days since the last run above which nothing is carried: all the pages are asked
 WAIT_MIN, WAIT_MAX = 30, 120   # seconds waited after a page not read (Wikimedia's Retry-After within them)
 WAIT_BUDGET = 600    # seconds a day's collection may wait for Wikimedia, at most
+LATE = 3             # days old the views may be with `last`
+RISING = 100         # the rising games of a platform said why in its trending.json
+MIN_RISE = 10        # percent under which a rise is a week like another: nothing to explain
 BATCH = 80           # games a Wikidata query asks for: more makes too long an address (414)
 DAILY = ("https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/{lang}.wikipedia/all-access/user/"
          "{article}/daily/{start}/{end}")
@@ -342,40 +356,124 @@ def updated(popular, trends, today, platform=build.SWITCH):
     return {**popular, "platform": platform, "trends": today.isoformat(), "games": games}
 
 
-def consolidate(src, out_dir, previous_dir, today):
+def items_of(games):
+    """{game id: Wikidata item} of a platform's games.json: its `qid`, or its own id where games go by it."""
+    out = {}
+    for gid, entry in games.items():
+        item = (entry.get("qid") if isinstance(entry, dict) else None) or gid
+        if item[:1] == "Q" and item[1:].isdigit():
+            out[gid] = item
+    return out
+
+
+def platforms_in(directory):
+    """The platforms with a popular.json in `directory`."""
+    try:
+        names = sorted(os.listdir(os.path.join(directory, "platforms")))
+    except OSError:
+        return []
+    return [n for n in names if os.path.isfile(os.path.join(directory, "platforms", n, "popular.json"))]
+
+
+def interest(row):
+    """What orders the rising games: the renown times the log of the rise, so that a rise of 600 % on a game few know
+    does not pass everything (the explorer's first page has the same order)."""
+    return row[0] * math.log1p(max(row[1], 0))
+
+
+def rising(popular, measured, items, calendar, today):
+    """trending.json's games: the RISING first of the platform's that rise (MIN_RISE), each once, with why."""
+    out, seen = {}, set()
+    for gid, row in sorted(rows(popular).items(), key=lambda kv: (-interest(kv[1]), kv[0])):
+        item = items.get(gid)
+        one = measured.get(item)
+        if row[1] < MIN_RISE or not one or not one.get("views") or item in seen:
+            continue
+        seen.add(item)
+        out[gid] = {**one, "why": calendar.why(item, today)}
+        if len(out) == RISING:
+            break
+    return out
+
+
+def collected(src, name, today, late=0):
+    """A source file of today's, or `late` days old at most; {} when it is older (nothing is made from it)."""
+    found = src(name)
+    try:
+        age = (today - datetime.date.fromisoformat(found["generated"])).days
+    except (KeyError, TypeError, ValueError):
+        return {}
+    return found if 0 <= age <= late else {}
+
+
+def consolidate(src, out_dir, previous_dir, today, late=0):
     """Each platform's popular.json with today's trends, from the sources collected."""
     report = []
-    for platform, _, base_id in PLATFORMS:
+    pages_known = pageviews.pages_of(src("wikidata/facts-wiki.json").get("rows") or [])
+    measured = pageviews.measure(collected(src, "wikipedia/all.json", today, late), pages_known)
+    print(f"trends: {len(measured)} games measured from the dumps", file=sys.stderr)
+    asked = {platform: base_id for platform, _, base_id in PLATFORMS}
+    platforms = platforms_in(previous_dir) if measured else list(asked)
+    calendar, items = reasons.Calendar(), {}
+    for platform in platforms if measured else ():
+        games = common.previous_file(previous_dir, f"platforms/{platform}/games.json").get("games") or {}
+        items[platform] = items_of(games)
+        calendar.add(platform, games, common.previous_file(previous_dir, f"platforms/{platform}/upcoming.json").get("games") or {},
+                     items[platform].get)
+    for platform in platforms:
         name = f"platforms/{platform}/popular.json"
         # None, or one of another schema: the weekly build makes the next one.
         popular = common.previous_file(previous_dir, name)
         if not rows(popular):
             print(f"trends: no {name} of schema {common.SCHEMA} in {previous_dir}, nothing to redo", file=sys.stderr)
             continue
-        by_game = pages(common.bindings(src(f"wikidata/{platform}-pages.json").get("rows") or []), base_id)
-        collected = common.collected_today(src, "wikipedia/daily.json", today)
-        if not by_game or not collected:
-            print(f"trends: {platform}: no pages or views collected today, nothing changes", file=sys.stderr)
-            continue
-        totals = totals_of(by_game, collected.get("pages") or {})
-        if totals:
-            common.publish(out_dir, f"platforms/{platform}/reach.json", {
-                "schema": common.SCHEMA, "platform": platform, "generated": today.isoformat(),
-                "source": "Wikimedia pageviews, Wikidata (the games' pages)", "languages": list(LANGS),
-                "games": {tid: [round(t[lang] * 100 / sum(t.values())) for lang in LANGS] for tid, t in totals.items()},
-                **standing_of(totals)}, previous_dir, report)
-        trends = from_pages(by_game, collected.get("pages") or {})
+        trends = by_page(src, out_dir, previous_dir, platform, asked[platform], today, report, late) if platform in asked else None
+        if measured:
+            # One measure for all the platform's games: those it does not cover have none, not another month's.
+            trends = {**dict.fromkeys(rows(popular), 0), **(trends or {}),
+                      **{gid: measured[item]["trend"] for gid, item in items[platform].items() if item in measured}}
         if trends is None:
             continue
-        common.publish(out_dir, name, updated(popular, trends, today, platform), previous_dir, report)
+        popular = updated(popular, trends, today, platform)
+        common.publish(out_dir, name, popular, previous_dir, report)
+        if measured:
+            common.write(folder_of(out_dir, platform, "trending.json"), {
+                "schema": common.SCHEMA, "platform": platform, "generated": today.isoformat(),
+                "source": "Wikimedia pageviews (daily dumps), Wikidata (the games' pages, their series), Atlas (releases)",
+                "games": rising(popular, measured, items[platform], calendar, today)})
     if report:
         print(common.summary(report), file=sys.stderr)
+
+
+def folder_of(out_dir, platform, name):
+    """The path of a platform's file, its folder made."""
+    path = os.path.join(out_dir, "platforms", platform, name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    return path
+
+
+def by_page(src, out_dir, previous_dir, platform, base_id, today, report, late=0):
+    """The trends of a platform's best known games from their pages asked one by one, and its reach.json; None without
+    enough of them."""
+    by_game = pages(common.bindings(src(f"wikidata/{platform}-pages.json").get("rows") or []), base_id)
+    asked = collected(src, "wikipedia/daily.json", today, late)
+    if not by_game or not asked:
+        print(f"trends: {platform}: no pages or views collected", file=sys.stderr)
+        return None
+    totals = totals_of(by_game, asked.get("pages") or {})
+    if totals:
+        common.publish(out_dir, f"platforms/{platform}/reach.json", {
+            "schema": common.SCHEMA, "platform": platform, "generated": today.isoformat(),
+            "source": "Wikimedia pageviews, Wikidata (the games' pages)", "languages": list(LANGS),
+            "games": {tid: [round(t[lang] * 100 / sum(t.values())) for lang in LANGS] for tid, t in totals.items()},
+            **standing_of(totals)}, previous_dir, report)
+    return from_pages(by_game, asked.get("pages") or {})
 
 
 def main():
     out_dir, previous_dir, sources_dir = sys.argv[1], sys.argv[2], sys.argv[3]
     common.timed(out_dir, "trends", lambda: consolidate(common.reader(sources_dir, previous_dir), out_dir, previous_dir,
-                                                         datetime.date.today()))
+                                                         datetime.date.today(), LATE if sys.argv[4:] == ["last"] else 0))
 
 
 if __name__ == "__main__":

@@ -23,6 +23,7 @@ facts() reduces them to {qid: {"web": url, "pcgw": id, "yt": [ids], "wiki": {lan
 when there is nothing. Python's standard library only.
 """
 import re
+import sys
 
 import common
 
@@ -69,18 +70,37 @@ def query(properties, labels):
 }}"""
 
 
-def wiki_query():
-    """The query of the Wikipedia pages: {qid, p, lang, v} of the games with a platform, in WIKIS."""
-    sites = " ".join(f"<https://{lang}.wikipedia.org/>" for lang in WIKIS)
+def wiki_query(lang):
+    """The query of one Wikipedia's pages: {qid, p, lang, v} of the video games it has a page of. The service has a
+    minute for an answer: the 11 at once never came whole, and neither did one by the games' platform (P400), so each
+    is asked alone, by what they are (P31), the games first."""
     return PREFIXES + f"""SELECT ?qid ?p ?lang ?v WHERE {{
-  VALUES ?site {{ {sites} }}
-  ?item wdt:P400 [] .
-  ?article schema:about ?item ; schema:isPartOf ?site .
+  hint:Query hint:optimizer "None" .
+  ?item wdt:P31 wd:Q7889 .
+  ?article schema:about ?item .
+  ?article schema:isPartOf <https://{lang}.wikipedia.org/> .
   BIND(STRAFTER(STR(?item), "/entity/") AS ?qid)
   BIND("wiki" AS ?p)
-  BIND(STRBEFORE(STRAFTER(STR(?site), "https://"), ".wikipedia.org") AS ?lang)
+  BIND("{lang}" AS ?lang)
   BIND(STRAFTER(STR(?article), "/wiki/") AS ?v)
 }}"""
+
+
+def wiki_rows(ask=None, tries=3):
+    """The rows of wiki_query() for each of WIKIS; an answer cut short is asked again, and one that never comes whole
+    raises: the last run's file is kept rather than one without a language."""
+    ask = ask or common.sparql
+    out = []
+    for lang in WIKIS:
+        for left in range(tries - 1, -1, -1):
+            try:
+                out += ask(wiki_query(lang))
+                break
+            except (ValueError, KeyError) as e:
+                print(f"wikidata: facts-wiki {lang}: {e}", file=sys.stderr)
+                if not left:
+                    raise
+    return out
 
 
 AWARDS = "game of the (year|decade)|best game|best (indie|debut|new) "
@@ -107,7 +127,7 @@ def queries():
     """[(file, ask)] of the group queries, for the weekly collection."""
     out = [(name, lambda props=props, labels=labels: common.sparql(query(props, labels)))
            for name, (props, labels) in GROUPS.items()]
-    return out + [("facts-wiki", lambda: common.sparql(wiki_query())), ("facts-awards", lambda: common.sparql(awards_query()))]
+    return out + [("facts-wiki", wiki_rows), ("facts-awards", lambda: common.sparql(awards_query()))]
 
 
 QID = re.compile(r"^Q[0-9]+$")

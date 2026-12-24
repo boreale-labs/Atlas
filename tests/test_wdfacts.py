@@ -1,3 +1,5 @@
+import contextlib
+import io
 import os
 import sys
 import unittest
@@ -83,7 +85,7 @@ class Facts(unittest.TestCase):
         self.assertEqual(got["Q1"]["awards"], [["Golden Lantern Game of the Year", 2021], ["Old Award for Best Game", 1999],
                                                ["Marsh Award for Best Game", 0]])      # newest first, a year or none, no bare item
         self.assertIn("P166", wdfacts.awards_query())
-        self.assertIn("schema:about", wdfacts.wiki_query())
+        self.assertIn("schema:about", wdfacts.wiki_query("en"))
         self.assertIn("facts-wiki", [n for n, _ in wdfacts.queries()])
         self.assertEqual(len(got["Q1"]["yt"]), wdfacts.VIDEOS)                # 11 characters, three at most
         self.assertEqual(got["Q1"]["age"], [["ESRB", "T"], ["CERO", "C"], ["PEGI", "12"], ["USK", "12"]])    # one for a system, by property
@@ -94,6 +96,23 @@ class Facts(unittest.TestCase):
         self.assertEqual(got["Q1"]["sold"], 4_000_000)                         # the most, a believable number
         self.assertNotIn("Q2", got)                                           # nothing it says is kept
         self.assertNotIn("Q3", got)
+
+    def test_the_pages_a_wiki_at_a_time(self):
+        asked = []
+
+        def ask(query):
+            asked.append(query)
+            if len(asked) == 2:
+                raise ValueError("cut short")
+            return [{"qid": {"value": "Q1"}}]
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(len(wdfacts.wiki_rows(ask)), len(wdfacts.WIKIS))
+            self.assertEqual(len(asked), len(wdfacts.WIKIS) + 1)        # the one cut short asked again
+
+            def never(query):
+                raise ValueError("cut short")
+            with self.assertRaises(ValueError):                         # the last run's file is kept, whole
+                wdfacts.wiki_rows(never)
 
     def test_without_the_files(self):
         self.assertEqual(wdfacts.facts(lambda name: {}), {})

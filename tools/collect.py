@@ -54,6 +54,7 @@ import features
 import gog
 import identity
 import igdb
+import pageviews
 import links
 import n3ds
 import playstation
@@ -559,6 +560,19 @@ def collect_wikipedia(what, out_dir, previous_dir, fresh, today, report):
         common.publish_source(out_dir, f"{common.SOURCES}/wikipedia/extracts.json", payload(
             "wikipedia", today, "Wikipedia (summary service, en and fr: introductions)", "CC-BY-SA-4.0 (Wikipedia)",
             items=found), previous_dir, report)
+        return
+    if what == "all":
+        # Every game's pages, on every platform, from the daily dumps (tools/pageviews.py).
+        src = common.reader(*fresh, previous_dir)
+        wanted = pageviews.pages_of(src("wikidata/facts-wiki.json").get("rows") or [])
+        if not wanted:
+            print("wikipedia: the games' pages are not known yet (the weekly build asks for them)", file=sys.stderr)
+            return
+        found = pageviews.collect(wanted, common.source(f"{common.SOURCES}/wikipedia/all.json", previous_dir), today)
+        if found["read"]:
+            common.publish_source(out_dir, f"{common.SOURCES}/wikipedia/all.json", payload(
+                "wikipedia", today, "Wikimedia pageviews (daily dumps, " + ", ".join(f"{l}.wikipedia" for l in pageviews.LANGS) + ")",
+                licence, **found), previous_dir, report)
         return
     by_game = {}
     for platform, _, base_id in trends.PLATFORMS:

@@ -34,6 +34,7 @@ curl -s https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/pop
 | File | Content |
 |---|---|
 | `platforms/<id>/popular.json` | renown score, trend, critics' score |
+| `platforms/<id>/trending.json` | the games that rise most on Wikipedia this week, in which languages, and what came out then |
 | `platforms/<id>/games.json` | series, studios, genres, tags, ratings |
 | `platforms/<id>/similar.json` | the most similar games of each game |
 | `platforms/<id>/upcoming.json` | releases of the next twelve months, by date |
