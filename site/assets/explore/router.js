@@ -16,6 +16,8 @@ export const FIRST_VISIT = ["steam", "switch", "ps5", "xbox", "gog"];
 let lastReal = FIRST_VISIT.find((p) => PLATFORMS.includes(p)) || PLATFORMS[0];
 export let from = "";               // the platform last shown, which a sheet of all a game's platforms goes back to ("" before any)
 export const setFrom = (v) => { from = v; };
+// The sky's places by their address (`#all/<view>`): the favourites, and a list of them someone shared, are one.
+export const PLACES = { home: "all", trending: "week", upcoming: "soon", favorites: "mine" };
 export function route() {
   const raw = location.hash.slice(1), q = raw.indexOf("?");
   const parts = decodeURIComponent(q < 0 ? raw : raw.slice(0, q)).split("/");
@@ -24,7 +26,10 @@ export function route() {
   if (parts[0] === "game" && parts[1]) return { platform: from || lastReal, view: "ugame", arg: parts.slice(1).join("/"), query };
   // The first page of all the platforms: its own address, and what an empty one opens when that was the last.
   if (S._all && ((parts[0] === "all" && (!parts[1] || parts[1] === "home")) || (!PLATFORMS.includes(parts[0]) && parts[0] !== "all"))) {
-    return { platform: "all", view: "home", arg: "", query };
+    return { platform: "all", view: "home", place: "all", arg: "", query };
+  }
+  if (S._all && Object.hasOwn(PLACES, parts[1] || "") && (parts[0] === "all" || (parts[1] === "favorites" && query.has("share")))) {
+    return { platform: "all", view: "home", place: PLACES[parts[1]], arg: "", query };
   }
   // The other views need a platform: "all" there is the one last looked at.
   const platform = PLATFORMS.includes(parts[0]) ? parts[0] : lastReal;

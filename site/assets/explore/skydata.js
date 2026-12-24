@@ -5,7 +5,9 @@ import { near } from "./search.js";
 
 export const NO_DAY = -32768;
 export const DAY_MS = 864e5;
-export const sky = { stars: null, n: 0, page: 5000, names: [], folded: [], pics: [], refs: [], today: Math.floor(Date.now() / DAY_MS) };
+// `week` and `soon`: the stars of these two places, in their order; `rise`: how much more the week's are read, in %;
+// `mates`: those that come after the first of their series.
+export const sky = { stars: null, week: null, soon: null, rise: new Map(), mates: new Set(), n: 0, page: 5000, names: [], folded: [], pics: [], refs: [], today: Math.floor(Date.now() / DAY_MS) };
 
 const column = (text, Kind) => new Kind(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer);
 export const yearOfDay = (d) => new Date(d * DAY_MS).getUTCFullYear();
@@ -20,7 +22,10 @@ export function readStars() {
     s.day = column(d.stars.day, Int16Array);
     for (const k of ["precision", "renown", "trend"]) s[k] = column(d.stars[k], Uint8Array);
     for (const k of ["platforms", "genres"]) s[`${k}Of`] = column(d.stars[k], Uint16Array);
-    s.at = Float32Array.from(s.day, (v, i) => (v === NO_DAY ? NO_DAY : v + [0, 28, 360][s.precision[i]] * ((i * 0.7548776) % 1)));
+    // A store writes "this quarter" as its last day: a crowd on one day to come is spread over the weeks before it.
+    const crowd = new Map();
+    for (const d of s.day) if (d >= sky.today) crowd.set(d, (crowd.get(d) || 0) + 1);
+    s.at = Float32Array.from(s.day, (v, i) => (v === NO_DAY ? NO_DAY : v + ((crowd.get(v) || 0) > 24 && !s.precision[i] ? -24 : [0, 28, 360][s.precision[i]]) * ((i * 0.7548776) % 1)));
     sky.n = d.games;
     sky.page = d.page;
     sky.stars = s;
@@ -29,29 +34,59 @@ export function readStars() {
   return starsRead;
 }
 
+const call = (i, ref, name, pic) => { sky.refs[i] = ref; sky.names[i] = name; sky.pics[i] = pic || ""; sky.folded[i] = fold(name); };
+
+// The games of the week and the ones to come, with their names: one small file. The ones to come go month by month, the
+// best known first; a date known to its year alone comes after that year's months.
+export const monthOf = (i) => {
+  const d = new Date(sky.stars.day[i] * DAY_MS);
+  return d.getUTCFullYear() * 100 + (sky.stars.precision[i] === 2 ? 99 : d.getUTCMonth());
+};
+let placesRead = null;
+export function readPlaces() {
+  placesRead = placesRead || Promise.all([get("x/sky/places.json"), readStars()]).then(([d]) => {
+    for (const [i, ref, name, pic] of d.week.concat(d.soon)) call(i, ref, name, pic);
+    sky.rise = new Map(d.week.map((r) => [r[0], r[4]]));
+    sky.week = d.week.map((r) => r[0]);
+    sky.mates = new Set(sky.week.slice(d.series));
+    sky.soon = d.soon.map((r) => r[0]).filter((i) => sky.stars.day[i] >= sky.today).sort((a, b) => monthOf(a) - monthOf(b) || a - b);
+  }, (e) => { placesRead = null; throw e; });
+  return placesRead;
+}
+
 // The names, a page at a time: the first is the best known games.
 const pages = new Map();
 export function readNames(page) {
   if (!pages.has(page)) {
     const p = get(`x/sky/${page}.json`).then((d) => {
       d.games.forEach(([ref, name, pic], k) => {
-        const i = page * sky.page + k;
-        sky.refs[i] = ref; sky.names[i] = name; sky.pics[i] = pic || ""; sky.folded[i] = fold(name);
+        call(page * sky.page + k, ref, name, pic);
       });
-      sky.n = Math.max(sky.n, sky.names.length);
+      if (!sky.stars) sky.n = Math.max(sky.n, (page + 1) * sky.page - sky.page + d.games.length);
     });
     p.catch(() => pages.delete(page));
     pages.set(page, p);
   }
   return pages.get(page);
 }
+// The stars of these sheets (a Set of refs), page after page until all are found: `found(i, ref)` for each, `more()` after
+// a page that had some.
+export async function findRefs(wanted, found, more) {
+  const left = new Set(wanted);
+  for (let page = 0; left.size && page < pageCount(); page++) {
+    await readNames(page);
+    const before = left.size;
+    for (let i = page * sky.page; i < (page + 1) * sky.page && i < sky.n; i++) if (left.delete(sky.refs[i])) found(i, sky.refs[i]);
+    if (left.size < before) more();
+  }
+}
 export const namesFor = (ids) => Promise.all([...new Set(ids.map((i) => Math.floor(i / sky.page)))].map(readNames));
 export const pageCount = () => Math.max(1, Math.ceil(sky.n / sky.page));
 
 // The games asked for, in the order they are listed: { order, match } (`match`: 1 for a star that stays lit). A search
 // reads the names there are; it is asked again as the others come. The best known first, a name that starts with the
-// words before one that has them inside.
-export function choose({ q = "", platform = "", genre = "" }, close = false) {
+// words before one that has them inside. `among`: these games only, listed in their order.
+export function choose({ q = "", platform = "", genre = "", among = null }, close = false) {
   const s = sky.stars, n = sky.n, match = new Uint8Array(n), words = fold(q.trim()), order = [], rank = [];
   const kept = (kind, value) => {
     if (!value || !s) return null;
@@ -59,7 +94,8 @@ export function choose({ q = "", platform = "", genre = "" }, close = false) {
     return s.sets[kind].map((set) => set.includes(number));
   };
   const okP = kept("platforms", platform), okG = kept("genres", genre);
-  for (let i = 0; i < n; i++) {
+  for (let k = 0; k < (among ? among.length : n); k++) {
+    const i = among ? among[k] : k;
     if ((okP && !okP[s.platformsOf[i]]) || (okG && !okG[s.genresOf[i]])) continue;
     if (words) {
       const name = sky.folded[i];
@@ -78,7 +114,8 @@ export function counts(kind, state) {
   const s = sky.stars, other = kind === "platforms" ? "genres" : "platforms";
   const want = kind === "platforms" ? state.genre : state.platform, number = want ? s[other].indexOf(want) : -1;
   const ok = s.sets[other].map((set) => number < 0 || set.includes(number)), per = new Uint32Array(s.sets[kind].length), out = s[kind].map((v) => [v, 0]);
-  for (let i = 0; i < sky.n; i++) if (ok[s[`${other}Of`][i]]) per[s[`${kind}Of`][i]]++;
+  const { among } = state;
+  for (let k = 0; k < (among ? among.length : sky.n); k++) { const i = among ? among[k] : k; if (ok[s[`${other}Of`][i]]) per[s[`${kind}Of`][i]]++; }
   s.sets[kind].forEach((set, k) => { for (const v of set) out[v][1] += per[k]; });
   return out.filter((r) => r[1]).sort((a, b) => b[1] - a[1]);
 }

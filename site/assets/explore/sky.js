@@ -3,7 +3,10 @@
 // as the line of time. It draws only when something moves.
 //
 // What every scene is: `openScene(stage, host)` gives { show(choice, years), years(range), point(i), zoom(by), play(on), redraw() }.
-//   show    the games lit: `choice` is choose()'s (skydata.js); `years` [from, to] or null for all of them
+//   show    the games lit: `choice` is choose()'s (skydata.js); `years` [from, to] or null for all of them. The place
+//           (skyplaces.js) may ask for more: `near` opens on its games' years, or on `span`; `tall` uses the height for
+//           games hardly known yet; `trails` (Map: star, %) a trail under those that rise; `path` stars joined in order;
+//           `bright` stars that glint
 //   years   goes to these years; point: marks a game's place (-1: none); zoom: fewer years (under 1) or more
 //   play    false while the scene is not on screen; redraw: more names are there
 // and it tells `host`: free() the part of the stage nothing lies on, moved(range) when the visitor travels,
@@ -12,6 +15,7 @@ import { $, LANG, el, t } from "./core.js";
 import { svgEl } from "./land.js";
 import { DAY_MS, NO_DAY, dayOfYear, sky, yearOfDay } from "./skydata.js";
 import { auroraDrawing, starDrawing } from "./skygl.js";
+import { marksDrawing } from "./skymarks.js";
 
 const STILL = window.matchMedia("(prefers-reduced-motion: reduce)"), DAWN = window.matchMedia("(prefers-color-scheme: light)");
 const FIRST = dayOfYear(1970), LAST = dayOfYear(yearOfDay(sky.today) + 3), WHOLE = [dayOfYear(1975), sky.today + 560], BINS = 512;
@@ -33,17 +37,19 @@ function observatory() {
 export function openScene(stage, host) {
   const S = sky.stars, n = sky.n, phone = () => stage.clientWidth < 900;
   const canvas = (cls) => el("canvas", { class: cls, "aria-hidden": "true" });
-  const veil = canvas("ks-aurora"), points = canvas("ks-stars"), over = canvas("ks-over"), land = el("div", { class: "ks-land", "aria-hidden": "true" });
+  const veil = canvas("ks-aurora"), points = canvas("ks-stars"), under = canvas("ks-marks"), over = canvas("ks-over"), land = el("div", { class: "ks-land", "aria-hidden": "true" });
   const sun = el("div", { class: "ks-dawn", "aria-hidden": "true" }), [tower, scope] = observatory();
-  $("ks-scene").replaceChildren(veil, sun, points, land, tower, over);
+  $("ks-scene").replaceChildren(veil, sun, under, points, land, tower, over);
   // A game known by a few alone stands somewhere in the low sky, not on one of a few lines (renown is a whole number).
   const height = Float32Array.from(S.renown, (v, i) => {
     const chance = (k) => { const c = Math.sin(i * k) * 43758.5453; return c - Math.floor(c); }, u = chance(12.9898);
+    // A game to come that nobody reads yet has all the low sky, or a thousand of them would be a line behind the mountains.
+    if (S.day[i] >= sky.today && v < 4) return 0.3 + v + 9 * u * u;
     return S.day[i] === NO_DAY ? -999 : Math.max(0.2, v + (v < 28 ? (u + chance(78.233) - 1) * Math.min(6.5, v + 1.5) * (1 - Math.max(0, v - 9) / 21) : u - 0.5));
   });
   let stars = null, aurora = null, W = 0, H = 0, dpr = 1, slow = false, playing = true, dirty = true, frameAsked = 0, driftAsked = 0;
-  let box = null, view = [...WHOLE], choice = null, was = null, pointed = -1, many = new Float32Array(BINS), few = 0, mixed = 1, seen = 1e6;
-  const pen = over.getContext("2d");
+  let box = null, view = [...WHOLE], choice = null, known = [], was = null, pointed = -1, many = new Float32Array(BINS), few = 0, mixed = 1, seen = 1e6, raised = 1, grown = 1;
+  const pen = over.getContext("2d"), marks = marksDrawing(under);
 
   /* ---- One clock: a frame is asked only while something moves. */
   const moves = new Map(), paces = [];
@@ -61,7 +67,7 @@ export function openScene(stage, host) {
       dirty = true;
       if (p >= 1 && moves.get(key) === m) { moves.delete(key); if (m.done) m.done(); }
     }
-    if (dirty && box) { dirty = false; drawStars(); const fading = drawNames(); standLand(); if (moves.size) drawAurora(now); if (fading) dirty = true; }
+    if (dirty && box) { dirty = false; drawStars(); drawMarks(now); const fading = drawNames(); standLand(); if (moves.size) drawAurora(now); if (fading) dirty = true; }
     // A device that cannot keep up draws fewer pixels, and its aurora stays still.
     if (!slow && last && now - last < 400 && paces.push(now - last) === 24) { slow = paces.sort((a, b) => a - b)[12] > 40; if (slow) resize(true); paces.length = 0; }
     last = moves.size || dirty ? now : 0;
@@ -72,13 +78,13 @@ export function openScene(stage, host) {
   function drift() {
     clearTimeout(driftAsked);
     if (!playing || slow || STILL.matches || host.paused()) return;
-    if (!moves.size) requestAnimationFrame(drawAurora);
+    if (!moves.size) requestAnimationFrame((now) => { drawAurora(now); if (box && marks.alive(choice)) drawMarks(now); });
     driftAsked = setTimeout(drift, 66);
   }
 
   /* ---- Where things stand. */
   const X = (d) => box.left + ((d - view[0]) / (view[1] - view[0])) * (box.right - box.left);
-  const Y = (v) => box.base - Math.pow(Math.max(0, v) / 100, 0.85) * (box.base - box.top);
+  const Y = (v) => box.base - Math.pow(Math.max(0, v) / 100, 0.85) * (box.base - box.top) * raised;
   const dayAt = (x) => view[0] + ((x - box.left) / (box.right - box.left)) * (view[1] - view[0]);
   function resize(again) {
     const w = stage.clientWidth, h = stage.clientHeight;
@@ -88,7 +94,7 @@ export function openScene(stage, host) {
     if (!again && w === W && h === H && box && box.right === next.right && box.top === next.top) return;
     W = w; H = h; box = next;
     dpr = Math.min(window.devicePixelRatio || 1, slow ? 1 : 2);
-    for (const c of [points, over]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    for (const c of [points, under, over]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     veil.width = Math.ceil(W / 3); veil.height = Math.ceil(H / 3);
     wake();
     drawAurora(0);
@@ -112,8 +118,12 @@ export function openScene(stage, host) {
   function drawStars() {
     if (!stars) return;
     const small = phone();
-    stars.draw({ from: view[0], to: view[1], w: W, h: H, box, dpr, mixed, seen, few, dawn: dawn(), size: small ? 0.62 : 1, dense: small ? 0.5 : 1,
+    stars.draw({ from: view[0], to: view[1], w: W, h: H, box: { ...box, top: box.base - (box.base - box.top) * raised }, dpr, mixed, seen, few, dawn: dawn(), size: small ? 0.62 : 1, dense: small ? 0.5 : 1,
       zoom: between(Math.pow((WHOLE[1] - WHOLE[0]) / (view[1] - view[0]), 0.3), 1, 3) });
+  }
+  function drawMarks(now) {
+    if (choice) marks.draw(choice, { w: W, h: H, dpr, box, small: phone(), dawn: DAWN.matches, time: STILL.matches ? null : now / 1000, grown: seen < sky.today ? 0 : grown,
+      at: (i) => [X(S.at[i]), Y(height[i])], renown: S.renown });
   }
   function drawAurora(now) {
     if (aurora && box) aurora({ from: view[0], to: view[1], w: W, box, shore: box.shore, ceiling: phone() ? 20 : 90, first: FIRST, last: LAST, many, seen, time: STILL.matches ? 40 : 40 + now / 1000, dawn: dawn() });
@@ -179,6 +189,7 @@ export function openScene(stage, host) {
     const font = small ? "500 13px Figtree, sans-serif" : "500 14px Figtree, sans-serif", most = small ? 5 : 20, long = small ? 20 : 26, taken = [], keep = new Set();
     if (small) taken.push([box.right - 90, box.shore - 60, W, box.shore]);
     const place = (i) => {
+      if (choice.tall && S.renown[i] < 4 && i !== pointed) return;        // named in the sky once somebody waits for it
       const x = X(S.at[i]), y = Y(height[i]);
       if (sky.names[i] === undefined || S.day[i] === NO_DAY || x < box.left || x > box.right || y > box.shore - 20) return;
       const w = wide(cut(sky.names[i], long), font), left = x + 12 + w > box.right, from = left ? x - 11 - w : x + 11, r = [from - 7, y - 11, from + w + 7, y + 11];
@@ -191,7 +202,7 @@ export function openScene(stage, host) {
     for (const i of [...tags.keys()].sort((a, b) => a - b)) if (choice.match[i] && keep.size < most && !keep.has(i)) place(i);
     if (keep.size < most) {
       const parts = Array.from({ length: small ? 4 : 9 }, () => []);
-      for (const i of choice.order.slice(0, 3000)) { const x = X(S.at[i]); if (x >= box.left && x < box.right && sky.names[i] !== undefined) { const part = parts[Math.floor(((x - box.left) / (box.right - box.left)) * parts.length)]; if (part.length < 8) part.push(i); } }
+      for (const i of known) { const x = X(S.at[i]); if (x >= box.left && x < box.right && sky.names[i] !== undefined) { const part = parts[Math.floor(((x - box.left) / (box.right - box.left)) * parts.length)]; if (part.length < 8) part.push(i); } }
       for (let k = 0; k < 8; k++) for (const i of parts.map((p) => p[k]).filter((v) => v !== undefined).sort((a, b) => a - b)) if (keep.size < most && !keep.has(i)) place(i);
     }
     let fading = false;
@@ -223,6 +234,8 @@ export function openScene(stage, host) {
   }
 
   /* ---- Travelling. */
+  // What "all the years" are for the games lit: a place's own, else the whole sky.
+  const home = () => (choice && choice.near ? around(choice) : WHOLE);
   const isWhole = () => view[1] - view[0] > (WHOLE[1] - WHOLE[0]) * 0.985;
   let telling = 0;
   const tell = () => { clearTimeout(telling); telling = setTimeout(() => host.moved(isWhole() ? null : [...view]), 160); };
@@ -243,7 +256,8 @@ export function openScene(stage, host) {
     if (ms) fly(to, ms); else jump(to);
   }
   // Where the games lit are: the whole sky when nothing is asked, else their years.
-  function around(order) {
+  function around({ order, span }) {
+    if (span) return span;
     const days = order.map((i) => S.day[i]).filter((d) => d !== NO_DAY).sort((a, b) => a - b);
     if (!days.length || order.length > n * 0.9) return WHOLE;
     const a = days[Math.floor(days.length * 0.004)], b = days[Math.ceil(days.length * 0.996) - 1], pad = Math.max(250, (b - a) * 0.07);
@@ -339,7 +353,7 @@ export function openScene(stage, host) {
     if (e.target !== stage || e.ctrlKey || e.metaKey || e.altKey) return;
     const far = (view[1] - view[0]) * 0.2;
     const to = { ArrowLeft: () => fly([view[0] - far, view[1] - far], 300), ArrowRight: () => fly([view[0] + far, view[1] + far], 300),
-      "+": () => zoom(0.6), "=": () => zoom(0.6), "-": () => zoom(1.7), 0: () => fly(WHOLE), Home: () => fly(WHOLE) }[e.key];
+      "+": () => zoom(0.6), "=": () => zoom(0.6), "-": () => zoom(1.7), 0: () => fly(home()), Home: () => fly(home()) }[e.key];
     if (to) { e.preventDefault(); to(); }
   });
 
@@ -347,6 +361,10 @@ export function openScene(stage, host) {
   function point(i) { if (i !== pointed) { pointed = i; wake(); } }
   function show(next, range) {
     was = choice; choice = next;
+    // The names go to the best known; in a place its games stand in another order than their renown's.
+    known = (next.near ? [...next.order].sort((a, b) => a - b) : next.order).slice(0, 3000);
+    const raised0 = raised, most = next.tall ? Math.max(1, ...known.slice(0, 1).map((i) => S.renown[i])) : 100;
+    const raised1 = next.tall ? between(0.92 / Math.pow(most / 100, 0.85), 1, 3) : 1;
     if (stars) stars.light(was && was.match, next.match);
     const raw = new Float32Array(BINS), from = many.slice(), to = new Float32Array(BINS), few0 = few, few1 = between(1 - (next.order.length - 400) / 9000, 0, 1);
     for (const i of next.order) if (S.day[i] !== NO_DAY) raw[between(Math.floor(((S.at[i] - FIRST) / (LAST - FIRST)) * BINS), 0, BINS - 1)]++;
@@ -359,12 +377,14 @@ export function openScene(stage, host) {
     }
     for (let k = 0; k < BINS; k++) to[k] = top ? Math.sqrt(to[k] / top) * Math.min(1, (BINS - 1 - k) / 12) : 0;
     mixed = 0;
-    move("mixed", 650, (p) => { mixed = p; few = few0 + (few1 - few0) * p; for (let k = 0; k < BINS; k++) many[k] = from[k] + (to[k] - from[k]) * p; });
+    move("mixed", 650, (p) => { mixed = p; raised = raised0 + (raised1 - raised0) * p; few = few0 + (few1 - few0) * p; for (let k = 0; k < BINS; k++) many[k] = from[k] + (to[k] - from[k]) * p; });
+    grown = 0;
+    move("grown", next.path ? 1600 : 1000, (p) => { grown = p; }, glide);
     // The first time, the stars come up in the order the games came out.
     if (!was) {
-      view = bound(range || around(next.order));
+      view = bound(range || around(next));
       if (!STILL.matches) { seen = FIRST; move("rise", 2200, (p) => { seen = FIRST + (LAST + 600 - FIRST) * p; }, glide, () => { seen = 1e6; drift(); }); }
-    } else fly(range || around(next.order), 900, false);
+    } else fly(range || around(next), 900, false);
     if (STILL.matches) requestAnimationFrame(() => drawAurora(0));
   }
   function play(on) {
@@ -377,5 +397,5 @@ export function openScene(stage, host) {
   resize();
   const names = Promise.all(["500 14px Figtree", "600 14px Figtree"].map((f) => document.fonts.load(f))).then(() => { widths.clear(); wake(); });
   names.catch(() => {});
-  return { show, point, play, zoom, years: (range) => fly(range || WHOLE), redraw: wake };
+  return { show, point, play, zoom, years: (range) => (range ? fly(range) : fly(home(), 900, !(choice && choice.near))), redraw: wake };
 }

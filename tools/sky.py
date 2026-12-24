@@ -1,5 +1,5 @@
 """The explorer's sky: every game of every platform once, small enough to be
-read whole by a phone. Two parts, so the stars show before their names:
+read whole by a phone. Three parts, so the stars show before their names:
 
 - x/sky.json (SKY_SCHEMA, `schema`): the stars, best known first, as columns.
     generated   the data's day
@@ -21,6 +21,13 @@ read whole by a phone. Two parts, so the stars show before their names:
   the stars' order, PAGE a page. `ref` is "Q123" for a game with one sheet for
   all its platforms, else "<platform>/<id>"; `picture` as in the other lists
   (none when there is none).
+- x/sky/places.json: the games of the sky's own places, named here so that
+  opening one does not read ten pages: {"schema", "generated",
+    "week": [[star, ref, name, picture, rise], …]  read RISE % more this week
+             or above, the most first; "series": how many of them, at the
+             head, are the first of their series (the others come after)
+    "soon": [[star, ref, name, picture], …]        out on `generated` or later}
+  `star` is the game's place in the stars' columns.
 
 A game's editions, and its entries the links do not tie together, are one star:
 the oldest date, all the platforms, the renown of the best known.
@@ -36,7 +43,7 @@ import os
 import sys
 
 import taxonomy
-from alike import is_game
+from alike import is_game, licence
 from common import earliest
 
 SKY_SCHEMA = 1
@@ -46,6 +53,8 @@ NO_DAY = -32768
 FIRST_YEAR, LAST_YEAR = 1950, 2050      # a date out of these is a mistake or a store's "no date"
 GENRES = [key for letter, key, *_ in taxonomy.CONCEPTS if letter == "g"]
 BUDGET = 400_000        # bytes, gzipped
+RISE = 10               # %: under it a game is read as much as ever
+WEEK = 300              # games
 
 
 def day_of(text: str) -> tuple:
@@ -87,7 +96,8 @@ def stars(sheets_of: dict, editions_of: dict, games) -> list:
             "ref": lead.ref[1] if lead.ref[0] == "u" else "/".join(lead.ref), "name": lead.name,
             "pic": "" if lead.ref[0] == "steam" else lead.pic,
             "date": earliest([d for s in sheets for d in said(s)]),
-            "renown": max((s[0] for s in scores), default=0), "trend": max(0, min(255, max((s[1] for s in scores), default=0))),
+            "renown": max((s[0] for s in scores), default=0), "trend": max(0, max((s[1] for s in scores), default=0)),
+            "series": {x for x in (lead.series, licence(lead.name)) if len(x) > 3},
             "platforms": tuple(sorted({p for p, _ in mine})), "genres": tuple(g for g in GENRES if g in found)})
     # Those of one renown by their date: the dates then grow in order, and weigh half as much once gzipped.
     out.sort(key=lambda s: (-s["renown"], s["date"], s["name"], s["ref"]))
@@ -117,11 +127,27 @@ def body(found: list, generated: str) -> dict:
     days = [day_of(s["date"]) for s in found]
     columns = {
         "day": column("h", [d for d, _ in days]), "precision": column("B", [p for _, p in days]),
-        "renown": column("B", [s["renown"] for s in found]), "trend": column("B", [s["trend"] for s in found]),
+        "renown": column("B", [s["renown"] for s in found]), "trend": column("B", [min(255, s["trend"]) for s in found]),
         "platforms": column("H", [number("platforms", s["platforms"]) for s in found]),
         "genres": column("H", [number("genres", s["genres"]) for s in found])}
     return {"schema": SKY_SCHEMA, "generated": generated, "games": len(found), "page": PAGE, "epoch": EPOCH.isoformat(),
             "platforms": platforms, "genres": GENRES, "sets": {k: [list(x) for x in v] for k, v in sets.items()}, "stars": columns}
+
+
+def places(found: list, generated: str) -> dict:
+    """x/sky/places.json of stars(): the week's games, a series' first before all its others, and the ones to come."""
+    def row(i, *more):
+        s = found[i]
+        return [i, s["ref"], s["name"], s["pic"], *more]
+    rising = sorted((i for i, s in enumerate(found) if s["trend"] >= RISE), key=lambda i: -found[i]["trend"])[:WEEK]
+    first, others, seen = [], [], set()
+    for i in rising:
+        (others if seen & found[i]["series"] else first).append(i)
+        seen |= found[i]["series"]
+    # A date known to the month or the year alone is to come when that month or year is: "2026" may be out already.
+    soon = [i for i, s in enumerate(found) if s["date"] and (s["date"] >= generated if len(s["date"]) == 10 else s["date"] > generated[:len(s["date"])])]
+    return {"schema": SKY_SCHEMA, "generated": generated, "series": len(first),
+            "week": [row(i, found[i]["trend"]) for i in first + others], "soon": [row(i) for i in soon]}
 
 
 def build(out_dir: str, sheets_of: dict, editions_of: dict, games, generated: str) -> None:
@@ -135,6 +161,7 @@ def build(out_dir: str, sheets_of: dict, editions_of: dict, games, generated: st
     for n in range(0, len(found), PAGE):
         write(f"sky/{n // PAGE}.json", {"schema": SKY_SCHEMA, "page": n // PAGE, "games": [
             [s["ref"], s["name"], s["pic"]] if s["pic"] else [s["ref"], s["name"]] for s in found[n:n + PAGE]]})
+    write("sky/places.json", places(found, generated))
 
 
 def errors(site) -> list:
@@ -165,6 +192,10 @@ def errors(site) -> list:
                 refs += [row[0] for row in json.load(f)["games"]]
         if len(refs) != sky["games"] or len(set(refs)) != len(refs):
             out.append(f"x/sky/: {len(refs)} games, {len(set(refs))} of them once, not {sky['games']}")
+        with open(os.path.join(site, "x", "sky", "places.json"), encoding="utf-8") as f:
+            named = json.load(f)
+        if any(refs[i:i + 1] != [ref] for i, ref, *_ in named["week"] + named["soon"]):
+            out.append("x/sky/places.json: a game that is not the star it says")
         return out
     except (OSError, ValueError, KeyError, TypeError) as error:
         return [f"x/sky.json: {type(error).__name__}: {error}"]

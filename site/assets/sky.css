@@ -31,9 +31,18 @@ body:not(.x-sky) .ks-home { display: none; }
 .ks-scope { transform-origin: 588px 428px; transition: transform 0.5s cubic-bezier(0.3, 0.8, 0.2, 1); }
 .ks-lamp { fill: var(--glow); opacity: 0.07; }
 
-.ks-say { position: absolute; left: var(--edge-l); top: calc(var(--top) + clamp(16px, 4svh, 44px)); max-width: min(560px, 100% - var(--edge-l) - var(--edge-r) - 424px); pointer-events: none; }
+.ks-say { position: absolute; left: var(--edge-l); top: calc(var(--top) + clamp(16px, 4svh, 44px)); max-width: calc(100% - var(--edge-l) - var(--edge-r) - 424px); pointer-events: none; }
+/* The sky's places: a row over the count; on a phone they are the bar at the foot of the window (.ks-bar). */
+.ks-places { display: flex; gap: 4px; width: fit-content; max-width: 100%; margin: 0 0 clamp(14px, 3svh, 28px) -6px; padding: 4px; border: 1px solid var(--edge); border-radius: 999px; background: var(--glass); overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+.ks-places a { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; color: var(--text); font: 600 0.9375rem var(--display); text-decoration: none; white-space: nowrap; outline-offset: -2px; }
+.ks-places a:hover { background: var(--hover); }
+.ks-places a[aria-current] { background: var(--action); color: var(--action-text); }
+.ks-places .n { font: 600 0.875rem var(--body); font-variant-numeric: tabular-nums; }
+.ks-places .n:empty { display: none; }
+.ks-bar.ks-bar a { flex: 1 1 auto; text-align: center; line-height: 1.15; }
+body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
 .ks-say h1 { font-size: clamp(2.5rem, 4.6vw, 4.25rem); line-height: 1; font-variant-numeric: tabular-nums; }
-.ks-say p { margin-top: 14px; font-size: 1.125rem; line-height: 1.45; color: var(--text); }
+.ks-say p { max-width: 560px; margin-top: 14px; font-size: 1.125rem; line-height: 1.45; color: var(--text); }
 /* What the sky is: whole on a wide screen, in a few words on a phone. */
 .ks-say p span + span { display: none; }
 .ks-zoom { position: absolute; left: var(--edge-l); bottom: 20px; display: flex; gap: 8px; }
@@ -56,6 +65,7 @@ body:not(.x-sky) .ks-home { display: none; }
 .ks-pills button { flex: 0 1 auto; display: flex; align-items: center; gap: 9px; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: var(--text); font: 500 0.9375rem var(--body); cursor: pointer; }
 .ks-pills button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ks-pills button::after { content: ""; flex: none; width: 7px; height: 7px; margin-top: -4px; border: solid; border-width: 0 1.7px 1.7px 0; rotate: 45deg; }
+.ks-pills button[hidden] { display: none; }
 .ks-pills button.on::after { display: none; }
 .ks-pills button.on { border-color: transparent; background: var(--action); color: var(--action-text); }
 .ks-list { flex: 1; min-height: 0; padding: 0 10px 14px; overflow-y: auto; scrollbar-width: thin; }
@@ -73,7 +83,17 @@ body:not(.x-sky) .ks-home { display: none; }
 .ks-t { flex: 1; min-width: 0; }
 .ks-t .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
 .ks-t small { display: block; overflow: hidden; font-size: 0.875rem; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
-.ks-n { font: 600 1rem var(--display); font-variant-numeric: tabular-nums; }
+.ks-n { flex: none; font: 600 1rem var(--display); font-variant-numeric: tabular-nums; }
+.ks-n.up { display: flex; align-items: center; gap: 3px; color: var(--aurora); }
+.ks-n.up .ico { width: 15px; height: 15px; }
+.ks-n.when { font: 500 0.875rem var(--body); color: var(--muted); }
+.ks-group h3 { padding: 16px 8px 6px; font: 600 0.9375rem var(--display); color: var(--muted); }
+.ks-group:first-child h3 { padding-top: 4px; }
+.ks-group h3::first-letter { text-transform: uppercase; }
+.ks-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 8px 10px; }
+.ks-acts[hidden] { display: none; }
+.ks-acts > * { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: var(--text); font: 500 0.9375rem var(--body); text-decoration: none; cursor: pointer; }
+.ks-acts > :hover { background: var(--hover); }
 .ks-panel .more { width: 100%; margin-top: 8px; border-radius: 999px; background: none; }
 .ks-panel .more:hover { background: var(--hover); }
 .ks-none { padding: 4px 8px 12px; }
@@ -106,8 +126,11 @@ body:not(.x-sky) .ks-home { display: none; }
   .ks-panel { width: 336px; }
   .ks-say { max-width: calc(100% - var(--edge-l) - var(--edge-r) - 370px); }
 }
+@media (max-width: 899px) and (min-width: 701px) { .ks-stage.ks-stage { height: 400px; } }
+@media (max-width: 700px) { .ks-places { display: none; } .x-sky .ks-bar { display: flex; } }
 @media (max-width: 899px) {
   .ks-stage { height: clamp(236px, 40svh, 320px); }
+  .ks-places { margin-bottom: 12px; }
   .ks-say { left: var(--gutter-l); right: var(--gutter-r); top: calc(var(--top) + 2px); max-width: none; }
   .ks-say h1 { font-size: 1.875rem; }
   .ks-say p { margin-top: 5px; font-size: 0.9375rem; line-height: 1.35; }

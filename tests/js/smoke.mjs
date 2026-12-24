@@ -16,7 +16,8 @@ const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.mi
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 // The pages that axe reads (WCAG 2.2 A and AA: names, contrasts, targets of 24 px at least) on a desktop and a phone.
 const AXE_ROUTES = ["", "status/", "explore/", "explore/#steam/home", "explore/#switch/popular", "explore/#switch/browse", "explore/#steam/stats",
-  "explore/#game/Q279446", "explore/#steam/game/620", "explore/#game/Q1"];
+  "explore/#game/Q279446", "explore/#steam/game/620", "explore/#game/Q1",
+  "explore/#all/trending", "explore/#all/upcoming", "explore/#all/favorites", "explore/#all/play"];
 
 const problems = [];
 const watch = (page, label) => {
@@ -62,15 +63,42 @@ try {
   await up.locator(".ks-row").first().waitFor();
   assert.equal(up.url(), asked, "back to what was asked");
   assert.equal(await up.locator(".ks-row").count(), listed, "and to its list");
+  // The sky's places: each has its games and its address, by a click or the keyboard, and keeps the platform.
+  await up.goto(`${SITE}/explore/#all/home?platform=steam`, { waitUntil: "networkidle" });
+  for (const [place, view] of [["week", "trending"], ["soon", "upcoming"]]) {
+    await up.locator(`.ks-places [data-place=${place}]`).focus();
+    await up.keyboard.press("Enter");
+    await up.waitForURL((url) => url.hash === `#all/${view}?platform=steam`);
+    await up.locator(`.ks-row .ks-n.${place === "week" ? "up" : "when"}`).first().waitFor();
+    assert.equal(await up.locator(".ks-places [aria-current]").getAttribute("data-place"), place, `${place} is the current place`);
+  }
+  assert.ok(await up.locator(".ks-group h3").count() > 0, "the games to come go by month");
+  await up.goBack();
+  await up.locator(".ks-row .ks-n.up").first().waitFor();
+  await up.locator(".ks-places [data-place=mine]").click();
+  await up.locator("#ks-none").waitFor();
+  assert.equal(await up.locator(".ks-row").count(), 0, "no star of one's own yet, and it says how to have one");
+  // Stats and Play are pages of their own, a press away in the header.
+  for (const view of ["stats", "play"]) {
+    await up.locator(`.top a[href$="#all/${view}"]`).first().click();
+    await up.locator(`body.x-own #x-${view}`).waitFor();
+    assert.equal(await up.locator("#ks-stage").isVisible(), false, `no sky over ${view}`);
+  }
   await up.context().close();
   // On a phone the sky leaves the first screen to the games; nothing is wider than the window.
   for (const [width, height] of [[390, 664], [320, 568]]) {
     const small = await (await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })).newPage();
     watch(small, `sky ${width}`);
     await small.goto(`${SITE}/fr/explore/`, { waitUntil: "networkidle" });
-    const bar = (await small.locator("#x-bottom").boundingBox()).y, rows = await small.locator(".ks-row").evaluateAll((all) => all.slice(0, 5).map((r) => r.getBoundingClientRect().bottom));
+    const bar = (await small.locator(".bottombar:visible").boundingBox()).y, rows = await small.locator(".ks-row").evaluateAll((all) => all.slice(0, 5).map((r) => r.getBoundingClientRect().bottom));
     assert.ok(rows.filter((y) => y <= bar).length >= (height > 600 ? 3 : 1), `games on the first screen of ${width}x${height}: ${rows.map(Math.round)} over ${Math.round(bar)}`);
     assert.equal(await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `the sky is no wider than ${width}`);
+    for (const place of ["week", "soon"]) {
+      await small.locator(`.bottombar:visible [data-place=${place}]`).click();
+      await small.locator(`.ks-row .ks-n.${place === "week" ? "up" : "when"}`).first().waitFor();
+      assert.ok((await small.locator(".ks-row").first().boundingBox()).y < bar, `${place}: a game on the first screen of ${width}x${height}`);
+      assert.equal(await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${place} is no wider than ${width}`);
+    }
     await small.context().close();
   }
 
@@ -152,14 +180,20 @@ try {
   await page.getByRole("button", { name: /share/i }).first().click();
   await page.waitForFunction(() => window.__copied || false, null, { timeout: 5000 }).catch(() => {});
   const link = await page.evaluate(() => window.__copied || navigator.clipboard.readText());
-  assert.match(link, /#switch\/favorites\?share=[\w-]+$/, "the shared address carries the list");
+  assert.match(link, /#all\/favorites\?share=[\w-]+$/, "the shared address carries the list");
 
   const other = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   watch(other, "shared");
   await other.goto(link.replace(/^https?:\/\/[^/]+/, ORIGIN), { waitUntil: "networkidle" });
-  assert.equal(await other.locator("#x-results li.fav-item").count(), 1, "the shared list opens for someone else");
+  await other.locator(".ks-row").first().waitFor();
+  assert.equal(await other.locator(".ks-row").count(), 1, "the shared list opens in the sky for someone else");
+  await other.locator("#ks-acts button").click();
+  await other.waitForURL((url) => url.hash === "#all/favorites");
+  assert.equal(await other.evaluate(() => JSON.parse(localStorage.getItem("atlas-favs") || "[]").length), 1, "and joins their own stars");
+  // An address shared before the sky had it goes there too.
   await other.goto(`${SITE}/explore/#switch/favorites?share=!!not-a-list`, { waitUntil: "networkidle" });
-  assert.equal(await other.locator("#x-results li.fav-item").count(), 0, "a broken code lists nothing");
+  await other.waitForURL((url) => url.hash.startsWith("#all/favorites?share="));
+  assert.equal(await other.locator(".ks-row").count(), 0, "a broken code lists nothing");
 
   await page.locator("#x-results li.fav-item button, #x-results li.fav-item .remove").first().click();
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("atlas-favs") || "[]").length), 0, "the favourite is removed");

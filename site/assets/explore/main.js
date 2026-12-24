@@ -1,8 +1,8 @@
 // The explorer's entry (a module): it loads every screen, then draws the view the address asks for.
 import { sorted } from "./browse.js";
 import { ROOT, fold, realDay, shard } from "./core.js";
-import { decodeShare, encodeShare } from "./favorites.js";
-import { countFavs, favs, listNames } from "./favs.js";
+import "./favorites.js";
+import { countFavs, decodeShare, encodeShare, favs, listNames } from "./favs.js";
 import { near, within } from "./search.js";
 import { show } from "./show.js";
 import { choose, counts, sky } from "./skydata.js";

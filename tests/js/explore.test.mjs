@@ -119,4 +119,11 @@ test("the sky: the search, the platform and the genre, and how many each has", (
   assert.deepEqual(order({ platform: "switch", genre: "racing" }), [4]);
   assert.deepEqual(api.counts("platforms", {}), [["steam", 5], ["switch", 3]]);
   assert.deepEqual(api.counts("platforms", { platform: "steam", genre: "racing" }), [["steam", 2], ["switch", 1]], "a filter's counts keep the other one");
+  // A place has its own games, in its own order.
+  const among = [4, 0, 1];
+  assert.deepEqual(order({ among }), [4, 0, 1]);
+  assert.deepEqual(order({ among, platform: "switch" }), [4, 1]);
+  assert.deepEqual(order({ among, q: "portal" }), [0, 1], "a search in it finds its games only");
+  assert.deepEqual(Object.values(api.choose({ among }).match), [1, 1, 0, 0, 1], "the others go dark");
+  assert.deepEqual(api.counts("platforms", { among }), [["steam", 3], ["switch", 2]]);
 });

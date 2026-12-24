@@ -4,6 +4,12 @@
     <div class="ks-stage" id="ks-stage" role="group" tabindex="0" aria-label="{{x_sky_stage}}">
       <div id="ks-scene" aria-hidden="true"></div>
       <div class="ks-say" id="ks-say">
+        <nav class="ks-places" aria-label="{{x_view}}">
+          <a href="#all/home" data-place="all" aria-current="page"><span>{{x_place_all}}</span></a>
+          <a href="#all/trending" data-place="week"><span>{{x_place_week}}</span></a>
+          <a href="#all/upcoming" data-place="soon"><span>{{x_upcoming}}</span></a>
+          <a href="#all/favorites" data-place="mine"><span>{{x_place_mine}}</span><b class="n" data-favs></b></a>
+        </nav>
         <h1 id="ks-count">{{sky_count}}</h1>
         <p id="ks-line"><span>{{x_sky_line}}</span><span>{{x_sky_short}}</span></p>
       </div>
@@ -29,6 +35,7 @@
       </div>
       <div class="ks-list">
         <div class="ks-head"><h2 id="ks-title" tabindex="-1">{{x_popular}}</h2><p id="ks-note"></p></div>
+        <div class="ks-acts" id="ks-acts" hidden></div>
         <ol id="ks-rows"></ol>
         <p class="ks-none" id="ks-none" hidden>{{x_empty_hint}}</p>
         <button type="button" class="more" id="ks-more" hidden>{{x_more}}</button>
@@ -65,8 +72,6 @@
         <button type="button" data-view="popular">{{x_popular}}</button>
         <button type="button" data-view="trending">{{x_trending}}</button>
         <button type="button" data-view="upcoming">{{x_upcoming}}</button>
-        <button type="button" data-view="stats">{{x_stats}}</button>
-        <button type="button" data-view="play">{{x_play}}</button>
         <button type="button" data-view="favorites" id="x-fav">{{x_favorites}}</button>
       </div>
     </div>
@@ -127,6 +132,12 @@
     <div class="scrim" id="x-scrim" hidden></div>
     <div class="tip" id="x-tip" role="tooltip" hidden></div>
     <noscript><p class="status">{{x_noscript}}</p></noscript>
+    <nav class="bottombar ks-bar" aria-label="{{x_view}}">
+      <a href="#all/home" data-place="all" aria-current="page"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-sparkles"></use></svg><span>{{x_place_all}}</span></a>
+      <a href="#all/trending" data-place="week"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-flame"></use></svg><span>{{x_place_week}}</span></a>
+      <a href="#all/upcoming" data-place="soon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-calendar"></use></svg><span>{{x_upcoming}}</span></a>
+      <a href="#all/favorites" data-place="mine"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-heart"></use></svg><span>{{x_place_mine}}</span></a>
+    </nav>
     <nav class="bottombar" id="x-bottom" aria-label="{{x_view}}">
       <a href="#steam/home" data-go="home"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-house"></use></svg><span>{{x_home}}</span></a>
       <a href="#steam/browse" data-go="browse"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-compass"></use></svg><span>{{x_browse}}</span></a>

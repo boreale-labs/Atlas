@@ -1,6 +1,6 @@
 // What the visitor keeps in this browser (favourites, lists, recent, compared), the heart, sharing and comparing.
 import { toast } from "./chrome.js";
-import { $, ROOT, el, get, icon, num, t } from "./core.js";
+import { $, PLATFORMS, ROOT, el, get, icon, num, t } from "./core.js";
 import { calm } from "./home.js";
 import { gameHref } from "./platforms.js";
 import { SHARE_LIST, go, route } from "./router.js";
@@ -25,6 +25,31 @@ export const listNames = () => {
 };
 export const keepLists = (l) => { try { localStorage.setItem(LISTS, JSON.stringify(l.slice(0, 12))); } catch (e) { /* not kept */ } };
 export const keepFavs = (list) => { try { localStorage.setItem(FAVS, JSON.stringify(list.slice(-60))); } catch (e) { /* no storage: nothing kept */ } };
+// A shared list in the address (`?share=`): [key, name] pairs as JSON, in base64 the address allows (- and _ for + and /,
+// no padding). Read back, what is not a game of a platform the data has is left out (60 at most); a code that is no list
+// gives none.
+export function encodeShare(list) {
+  return btoa(unescape(encodeURIComponent(JSON.stringify(list.map((f) => [f.k, f.name || ""]))))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+export function decodeShare(code) {
+  try {
+    const json = decodeURIComponent(escape(atob(code.replace(/-/g, "+").replace(/_/g, "/"))));
+    return JSON.parse(json).filter((g) => Array.isArray(g) && typeof g[0] === "string" && /^(u|[a-z0-9-]+)\/[^/\s]+$/.test(g[0]) && (g[0].startsWith("u/") || PLATFORMS.includes(g[0].split("/")[0])))
+      .slice(0, 60).map(([k, name]) => ({ k, name: typeof name === "string" ? name.slice(0, 120) : "" }));
+  } catch (e) { return []; /* not a list */ }
+}
+// The list in the address (names and keys, 60 at most), read by whoever opens it: nothing is sent anywhere.
+export function listSharer(list, attrs) {
+  const b = el("button", { type: "button", ...attrs, text: t("x_fav_share") });
+  b.addEventListener("click", async () => {
+    const url = `${location.origin}${location.pathname}#all/favorites?share=${encodeShare(list)}`;
+    try {
+      if (navigator.share) await navigator.share({ title: t("x_place_mine"), url });
+      else { await navigator.clipboard.writeText(url); b.textContent = t("x_link_copied"); setTimeout(() => { b.textContent = t("x_fav_share"); }, 1800); }
+    } catch (e) { /* cancelled */ }
+  });
+  return b;
+}
 // The sheets opened last (this browser only): offered when the search box is focused and empty.
 const RECENT = "atlas-recent";
 export const recents = () => {
@@ -50,7 +75,11 @@ export function noteRecent(m, es) {
 }
 export const favHref = (k) => { const at = k.indexOf("/"); return gameHref(k.slice(0, at), k.slice(at + 1)); };
 const favButton = $("x-fav");
-export const countFavs = () => { const n = favs().length; favButton.replaceChildren(t("x_favorites"), n ? el("span", { class: "n", text: num(n) }) : ""); };
+export const countFavs = () => {
+  const n = favs().length;
+  favButton.replaceChildren(t("x_favorites"), n ? el("span", { class: "n", text: num(n) }) : "");
+  for (const b of document.querySelectorAll("[data-favs]")) b.textContent = n ? num(n) : "";
+};
 export function heart(m, es) {
   const k = sheetKey(m, es);
   if (!k) return null;

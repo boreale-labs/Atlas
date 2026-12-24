@@ -68,7 +68,8 @@ MAKERS = [
     ("Atari", ["atari2600", "atarist"]),
     ("x_plat_computers", ["c64", "amiga", "zxspectrum", "amstradcpc", "msx", "apple2", "dos"]),
 ]
-UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows", "minus", "plus"]
+UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows", "minus", "plus",
+            "sparkles", "flame", "calendar", "mountain", "gamepad-2"]
 MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
 # The pages, by their path under each language's folder.
 PAGES = {"": "home", "explore/": "explore", "files/": "files", "news/": "news", "status/": "status"}
@@ -144,7 +145,7 @@ def home_values(language: str, catalog: dict, root: str, summary: dict, drawn: d
         parts["stars_section"] = section("stars", site_home.constellations(
             drawn["games"], catalog, base, names, lambda text: day(text, language)))
     if drawn.get("trends"):
-        more = f'\n      <p><a href="{base}explore/#all/home">{catalog["trends_all"]}</a></p>'
+        more = f'\n      <p><a href="{base}explore/#all/trending">{catalog["trends_all"]}</a></p>'
         parts["trends_section"] = section("trends", "    " + site_home.trend_list(
             drawn["trends"], base, names, lambda share: percent(share, language)), more, " split")
     parts["platforms_section"] = section("platforms", "    " + site_home.directory(
@@ -452,11 +453,14 @@ def hero(page: str, catalog: dict, root: str, language: str) -> str:
 
 
 def header(language: str, catalog: dict, root: str, path: str, page: str) -> str:
-    """The header: the project's links, "Explore" as its call to action, GitHub."""
+    """The header: the project's links, "Explore" as its call to action, GitHub. The explorer's own has its two pages
+    that are no list, the figures and the games to play, beside the files and their status."""
     home = root + folder(language)
+    own = [("x_stats", f"{home}explore/#all/stats"), ("x_play", f"{home}explore/#all/play")]
+    links = {"platforms": ("status_platforms_title", f"{home}#platforms"), "files": ("nav_files", f"{home}files/"),
+             "news": ("nav_news", f"{home}news/"), "status": ("nav_status", f"{home}status/")}
     return landscape.header(ATLAS, language, catalog, root, path,
-                            links=[("status_platforms_title", f"{home}#platforms"), ("nav_files", f"{home}files/"),
-                                   ("nav_news", f"{home}news/"), ("nav_status", f"{home}status/")],
+                            links=[*own, links["files"], links["status"]] if page == "explore" else list(links.values()),
                             cta=("nav_try", f"{home}explore/"), github=GITHUB, latest=VERSIONS,
                             current={"explore": "nav_try", "files": "nav_files", "news": "nav_news", "status": "nav_status"}.get(page))
 
@@ -465,6 +469,8 @@ def footer(language: str, catalog: dict, root: str) -> str:
     home = root + folder(language)
     return landscape.footer(ATLAS, language, catalog, root,
                             columns=[(catalog["nav_project"], [(catalog["nav_explore"], f"{home}explore/"),
+                                                               (catalog["x_stats"], f"{home}explore/#all/stats"),
+                                                               (catalog["x_play"], f"{home}explore/#all/play"),
                                                                (catalog["nav_news"], f"{home}news/"),
                                                                (catalog["preview_badge"], f"{home}status/#early-preview"),
                                                                ("GitHub", GITHUB), (catalog["footer_issues"], f"{GITHUB}/issues")]),

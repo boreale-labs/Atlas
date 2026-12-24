@@ -774,7 +774,7 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 .duel-side:hover, .duel-side:focus-visible { transform: translateY(-3px); border-color: currentColor; }
 .duel-side .tile, .duel-side .cover { width: 100%; height: auto; aspect-ratio: 320 / 150; object-fit: cover; border-radius: 8px; }
 .duel-side img { width: 100%; height: auto; }
-.duel-vs { font-weight: 700; opacity: .6; }
+.duel-vs { font-weight: 700; color: var(--muted); }
 .duel-rank { margin-top: 18px; }
 .duel-rank h4 { margin-bottom: 8px; }
 .duel-rank ol { padding-left: 1.4rem; display: grid; gap: 6px; margin-bottom: 10px; }
@@ -878,4 +878,19 @@ a.chip.view[aria-current] { color: var(--snow); background: color-mix(in srgb, v
   .results.podium > li:nth-child(1) { --medal: #a87400; }
   .results.podium > li:nth-child(2) { --medal: #72809a; }
   .results.podium > li:nth-child(3) { --medal: #b0602a; }
+}
+
+/* ---- The figures and the games to play: pages of their own, their name for a title and a platform to pick. */
+.x-own .searchbar, .x-own .tabs, .x-own .hero-inner .lede { display: none; }
+.x-own .xc-top { justify-content: start; }
+/* The doors to what is no list: the filters, the figures, the games to play. */
+.doors { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); margin: 0; padding: 0; list-style: none; }
+.doors a { display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 14px 20px; border: 1px solid var(--night-line); border-radius: 20px; background: var(--night); color: var(--snow); text-decoration: none; }
+.doors a:hover { border-color: var(--mist); }
+.doors .ico { flex: none; width: 26px; height: 26px; color: var(--aurora); }
+.doors b { display: block; font: 600 1.125rem var(--display); }
+.doors small { display: block; margin-top: 2px; font-size: 0.875rem; color: var(--mist); }
+@media (prefers-reduced-motion: no-preference) {
+  .doors .ico { transition: transform 0.3s cubic-bezier(0.3, 0.8, 0.2, 1); }
+  .doors a:hover .ico { transform: translateY(-3px); }
 }

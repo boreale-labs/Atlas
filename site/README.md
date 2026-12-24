@@ -44,6 +44,7 @@ SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (
     - `sky.json` is the stars, best known first, as columns of numbers: date and its precision, renown, trend, platforms, genres. Some 64 000 games, 1 170 kB, 313 kB gzipped; `check_site.py` stops past 400 kB gzipped (`BUDGET`).
     - A page holds 5 000 games' sheet, name and picture, in the same order: some 240 kB, 108 kB gzipped.
     - The games with no date (some 2 900) are there with no day: for the search and the list, not the sky.
+    - `places.json`: the games of "This week" (the first of each series, then the others, with how much more each is read) and those of "Coming soon", by their star's number, with their sheet, name and picture. Some 70 kB, 28 kB gzipped, so that neither place needs the names pages.
 - A sheet costs one small file. The explorer reads nothing else from anywhere.
 
 ## The explorer
@@ -60,7 +61,8 @@ SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (
 | `tiles.js` | A game as a row, a tile or a card; trend, critics, score, bars; the lean toward the pointer |
 | `skyhome.js` | The first page of all the platforms: the search, the filters, the list, the address, and which scene is over it (`SCENES`) |
 | `skydata.js` | The sky's data: the stars, the names, `choose()` and `counts()` |
-| `sky.js`, `skygl.js` | The scene "sky", loaded on demand: the stars, the aurora, the shore's years, moving about; its two WebGL drawings |
+| `skyplaces.js` | The sky's places: what each says, a game's figure and heading in its list, what it asks the scene to draw |
+| `sky.js`, `skygl.js`, `skymarks.js` | The scene "sky", loaded on demand: the stars, the aurora, the shore's years, moving about; its two WebGL drawings; the trails, the constellation and the glints over them |
 | `home.js` | Lists, a platform's first page (hero, confetti, roulette), the rows under both, `homeView()` |
 | `search.js` | `near()`, `find()`, `findAll()`, the suggestions and the search box's keys |
 | `browse.js`, `controls.js` | The browse view (facets, sort, pages); the layout, platform picker and filters panel |
@@ -102,14 +104,20 @@ The first page of all the platforms (`#all/home`, or no address) opens on a sky 
 - **The address** keeps what is asked: `#all/home?q=<words>&platform=<id>&genre=<key>&years=<from>-<to>`. A sheet opened from the list or a star has the list in its pager, and the way back finds it as it was.
 - **The search** reads the 13 names pages at the first letter (some 1.4 MB gzipped, kept); the best known answer at once. A search with no match tries the names a letter or two away (`near()`).
 - **Moving about**: drag or a sideways wheel to travel, pinch or Ctrl+wheel to zoom, a press on the shore to go nearer; the arrows, `+`, `-` and `0` when the sky has the focus. The wheel alone scrolls the page. The years' button does the same without any gesture. On a phone a touched star shows its card, which opens the game.
+- **The places** (`PLACES` in `router.js`; `skyplaces.js`): four parts of the same page, in a row of tabs over the count, and in the bottom bar of a phone. Going from one to the other keeps the platform and the genre, and moves the sky without loading it again.
+  - `#all/home`, the whole sky.
+  - `#all/trending`, **This week**: a trail under each game that rises, longer the more it is read. The list has the first of each series, then the others of those series.
+  - `#all/upcoming`, **Coming soon**: the sky from today to a year ahead, the most awaited with a glint; the list by month, each game with the days left. Many games dated the same day (a quarter's last) are spread over the weeks before it in the drawing only.
+  - `#all/favorites`, **My stars**: the favorites joined in order of release, whatever list they are in. One the sky does not have is in the list. `?share=<code>` shows a list someone shared, with a button that adds it to one's own.
+  - A search in a place looks among its games, and offers the same words in the whole sky.
 - **What it costs**: a frame is drawn only while something moves; the aurora drifts some 15 times a second and stops with the pause button, off the screen, in a hidden tab, with reduced motion, and on a device that cannot keep up (which also gets fewer pixels). Without WebGL the 2 500 best known are drawn as dots.
-- **Another scene** is a module with the same `openScene(stage, host)` (described at the head of `sky.js`), added to `SCENES`. The data, the panel and the address are not its business.
+- **Another scene** is a module with the same `openScene(stage, host)` (described at the head of `sky.js`), added to `SCENES`. What a place asks of it beside the stars to light (`near`, `span`, `tall`, `trails`, `path`, `bright`) may be ignored. The data, the panel and the address are not its business.
 - The mountains and the lake are `assets/sky/night.webp` and `dawn.webp`, drawn by `tools/draw_shore.py` from boreale-site's landscape. The observatory is the project page's, its telescope turned to the star pointed at.
 - The games with no date (some 2 900) are in the list and the count, not in the sky.
 
 ### First page
 
-Under the sky, and on each platform's own first page:
+Under the sky are the platforms, then three doors: Browse, Stats and Play. On each platform's own first page:
 
 - An address without a view (`#steam`) opens rows of cards that scroll sideways: seen recently, trending, coming soon, the best known. Each row has "See all n" toward its list. `#platform/popular` and the others are as before.
 - Coming soon is grouped by month, each game with how far away it is (`Intl.RelativeTimeFormat`).
@@ -136,7 +144,7 @@ Under the sky, and on each platform's own first page:
   - An empty address opens the first page of **all the platforms** (`#all/home`, the sky), always, whatever was visited before. `x/all/lists.json` is written by the build when there are two platforms or more, and flagged `_all` in the page. It holds the popular, trending, coming-soon and just-out lists of every platform in one. A game on several platforms appears once, on the better ranked platform's row, today's big platforms winning a tie. A row has its platform in front, and `explore/` puts it on the row as `row.p`.
   - No platform is kept in the browser any more: `atlas-platform` was, and is removed on the first visit after this change. That line of `explore/` goes after 2026-12-31.
   - The picker's first choice is "All platforms".
-  - The other views (Browse, Stats, Play, Favorites…) need a platform. From `#all/…` they show the one last looked at (`lastReal`, else the first of `FIRST_VISIT` the data has: Steam, Switch, PS5, Xbox, GOG). A search from there covers all the platforms.
+  - The other views (Browse, Stats, Play…) need a platform. From `#all/…` they show the one last looked at (`lastReal`, else the first of `FIRST_VISIT` the data has: Steam, Switch, PS5, Xbox, GOG). Stats and Play are pages of their own, without the explorer's tabs (`x-own` on `body`), linked from the header and the footer. A search from there covers all the platforms.
   - `check_site.py` checks that every row of `x/all/lists.json` has a platform with a folder and is there once.
   - A platform's first page has a row of tiles of the other platforms under its picture (today's big ones first, then by size, from `x/stats.json`; `x_home_platforms`), each to its own first page.
 
@@ -327,7 +335,7 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - The favorites page imports a file saved by Export (`x_fav_import`). A `schema` higher than 1, or no `schema`, is refused. Keys and platforms it does not know are skipped.
   - "Share as image": a canvas of 1080 x 1350 with the five latest favorites. Covers are read through wsrv.nl's CORS header where the store has one, else a colour from the name. It is handed to the system's share sheet where it takes files, else downloaded as a PNG. Nothing leaves the page.
   - Texts `x_fav_import`, `x_fav_imported`, `x_fav_import_bad`, `x_fav_image*`: machine-translated, not proofread.
-- **Shared lists** (`explore/` `favoritesView()`, `homeView()`): "Share the list" puts the current list in the address (`#<platform>/favorites?share=<base64url of [[key, name], …]>`, 60 games at most; nothing is sent anywhere). Whoever opens it sees the games and can add them to their own favorites. A code that is not a list shows nothing. Texts `x_since`, `x_fav_share`, `x_fav_shared`, `x_fav_shared_add`: machine-translated, not proofread.
+- **Shared lists** (`explore/` `listSharer()`, `skyView()`): "Share the list" puts the current list in the address (`#all/favorites?share=<base64url of [[key, name], …]>`, 60 games at most; nothing is sent anywhere). Whoever opens it sees the games in the sky and can add them to their own favorites. An address shared as `#<platform>/favorites?share=…` goes there. A code that is not a list shows nothing. Texts `x_since`, `x_fav_share`, `x_fav_shared`, `x_fav_shared_add`: machine-translated, not proofread.
 - **Favorite out today** (`atlas-confetti`): see "A first page that stands out".
 - **Interface feedback** (`explore/` `toast()`, `placeholders()`, the `.skip` link; `explorer.css`, "Interface"):
   - Adding or removing a favorite (the heart, or × on the favorites page) says so in a line at the foot of the window, with "Undo" (5 s; `x_fav_added`, `x_fav_removed`, `x_undo`). The heart pulses (not with reduced motion).

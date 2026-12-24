@@ -69,8 +69,9 @@ export async function show() {
   move.finished.finally(() => { const t2 = sheet.querySelector("[style*='game-pic']"); if (t2) t2.style.removeProperty("view-transition-name"); });
 }
 
+const heading = document.querySelector(".hero-inner h1") || el("h1"), siteTitle = heading.textContent;
 export async function render() {
-  const { platform, view, arg, query } = route();
+  const { platform, view, place, arg, query } = route(), home = $("x-home");
   // On a sheet the page's own heading folds to a line: the sheet is what is read.
   document.body.classList.toggle("x-on-sheet", view === "game" || view === "ugame" || view === "compare");
   // A game's sheet is the whole page: the header and the controls leave it to the game (sheet.css).
@@ -78,13 +79,22 @@ export async function render() {
   // The first page of all the platforms opens on the sky (skyhome.js, sky.css).
   const onSky = view === "home" && platform === "all";
   if (!onSky) leaveSky();
+  // From one place of the sky to another, what is under it stays.
+  const stays = onSky && document.body.classList.contains("x-sky") && !home.hidden && home.dataset.platform === "all";
   document.body.classList.toggle("x-sky", onSky);
+  // The figures and the games to play are pages of their own: their name for a title, a platform to pick, no list.
+  const own = view === "stats" || view === "play";
+  document.body.classList.toggle("x-own", own);
+  heading.textContent = own ? t(`x_${view}`) : siteTitle;
+  for (const a of document.querySelectorAll(".top a[href*='#all/']")) {
+    if (own && a.getAttribute("href").endsWith(`#all/${view}`)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
   if (view === "compare") sheet.classList.remove("g-sheet");
   const tr = trail();
   setRestore(tr && tr.hash === location.hash && !["game", "ugame", "compare", "favorites"].includes(view) ? tr : null);
   statsBox.hidden = view !== "stats";
   playBox.hidden = view !== "play";
-  $("x-home").hidden = true;
+  if (!stays) home.hidden = true;
   tipBox.hidden = true;
   if (view !== "searchall") setFromAll(false);
   else if (!from) setFromAll(true);          // straight from the project page's search: no platform was looked at
@@ -95,7 +105,7 @@ export async function render() {
   $("x-search-all").hidden = platform === "all" || fromAll;
   $("x-search-all").setAttribute("aria-pressed", String(view === "searchall"));
   for (const a of document.querySelectorAll("#x-bottom [data-go]")) {
-    if (a.tagName === "A") a.setAttribute("href", `#${platform}/${a.dataset.go}`);
+    if (a.tagName === "A") a.setAttribute("href", `#${a.dataset.go === "favorites" ? "all" : platform}/${a.dataset.go}`);
     const on = a.dataset.go === view || (a.dataset.go === "search" && (view === "search" || view === "searchall"));
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
@@ -105,7 +115,7 @@ export async function render() {
   results.classList.toggle("podium", view === "popular" || view === "trending"
     || (view === "browse" && ["popular", "atlas", "trending", "critics"].includes(query.get("sort") || "popular")));
   try {
-    if (onSky) { skyView(query); await homeView(platform); }
+    if (onSky) { skyView(query, place); if (!stays) await homeView(platform); }
     else if (view === "home") await homeView(platform);
     else if (view === "browse") await browse(platform, query);
     else if (view === "ugame") await unified(arg, query);
@@ -156,5 +166,5 @@ document.getElementById("x-views").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-view]");
   if (!b) return;
   search.value = "";
-  go(`#${route().platform}/${b.dataset.view}`);
+  go(`#${b.dataset.view === "favorites" ? "all" : route().platform}/${b.dataset.view}`);
 });
