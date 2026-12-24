@@ -21,8 +21,10 @@ body:not(.x-sky) .ks-home { display: none; }
 .ks-stage.live.hit { cursor: pointer; }
 /* Before the scene, and without it: the sky alone, down to the page's colour. */
 .ks-stage:not(.live)::after { content: ""; position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(transparent, var(--bg)); }
-#ks-scene { position: absolute; inset: 0; pointer-events: none; }
+#ks-scene { position: absolute; inset: 0; pointer-events: none; isolation: isolate; }
 #ks-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#ks-scene canvas.ks-front { z-index: 1; }
+#ks-scene .ks-over { z-index: 2; }
 .ks-land { position: absolute; inset: 0 0 auto; background: url("sky/night.webp") repeat-x 0 0 / auto 100%; }
 .ks-land::after { content: ""; position: absolute; inset: calc(100% - 2px) 0 auto; height: 900px; background: var(--bg); }
 .ks-dawn { position: absolute; left: 0; top: 0; width: 900px; height: 600px; margin: -420px 0 0 -450px; background: radial-gradient(closest-side, rgb(255 180 94 / 0.2), transparent); }

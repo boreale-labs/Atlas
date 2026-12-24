@@ -361,6 +361,7 @@ export function openScene(stage, host) {
   function point(i) { if (i !== pointed) { pointed = i; wake(); } }
   function show(next, range) {
     was = choice; choice = next;
+    under.classList.toggle("ks-front", !!(next.path || next.bright));   // these few are seen whole, over the mountains where they are high
     // The names go to the best known; in a place its games stand in another order than their renown's.
     known = (next.near ? [...next.order].sort((a, b) => a - b) : next.order).slice(0, 3000);
     const raised0 = raised, most = next.tall ? Math.max(1, ...known.slice(0, 1).map((i) => S.renown[i])) : 100;
