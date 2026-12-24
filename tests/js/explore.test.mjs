@@ -95,14 +95,15 @@ test("shard and realDay", () => {
 });
 
 test("sheet: the critics and the players say whose they are and how many reviews they rest on", () => {
-  const { window: w } = load({ platforms: ["switch", "ps5", "steam"] });
+  const { window: w } = load({ platforms: ["switch", "ps5", "steam"], texts: { x_review_count: "{n} reviews", x_critics_wide: "all platforms" } });
   const lines = (...a) => [...w.__ATLAS_TEST__.api.figures(...a).querySelectorAll("div")].map((d) => [d.querySelector("b").textContent, ...[...d.querySelectorAll("small span")].map((x) => x.textContent)]);
   const ps5 = { p: "ps5", id: "Q1", critics: [78, 64, "OpenCritic"], igdb_rating: [81, 140] }, steam = { p: "steam", id: "10", critics: [78, 64, "OpenCritic"], reviews: [100, 90] };
-  assert.deepEqual(lines([ps5]), [["78", "/ 100", "OpenCritic", "x_review_count", "x_critics_wide"], ["81", "/ 100", "IGDB", "x_review_count"]]);
-  assert.deepEqual(lines([ps5], [ps5, steam])[1], ["90\u00a0%", "Steam (PC)", "x_review_count"], "a console's players are Steam's, said to be the PC's");
-  assert.deepEqual(lines([ps5, steam]), [["78", "/ 100", "OpenCritic", "x_review_count"], ["90\u00a0%", "Steam", "x_review_count"]]);
+  assert.deepEqual(lines([ps5]), [["78", "/ 100", "OpenCritic", "64 reviews", "all platforms"], ["81", "/ 100", "IGDB", "140 reviews"]]);
+  assert.deepEqual(lines([ps5], [ps5, steam])[1], ["90\u00a0%", "Steam (PC)", "100 reviews"], "a console's players are Steam's, said to be the PC's");
+  assert.deepEqual(lines([ps5, steam]), [["78", "/ 100", "OpenCritic", "64 reviews"], ["90\u00a0%", "Steam", "100 reviews"]]);
   assert.deepEqual(lines([{ p: "switch", id: "1", critics: [88, 40, "Metacritic"], steam: { app: 10, positive: 30, negative: 10 } }]),
-    [["88", "/ 100", "Metacritic", "x_review_count"], ["75\u00a0%", "Steam (PC)", "x_review_count"]], "Metacritic's average is the machine's own");
+    [["88", "/ 100", "Metacritic", "40 reviews"], ["75\u00a0%", "Steam (PC)", "40 reviews"]], "Metacritic's average is the machine's own");
+});
 
 test("the sky: the search, the platform and the genre, and how many each has", () => {
   const { api } = load(), names = ["Portal", "Portal 2", "Old Portal", "Moss Road", "Pokémon"];
