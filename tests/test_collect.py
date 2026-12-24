@@ -118,6 +118,15 @@ class SourceFiles(unittest.TestCase):
             self.assertTrue(kept)
             self.assertEqual(len(common.read_records(out, "sources/demo/rows.json")["rows"]), 100)
 
+    def test_guard_counts_the_games_not_the_rows(self):
+        name, last_rows = "sources/wikidata/switch.json", [{"game": f"Q{i}", "score": s} for i in range(100) for s in "abc"]
+        for games, published in ((100, True), (60, False)):     # one row a game now: none lost, then 40 lost
+            with tempfile.TemporaryDirectory() as last, tempfile.TemporaryDirectory() as out:
+                common.publish_source(last, name, {"schema": 1, "rows": last_rows}, None, [])
+                with mock.patch.dict(os.environ, {"ALERTS": ""}):
+                    common.publish_source(out, name, {"schema": 1, "rows": [{"game": f"Q{i}"} for i in range(games)]}, last, [])
+                self.assertEqual(len(common.read_records(out, name)["rows"]), games if published else 300)
+
     def test_schema(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "sources/demo"))

@@ -72,7 +72,14 @@ title="Data of $day"
 [ "$version" -eq 1 ] || title="$title, version $version"
 # The tag pushed by git first, the release then made on it: the first run
 # (2026-10-30) had the API refuse a release that made its own tag (403).
-git push --force origin "$GITHUB_SHA:refs/tags/$tag"
+# Refused too when main moved during the run and changed a workflow ("without
+# `workflows` permission", twice on 2026-12-24): the tag then goes on main as
+# it is now, and the notes say which commit made the files.
+if ! git push --force origin "$GITHUB_SHA:refs/tags/$tag"; then
+  git fetch --quiet --depth 1 origin main
+  git push --force origin "FETCH_HEAD^{commit}:refs/tags/$tag"
+  notes="$notes Made by commit $GITHUB_SHA; the tag is on a later one."
+fi
 # Made as a draft, the files sent one by one, then published: sending 200
 # files in one `gh release create` ran into GitHub's secondary rate limit
 # (403 on 2026-11-07, the release left as a draft). One file a second, and a

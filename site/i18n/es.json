@@ -123,6 +123,7 @@
   "x_studio": "Del mismo estudio",
   "x_first_out": "Primer lanzamiento: {date}",
   "x_no_day": "Fecha desconocida",
+  "x_also_runs": "También funciona en {platforms} (retrocompatibilidad)",
   "x_also": "También en",
   "x_traits": "Cómo es",
   "x_figures": "En cifras",

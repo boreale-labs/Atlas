@@ -123,6 +123,7 @@
   "x_studio": "Van dezelfde studio",
   "x_first_out": "Eerste release: {date}",
   "x_no_day": "Datum onbekend",
+  "x_also_runs": "Werkt ook op {platforms} (achterwaartse compatibiliteit)",
   "x_also": "Ook op",
   "x_traits": "Wat het kenmerkt",
   "x_figures": "In cijfers",

@@ -28,6 +28,8 @@ export const STORES = {
 export const storePage = (e) => {
   // PlayStation's entries are Wikidata items: their store page is the concept id the item names.
   if ((e.p === "ps4" || e.p === "ps5") && e.links && e.links.ps && /^\d+$/.test(e.links.ps[0] || "")) return STORES.ps(e.links.ps[0]);
+  // An Xbox console's are too: its page is the product made for it.
+  if ((e.p === "xboxone" || e.p === "xboxseries") && e.xbox && /^\w+$/.test(e.xbox[0])) return STORES.xbox(e.xbox[0]);
   const key = e.p === "gog" ? e.slug : e.id;
   return STORES[e.p] && key && /^[\w-]+$/.test(key) ? STORES[e.p](key) : null;
 };
