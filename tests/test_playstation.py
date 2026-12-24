@@ -77,7 +77,7 @@ class Machines(unittest.TestCase):
         self.assertEqual(lantern["series"], [["Q910001", "Lantern saga"]])
         self.assertEqual(lantern["genres"], [["Q910002", "puzzle"]])
         self.assertNotIn("release", got["ps4"]["Q900002"])   # only another machine's date
-        self.assertEqual(got["ps4"]["Q900002"], {"name": "Quiet Pond"})
+        self.assertEqual(got["ps4"]["Q900002"], {"name": "Quiet Pond", "first_release": "2017-06-02"})
 
     def test_igdb(self):
         # IGDB's records (with its keys): what Wikidata lacks, Wikidata's own kept.

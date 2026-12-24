@@ -172,6 +172,16 @@ def sparql(query):
     return body["results"]["bindings"]
 
 
+def earliest(dates):
+    """The earliest of some dates said as "YYYY-MM-DD", "YYYY-MM" or "YYYY", "" when there is none. A year that a day
+    or a month of the same year completes gives way to it (1986 and 1986-09-13: the 13th of September 1986), and so
+    does a month to one of its days."""
+    first = min((d[:4] for d in dates), default="")
+    for length in (7, 10):
+        first = min((d[:length] for d in dates if len(d) >= length and d.startswith(first)), default=first)
+    return first
+
+
 def scale(value, most):
     return math.log1p(value) / math.log1p(most) if most > 0 else 0.0
 

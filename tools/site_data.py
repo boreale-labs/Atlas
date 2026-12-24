@@ -20,7 +20,12 @@ holds them cut for a phone, one platform a folder:
   needs more;
 - x/<platform>/g/<shard>.json: each game's sheet (what every file says of
   it, its ids on the other platforms), the games spread over shards by
-  shard() so a sheet costs one small file.
+  shard() so a sheet costs one small file;
+- x/sky.json and x/sky/<page>.json: every game of every platform once, for
+  the explorer's sky (tools/sky.py).
+
+A sheet names each game once: its alike games, the games of its series and its
+other editions are sorted out by tools/alike.py.
 
 Python's standard library only. Usage: see tools/build_site.py.
 """
@@ -32,11 +37,13 @@ import os
 import re
 from bisect import bisect_left
 
+import alike
 from common import SCHEMA
 from taxonomy import KINDS, clean_title, game_title, company_key, company_merges, drop_note, split_company, find, fold, tidy_label, with_parents
 import common
 from editions import by_name as editions_by_name
 import extracts
+import sky
 import tech
 import trends
 import wdfacts
@@ -52,7 +59,7 @@ FACETS = ("genres", "themes", "modes", "perspectives", "styles", "moods", "gamep
           "series", "developers", "publishers", "tags")
 FACET_VALUES = 300      # values a facet keeps (the most common), year aside
 FACET_MIN = 2           # games a value needs to be worth a filter
-UNIFIED_SIMILAR = 12    # games a unified sheet lists as alike
+SIMILAR = 12            # games a sheet lists as alike
 # Whose name a unified sheet takes when the platforms disagree and none is more common.
 PRIORITY = ("steam", "switch", "gog", "xbox", "ps5", "ps4", "3ds")
 SHARD_BYTES = 160_000   # about what a shard of sheets weighs, at most on average
@@ -103,6 +110,15 @@ def reverse_links(links: dict) -> dict:
             for v in values:
                 out.setdefault(platform, {})[str(v)] = (qid, ids)
     return out
+
+
+def by_slug(links: dict, games: dict) -> None:
+    """links.json names a GOG game by its page (its slug), GOG's files by its number: `links` (reverse_links()) gets
+    the numbers, so a GOG game leads to its sheet of all the platforms and has its picture as the others do."""
+    slugs = links.get("gog") or {}
+    for gid, game in games.items():
+        if game.get("slug") in slugs:
+            slugs[gid] = slugs[game["slug"]]
 
 
 # The kinds of traits, in the order a sheet lists them; the notions' kinds are the ones the taxonomy fills.
@@ -354,14 +370,6 @@ def shared_traits(a: dict, b: dict, rarity: dict) -> list:
     return [x[2] for x in sorted(found)[:SHARED]]
 
 
-def similar_row(o: str, name: str, score: int, pic: str, shared: list) -> list:
-    """A sheet's alike game: [id, name, similarity, picture name, shared notions], the empty tail left out."""
-    row = [o, name, score, pic, shared]
-    while row[3:] and not row[-1]:
-        row.pop()
-    return row
-
-
 STAT_TOP = 12           # genres, studios and publishers a platform's figures name
 STAT_LIST = 10          # games in its best rated and hidden gems
 STAT_YEAR_LIST = 3     # the best known games the timeline shows for a year
@@ -384,7 +392,7 @@ def edition_map(names: dict, games: dict, known: dict) -> dict:
     return out
 
 
-def alike(gid: str, pairs: list, editions: dict) -> list:
+def without_editions(gid: str, pairs: list, editions: dict) -> list:
     """A game's alike list with each edition replaced by its game, the game itself (and its own editions) out, once each."""
     mine = editions.get(gid, gid)
     seen = {}
@@ -395,35 +403,89 @@ def alike(gid: str, pairs: list, editions: dict) -> list:
     return list(seen.items())
 
 
-FAMILY = 12
-SERIES_MAX = 30          # a "series" of more games than this is a publisher's or a store's label, not a series
+FAMILY = 12             # games of its series a sheet shows, itself among them
+NO_DAY = 90000000       # a store's "no date" (9998-12-31, 9999-12-31) and more
 
 
-def families(sheets: dict, pic) -> dict:
-    """The games of a series, oldest first: {id: [series, [[id, name, release, picture], ...]]} for each game whose
-    first series has another named game (and no more than SERIES_MAX). The first FAMILY of them, the game itself in
-    place of the last when it is further on."""
-    series = {}
-    for gid, sheet in sheets.items():
-        found = (sheet.get("traits") or {}).get("series")
-        if found and sheet.get("name"):
-            series.setdefault(found[0], []).append(gid)
+def first_day(sheet: dict) -> int:
+    """The day a game first came out, YYYYMMDD (its month and day 0 where only the year or the month is known), 0
+    when unknown: the earlier of its day on the platform and its first release anywhere (tools/retro.py)."""
+    days = [sheet.get("release") or sheet.get("upcoming") or 0, int((sheet.get("first_release") or "0").replace("-", "").ljust(8, "0"))]
+    return min((d for d in days if 0 < d < NO_DAY), default=0)
+
+
+def around(entries: list, me) -> list:
+    """The FAMILY games of a series out nearest to `me` (one of `entries`), oldest first, the undated last."""
+    rows = sorted(entries, key=lambda e: (e.release or NO_DAY, e.name, e.ref))
+    start = max(0, min(rows.index(me) - FAMILY // 2, len(rows) - FAMILY))
+    return rows[start:start + FAMILY]
+
+
+def entries_of(sheets_of: dict, one: dict, editions_of: dict, pics: dict) -> tuple:
+    """(alike.Games, {(platform, id): entry}, alike.Names) of all the sheets: an entry for each game with one sheet for
+    all its platforms (`one`) and for each sheet not in one of those. An edition goes by its game's name (`editions_of`:
+    {platform: {edition: game}}). `pics`: {(platform, id): the name of its picture}."""
+    names = alike.Names(s["name"] for sheets in sheets_of.values() for s in sheets.values() if s.get("name"))
+    home = {}
+
+    def entry(ref, at, sheet):
+        mine = [sheets_of[p][g] for p, g in at.items()]
+        traits, name = sheet.get("traits") or {}, sheet.get("name") or ""
+        p, gid = next(iter(at.items()))
+        named = (sheets_of[p].get(editions_of[p].get(gid)) or {}).get("name") or name
+        found = {pics.get(where, "") for where in at.items()} | ({f"s{at['steam']}"} if "steam" in at and ref[0] == "u" else set())
+        made = alike.Entry(
+            ref, at, name, names.key(named), min(found - {""}, key=lambda x: ("sgi".find(x[0]), x), default=""),
+            max((s.get("popular") or [0])[0] for s in mine), {company_key(c) for kind in COMPANIES for c in traits.get(kind) or ()},
+            company_key((traits.get("developers") or [""])[0]), (traits.get("series") or [""])[0],
+            min((d for d in map(first_day, mine) if d), default=0),
+            next((q for q in (ref[1], sheet.get("qid") or "") if re.match(r"^Q\d+$", q)), ""))
+        home.update(dict.fromkeys(at.items(), made))
+
+    for qid, sheet in one.items():
+        entry(("u", qid), {e["p"]: e["id"] for e in sheet["platforms"]}, sheet)
+    for p, sheets in sheets_of.items():
+        for gid, sheet in sheets.items():
+            if (p, gid) not in home and sheet.get("unified"):
+                home[p, gid] = next(home[e["p"], e["id"]] for e in one[sheet["qid"]]["platforms"])      # a store's second entry of the game
+            elif (p, gid) not in home:
+                entry((p, gid), {p: gid}, sheet)
+    return alike.Games({e.ref: e for e in home.values()}.values()), home, names
+
+
+def others(me, rows: list, editions: list, games, names, platform: str = "") -> dict:
+    """What a sheet says of other games, each in one place only: "editions" (`editions`, the entries known as such,
+    then the ones the names give), "family" (its series), "similar" (`rows`: [(entry, likeness, shared notions)]) and,
+    when those are few, "studio". A row starts with the game's id on `platform`, or without one with its kind and id
+    ("u" for a game with one sheet for all its platforms). An edition is said by its whole name, the rest without its
+    edition's words."""
+    def row(e, *more):
+        out = [*([e.home[platform]] if platform else e.ref), e.name if e is me else names.short(e.name), *more]
+        while len(out) > (2 if platform else 3) and not out[-1]:
+            out.pop()
+        return out
+
+    def pic(e):
+        return "" if (platform or e.ref[0]) == "steam" else e.pic
     out = {}
-    for name, ids in series.items():
-        if not 2 <= len(ids) <= SERIES_MAX:
-            continue
-        ids.sort(key=lambda g: (sheets[g].get("release") or 99999999, sheets[g]["name"], g))
-        rows = {}
-
-        def row(g):
-            if g not in rows:
-                rows[g] = [g, sheets[g]["name"], sheets[g].get("release") or 0]
-                if pic(g):
-                    rows[g].append(pic(g))
-            return rows[g]
-        shown = ids[:FAMILY]
-        for gid in ids:
-            out[gid] = [name, [row(g) for g in (shown if gid in shown else shown[:-1] + [gid])]]
+    family = games.family(me, platform) if me.series else []
+    near, kin = games.sort_out(me, rows, platform, family)
+    family += kin
+    said = {}
+    for e in editions + games.editions(me, platform):
+        said.setdefault(alike.fold(e.name) or e.ref, e)
+    if said:
+        out["editions"] = [[*([e.home[platform]] if platform else e.ref), e.name] for e in said.values()]
+    if family and me.name:
+        title = me.series if me.series and any(e.series == me.series for e in family) else alike.licence_name(me.name)
+        shown = around([me, *family], me)
+        out["family"] = [title, [row(e, e.release, pic(e)) for e in shown]]
+    if near:
+        out["similar"] = [row(e, score, pic(e), shared) for e, score, shared in near[:SIMILAR]]
+    if len(near) < alike.FEW:
+        studio = games.studio(me, [*family, *(e for e, *_ in near)], platform)
+        if studio:
+            out["studio"] = [row(e, pic(e)) for e in studio]
     return out
 
 
@@ -576,10 +638,10 @@ def all_lists(pool: dict) -> dict:
     return out
 
 
-def unify(entries: dict, similar_of: dict) -> dict:
+def unify(entries: dict) -> dict:
     """One sheet for a game on several platforms: {platform: (id, sheet)} merged. Its name is the
     one most platforms give; each platform keeps its own figures (release, renown, reviews, ratings),
-    the traits are the union (most platforms first), the games alike are one list."""
+    the traits are the union (most platforms first). The other games it names are others()'s."""
     order = sorted(entries, key=lambda p: (PRIORITY.index(p) if p in PRIORITY else len(PRIORITY), p))
     out = {"platforms": []}
     count = {}
@@ -600,7 +662,7 @@ def unify(entries: dict, similar_of: dict) -> dict:
     for p in order:
         gid, sheet = entries[p]
         entry = {"p": p, "id": gid}
-        for k in ("name", "release", "upcoming", "popular", "reviews", "rating", "igdb_rating", "igdb_cover", "igdb_art", "views", "reach", "steam", "gamepass", "tech", "editions", "edition_of", "slug"):
+        for k in ("name", "release", "upcoming", "popular", "reviews", "rating", "igdb_rating", "igdb_cover", "igdb_art", "views", "reach", "steam", "gamepass", "tech", "edition_of", "slug"):
             if k in sheet:
                 entry[k] = sheet[k]
         out["platforms"].append(entry)
@@ -613,19 +675,9 @@ def unify(entries: dict, similar_of: dict) -> dict:
     ordered = {k: merged[k] for k in TRAIT_KINDS if merged.get(k)}
     if ordered:
         out["traits"] = ordered
-    alike = {}
-    for p in order:
-        for ref in similar_of.get(p, ()):
-            key = (ref[0], ref[1])
-            if key not in alike or ref[3] > alike[key][3]:
-                alike[key] = ref
-    if alike:
-        out["similar"] = sorted(alike.values(), key=lambda r: (-r[3], r[2], r[1]))[:UNIFIED_SIMILAR]
-    for p in order:
-        if entries[p][1].get("family"):
-            name, rows = entries[p][1]["family"]
-            out["family"] = [name, [[p, *row] for row in rows]]      # the games of its series, each on the platform that named it
-            break
+    first = next((entries[p][1]["first_release"] for p in order if entries[p][1].get("first_release")), None)
+    if first:
+        out["first_release"] = first                    # the game's, the same on every platform that has it
     links = {}
     for p in order:
         for other, ids in (entries[p][1].get("links") or {}).items():
@@ -674,6 +726,7 @@ def sharded(base: str, folder: str, entries: dict) -> int:
 def build(data_dir: str, out_dir: str) -> dict:
     """Writes x/ into out_dir; returns {platform: summary} for the pages."""
     links = reverse_links(read(os.path.join(data_dir, "links.json")))
+    by_slug(links, (read(os.path.join(data_dir, "platforms", "gog", "games.json")) or {}).get("games") or {})
     summary = {}
     plats = platforms(data_dir)
     # The games on several of the platforms the data has (by Wikidata item): each has one sheet for all.
@@ -682,7 +735,7 @@ def build(data_dir: str, out_dir: str) -> dict:
         for qid, _ in (links.get(platform) or {}).values():
             where.setdefault(qid, set()).add(platform)
     multi = {q for q, ps in where.items() if len(ps) > 1}
-    kept, similar_refs = {}, {}
+    kept, sheets_of, editions_of, similar_of, rarity_of, pics, lists_of = {}, {}, {}, {}, {}, {}, {}
     wd = wdfacts.facts(common.reader(data_dir))      # what Wikidata says of a game: its site, ratings, team, engine, trailers
     for qid, texts in (common.reader(data_dir)("wikipedia/extracts.json").get("items") or {}).items():
         about = {l: t for l, t in texts.items() if l in extracts.LANGS and isinstance(t, str) and t} if isinstance(texts, dict) else {}
@@ -771,9 +824,6 @@ def build(data_dir: str, out_dir: str) -> dict:
 
         sheets = {}
         every = set(scores) | set(games) | set(upcoming) | set(similar)
-        of_edition = {}
-        for e, g in editions.items():
-            of_edition.setdefault(g, []).append(e)
         for gid in every:
             sheet = {}
             if names.get(gid):
@@ -785,7 +835,7 @@ def build(data_dir: str, out_dir: str) -> dict:
                 traits = trait_names(game, tags, spelled)
                 if traits:
                     sheet["traits"] = traits
-                for k in ("release", "reviews", "rating", "gamepass", "qid", "slug", "igdb_rating", "igdb_cover", "igdb_art"):
+                for k in ("release", "reviews", "rating", "gamepass", "qid", "slug", "igdb_rating", "igdb_cover", "igdb_art", "first_release"):
                     if game.get(k):
                         sheet[k] = game[k]
                 if isinstance(game.get("steam"), dict):
@@ -798,60 +848,66 @@ def build(data_dir: str, out_dir: str) -> dict:
                 sheet["tech"] = stores[gid]
             if gid in upcoming:
                 sheet["upcoming"] = upcoming[gid][0]
-            if gid in similar:
-                mine = sheet.get("traits") or {}
-                sheet["similar"] = [similar_row(o, names.get(o, ""), s, pic(o, False),
-                                                shared_traits(mine, trait_names(games.get(o), tags, spelled) if isinstance(games.get(o), dict) else {}, rarity))
-                                    for o, s in alike(gid, similar[gid], editions)]
             if gid in editions:
                 sheet["edition_of"] = [editions[gid], names.get(editions[gid], "")]
-            if gid in of_edition:
-                sheet["editions"] = [[e, names.get(e, "")] for e in sorted(of_edition[gid])]
             link = (links.get(platform) or {}).get(gid)
             if link:
                 sheet["qid"] = sheet.get("qid") or link[0]
-                sheet["links"] = {p: ids for p, ids in link[1].items() if p != platform or ids != [gid]}
+                sheet["links"] = {p: ids for p, ids in link[1].items() if p != platform or ids not in ([gid], [sheet.get("slug")])}
             if sheet.get("qid") in wd:
                 sheet["wd"] = wd[sheet["qid"]]
             if sheet.get("qid") in multi and gid not in editions:
                 sheet["unified"] = True
                 kept.setdefault(sheet["qid"], {})[platform] = (gid, sheet)
-                refs = []
-                for o, name, score, *ref in sheet.get("similar", ()):
-                    target = (links.get(platform) or {}).get(o)
-                    if target and target[0] in multi:
-                        if target[0] != sheet["qid"]:
-                            # A sheet of all its platforms has no app id to draw Steam's picture from: it is named.
-                            named = (ref[0] if ref else "") or (f"s{o}" if platform == "steam" else "")
-                            tail = similar_row("", name, score, named, ref[1] if len(ref) > 1 else [])[3:]
-                            refs.append(["u", target[0], name, score, *tail])
-                    else:
-                        refs.append([platform, o, name, score, *ref])
-                similar_refs.setdefault(sheet["qid"], {})[platform] = refs
             sheets[gid] = sheet
-        for gid, family in families({g: x for g, x in sheets.items() if g not in editions}, lambda g: pic(g, False)).items():
-            sheets[gid]["family"] = family
-        shards = sharded(base, "g", sheets)
-        lists["shards"] = shards
+            pics[platform, gid] = pic(gid)
+        sheets_of[platform], editions_of[platform], rarity_of[platform], lists_of[platform] = sheets, editions, rarity, lists
+        similar_of[platform] = {gid: without_editions(gid, pairs, editions) for gid, pairs in similar.items()}
         lists["games"] = len(sheets)
         lists["named"] = len(names)
-        write(os.path.join(base, "lists.json"), lists)
         summary[platform] = {"games": len(sheets), "named": len(names), "popular": len(scores),
                              "upcoming": len(upcoming), "similar": len(similar), "browse": sum(len(p["games"]) for p in pages), "pages": len(pages),
-                             "shards": shards, "generated": files["popular"].get("generated")}
+                             "generated": files["popular"].get("generated")}
     # [platform, named games, games with a critics' score, critics' average, renown's average, median year of the last years]
     write(os.path.join(out_dir, "x", "stats.json"), {"platforms": sorted(every_platform, key=lambda r: -r[1])})
     os.makedirs(os.path.join(out_dir, "x", "all"), exist_ok=True)
     write(os.path.join(out_dir, "x", "all", "stats.json"), overall(everyone))
     if len(plats) > 1:
         write(os.path.join(out_dir, "x", "all", "lists.json"), dict(all_lists(pool), generated=max((summary[k].get("generated") or "" for k in summary), default="")))
-    one = {q: unify(entries, similar_refs.get(q, {})) for q, entries in kept.items()}
+    one = {q: dict(unify(entries), qid=q) for q, entries in kept.items()}
+    games, home, names = entries_of(sheets_of, one, editions_of, pics)
+    mine = {}               # (platform, game): its other editions there
+    for platform, editions in editions_of.items():
+        for e, g in sorted(editions.items()):
+            if (platform, e) in home:
+                mine.setdefault((platform, g), []).append(home[platform, e])
+
+    def rows_of(platform, gid):
+        """Its alike games on a platform: [(entry, likeness, shared notions)]."""
+        sheets = sheets_of[platform]
+        return [(home[platform, o], score, shared_traits(sheets[gid].get("traits") or {}, sheets[o].get("traits") or {}, rarity_of[platform]))
+                for o, score in similar_of[platform].get(gid, ()) if o in sheets]
+
+    for qid, sheet in one.items():
+        rows, editions = {}, []
+        for e in sheet["platforms"]:
+            editions += mine.get((e["p"], e["id"]), ())
+            for row in rows_of(e["p"], e["id"]):
+                if row[0].ref not in rows or row[1] > rows[row[0].ref][1]:
+                    rows[row[0].ref] = row
+        sheet.update(others(home[sheet["platforms"][0]["p"], sheet["platforms"][0]["id"]], list(rows.values()), editions, games, names))
+    for platform, sheets in sheets_of.items():
+        for gid, sheet in sheets.items():
+            sheet.update(others(home[platform, gid], rows_of(platform, gid), mine.get((platform, gid), []), games, names, platform))
+        base = os.path.join(out_dir, "x", platform)
+        lists_of[platform]["shards"] = summary[platform]["shards"] = sharded(base, "g", sheets)
+        write(os.path.join(base, "lists.json"), lists_of[platform])
     os.makedirs(os.path.join(out_dir, "x", "u"), exist_ok=True)
-    write(os.path.join(out_dir, "x", "u", "meta.json"),
-          {"shards": sharded(os.path.join(out_dir, "x"), "u", {q: dict(u, qid=q) for q, u in one.items()}), "games": len(one)})
+    write(os.path.join(out_dir, "x", "u", "meta.json"), {"shards": sharded(os.path.join(out_dir, "x"), "u", one), "games": len(one)})
+    sky.build(out_dir, sheets_of, editions_of, games, max((summary[k].get("generated") or "" for k in summary), default=""))
     return summary
 
 
 def write(path: str, body) -> None:
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(body, f, ensure_ascii=False, separators=(",", ":"))
+        f.write(json.dumps(body, ensure_ascii=False, separators=(",", ":")))       # (dump() encodes in Python, dumps() in C)

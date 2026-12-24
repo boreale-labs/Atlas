@@ -1,0 +1,170 @@
+"""The explorer's sky: every game of every platform once, small enough to be
+read whole by a phone. Two parts, so the stars show before their names:
+
+- x/sky.json (SKY_SCHEMA, `schema`): the stars, best known first, as columns.
+    generated   the data's day
+    games       how many, and `page`, how many a page of names holds
+    epoch       the day the dates count from (1970-01-01)
+    platforms   the platforms' ids; genres: the genres' keys (tools/taxonomy.py)
+    sets        {"platforms": [[numbers], …], "genres": [[numbers], …]}: the
+                combinations there are, as numbers in the two lists above
+    stars       {column: base64 of its values, one a game, little-endian}:
+      day        int16   days since `epoch`; NO_DAY (-32768): no date, so no
+                         place in the sky, only in the search and the list
+      precision  uint8   0 to the day, 1 to the month, 2 to the year (`day` is
+                         then the first of the month or of the year)
+      renown     uint8   0..100, the best of its platforms
+      trend      uint8   its rise this week in %, 255 at most, 0 for none
+      platforms  uint16  its number in sets.platforms
+      genres     uint16  its number in sets.genres
+- x/sky/<page>.json: {"schema", "page", "games": [[ref, name, picture], …]}, in
+  the stars' order, PAGE a page. `ref` is "Q123" for a game with one sheet for
+  all its platforms, else "<platform>/<id>"; `picture` as in the other lists
+  (none when there is none).
+
+A game's editions, and its entries the links do not tie together, are one star:
+the oldest date, all the platforms, the renown of the best known.
+
+BUDGET holds the stars' weight as a phone downloads them (check_site.py).
+"""
+import array
+import base64
+import datetime
+import gzip
+import json
+import os
+import sys
+
+import taxonomy
+from alike import is_game
+from common import earliest
+
+SKY_SCHEMA = 1
+PAGE = 5000
+EPOCH = datetime.date(1970, 1, 1)
+NO_DAY = -32768
+FIRST_YEAR, LAST_YEAR = 1950, 2050      # a date out of these is a mistake or a store's "no date"
+GENRES = [key for letter, key, *_ in taxonomy.CONCEPTS if letter == "g"]
+BUDGET = 400_000        # bytes, gzipped
+
+
+def day_of(text: str) -> tuple:
+    """(days since EPOCH, precision) of "1986-09-13", "1986-09" or "1986"; (NO_DAY, 0) when it is no date."""
+    parts = [int(x) for x in text.split("-") if x]
+    try:
+        day = datetime.date(*(parts + [1, 1])[:3])
+    except (TypeError, ValueError):
+        return NO_DAY, 0
+    return ((day - EPOCH).days, 3 - len(parts)) if FIRST_YEAR <= day.year <= LAST_YEAR else (NO_DAY, 0)
+
+
+def said(sheet: dict) -> list:
+    """The dates a sheet gives, as "YYYY-MM-DD" or less: its day on the platform, its first release anywhere."""
+    out = [sheet["first_release"]] if sheet.get("first_release") else []
+    for key in ("release", "upcoming"):
+        n = sheet.get(key)
+        if isinstance(n, int) and FIRST_YEAR <= n // 10000 <= LAST_YEAR:
+            text = f"{n // 10000}-{n // 100 % 100:02d}-{n % 100:02d}"
+            out.append(text.replace("-00", ""))
+    return out
+
+
+def stars(sheets_of: dict, editions_of: dict, games) -> list:
+    """[{ref, name, pic, date, renown, trend, platforms, genres}], the best known first."""
+    out = []
+    for group in games.all:
+        lead = group[0]
+        mine = [(p, gid) for e in group for p, gid in e.home.items()]
+        # An edition is on its game's star; one whose game is not in the group (another company's name) is no star.
+        if all(gid in editions_of[p] for p, gid in mine) or not is_game(lead.name):
+            continue
+        sheets = [sheets_of[p][gid] for p, gid in mine]
+        scores = [s["popular"] for s in sheets if s.get("popular")]
+        if not scores and not any(s.get("upcoming") for s in sheets):
+            continue                # as in the explorer's lists: a game nothing ranks and that is not to come
+        found = {g for s in sheets for g in taxonomy.with_parents((s.get("traits") or {}).get("genres") or ())}
+        out.append({
+            "ref": lead.ref[1] if lead.ref[0] == "u" else "/".join(lead.ref), "name": lead.name,
+            "pic": "" if lead.ref[0] == "steam" else lead.pic,
+            "date": earliest([d for s in sheets for d in said(s)]),
+            "renown": max((s[0] for s in scores), default=0), "trend": max(0, min(255, max((s[1] for s in scores), default=0))),
+            "platforms": tuple(sorted({p for p, _ in mine})), "genres": tuple(g for g in GENRES if g in found)})
+    # Those of one renown by their date: the dates then grow in order, and weigh half as much once gzipped.
+    out.sort(key=lambda s: (-s["renown"], s["date"], s["name"], s["ref"]))
+    return out
+
+
+def column(kind: str, values) -> str:
+    """The values as a base64 text of little-endian numbers (`kind`: array's type codes)."""
+    out = array.array(kind, values)
+    if sys.byteorder == "big":
+        out.byteswap()
+    return base64.b64encode(out.tobytes()).decode()
+
+
+def body(found: list, generated: str) -> dict:
+    """x/sky.json of stars()."""
+    count = {}
+    for s in found:
+        for p in s["platforms"]:
+            count[p] = count.get(p, 0) + 1
+    platforms = sorted(count, key=lambda p: (-count[p], p))
+    sets = {"platforms": {}, "genres": {}}
+    numbers = {"platforms": platforms, "genres": GENRES}
+
+    def number(kind, values):
+        return sets[kind].setdefault(tuple(sorted(numbers[kind].index(v) for v in values)), len(sets[kind]))
+    days = [day_of(s["date"]) for s in found]
+    columns = {
+        "day": column("h", [d for d, _ in days]), "precision": column("B", [p for _, p in days]),
+        "renown": column("B", [s["renown"] for s in found]), "trend": column("B", [s["trend"] for s in found]),
+        "platforms": column("H", [number("platforms", s["platforms"]) for s in found]),
+        "genres": column("H", [number("genres", s["genres"]) for s in found])}
+    return {"schema": SKY_SCHEMA, "generated": generated, "games": len(found), "page": PAGE, "epoch": EPOCH.isoformat(),
+            "platforms": platforms, "genres": GENRES, "sets": {k: [list(x) for x in v] for k, v in sets.items()}, "stars": columns}
+
+
+def build(out_dir: str, sheets_of: dict, editions_of: dict, games, generated: str) -> None:
+    found = stars(sheets_of, editions_of, games)
+    os.makedirs(os.path.join(out_dir, "x", "sky"), exist_ok=True)
+
+    def write(name, content):
+        with open(os.path.join(out_dir, "x", name), "w", encoding="utf-8") as f:
+            json.dump(content, f, ensure_ascii=False, separators=(",", ":"))
+    write("sky.json", body(found, generated))
+    for n in range(0, len(found), PAGE):
+        write(f"sky/{n // PAGE}.json", {"schema": SKY_SCHEMA, "page": n // PAGE, "games": [
+            [s["ref"], s["name"], s["pic"]] if s["pic"] else [s["ref"], s["name"]] for s in found[n:n + PAGE]]})
+
+
+def errors(site) -> list:
+    """What is wrong with a built site's sky (check_site.py): its columns and pages do not hold every game once, a
+    star of no platform or genre there is, or the stars are heavier than BUDGET."""
+    path = os.path.join(site, "x", "sky.json")
+    try:
+        with open(path, "rb") as f:
+            raw = f.read()
+        sky, out = json.loads(raw), []
+        weight = len(gzip.compress(raw, 6))
+        if weight > BUDGET:
+            out.append(f"x/sky.json: {weight} bytes gzipped, more than {BUDGET}")
+        for name, kind in (("day", "h"), ("precision", "B"), ("renown", "B"), ("trend", "B"), ("platforms", "H"), ("genres", "H")):
+            values = array.array(kind, base64.b64decode(sky["stars"][name]))
+            if sys.byteorder == "big":
+                values.byteswap()
+            if len(values) != sky["games"]:
+                out.append(f"x/sky.json: {len(values)} values of {name}, not {sky['games']}")
+            if name in sky["sets"] and values and max(values) >= len(sky["sets"][name]):
+                out.append(f"x/sky.json: a star of {name} that are not there")
+        for name, found in sky["sets"].items():
+            if any(not 0 <= n < len(sky[name]) for numbers in found for n in numbers):
+                out.append(f"x/sky.json: a set of {name} points at nothing")
+        refs = []
+        for n in range(-(-sky["games"] // sky["page"])):
+            with open(os.path.join(site, "x", "sky", f"{n}.json"), encoding="utf-8") as f:
+                refs += [row[0] for row in json.load(f)["games"]]
+        if len(refs) != sky["games"] or len(set(refs)) != len(refs):
+            out.append(f"x/sky/: {len(refs)} games, {len(set(refs))} of them once, not {sky['games']}")
+        return out
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return [f"x/sky.json: {type(error).__name__}: {error}"]

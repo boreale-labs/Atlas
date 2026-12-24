@@ -7,7 +7,8 @@ import unittest
 from xml.etree import ElementTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
-import editions
+import alike  # noqa: E402
+import editions  # noqa: E402
 import schemas  # noqa: E402
 import site_data  # noqa: E402
 
@@ -178,7 +179,7 @@ class SiteData(unittest.TestCase):
         steam = ("1", {"name": "Amber", "traits": {"developers": ["INNERSLOTH"], "genres": ["action", "puzzle"]}})
         switch = ("2", {"name": "Amber", "traits": {"developers": ["Innersloth", "Tiny Owl"], "genres": ["puzzle"]},
                         "links": {"steam": ["1"], "gog": ["amber"]}})
-        u = site_data.unify({"switch": switch, "steam": steam}, {})
+        u = site_data.unify({"switch": switch, "steam": steam})
         self.assertEqual([e["p"] for e in u["platforms"]], ["steam", "switch"])        # steam first
         self.assertEqual(u["traits"]["developers"], ["INNERSLOTH", "Tiny Owl"])        # one spelling, the first platform's
         self.assertEqual(u["traits"]["genres"], ["puzzle", "action"])                   # on both platforms first
@@ -233,9 +234,6 @@ class SiteData(unittest.TestCase):
         other = {"genres": ["farm", "action", "puzzle"], "styles": ["pixel_art"], "modes": ["single"]}
         self.assertEqual(site_data.shared_traits(mine, other, rarity), ["g:farm", "y:pixel_art", "g:action"])   # the rarest first; modes left out
         self.assertEqual(site_data.shared_traits(mine, {}, rarity), [])
-        self.assertEqual(site_data.similar_row("a", "A", 70, "", []), ["a", "A", 70])                           # the empty tail is left out
-        self.assertEqual(site_data.similar_row("a", "A", 70, "", ["g:farm"]), ["a", "A", 70, "", ["g:farm"]])
-        self.assertEqual(site_data.similar_row("a", "A", 70, "s9", []), ["a", "A", 70, "s9"])
 
     def test_just_out_and_on_this_day(self):
         scores = {"a": [50, 0, 0], "b": [40, 0, 0], "c": [30, 0, 0], "d": [20, 0, 0], "e": [0, 0, 0], "f": [10, 0, 0]}
@@ -270,28 +268,49 @@ class SiteData(unittest.TestCase):
         self.assertNotIn("d", got)                      # no game of that name to belong to
         self.assertEqual(got["g"], "e")                 # two games of that name: the one out first
         self.assertNotIn("f", got)                      # a plain name is never an edition
-        self.assertEqual(site_data.alike("x", [("b", 80), ("a", 70), ("y", 60), ("x", 99)], {"b": "a"}), [("a", 80), ("y", 60)])
-        self.assertEqual(site_data.alike("a", [("b", 80), ("y", 60)], {"b": "a"}), [("y", 60)])      # its own edition is not a game like it
+        self.assertEqual(site_data.without_editions("x", [("b", 80), ("a", 70), ("y", 60), ("x", 99)], {"b": "a"}), [("a", 80), ("y", 60)])
+        self.assertEqual(site_data.without_editions("a", [("b", 80), ("y", 60)], {"b": "a"}), [("y", 60)])      # its own edition is not a game like it
 
-    def test_the_games_of_a_series(self):
-        sheets = {k: {"name": k.upper(), "release": r, "traits": {"series": ["Quest"]}} for k, r in (("a", 20100101), ("b", 20050101), ("c", 0))}
-        sheets["z"] = {"name": "Z", "traits": {"series": ["Alone"]}}
-        sheets["y"] = {"traits": {"series": ["Quest"]}}                       # no name: not listed
-        got = site_data.families(sheets, lambda g: "s9" if g == "a" else "")
-        self.assertEqual(got["a"], ["Quest", [["b", "B", 20050101], ["a", "A", 20100101, "s9"], ["c", "C", 0]]])
-        self.assertEqual(got["b"], got["a"])
-        self.assertNotIn("z", got)
-        self.assertNotIn("y", got)
-        site_data.FAMILY, old = 2, site_data.FAMILY
-        try:
-            self.assertEqual(site_data.families(sheets, lambda g: "")["c"], ["Quest", [["b", "B", 20050101], ["c", "C", 0]]])   # the game itself kept
-        finally:
-            site_data.FAMILY = old
-        site_data.SERIES_MAX, old = 2, site_data.SERIES_MAX
-        try:
-            self.assertEqual(site_data.families(sheets, lambda g: ""), {})       # three games: a label, not a series
-        finally:
-            site_data.SERIES_MAX = old
+    def relations(self, platform, *entries):
+        """others() of the first of `entries`, all of them alike 90, 89…"""
+        names = alike.Names(e.name for e in entries)
+        for e in entries:
+            e.key = names.key(e.name)
+        return site_data.others(entries[0], [(e, 90 - i, ["g:rpg"] if i else []) for i, e in enumerate(entries[1:])], [],
+                                alike.Games(entries), names, platform)
+
+    def test_the_rows_of_a_sheet(self):
+        def entry(kind, ref, name, **more):
+            return alike.Entry((kind, ref), more.pop("home", {kind: ref}), name, "", **more)
+        me = entry("u", "Q1", "Quest 2", home={"steam": "1", "gog": "2"}, companies={"owl"}, release=20100000, item="Q1")
+        first = entry("steam", "3", "Quest", release=20050101, companies={"owl"})
+        gold = entry("gog", "4", "Quest 2 - Gold Edition", companies={"owl"})
+        moss = entry("gog", "5", "Moss: Deluxe Edition", pic="gf00.png")
+        found = self.relations("", me, first, gold, moss)
+        self.assertEqual(found["family"], ["Quest", [["steam", "3", "Quest", 20050101], ["u", "Q1", "Quest 2", 20100000]]])
+        self.assertEqual(found["editions"], [["gog", "4", "Quest 2 - Gold Edition"]])                # its whole name
+        self.assertEqual(found["similar"], [["gog", "5", "Moss", 88, "gf00.png", ["g:rpg"]]])        # without its edition's words
+        self.assertNotIn("studio", found)
+
+    def test_a_series_is_shown_around_the_game(self):
+        mates = [alike.Entry(("steam", str(n)), {"steam": str(n)}, f"Q{n:02d}", f"q{n:02d}", release=20000101 + n * 10000) for n in range(20)]
+        undated = alike.Entry(("steam", "x"), {"steam": "x"}, "X", "x")
+        self.assertEqual([e.name for e in site_data.around([*mates, undated], mates[10])], [f"Q{n:02d}" for n in range(4, 16)])
+        self.assertEqual(site_data.around([*mates, undated], mates[0])[0], mates[0])
+        self.assertEqual(site_data.around([*mates, undated], undated)[-1], undated)
+        self.assertEqual(site_data.around(mates[:3], mates[1]), mates[:3])
+
+    def test_first_day(self):
+        self.assertEqual(site_data.first_day({"release": 20160102, "first_release": "1986"}), 19860000)
+        self.assertEqual(site_data.first_day({"release": 19850102, "first_release": "1986-09"}), 19850102)
+        self.assertEqual(site_data.first_day({"release": 99991231}), 0)
+        self.assertEqual(site_data.first_day({}), 0)
+
+    def test_gogs_numbers_lead_to_the_links_slugs(self):
+        links = {"gog": {"amber": ("Q1", {"steam": ["7"]})}}
+        site_data.by_slug(links, {"12": {"slug": "amber"}, "13": {"slug": "moss"}, "14": {}})
+        self.assertEqual(links["gog"]["12"][0], "Q1")
+        self.assertNotIn("13", links["gog"])
 
     def test_a_rows_picture(self):
         lists = self.read("x/switch/lists.json")
@@ -731,7 +750,7 @@ class GameNames(unittest.TestCase):
 
     def test_unify_takes_the_mixed_case_spelling(self):
         entries = {"steam": ("1", {"name": "Doom"}), "switch": ("2", {"name": "DOOM"}), "gog": ("3", {"name": "DOOM"})}
-        self.assertEqual(site_data.unify(entries, {})["name"], "Doom")
+        self.assertEqual(site_data.unify(entries)["name"], "Doom")
 
 
 class Licence(unittest.TestCase):

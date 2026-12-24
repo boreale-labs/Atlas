@@ -410,7 +410,9 @@ platforms (Steam, Switch…).
   [P12332](https://www.wikidata.org/wiki/Property:P12332); `ps_product`:
   the machine's products, P5944, P5971, P5999: `CUSA…` for the PS4,
   `PPSA…` for the PS5), and its traits as `[QID, name]`: `series`,
-  `developers`, `publishers`, `genres`, `modes`.
+  `developers`, `publishers`, `genres`, `modes`. `first_release` is the
+  game's first publication date anywhere, as the old machines' files say it
+  (below): a string, to the day, the month or the year.
 - `popular.json`: `[score, trend, critics]` as `platforms/switch/popular.json`,
   from the game's renown on Wikipedia alone (its sitelinks, and its English
   page's views for the 400 best known of both machines), weighed among the
