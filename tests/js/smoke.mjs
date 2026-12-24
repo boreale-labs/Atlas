@@ -102,6 +102,31 @@ try {
   await up.locator("#ks-look").click();
   await up.locator(".ks-pick-look li:nth-child(1) button").click();
   await up.locator(".ks-stage.live[data-look=sky]").waitFor();
+  // The sentence: its words are the filters, the address follows them, and the button just used keeps the focus.
+  await up.goto(`${SITE}/explore/#all/home?genre=puzzle`);
+  await up.locator("#ks-genre.on").waitFor();
+  await up.locator("#ks-look").click();
+  await up.locator(".ks-pick-look li:nth-child(3) button").click();
+  await up.locator(".ks-stage.live[data-look=words] .ks-words").waitFor();
+  assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from any year on any platform.");
+  assert.equal(await up.locator(".ks-pills").isVisible(), false, "the sentence stands for the filters' buttons");
+  for (const [kind, name] of [["Platform", /Steam/], ["Year", /2010/]]) {
+    await up.locator(`.ks-word[data-none=${kind}]`).click();
+    await up.locator(".ks-pick li button", { hasText: name }).first().click();
+    await up.waitForFunction((k) => document.activeElement.matches(`.ks-word[data-none=${k}]`), kind);
+  }
+  assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from the 2010s on Steam.");
+  assert.match(up.url(), /#all\/home\?platform=steam&genre=puzzle&years=2010-2019$/, "the address says the same");
+  await up.locator(".ks-card").first().waitFor();
+  assert.equal(await up.locator(".ks-card .name").first().textContent(), await up.locator(".ks-row .name").first().textContent(), "the best known answer stands first on the shore");
+  await up.locator(".ks-card").first().click();
+  await up.locator(".g-who h1").waitFor();
+  await up.goBack();
+  await up.locator(".ks-words").waitFor();
+  await up.locator("#ks-look").click();
+  await up.locator(".ks-pick-look li:nth-child(1) button").click();
+  await up.locator(".ks-stage.live[data-look=sky]").waitFor();
+  assert.equal(await up.locator(".ks-words, .ks-cards").count(), 0, "it leaves nothing behind");
   // Stats and Play are pages of their own, a press away in the header.
   for (const view of ["stats", "play"]) {
     await up.locator(`.top a[href$="#all/${view}"]`).first().click();
@@ -110,7 +135,7 @@ try {
   }
   await up.context().close();
   // On a phone the sky leaves the first screen to the games; nothing is wider than the window.
-  for (const [width, height, look] of [[390, 664, "sky"], [320, 568, "sky"], [390, 664, "peaks"], [320, 568, "peaks"]]) {
+  for (const [width, height, look] of [[390, 664, "sky"], [320, 568, "sky"], [390, 664, "peaks"], [320, 568, "peaks"], [390, 664, "words"], [320, 568, "words"]]) {
     const small = await (await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })).newPage();
     watch(small, `${look} ${width}`);
     await small.addInitScript((name) => localStorage.setItem("atlas-look", name), look);
@@ -169,6 +194,12 @@ try {
     await axed.evaluate(AXE);
     const inPeaks = await axed.evaluate((tags) => window.axe.run(document, { runOnly: { type: "tag", values: tags } }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`)), AXE_TAGS);
     assert.deepEqual(inPeaks, [], `axe ${width}px the mountains, their looks open`);
+    await axed.evaluate(() => localStorage.setItem("atlas-look", "words"));
+    await axed.reload({ waitUntil: "networkidle" });
+    await axed.locator(".ks-stage.live[data-look=words] .ks-words").waitFor();
+    await axed.evaluate(AXE);
+    const inWords = await axed.evaluate((tags) => window.axe.run(document, { runOnly: { type: "tag", values: tags } }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`)), AXE_TAGS);
+    assert.deepEqual(inWords, [], `axe ${width}px the sentence`);
   }
 
   // A sheet, on a phone: the game fills the page and nothing is wider than the window, whatever the address it came by;

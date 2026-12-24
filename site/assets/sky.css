@@ -8,7 +8,7 @@ body:not(.x-sky) .ks-home { display: none; }
 .x-sky .rbar:has(> .status:empty) { display: none; }
 
 .ks-home {
-  --glass: rgb(12 23 45 / 0.8); --solid: #101d36; --warm: #ffc983; --c: 1; --h: 215;
+  --glass: rgb(12 23 45 / 0.8); --solid: #101d36; --warm: #ffc983; --said: #4fe3c1; --c: 1; --h: 215;
   position: relative;
 }
 .ks-stage {
@@ -40,6 +40,31 @@ body:not(.x-sky) .ks-home { display: none; }
 .ks-mist { position: absolute; left: -30%; bottom: 108px; width: 70%; height: 70px; border-radius: 50%; background: radial-gradient(closest-side, rgb(170 220 230 / 0.1), transparent); will-change: transform; }
 .ks-mist.m2 { left: 45%; bottom: 120px; }
 
+/* The sentence (words.js): the words asked over the count, and the answers on the shore. The sentence says the filters,
+   so their buttons are not there; without the scene ("bare") they are back. */
+[data-look="words"].ks-stage.live { cursor: auto; }
+[data-look="words"] .ks-zoom button:not(#ks-look) { display: none; }
+.ks-home:has([data-look="words"]:not(.bare)) .ks-pills { display: none; }
+.ks-words { text-wrap: balance; word-break: auto-phrase; }
+:lang(ko) .ks-words { word-break: keep-all; }
+[data-look="words"] .ks-say .ks-words { max-width: none; margin: 0; font: 600 2.5rem/1.28 var(--display); letter-spacing: -0.02em; color: var(--text); }
+.ks-held { white-space: nowrap; }
+.ks-word { max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: 4px; background: linear-gradient(currentcolor, currentcolor) 0 calc(100% - 0.06em) / 100% 2px no-repeat; color: var(--said); font: inherit; letter-spacing: inherit; text-align: start; white-space: normal; cursor: pointer; pointer-events: auto; outline-offset: 3px; }
+.ks-word span { display: inline-block; }
+.ks-word:hover { background-size: 100% 4px; }
+[data-look="words"]:not(.bare) .ks-say :is(h1, #ks-line) { display: inline; margin: 0; font: 400 1.0625rem/1.5 var(--body); letter-spacing: 0; }
+[data-look="words"]:not(.bare) .ks-say h1 { margin-inline-end: 5px; font-weight: 600; }
+[data-look="words"]:not(.bare) .ks-say h1::after { content: " ·"; content: " ·" / ""; }
+[data-look="words"]:not(.bare) .ks-say h1::before { content: ""; display: block; height: 14px; }
+.ks-cards { position: absolute; display: flex; gap: 18px; }
+.ks-card { position: relative; flex: none; width: var(--w); color: var(--text); text-decoration: none; }
+.ks-home .ks-card .g-cov { display: block; width: 100%; border-radius: 10px; }
+.ks-mirror { position: absolute; inset: calc(var(--w) * 4 / 3 + 2px) 0 auto; height: 46px; overflow: hidden; opacity: 0.3; mask-image: linear-gradient(#000, transparent); -webkit-mask-image: linear-gradient(#000, transparent); }
+.ks-mirror > * { transform: scaleY(-1); }
+.ks-card .ks-t { position: relative; display: block; margin-top: 14px; font-size: 0.9375rem; }
+.ks-card.on > .g-cov, .ks-card:hover > .g-cov { outline: 2px solid var(--said); outline-offset: 3px; }
+.ks-dust { position: absolute; inset: 0 0 35%; opacity: 0.55; background: radial-gradient(1px 1px at 12% 22%, #dcebfa, transparent), radial-gradient(1px 1px at 31% 64%, #dcebfa, transparent), radial-gradient(1.5px 1.5px at 47% 12%, #dcebfa, transparent), radial-gradient(1px 1px at 66% 41%, #dcebfa, transparent), radial-gradient(1.5px 1.5px at 83% 78%, #dcebfa, transparent), radial-gradient(1px 1px at 94% 18%, #dcebfa, transparent); background-size: 370px 250px; }
+
 .ks-say { position: absolute; left: var(--edge-l); top: calc(var(--top) + clamp(16px, 4svh, 44px)); max-width: calc(100% - var(--edge-l) - var(--edge-r) - 424px); pointer-events: none; }
 /* The sky's places: a row over the count; on a phone they are the bar at the foot of the window (.ks-bar). */
 .ks-places { display: flex; gap: 4px; width: fit-content; max-width: 100%; margin: 0 0 clamp(14px, 3svh, 28px) -6px; padding: 4px; border: 1px solid var(--edge); border-radius: 999px; background: var(--glass); overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
@@ -53,7 +78,7 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
 .ks-say h1 { font-size: clamp(2.5rem, 4.6vw, 4.25rem); line-height: 1; font-variant-numeric: tabular-nums; }
 .ks-say p { max-width: 560px; margin-top: 14px; font-size: 1.125rem; line-height: 1.45; color: var(--text); }
 /* What the sky is: whole on a wide screen, in a few words on a phone. */
-.ks-say p span + span { display: none; }
+#ks-line span + span { display: none; }
 .ks-zoom { position: absolute; left: var(--edge-l); bottom: 20px; display: flex; gap: 8px; }
 .ks-zoom button:not(.s-pause) { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border: 1px solid var(--edge); border-radius: 999px; background: var(--glass); color: var(--text); font: 500 0.9375rem var(--body); cursor: pointer; }
 .ks-zoom #ks-whole { padding: 0 18px; }
@@ -150,8 +175,8 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
   .ks-say { left: var(--gutter-l); right: var(--gutter-r); top: calc(var(--top) + 2px); max-width: none; }
   .ks-say h1 { font-size: 1.75rem; }
   .ks-say p { margin-top: 5px; font-size: 0.9375rem; line-height: 1.35; }
-  .ks-say p span:first-child:not(:last-child) { display: none; }
-  .ks-say p span + span { display: inline; }
+  #ks-line span:first-child:not(:last-child) { display: none; }
+  #ks-line span + span { display: inline; }
   .ks-zoom { inset: calc(var(--top) - 4px) calc(var(--gutter-r) - 8px) auto auto; }
   .ks-zoom button:not(.s-pause, #ks-look) { display: none; }
   .ks-zoom { gap: 0; }
@@ -163,6 +188,12 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
   .ks-zoom .s-pause::before { width: 32px; height: 32px; }
   .ks-stage:has(.s-pause:not([hidden])) .ks-say h1 { padding-inline-end: 84px; }
   [data-look="peaks"].ks-stage:has(.s-pause) .ks-say h1 { padding-inline-end: 48px; }
+  /* The first line leaves the look's button its place. */
+  .ks-words::before { content: ""; float: inline-end; width: 48px; height: 1.2em; }
+  [data-look="words"] .ks-say .ks-words { line-height: 1.24; text-wrap: wrap; }
+  [data-look="words"]:not(.bare) .ks-say :is(h1, #ks-line) { font-size: 0.9375rem; line-height: 1.3; padding: 0; }
+  [data-look="words"]:not(.bare) .ks-say h1::before { height: 5px; }
+  [data-look="words"] .ks-land { opacity: 0.55; }
   .ks-panel { position: static; width: auto; border: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; }
   .ks-find { padding: 8px var(--gutter-r) 6px var(--gutter-l); }
   .ks-field { height: 48px; }
@@ -175,7 +206,8 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
 }
 
 @media (prefers-color-scheme: light) {
-  .ks-home { --glass: rgb(255 255 255 / 0.84); --solid: #ffffff; --warm: #8a4b00; }
+  .ks-home { --glass: rgb(255 255 255 / 0.84); --solid: #ffffff; --warm: #8a4b00; --said: #00594a; }
+  .ks-dust { display: none; }
   .ks-stage { --drawn: #bcd5f2, #bcd5f2 12%, #d9dff5 42%, #f4dfe9 66%, #ffdccb 84%, #ffeedb; }
   .ks-land { background-image: url("sky/dawn.webp"); }
   .ks-dawn { background: radial-gradient(closest-side, rgb(255 242 210 / 0.95), transparent); }
@@ -186,6 +218,10 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
   #ks-scene { opacity: 0; transition: opacity 0.7s; }
   .live > #ks-scene { opacity: 1; }
   .ks-row, .ks-zoom button, .ks-pills button { transition: background 0.15s; }
+  [data-look="words"] .ks-land { transition: transform 1.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .ks-word { transition: background-size 0.15s; }
+  .ks-card > .g-cov { transition: transform 0.25s; }
+  .ks-card.on > .g-cov, .ks-card:hover > .g-cov { transform: translateY(-4px); }
   .ks-pick[open] { animation: ks-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .ks-mist { animation: ks-drift 46s ease-in-out infinite alternate; }
   .ks-mist.m2 { animation-duration: 61s; animation-direction: alternate-reverse; }

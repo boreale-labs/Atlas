@@ -1,6 +1,7 @@
 // The explorer's pure helpers: favourites read from the browser, the shared list in the address, the sort, the search.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { load } from "./load.mjs";
 
 test("the script loads without an error and exposes its helpers", () => {
@@ -131,4 +132,27 @@ test("the sky: the search, the platform and the genre, and how many each has", (
   assert.deepEqual(order({ among, q: "portal" }), [0, 1], "a search in it finds its games only");
   assert.deepEqual(Object.values(api.choose({ among }).match), [1, 1, 0, 0, 1], "the others go dark");
   assert.deepEqual(api.counts("platforms", { among }), [["steam", 3], ["switch", 2]]);
+});
+
+test("the sentence: written for each language, its words in their case and their order", () => {
+  const dir = new URL("../../site/i18n/", import.meta.url), catalogs = Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => [f.slice(0, -5), JSON.parse(readFileSync(new URL(f, dir), "utf8"))]));
+  const say = (lang, asked) => load({ texts: catalogs[lang] }).api.sayingOf(asked).map((p) => (p.kind ? `[${p.text}]` : p.text)).join("");
+  const asked = { platform: "steam", genre: "rpg", years: [1990, 1999] };
+  assert.equal(say("en-US", {}), "I'm looking for a [game] from [any year] on [any platform].");
+  assert.equal(say("fr", asked), "Je cherche un [jeu de rôle] des [années 1990] sur [Steam].");
+  assert.equal(say("de", { ...asked, genre: "shooter", place: "week" }), "In den Trends der Woche suche ich einen [Shooter] aus den [1990er-Jahren] für [Steam].");
+  assert.equal(say("ru", { ...asked, years: [1995, 1995] }), "Ищу [ролевую игру] [1995 года] для [Steam].");
+  assert.equal(say("ja", asked), "[1990年代]の[Steam]で遊べる[RPG]を探しています。");
+  assert.equal(say("ko", { ...asked, years: [1990, 1994] }), "[1990년~1994년] [Steam]용 [RPG]를 찾고 있습니다.");
+  assert.equal(say("en-US", { platform: "arcade", place: "mine", shared: true }), "Among these stars, I'm looking for a [game] from [any year] in the [arcades].");
+  // Whole in every catalog: a sentence for each place with its three words (no year for the games to come), one word to
+  // press in each phrase, and a phrase for each genre there is.
+  for (const [lang, c] of Object.entries(catalogs)) {
+    for (const place of ["all", "week", "soon", "mine", "shared"]) {
+      const slots = [...c[`x_say_${place}`].matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+      assert.deepEqual(slots, place === "soon" ? ["genre", "platform"] : ["genre", "platform", "years"], `${lang}: ${place}`);
+    }
+    for (const key of Object.keys(c).filter((k) => k.startsWith("x_g_"))) assert.ok(c[key.replace("x_g_", "x_say_g_")], `${lang}: no phrase for ${key}`);
+    for (const [key, text] of Object.entries(c)) if (/^x_say_(g|on|in)(_|$)/.test(key)) assert.match(text, /^[^[\]]*\[[^[\]]+\][^[\]]*$/, `${lang}: ${key}`);
+  }
 });

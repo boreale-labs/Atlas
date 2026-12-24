@@ -9,8 +9,9 @@ import { countFavs, decodeShare, favHref, favs, keepFavs, listSharer, picOf } fr
 import { namedCover } from "./land.js";
 import { cover, tileOrigins } from "./media.js";
 import { gameHref, shortName, storeName } from "./platforms.js";
-import { NO_DAY, choose, counts, dayOfYear, findRefs, namesFor, pageCount, readNames, readPlaces, readStars, sky, yearOfDay } from "./skydata.js";
+import { NO_DAY, choose, counts, dayOfYear, findRefs, namesFor, pageCount, readNames, readPlaces, readStars, sky, spanOf, yearOfDay } from "./skydata.js";
 import { LOOKS, allIn, keepLook, lineIn, lookNow } from "./skylooks.js";
+import { openPick, pickBox } from "./skypick.js";
 import { countIn, figureIn, groupIn, lookOf, noteIn, titleIn } from "./skyplaces.js";
 import { MOTION, depart, plainClick } from "./tiles.js";
 import { FIRST_VISIT, PLACES, from, go } from "./router.js";
@@ -23,7 +24,6 @@ let found = { order: [], match: null }, scene = null, opening = null, shown = 0,
 const firstRows = () => (NARROW.matches ? 12 : 40);
 
 /* ---- The address. */
-const spanOf = ([a, b]) => [yearOfDay(a + 20), yearOfDay(b - 20)];
 const yearsText = (range) => { const [a, b] = spanOf(range); return a === b ? String(a) : `${a}–${b}`; };
 const placeAddress = (place) => `#all/${Object.keys(PLACES).find((view) => PLACES[view] === place)}`;
 function keepAddress() {
@@ -70,6 +70,8 @@ function itemsOf(list, start) {
 // The loose ones follow, while nothing is asked that only a star can answer.
 const looseRows = () => (state.genre || state.range ? [] : state.loose.map((f, k) => [f, -2 - k])
   .filter(([f]) => (!state.platform || f.k.startsWith(`${state.platform}/`)) && fold(f.name || f.k).includes(fold(state.q.trim()))).map(([, i]) => i));
+// A look that says the years itself (skylooks.js) counts the games in them.
+const countNow = () => (LOOKS[lookNow()].asks ? inYears().length + looseRows().length : howMany());
 const howMany = () => found.order.length + looseRows().length;
 const inYears = () => (state.range && sky.stars ? found.order.filter((i) => sky.stars.at[i] >= state.range[0] && sky.stars.at[i] <= state.range[1]) : found.order);
 async function drawRows(again) {
@@ -133,7 +135,7 @@ function sayCount(n) {
   counting = requestAnimationFrame(step);
 }
 function sayAsked() {
-  const words = [state.q.trim() && `“${state.q.trim()}”`, state.platform && storeName(state.platform), state.genre && labelOf("genres", state.genre)].filter(Boolean);
+  const told = LOOKS[lookNow()].asks, words = [state.q.trim() && `“${state.q.trim()}”`, !told && state.platform && storeName(state.platform), !told && state.genre && labelOf("genres", state.genre)].filter(Boolean);
   const line = words.length ? [words.join(", ")] : state.share ? [t("x_fav_shared")] : lineIn(state.place);
   $("ks-line").replaceChildren(...(line.length > 1 ? line.map((text) => el("span", { text })) : line));
   // The way to the other places keeps the platform and the genre.
@@ -153,7 +155,7 @@ function sayAsked() {
 }
 // What the scene is told beside the games to light: the place's marks, and what was asked (`few`: some games, by name or
 // by place, rather than all of a platform's or a genre's).
-const dress = () => Object.assign(found, sky.stars ? lookOf(state.place, found.order) : {}, { platform: state.platform, genre: state.genre, few: !!state.q.trim() || state.place !== "all" });
+const dress = () => Object.assign(found, sky.stars ? lookOf(state.place, found.order) : {}, { place: state.place, shared: !!state.share, platform: state.platform, genre: state.genre, few: !!state.q.trim() || state.place !== "all" });
 function ask({ refit = true, tell = true } = {}) {
   found = choose(state);
   // Nothing has the words as typed: the names a slip away from them.
@@ -161,7 +163,7 @@ function ask({ refit = true, tell = true } = {}) {
   rowsAsked = firstRows();
   if (scene) { peek(-1); scene.point(-1); }
   dress();
-  sayCount(howMany());
+  sayCount(countNow());
   sayAsked();
   keepAddress();
   if (scene) scene.show(found, refit ? state.range : state.range || undefined);
@@ -207,9 +209,7 @@ let sheetBox = null;
 function pick(kind, button) {
   if (!sky.stars && kind !== "look") return;
   const find = el("input", { type: "search", autocomplete: "off", spellcheck: "false", placeholder: t("x_plat_find"), "aria-label": t("x_plat_find") });
-  const list = el("ul", {}), close = el("button", { type: "button", class: "ks-close", "aria-label": t("x_close") }, icon("i-ui-x"));
-  const dialog = sheetBox = el("dialog", { class: "ks-pick", "aria-label": button.dataset.none },
-    el("div", { class: "ks-pick-head" }, el("h2", { text: button.dataset.none }), close), kind === "platform" ? find : null, list);
+  const list = el("ul", {}), dialog = sheetBox = pickBox(button, kind === "platform" ? [find, list] : [list]);
   const line = (value, name, count, on, ico) => {
     const b = el("button", { type: "button", "aria-pressed": String(on), autofocus: on ? "" : null }, ico || null, el("span", { text: name }), count === null ? null : el("small", { text: num(count) }));
     b.addEventListener("click", () => { dialog.close(); if (kind === "years") { state.range = value; if (scene) scene.years(value); travelled(); } else { state[kind] = value; ask(); } });
@@ -235,19 +235,8 @@ function pick(kind, button) {
       ...all.map(([v, n]) => line(v, name(v), n, state[kind] === v, kind === "genre" ? iconOf("genres", v) : null)));
     find.addEventListener("input", () => { const q = find.value.trim().toLocaleLowerCase(LANG); for (const li of list.children) li.hidden = !!q && !li.textContent.toLocaleLowerCase(LANG).includes(q); });
   }
-  close.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
-  dialog.addEventListener("close", () => { dialog.remove(); sheetBox = null; button.setAttribute("aria-expanded", "false"); button.focus({ preventScroll: true }); });
-  document.body.append(dialog);
-  // Under its button on a wide screen; from the foot of a phone (sky.css).
-  const r = button.getBoundingClientRect(), side = panelBox.getBoundingClientRect();
-  if (kind === "look") dialog.classList.add("ks-pick-look");
-  dialog.style.setProperty("--x", `${kind === "look" ? r.left : side.left + 14}px`);
-  dialog.style.setProperty("--up", `${window.innerHeight - r.top + 8}px`);
-  dialog.style.setProperty("--y", `${r.bottom + 8}px`);
-  dialog.style.setProperty("--w", `${side.width - 28}px`);
-  button.setAttribute("aria-expanded", "true");
-  dialog.showModal();
+  dialog.addEventListener("close", () => { sheetBox = null; });
+  openPick(dialog, button, panelBox, kind === "look");
   if (NARROW.matches) list.querySelector("[aria-pressed='true']").focus();
 }
 for (const [kind, b] of [["platform", $("ks-platform")], ["genre", $("ks-genre")], ["years", $("ks-years")], ["look", $("ks-look")]]) b.addEventListener("click", () => pick(kind, b));
@@ -258,6 +247,7 @@ function travelled() {
   keepAddress();
   rowsAsked = firstRows();
   const n = inYears().length;
+  sayCount(countNow());
   $("ks-live").textContent = `${t("x_count", { n: num(n) })}${state.range ? `, ${yearsText(state.range)}` : ""}`;
   drawRows();
 }
@@ -294,6 +284,14 @@ const host = {
   moved(range) { state.range = range; travelled(); },
   peek,
   platform(p) { state.platform = p; ask(); },
+  pick,
+  // A game to stand in the scene: its cover, its name, and what a press on its row does.
+  card(i) {
+    const a = el("a", { class: "ks-card", href: hrefOf(i), tabindex: "-1", "data-i": String(i) }, coverOf(i), el("span", { class: "ks-mirror" }, coverOf(i)),
+      el("span", { class: "ks-t" }, el("span", { class: "name", text: nameAt(i) }), el("small", { text: aboutOf(i).split(" · ")[0] })));
+    a.addEventListener("click", (e) => { if (plainClick(e, a)) depart(links(), a.querySelector(".g-cov"), rows.children.length); });
+    return a;
+  },
   open(i) {
     peek(i, 0, 0, false);
     const at = links().find((a) => +a.dataset.i === i);
@@ -314,7 +312,7 @@ $("ks-whole").addEventListener("click", () => { state.range = null; if (scene) s
 function namePause() {
   const top = document.querySelector(".top"), text = top && (host.paused() ? top.dataset.play : top.dataset.pause);
   if (text) { pause.setAttribute("aria-label", text); pause.title = text; }
-  pause.hidden = !MOTION.matches || !scene;
+  pause.hidden = !MOTION.matches || !scene || !!LOOKS[lookNow()].still;
 }
 pause.addEventListener("click", () => { pause.classList.toggle("paused"); namePause(); if (scene) scene.play(true); });
 MOTION.addEventListener("change", namePause);
@@ -338,12 +336,14 @@ function openLook() {
       dress();
       scene.show(found, state.range);
     });
-  }, () => { opening = null; });
+  }, () => { opening = null; stage.classList.add("bare"); });
 }
 // The words and the button of the look chosen. The page is built with the sky's.
 function sayLook() {
   const name = lookNow(), l = LOOKS[name], b = $("ks-look");
   stage.dataset.look = name;
+  stage.classList.remove("bare");
+  stage.tabIndex = l.still ? -1 : 0;
   stage.setAttribute("aria-label", t(l.stage));
   b.setAttribute("aria-label", `${t("x_look")}: ${t(`x_look_${name}`)}`);
   b.replaceChildren(icon(`i-ui-${l.icon}`), el("span", { text: t(`x_look_${name}`) }));
@@ -355,6 +355,7 @@ function setLook(name) {
   keepLook(name);
   sayLook();
   sayAsked();
+  if (started) sayCount(countNow());
   peek(-1);
   if (scene) scene.close();
   scene = opening = null;
@@ -430,7 +431,7 @@ export async function skyView(query, place) {
   drawing++;
   found = choose(state);
   rowsAsked = firstRows();
-  shown = howMany();
+  shown = countNow();
   await ask({ tell: false }).then(() => drawRows(true));
   if (state.q) { state.q = ""; searchNow(); }
   (window.requestIdleCallback || setTimeout)(() => { openLook(); readPlaces().catch(() => {}); }, { timeout: 400 });

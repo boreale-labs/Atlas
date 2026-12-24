@@ -11,7 +11,8 @@
 //   play    false while the scene is not on screen; redraw: more names are there;
 //           close: another scene takes the stage, nothing of this one listens or draws any more
 // and it tells `host`: free() the part of the stage nothing lies on, moved(range) when the visitor travels,
-// peek(i, x, y, touch) a game under the pointer (-1: none), open(i).
+// peek(i, x, y, touch) a game under the pointer (-1: none), open(i),
+// platform(p) this platform's games, pick(kind, button) the list of a filter, card(i) a game to stand in the scene.
 import { $, el } from "./core.js";
 import { svgEl } from "./land.js";
 import { NO_DAY, sky } from "./skydata.js";
