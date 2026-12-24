@@ -18,7 +18,7 @@ SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (
 
 ## Files
 
-- `template.html` is every page's frame: boreale-site's landscape (`landscape.css`, the header, the ground and the footer of `boreale_site.landscape`), then `assets/site.css`, and on the explorer `assets/explorer.css`.
+- `template.html` is every page's frame: boreale-site's landscape (`landscape.css`, the header, the ground and the footer of `boreale_site.landscape`), then `assets/site.css`, and on the explorer `assets/explorer.css` and `assets/sheet.css` (a game's sheet).
 - The top of a page is `hero()` in `build_site.py`. The project page's has a search box, which `assets/site.js` sends to the explorer (`#all/search/<words>`), over a drawing of its own: an observatory whose telescope looks at the folded map of the mark (`observatory()` in `tools/site_home.py`).
 - `home.html` is the rest of the project page. What the day's data draws in it is made at the build by `tools/site_home.py`:
   - A game's constellation: a star a platform, further right the later it came out there, higher the better known it is there, with the same figures in a table beside it. The games are the list `GAMES`, chosen by hand; one the data no longer has is left out.
@@ -61,8 +61,10 @@ SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (
 | `home.js` | Lists, the first page (hero, confetti, roulette), `homeView()` |
 | `search.js` | `near()`, `find()`, `findAll()`, the suggestions and the search box's keys |
 | `browse.js`, `controls.js` | The browse view (facets, sort, pages); the layout, platform picker and filters panel |
-| `sheet.js`, `game.js` | A game's sheet (`renderSheet()`); one sheet a game, and one platform's side of it |
-| `facts.js`, `media.js`, `platforms.js`, `sheetnav.js` | What a sheet says (tech block, trailer, timeline, distribution, score), its pictures and mood, its platform tiles and rings, its navigation (section bar, pager, back to top) |
+| `sheet.js`, `game.js` | A game's sheet: its bar, its head and its order (`renderSheet()`); one sheet a game, and one platform's side of it |
+| `sheetparts.js` | The sheet's sections: figures, where to play, the rows of games, interest, traits, facts, standing, editions, links |
+| `land.js` | What is drawn when there is no picture, and the sky: the landscape, the cover with the game's name, the releases as stars, the interest curve |
+| `facts.js`, `media.js`, `platforms.js`, `sheetnav.js` | What a sheet says (technical facts, trailer, distribution, score); its pictures and their colour, the screenshots' viewer; its platforms' dates and stores; its pager and back to top |
 | `stats.js` | A platform's figures |
 | `favs.js`, `favorites.js`, `play.js` | What the browser keeps, the heart, sharing and comparing; the favourites view; the duel and the quiz |
 | `chrome.js` | Toasts, the phone's thin bar, the help dialog, the Ctrl+K palette |
@@ -135,30 +137,15 @@ Browse works like this:
   - **No sheet is fetched for a tile.** A shard of sheets is some 160 kB and a page of 50 games would touch dozens.
   - Measured on the 2026-11-07 data: the browse pages 12 % heavier for the Switch, Xbox and PlayStation 4, GOG's `lists.json` 16 to 41 kB. 161 of the Switch's 200 best known games have a picture, 175 of Xbox's, all of GOG's.
   - Texts `x_as_cards`, `x_as_list`: machine-translated, not proofread.
-- **The "By platform" tiles, 2026-11-10** (`explore/` `platformTiles()`, `dayOn()`, `joinedPlay()`, `LAUNCH`; `explorer.css`):
-  - The tiles are oldest release first. The platform's name is the title, its date a line under it.
-  - Wikidata gives one first date for every machine when it names none, so a date **before the platform's launch** is the game's. It is left off the tile, the order, the "First" chip and the dates line (`LAUNCH`).
-  - "First" appears only when one platform alone has the earliest date. A tie says nothing. The other dates say "N after <first platform>".
-  - The best known platform says "★ Best known". The store's link says "Store ↗"; the arrow at the foot is the whole tile's link.
-  - A tile without reviews shows the players' rating (IGDB, 20 ratings or more).
-  - The legend "Renown / 100" is under the title.
-  - PlayStation 4 and 5 with the same date and score are one tile ("PlayStation 4 · 5").
-  - The Xbox store's name is in the page's language (`x_xbox_store`, in `_names`).
-  - The sheet's bar of sections scrolls its current tab by the nav's own offset. `offsetLeft` is the bar's, which is fixed, and it hid the first tab behind the title.
-- **Tiles in detail** (`explore/` `platformTiles()`, `card()`, `sharedLine()`; `tools/site_data.py` `shared_traits()`; `explorer.css`):
-  - A platform's tile has a small ring for its renown (`miniRing()`), its release with how long after the first it came ("+10 months", `gap()`, in the visitor's language by `Intl.NumberFormat` units; "First" on the earliest when the dates differ).
-  - A star marks the one the game is best known on.
-  - Game Pass and Steam Deck (verified or playable) chips.
-  - A link to its store (`↗`). Steam and Xbox: their ids are the stores'. GOG's are numbers and PlayStation's Wikidata items, with no page to name.
-  - A card of an alike game says **how alike** (`x_alike_pct`: the figure was always the similarity, not the renown the tooltip said).
+- **The games beside a game** (`explore/sheetparts.js` `coverRow()`; `tools/site_data.py` `shared_traits()`):
+  - Three rows of covers, all the same size: its series (`family`, the game itself marked), the games alike (`similar`), its studio's others (`studio`). A name holds two lines, then is cut; its whole name is the link's tooltip. A game with no picture has the cover drawn with its name (`namedCover()`), a store's wide banner is laid across a ground of the page's colour.
+  - Under an alike game's name, the first notion it shares with this one; how alike it is (`x_alike_pct`) and all they share are in the tooltip.
   - **A game is named once on a sheet** (`tools/alike.py`, `others()` in `site_data.py`; `tests/test_alike.py` has the names it must read right). The names without their edition's words are the key: an alike game is proposed once, as its best known entry with a picture. The game's own editions go to `editions`, the games of its series to `family`, and another series takes one place. Demos, soundtracks, extensions and tools are never proposed.
     - The rows name a game without its edition's words; `editions` keeps the whole names.
-    - `studio` is there when fewer than three games are alike: the studio's others, `[id, name, picture]`. No page shows it yet.
-  - It shows up to three notions the two games have in common, the rarest first. The build adds them to each alike row as `"<letter>:<key>"`, in `[id, name, similarity, picture, shared]`, the empty tail left out. Sheets are 8 to 13 % heavier: Switch 7.0 to 7.6 MB, Steam 69 to 77 MB, `u/` 23 to 26 MB.
-  - On a sheet of several platforms, the card shows the platform of a game that is on one only.
+    - `studio` is there when fewer than three games are alike: the studio's others, `[id, name, picture]`, the row "From the same studio" (`x_studio`).
+  - The notions the two games share come the rarest first, three at most. The build adds them to each alike row as `"<letter>:<key>"`, in `[id, name, similarity, picture, shared]`, the empty tail left out. Sheets are 8 to 13 % heavier: Switch 7.0 to 7.6 MB, Steam 69 to 77 MB, `u/` 23 to 26 MB.
   - On a phone, the long rows of cards (alike games, best rated, gems) scroll sideways.
-  - On a fine pointer that hovers, a card and a tile lean toward the pointer and catch a glint (custom properties `--rx --ry --mx --my` set by script, none with reduced motion).
-  - New texts: `x_best_platform`, `x_later`, `x_first`, `x_alike_pct`, `x_open_store`, `x_in_common`. Machine-translated, not proofread.
+  - On a fine pointer that hovers, a card leans toward the pointer and catches a glint (custom properties `--rx --ry --mx --my` set by script, none with reduced motion).
 - **Interest** (`views` on a platform's sheet, from `tools/trends.py`'s `curves()`):
   - For the 400 best known Switch and Steam games, a curve of the Wikipedia views a week over the last 13 weeks (the pages of all 8 languages added up, from `sources/wikipedia/daily.json`).
   - It is drawn as an SVG with a text for screen readers.
@@ -198,37 +185,28 @@ Browse works like this:
 
 ### Sheets
 
-#### The head
+#### The sheet
 
-- **The head of a sheet** (`explore/` `backdrop()`, `ring()`; `explorer.css`):
-  - A wide picture fades into the page behind it. It is Steam's `library_hero.jpg` by its fixed name, else the landscape cover, else the vertical cover blurred. The first that loads wins; an `error` goes to the next; none leaves the drawn cover.
-  - The vertical cover overlaps it.
-  - Steam's `logo.png` replaces the visible title when it loads. The `h2` stays for screen readers.
-  - The scores are rings. A sheet's rings say what each measures in their tooltip (`title`: `x_score_help`, `x_critics_help`…). Nothing opens on a press.
-  - No new request host: all through `wsrv.nl`, no new text.
-  - **Not tried against the real stores**: the fixed names are Steam's convention for games that have them. See "Not tried yet".
-- The head has a line under the title (genres, studio, year: `.tagline`), the figures in an even row, and the Atlas score's recipe as a quiet link that opens its table.
-- The head's rings are the renown, the critics, the players' rating (IGDB, from 20 ratings), and each store's share of good reviews. Their counts stay in the figures under them. Help texts `x_players_help`, `x_store_help`.
-- Under the title, a sheet of several platforms has no platform badges (the tiles are those) and no line at all. One platform keeps its badge and id.
-- The Wikidata item is among the links ("Wikidata · Q…"), not in the head.
-- A sheet of several platforms takes a soft colour of its own from the game's id (`.sheet.tinted`).
-- A sheet takes a glow from its picture (`.moody`, `--mood`). The picture is asked at 32 x 18 through wsrv.nl with its CORS header, its pixels averaged with the vivid ones counting most. A grey or unreadable picture changes nothing.
-- The picture behind the head slides and fades as the page scrolls (`--par`, set by a passive scroll handler). The rings' figures climb to their value and the interest curve draws itself (not with reduced motion).
+A game's sheet is the whole page (`x-game` on `body`): no site header, no controls. It is written for a phone first, in its own style sheet (`sheet.css`, classes `g-*`; `l-*`, `c-*` and `k-*` are the drawings').
 
-#### The body
-
-- **The sheet's body** (`explore/` `renderSheet()`; `explorer.css`):
-  - From 1000px, two columns: the story on the left (screenshots, traits, Wikipedia text, views curve, alike games, editions), and, sticky, the facts on the right (technical details, platforms, team, links, other stores).
-  - Below 1000px, one column in the same order.
-  - On a wide screen, the screenshots are the first large and up to four beside it. The last says how many more there are (`data-more`). On a phone, a strip.
-  - The facts' column stays in view only when it fits the window (`fitSide()`); else it scrolls with the page.
-  - A store's reviews show their share of good ones large, in the rings' colours, and how many there are under it (`x_review_count`, not proofread in the 13 languages other than English and French).
-  - The platforms' badges and the "By platform" rows open each platform's own sheet. The alike games leave out the game itself.
-  - A screenshot opens in a `<dialog>`: its place among them ("3 / 6"), and the next one fetched ahead (`openViewer()`). Arrows, Escape, swipe; the large picture is fetched only then. A middle or Ctrl click still opens it in a tab.
-  - Texts `x_close`, `x_prev`, `x_next`: **machine-translated, not proofread**.
+- **The bar** (`.g-bar`) stays at the top: the way back to the list, the pager from 760px, and round buttons. On a phone everything but the heart waits behind "…" (search, which opens the Ctrl+K palette, compare, share). It is over the picture at first; once the head has gone under it, it takes a ground and the game's name (`.down`).
+- **The head** (`.g-head`) is half the window's height: a wide picture that runs into the page, the cover, the name, then genre and date, studio, and the platform when there is one only.
+  - The picture is Steam's `library_hero.jpg` by its fixed name, else a store's wide picture, else IGDB's artwork (`pictures()`, `headPicture()`). The first that loads wins.
+  - **With none, a landscape is drawn** (`landscape()`): three ranges of mountains, pines and a sun, at night in the dark theme (stars and a slow aurora), at dawn in the light one. It comes from the game's id, so a game always has the same one. It is there from the first moment, so the head is never empty while a picture loads.
+  - **The page takes the game's colour** (`--h`, `--c`, read by `tint()` from the wide picture, else the cover, else worked out from the id). The picture is asked at 32 x 18 through wsrv.nl with its CORS header, its pixels averaged with the vivid ones counting most.
+  - The name has three sizes (`l`, `xl`) by its length; it is never cut by a hyphen of ours.
+- **The order on a phone**: the figures (critics, players, renown), the screenshots, where to play, the trailer, the text, the series, the games alike, the studio's, the interest, the traits, the facts, the standing, the editions, the links. `order` in `sheet.css` sets it. From 1000px, two columns: the game on the left, where to play and the facts on the right.
+- **Where to play** (`whereToPlay()`, `smallSky()`): a small sky, a star a platform placed by its date, joined in order. It is drawn only when the releases are more than 60 days apart. Under it, a line a platform: its date, its reviews, Game Pass, Steam Deck, its store. PlayStation 4 and 5 with the same date and score are one line.
+  - Wikidata gives one first date for every machine when it names none, so a date **before the platform's launch** is left off (`LAUNCH`).
+  - The platform's name leads to what it says of the game (`?p=`, below).
+- **Screenshots** slide sideways. One opens in a `<dialog>`: its place among them ("3 / 6"), and the next one fetched ahead (`openViewer()`). Arrows, Escape, swipe; the large picture is fetched only then. A middle or Ctrl click still opens it in a tab.
+- **The interest curve** reads the week under the pointer (`x_read_week`, `x_views_ago`), and folds the languages where the game is read.
+- **What moves**: the picture settles, the name comes up, the sky is joined star by star and the curve drawn once they are looked at, the picture leaves slower than the page. All of it is under `prefers-reduced-motion: no-preference`.
+- **A game that is not there** (`noSheet()`) has the same page: a landscape, and the way back.
+- No new request host: all through `wsrv.nl`.
+- Texts `x_where`, `x_same_series`, `x_studio`, `x_first_out`, `x_also`, `x_traits`, `x_figures`, `x_id`, `x_pooled`, `x_read_week`: machine-translated in the languages other than English and French, not proofread.
 - **The content of a sheet**:
-  - The traits fall in two groups: what the game is, then series and studios, with a rule between.
-  - The awards wear a trophy and fold after four behind "See all n".
+  - A long list of facts folds after a few behind "See all n".
   - The interest curve marks its peak and its latest week, and reads the week under the pointer (`x_views_peak`, `x_views_ago`).
   - The links are named for what they are ("Wikidata", "Trailer" `x_trailer`).
   - The release timeline appears only when the dates are more than 14 days apart (the tiles already say "+1 day").
@@ -240,11 +218,10 @@ Browse works like this:
   - The game's sheet lists them (`editions`). An edition's sheet says it is one (`edition_of`) and is not part of the sheet of all platforms.
   - Steam is the least covered: 25 here, since its editions often come from another publisher. Real DLC is not in the data.
 - **Entry points** (`explore/`): each genre, theme, mode, perspective, style, mood, gameplay, content, access, series, developer and publisher chip on a sheet links to the sheet's platform browse view, filtered by it (`#<platform>/browse?developers=<value>`). That is a studio's, a series' or a genre's page. A value too rare for the platform's facets (`FACET_MIN`) shows no game there. A search across all platforms at once is not done: each platform has its own list of names.
-- **Moving about a sheet** (`explore/` `sectionBar()`, `distribution()`; `explorer.css`):
-  - Once the head has left the window, a bar slides in with the game, its score, and one button per section. The one in view is marked (`aria-current`). The buttons are not links: the address belongs to the router. The bar is inert while hidden, and has no animation with reduced motion.
+- **Counts and standing** (`explore/` `distribution()`):
   - Each notion's chip says how many games of the platform have it (`x/<platform>/facets.json`, the browse view's own, asked after the sheet is drawn; `x_trait_count` as its tooltip).
-  - Under the rank chips, a small histogram puts the score among the platform's: the 101 cut points of `stats.json`'s `renown.q`, in bands of 5, one line for the game. It is linear, because the skew (most games are little known) is the point. The sentence under it is its text.
-  - New texts: `x_sections`, `x_trait_count`, `x_dist_title`, `x_dist_help`. Machine-translated, not proofread.
+  - A small histogram puts the score among the platform's: the 101 cut points of `stats.json`'s `renown.q`, in bands of 5, one line for the game. It is linear, because the skew (most games are little known) is the point. The sentence under it is its text.
+  - New texts: `x_trait_count`, `x_dist_title`, `x_dist_help`. Machine-translated, not proofread.
 - **Where it is read** (`tools/site_data.py` `reach_of()`, from `platforms/<platform>/reach.json`; `explore/`):
   - A sheet's `reach` is `[[language, percent], …]`: its six first languages by share of its Wikipedia pages' views. It is drawn as bars, with the visitor's own language marked.
   - The shares say where a game is read, not a rank among a language's games (the data has none).
@@ -279,54 +256,41 @@ Browse works like this:
   - It is drawn as a track to scroll sideways, a column a year, newest first (`x_st_timeline`).
   - The most common genres are also drawn as a map of bubbles, whose area follows their number of games. Each opens the genre in Browse (`x_st_map`).
   - New texts: machine-translated, not proofread.
-- **A sheet on a phone** (`explorer.css` under 600px; `explore/` `scrollFades()`, `sectionBar()`):
-  - The rings stand in one card of equal columns, each ring above its short label.
-  - The traits put the label above its row. The chips sit on one line that scrolls sideways, with a fade (`.fade-l`, `.fade-r`, set by `scrollFades()`) on the edge that has more.
-  - The sheet's sections stand as a row of pills under the head from the start (`.jump`, the same buttons as the bar that comes in once the head is gone).
-  - The reviews of all the stores: the share of good ones large, the count beside the word, and a thin bar (`x_pooled_label`, `x_pooled_value`, which no longer carries the share).
-- **The dock** (`explore/`; `explorer.css`): on a sheet, the way back to the list (`.back.fab`, bottom left, built by `roundBack()`: the comparison and the "not found" views have it too), the steps through it (`.pager.fab`, a pill at the bottom, centred) and the heart (`.fav.fab`, bottom right) float over the sheet, outside the head (its entrance animation would be their frame), in one `.dock`.
-  - Under 700px the dock is a bar at the foot of the window (above the home indicator), with a search too (`.find`). The page's title and the search box fold away on a sheet until that search brings the box back (`x-sheet-find` on the body).
-  - Under 600px the sheet spans the window (no frame). Its figures are lines (a label, its value), each trait keeps its label beside its chips, and the links are two a row. A sheet's page leaves less room above it and before the footer (`--footer-gap`).
-  - The bar of sections' tabs are 44 px high on a phone; the chips 32 px with a touch screen.
-  - The head's line keeps only the chip back to the overall sheet and the store button. It is not there when neither exists.
 - **A sheet of several platforms stands among all of them, 2026-11-11** (`explore/` `renderSheet()`, `distribution()`; `tools/site_data.py` `overall()`, `x/all/stats.json`):
   - "Better known than N % of all games", the critics' gap and the chart compare with **every game of every platform, each once**. A game's renown is the best of its platforms, its critics' score their mean, not the platform where it is best known.
   - A game on one platform stands among its platform's (`x/<platform>/stats.json`).
   - Its renown line is the best of its platforms. The mean of them was pulled down by a platform where it is little known.
   - "Release" and the year under the title skip a date from before the platform existed.
-- **One sheet a game, 2026-11-11** (`explore/` `game()`, `renderSheet()`, `platformTiles()`):
+- **One sheet a game, 2026-11-11** (`explore/` `game()`, `renderSheet()`):
   - A game on several platforms has one sheet, `#game/<Wikidata item>`. The address of one of its platforms' (`#switch/game/<id>`, a list's row, a share page) goes to it (replaced).
-  - No page of a platform alone is reachable: `?alone` is gone, and the tiles are cards, not links.
+  - No page of a platform alone is reachable: `?alone` is gone.
   - What was only on those pages is on the sheet: the technical sheet (where it runs, Steam Deck, players, features, accessibility, ages, languages and voices of all the platforms together), the Steam figures, where the game stands among its best platform's games, and the traits' counts.
-  - What stays a platform's own is on its tile: reviews, release and its gap, Game Pass, Steam Deck, store.
+  - What stays a platform's own is on its line of "Where to play": reviews, release, Game Pass, Steam Deck, store.
   - A game with no link to another platform has the sheet of its platform, as before (`m.unified` empty).
   - The browse lists stay a platform's: a row opens the game's sheet.
-- **A sheet's views, 2026-11-11** (`explore/` `unified()`, `renderSheet()` `views`; `explorer.css` `.viewswitch`): on a game of several platforms, a row of buttons under the head, "All · Steam · Switch…", passes from the game as a whole to what one platform says of it (`#game/<item>?p=<platform>`): its own reviews as rings, its trend, its release, its languages and options, its standing among its platform's games. It is the same sheet drawn with that platform's entry alone: no other page. A button replaces the address (the way back leaves the sheet in one step) and keeps the scroll. It is a link all the same (new tab, sharing).
+- **A sheet's views** (`explore/` `unified()`, `renderSheet()` `views`): on a game of several platforms, each platform's name under "Where to play" passes from the game as a whole to what that platform says of it (`#game/<item>?p=<platform>`): its own reviews, its trend, its release, its languages and options, its standing among its platform's games. It is the same sheet drawn with that platform's entry alone: no other page. The address is replaced (the way back leaves the sheet in one step) and the scroll kept. It is a link all the same (new tab, sharing).
 - **The game's sheet and a platform's** (`explore/` `renderSheet()` `multi`, `atlasScore()`, `recipe()`):
-  - A game on several platforms has a sheet of the whole (`#game/<Wikidata item>`). It holds what they share (pictures, traits, text, team, links, the tiles and the release axis) and what is worked out across them: an **Atlas score**, the stores' reviews pooled, how many platforms, the renown on average.
-  - What belongs to one platform lives on that platform's own sheet (`#<platform>/game/<id>?alone`, reached from its tile, with a chip back to the whole): its store's reviews and figures, its rank among its games and where the score falls, the counts on notions, the technical details, Game Pass and Steam Deck, a link to its store. The sheet takes the platform's colour and a watermark, as its tile does.
+  - A game on several platforms has a sheet of the whole (`#game/<Wikidata item>`). It holds what they share (pictures, traits, text, team, links, the releases) and what is worked out across them: an **Atlas score**, the stores' reviews pooled, how many platforms, the renown on average.
   - **Atlas score** = the mean of four signals, each 0 to 100, weighted then renormalised over those that exist (at least one of the first three is needed):
     - critics, 35 % (mean of the platforms' scores);
     - store reviews, 30 % × n / (n + 100) (positive shares pooled by review count, pulled toward 70 as if 40 reviews at 70 had been added);
     - players, 15 % × n / (n + 30) (IGDB's rating from 20 ratings, 30 at 70 added);
     - reach, 20 % (square root of the best renown, back on 100).
   - The sheet shows the table. It is worked out in the browser from the sheet's own figures, so a list cannot sort on it yet.
-  - New texts: `x_atlas_score`, `x_atlas_help`, `x_atlas_how`, `x_atlas_note`, `x_sig_store`, `x_sig_reach`, `x_signal`, `x_value`, `x_weight`, `x_pooled_label`, `x_pooled_value`, `x_score_avg`, `x_global_sheet`. Machine-translated, not proofread.
-- **Share and cards**: a round button beside the heart (`share()`, `x_share`, `x_link_copied`, the Lucide `share-2` icon) opens the system's sheet where there is one, and else copies the address. A row of cards that scrolls sideways fades at its edge on a phone.
+  - New texts: `x_atlas_score`, `x_atlas_help`, `x_atlas_how`, `x_atlas_note`, `x_sig_store`, `x_sig_reach`, `x_signal`, `x_value`, `x_weight`, `x_score_avg`, `x_global_sheet`. Machine-translated, not proofread.
+- **Share and cards**: a round button beside the heart (`share()`, `x_share`, `x_link_copied`, the Lucide `share-2` icon) opens the system's sheet where there is one, and else copies the address.
 - **Sheet compare and favorites** (see "Favorites, compare and shared lists" below): a heart on a sheet keeps the game in favorites; a compare button sits among the round ones.
-- **More on a sheet** (`explore/` `timeline()`, `pager()`, `heart()`, `favoritesView()`, `compareView()`; `tools/site_data.py` `families()`):
-  - A game on several platforms with different release dates gets one axis: a row a platform, a dot where its date falls, the date as text.
+- **More on a sheet** (`explore/` `pager()`, `heart()`, `favoritesView()`, `compareView()`; `tools/site_data.py` `families()`):
   - The build adds `family` to the sheet of a game whose series has other named games (`[series, [[id, name, release, picture], …]]`, on a sheet of several platforms with the row's kind in front: the 12 out nearest to it, the game itself among them). None for a "series" of more than 30 games: on Steam those are publishers' and stores' labels.
-  - The sections' entrance is the class `unveil`. `reveal` is the shared base's, which hides every `.card` under it until its own script adds `in`.
-  - Texts `x_timeline`, `x_prev`, `x_next`: machine-translated, not proofread.
+  - Texts `x_prev`, `x_next`: machine-translated, not proofread.
 - **Pager** (`explore/` `pager()`): a row clicked in a list remembers the list in `sessionStorage` (`atlas-trail`: its address, scroll, how many rows, its games in order, 400 at most). The sheet shows `‹ n / N ›`, and the left and right arrows step through it. The back link brings the list back scrolled and as long as it was.
 - **Pictures on the sheet**: see "Pictures" below.
 
 #### The sheet's chrome on a phone and at the top
 
-- **A phone's chrome** (`explorer.css`, "The explorer on a phone"; `explore/` `toTopBtn`): under 700px the page header is one slim row on the explorer's pages. The lede under the title goes, and so does the page's nav: the bar at the foot is the explorer's, the logo leads home and the footer lists the pages. The nav of the other pages keeps its sideways scroll, with a fade at the edge where more is hidden. Under 600px a sheet's head has less room above the cover, and its rings set the figure beside its label.
+- **A phone's chrome** (`explorer.css`, "The explorer on a phone"; `explore/` `toTopBtn`): under 700px the page header is one slim row on the explorer's pages. The lede under the title goes, and so does the page's nav: the bar at the foot is the explorer's, the logo leads home and the footer lists the pages. The nav of the other pages keeps its sideways scroll, with a fade at the edge where more is hidden.
 - A round arrow (`.totop`, text `x_to_top`, machine-translated, not proofread, in the 15 languages) appears above the bottom bar once a screen has been scrolled, and goes back to the top (not animated with reduced motion). It is hidden from 700px.
-- **On a sheet, the page's heading folds** to its eyebrow and a short title (`x-on-sheet` on `body`). The tabs are hidden (the round arrow goes back). Under 900px the picker and the search scope go too, leaving the search.
+- **On the comparison, the page's heading folds** to its eyebrow and a short title (`x-on-sheet` on `body`), its tabs hidden: the round arrow (`roundBack()`) goes back.
 - **Help and folds**: Browse's facet menus fold under one "Filters" summary that counts the values picked. They are open on a wide screen and folded on a phone at first.
 
 ### Favorites, compare and shared lists
@@ -367,7 +331,7 @@ The names come from `tech.py`'s `img`. The explorer (`explore/`) draws:
 
 - **A cover**: the first store that has a landscape picture (Steam's header, GOG's cover, the Microsoft Store's hero art); else a vertical one (GOG's or Microsoft's poster, else IGDB's cover, which the consoles' games have too).
   - `igdb_cover`: the name of the picture on IGDB's image service, asked with the other IGDB fields and only the name kept.
-  - `igdb_art`: IGDB's first artwork, asked with it and drawn at `t_1080p`. It is a last backdrop for the head of a sheet whose games no store has a wide picture for.
+  - `igdb_art`: IGDB's first artwork, asked with it and drawn at `t_1080p`. It is the last picture asked for the head of a sheet whose games no store has a wide picture for.
 - **Screenshots**: a strip of up to 6 (the first store that has some), each linking to a larger one in a new tab (`noreferrer`).
 - **The visitor's browser asks only `wsrv.nl`**: an open source image cache and resize service in the European Union, which asks the store, sends WebP of 8 to 20 kB back, and sends nothing about the visitor on.
   - The Content-Security-Policy's `img-src` is `'self' data: https://wsrv.nl`.

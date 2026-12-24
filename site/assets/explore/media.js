@@ -1,7 +1,5 @@
-// A game's pictures: covers, the gallery and its viewer, the backdrop and the mood of a sheet.
-import { SVG, el, num, sheet, t } from "./core.js";
-import { calm } from "./home.js";
-import { section } from "./search.js";
+// A game's pictures: covers, the gallery and its viewer, the wide picture and the colour of a sheet.
+import { SVG, el, num, t } from "./core.js";
 
 // The pictures of a game (tools/tech.py's `img`: the stores' own names for them). The visitor's browser
 // never asks a store: it asks wsrv.nl (an image cache and resize service in the European Union), which asks
@@ -17,29 +15,58 @@ export const STORE_PICTURES = {
 export const proxied = (origin, width, height, keep) =>
   `${PROXY}?url=${encodeURIComponent(origin)}&w=${width}${height ? `&h=${height}&fit=cover` : ""}${keep ? "&we" : ""}&output=webp&q=75`;
 
-// Which pictures a sheet draws: the first store that has each kind (landscape, vertical, screenshots).
+// Which pictures a sheet draws: wide ones for its head (the first that is large enough is kept), its cover's candidates
+// (`wide` for a store's banner, laid across the cover), its screenshots (the first store that has them).
+const igdbPicture = (size, name) => `https://images.igdb.com/igdb/image/upload/${size}/${name}.jpg`;
 export function pictures(es) {
-  const found = { shots: [], backdrops: [] };
+  const found = { shots: [], wides: [], covers: [] }, banners = [];
+  // Steam's wide library art and vertical cover are at fixed names for the games that have them: a missing one just does not load.
   for (const e of es) {
-    // Steam's wide library art and logo are at fixed names for the games that have them: a missing one just does not load.
-    if (e.p === "steam" && STORE_PICTURES.steam) {
-      found.backdrops.push(STORE_PICTURES.steam(e.id, "library_hero.jpg"));
-      if (!found.logo) found.logo = STORE_PICTURES.steam(e.id, "logo.png");
-    }
+    if (e.p !== "steam") continue;
+    found.wides.push(STORE_PICTURES.steam(e.id, "library_hero.jpg"));
+    found.covers.push({ url: STORE_PICTURES.steam(e.id, "library_600x900.jpg") });
+  }
+  const art = es.find((e) => e.igdb_art), igdb = es.find((e) => e.igdb_cover);
+  if (art) found.wides.push(igdbPicture("t_1080p", art.igdb_art));
+  for (const e of es) {
     const img = e.tech && e.tech.img, make = STORE_PICTURES[e.p];
     if (!img || !make) continue;
-    if (!found.hero && img.h) found.hero = make(e.id, img.h);
-    if (!found.poster && img.v) found.poster = make(e.id, img.v);
+    if (img.v) found.covers.push({ url: make(e.id, img.v) });
+    if (img.h && e.p !== "steam") found.wides.push(make(e.id, img.h));
+    if (img.h) banners.push({ url: make(e.id, img.h), wide: true });
     if (!found.shots.length && img.s && img.s.length) found.shots = img.s.map((n) => make(e.id, n, true));
   }
-  if (found.hero) found.backdrops.push(found.hero);
-  // Where no store has a vertical cover, IGDB's (it has one for the consoles' games too).
-  // IGDB's artwork is a wide picture too: the backdrop of the games no store has one for (the consoles' games).
-  const art = es.find((e) => e.igdb_art);
-  if (art) found.backdrops.push(`https://images.igdb.com/igdb/image/upload/t_1080p/${art.igdb_art}.jpg`);
-  const igdb = es.find((e) => e.igdb_cover);
-  if (!found.poster && igdb) found.poster = `https://images.igdb.com/igdb/image/upload/t_cover_big/${igdb.igdb_cover}.jpg`;
+  if (igdb) found.covers.push({ url: igdbPicture("t_cover_big", igdb.igdb_cover) });
+  found.covers.push(...banners);
+  if (found.shots.length) found.wides.push(found.shots[0]);
   return found;
+}
+// The same for a game named on another's sheet, from the picture its row names (tools/site_data.py `picture()`).
+export function tileOrigins(kind, ref, pic) {
+  const k = (pic || "")[0], n = (pic || "").slice(1), app = kind === "steam" ? ref : k === "s" ? n : "";
+  if (/^\d+$/.test(app)) return [{ url: STORE_PICTURES.steam(app, "library_600x900.jpg") }, { url: STORE_PICTURES.steam(app, "header.jpg"), wide: true }];
+  if (k === "i" && /^\w+$/.test(n)) return [{ url: igdbPicture("t_cover_big", n) }];
+  if (k === "g" && /^[\w.]+$/.test(n)) return [{ url: STORE_PICTURES.gog(ref, n), wide: true }];
+  return [];
+}
+// A vertical cover: the first candidate that loads, else what `draw` gives (a landscape with the name). `big`: a sheet's own.
+export function cover(origins, draw, big, ready) {
+  const queue = origins.slice(), [w, h] = big ? [400, 534] : [240, 320];
+  if (!queue.length) return draw();
+  const img = el("img", { alt: "", loading: big ? "eager" : "lazy", decoding: "async", referrerpolicy: "no-referrer", width: String(w), height: String(h) });
+  const box = el("span", { class: "g-cov" }, img);
+  const next = () => {
+    const one = queue.shift();
+    if (!one) { box.replaceWith(draw()); return; }
+    shownNow = one.url;
+    box.classList.toggle("banner", !!one.wide);
+    img.src = one.wide ? proxied(one.url, w) : proxied(one.url, w, h);
+  };
+  img.addEventListener("error", next);
+  let shownNow = "";
+  img.addEventListener("load", () => { box.classList.add("ready"); if (ready) ready(shownNow); });
+  next();
+  return box;
 }
 
 export const hueOf = (text) => {
@@ -69,15 +96,6 @@ export function drawnCover(m, extra) {
     svg.append(use);
   }
   return el("figure", { class: `cover drawn${extra ? ` ${extra}` : ""}` }, svg, el("figcaption", { text: m.name || m.id || "" }));
-}
-
-export function pictureCover(m, origin, kind) {
-  const vertical = kind === "poster";
-  const img = el("img", { src: proxied(origin, vertical ? 280 : 920, vertical ? 420 : 430), alt: "", decoding: "async", referrerpolicy: "no-referrer",
-    width: vertical ? "140" : "460", height: vertical ? "210" : "215" });
-  const figure = el("figure", { class: `cover${vertical ? " poster" : ""}` }, img);
-  img.addEventListener("error", () => figure.replaceWith(drawnCover(m, vertical ? "poster" : "")));
-  return figure;
 }
 
 // A screenshot opens in a dialog on the page (arrows, Escape, a swipe) instead of a new tab; the link still goes
@@ -124,66 +142,66 @@ function viewerShow() {
   }
 }
 
+// The screenshots, a row to slide; one opens large.
 export function gallery(origins) {
   if (!origins.length) return null;
-  const strip = el("div", { class: `shots n${Math.min(origins.length, 5)}` });
+  const strip = el("div", { class: "g-shots", role: "group", "aria-label": t("x_gallery"), tabindex: "0" });
   origins.forEach((origin, i) => {
-    const img = el("img", { src: proxied(origin, i ? 320 : 480, i ? 180 : 270), alt: t("x_screenshot", { n: i + 1 }), loading: i < 2 ? "eager" : "lazy", decoding: "async",
-      referrerpolicy: "no-referrer", width: i ? "240" : "360", height: i ? "135" : "203" });
-    // On a wide screen the first is large and four more beside it; the last of them says how many are left.
-    const link = el("a", { href: proxied(origin, 1280), target: "_blank", rel: "noreferrer noopener", referrerpolicy: "no-referrer", class: i ? "" : "first",
-      "data-more": i === 4 && origins.length > 5 ? `+${num(origins.length - 5)}` : null }, img);
+    const img = el("img", { src: proxied(origin, 720, 405), alt: t("x_screenshot", { n: num(i + 1) }), loading: i < 2 ? "eager" : "lazy", decoding: "async",
+      referrerpolicy: "no-referrer", width: "720", height: "405" });
+    const link = el("a", { href: proxied(origin, 1280), target: "_blank", rel: "noreferrer noopener", referrerpolicy: "no-referrer" }, img);
     link.addEventListener("click", (ev) => {
       if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button || typeof HTMLDialogElement === "undefined") return;
       ev.preventDefault();
       openViewer(origins, i);
     });
+    img.addEventListener("load", () => link.classList.add("ready"));
     // A picture that does not come is asked once more a moment later (the image service can answer late, a phone's
-    // connection can drop); if it still does not, it goes, and a strip left with none takes its heading with it.
+    // connection can drop); if it still does not, it goes, and a strip left with none goes too.
     let again = false;
     img.addEventListener("error", () => {
       // Steam files a newer game's screenshots in a folder of their own (steam/apps/<id>/<hash>/ss_<hash>.jpg): until the
       // build of 2026-11-16 republishes steam-store with the folder in the name, a name without it is tried that way.
       const hashed = origin.replace(/\/apps\/(\d+)\/(ss_([0-9a-f]{40})\.jpg)$/, "/apps/$1/$3/$2");
-      if (!again && hashed !== origin) { again = true; origins[i] = hashed; img.src = proxied(hashed, i ? 320 : 480, i ? 180 : 270); link.href = proxied(hashed, 1280); return; }
-      if (!again) { again = true; setTimeout(() => { img.src = `${img.src}${img.src.includes("?") ? "&" : "?"}retry=1`; }, 1500); return; }
+      if (!again && hashed !== origin) { again = true; origins[i] = hashed; img.src = proxied(hashed, 720, 405); link.href = proxied(hashed, 1280); return; }
+      if (!again) { again = true; setTimeout(() => { img.src = `${img.src}&retry=1`; }, 1500); return; }
       link.remove();
       if (!strip.childElementCount) strip.closest("section")?.remove();
     });
     strip.append(link);
   });
-  return section(t("x_gallery"), strip);
+  return strip;
 }
 
-// The wide picture behind the head of a sheet: the first of the candidates that loads, else a vertical cover
-// blurred, else nothing (the head then draws its cover). Decorative: no alt, no request without a candidate.
-export function backdrop(origins, poster) {
-  const layer = el("div", { class: "backdrop", "aria-hidden": "true" });
-  const queue = origins.slice();
-  let blur = false;
-  const img = el("img", { alt: "", decoding: "async", referrerpolicy: "no-referrer", width: "1280", height: "430" });
+// The wide picture of a sheet's head, over the drawn landscape: the first candidate that is large enough for it (a small
+// one would blur), else the landscape stays. A phone asks the middle of the picture at its own shape.
+export function headPicture(origins, ready) {
+  const queue = origins.slice(), tall = window.innerWidth < 760, [w, h] = tall ? [840, 900] : [1920, 800];
+  const img = el("img", { class: "g-art", alt: "", decoding: "async", fetchpriority: "high", referrerpolicy: "no-referrer", width: String(w), height: String(h) });
   const next = () => {
-    let origin = queue.shift();
-    if (!origin && poster && !blur) { origin = poster; blur = true; layer.classList.add("blurred"); }
-    if (!origin) { layer.remove(); return; }
-    img.src = proxied(origin, 1280, 430);
+    const origin = queue.shift();
+    if (!origin) { img.remove(); return; }
+    img.dataset.o = origin;
+    img.src = proxied(origin, w, h, true);
   };
-  img.addEventListener("load", () => layer.classList.add("ready"));
   img.addEventListener("error", next);
-  layer.append(img);
+  img.addEventListener("load", () => {
+    if (img.naturalWidth < w * 0.6 || img.naturalHeight < h * 0.6) { next(); return; }
+    img.classList.add("ready");
+    ready(img.dataset.o);
+  });
   next();
-  return layer;
+  return img;
 }
 
-// The sheet's colour from its picture: the picture asked small (32 x 18) with the CORS header wsrv.nl sends, its
-// pixels averaged (the vivid ones count most), and the hue kept for a glow behind the head. Nothing happens if the
-// picture cannot be read: the sheet keeps its platform's tint.
-let moodRun = 0;
-export function mood(origin, target) {
-  const mine = ++moodRun;
-  target.classList.remove("moody");
-  if (!origin) return;
-  const img = new Image();
+// A sheet's colour from its picture: asked small (32 x 18) with the CORS header wsrv.nl sends, its pixels averaged (the
+// vivid ones count most). The hue goes to --h and how vivid it is to --c (sheet.css); a picture that cannot be read
+// leaves the game's own, made from its id.
+// `rank`: the cover's colour (1, the first asked of a sheet) gives way to the wide picture's (2).
+let tintRun = 0, tintRank = 0;
+export const tintStart = () => { tintRun++; tintRank = 0; };
+export function tint(origin, target, rank) {
+  const mine = tintRun, img = new Image();
   img.crossOrigin = "anonymous";
   img.referrerPolicy = "no-referrer";
   img.addEventListener("load", () => {
@@ -201,27 +219,15 @@ export function mood(origin, target) {
         r += d[i] * wt; gr += d[i + 1] * wt; b += d[i + 2] * wt; w += wt;
       }
       r /= w; gr /= w; b /= w;
-      const mx = Math.max(r, gr, b), mn = Math.min(r, gr, b);
-      if (mx - mn < 12) return;                                  // grey: no colour to take
-      const c = mx - mn;
-      let h = mx === r ? ((gr - b) / c) % 6 : mx === gr ? (b - r) / c + 2 : (r - gr) / c + 4;
-      h = Math.round(((h * 60) + 360) % 360);
-      if (mine !== moodRun) return;
-      target.style.setProperty("--mood", `hsl(${h} 65% 52%)`);
-      target.classList.add("moody");
+      const mx = Math.max(r, gr, b), c = mx - Math.min(r, gr, b);
+      if (mine !== tintRun || rank < tintRank) return;
+      tintRank = rank;
+      const h = c < 1 ? 220 : mx === r ? ((gr - b) / c) % 6 : mx === gr ? (b - r) / c + 2 : (r - gr) / c + 4;
+      target.style.setProperty("--h", String(c < 1 ? 220 : Math.round((h * 60 + 360) % 360)));
+      target.style.setProperty("--c", Math.min(1, Math.max(0.12, c / Math.max(mx, 1) * 1.6)).toFixed(2));
     } catch (e) { /* the picture could not be read */ }
   });
   img.src = proxied(origin, 32, 18);
 }
-
-// The picture behind the head slides up and fades as the page is scrolled (not with reduced motion).
-let parallax = 0;
-window.addEventListener("scroll", () => {
-  if (parallax || calm() || sheet.hidden) return;
-  parallax = requestAnimationFrame(() => {
-    parallax = 0;
-    sheet.style.setProperty("--par", String(Math.min(1, Math.max(0, window.scrollY / 420)).toFixed(3)));
-  });
-}, { passive: true });
 
 export const toneOf = (v) => (v >= 75 ? "high" : v >= 50 ? "mid" : "low");

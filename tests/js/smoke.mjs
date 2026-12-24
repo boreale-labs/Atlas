@@ -15,7 +15,8 @@ const ROUTES = ["explore/#switch/popular", "explore/#steam/trending", "explore/#
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 // The pages that axe reads (WCAG 2.2 A and AA: names, contrasts, targets of 24 px at least) on a desktop and a phone.
-const AXE_ROUTES = ["", "status/", "explore/", "explore/#switch/popular", "explore/#switch/browse", "explore/#steam/stats"];
+const AXE_ROUTES = ["", "status/", "explore/", "explore/#switch/popular", "explore/#switch/browse", "explore/#steam/stats",
+  "explore/#game/Q279446", "explore/#steam/game/620", "explore/#game/Q1"];
 
 const problems = [];
 const watch = (page, label) => {
@@ -73,6 +74,31 @@ try {
       assert.deepEqual(found, [], `axe ${width}px ${route || "/"}`);
     }
   }
+
+  // A sheet, on a phone: the game fills the page and nothing is wider than the window, whatever the address it came by;
+  // the platform's view keeps the sheet, the search is behind the menu, and the way back is one step.
+  const phone = await (await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true })).newPage();
+  watch(phone, "phone sheet");
+  await phone.goto(`${SITE}/explore/#steam/popular`, { waitUntil: "networkidle" });
+  const [qid, game] = Object.entries(await (await phone.request.get(`${SITE}/x/u/0.json`)).json()).find(([, u]) => u.platforms.length > 1);
+  await phone.goto(`${SITE}/explore/#${game.platforms[0].p}/game/${game.platforms[0].id}`, { waitUntil: "networkidle" });
+  await phone.waitForURL((url) => url.href.endsWith(`#game/${qid}`), { timeout: 10000 });   // a platform's address goes to the game's one sheet
+  await phone.locator(".g-who h1").waitFor();
+  assert.equal(await phone.locator(".g-who h1").textContent(), game.name);
+  assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, "the sheet is no wider than a small phone");
+  await phone.locator(".g-rel a:not([target])").first().click();
+  await phone.locator(".g-rel a[aria-current]").waitFor();
+  assert.match(phone.url(), new RegExp(`#game/${qid}\\?p=[\\w-]+$`), "one platform's view has its address");
+  await phone.locator(".g-dots").click();
+  await phone.locator(".g-tools .fab").first().click();
+  assert.ok(await phone.locator("dialog[open] input").isVisible(), "the menu's search opens the palette");
+  await phone.keyboard.press("Escape");
+  await phone.locator(".g-back").click();
+  await phone.locator("#x-results li").first().waitFor();
+  await phone.goto(`${SITE}/explore/#game/Q1`, { waitUntil: "networkidle" });
+  await phone.locator(".g-who h1", { hasText: "on the map" }).waitFor();
+  assert.ok(await phone.locator(".g-back").isVisible(), "a game that is not there has its way back");
+  await phone.context().close();
 
   // A favourite: from a game's sheet, kept across a reload, listed, shared, read back by someone else, removed.
   await page.goto(`${SITE}/explore/#switch/popular`, { waitUntil: "networkidle" });

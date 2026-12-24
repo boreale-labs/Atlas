@@ -8,7 +8,7 @@ import { homeView, list, roulette } from "./home.js";
 import { playView } from "./play.js";
 import { from, go, pressed, route, setStatus } from "./router.js";
 import { find, findAll } from "./search.js";
-import { barOff, trail } from "./sheetnav.js";
+import { trail } from "./sheetnav.js";
 import { playBox, statsBox, statsView, tipBox } from "./stats.js";
 import { MOTION, cards, setCards } from "./tiles.js";
 
@@ -62,7 +62,7 @@ export async function show() {
   const move = document.startViewTransition(async () => {
     await render();
     pic.style.removeProperty("view-transition-name");
-    const target = sheet.querySelector(".backdrop, .cover");
+    const target = sheet.querySelector(".g-who .g-cov");
     if (target) target.style.setProperty("view-transition-name", "game-pic");
   });
   move.finished.finally(() => { const t2 = sheet.querySelector("[style*='game-pic']"); if (t2) t2.style.removeProperty("view-transition-name"); });
@@ -72,7 +72,9 @@ export async function render() {
   const { platform, view, arg, query } = route();
   // On a sheet the page's own heading folds to a line: the sheet is what is read.
   document.body.classList.toggle("x-on-sheet", view === "game" || view === "ugame" || view === "compare");
-  if (barOff && view !== "game" && view !== "ugame") barOff();
+  // A game's sheet is the whole page: the header and the controls leave it to the game (sheet.css).
+  document.body.classList.toggle("x-game", view === "game" || view === "ugame");
+  if (view === "compare") sheet.classList.remove("g-sheet");
   const tr = trail();
   setRestore(tr && tr.hash === location.hash && !["game", "ugame", "compare", "favorites"].includes(view) ? tr : null);
   statsBox.hidden = view !== "stats";

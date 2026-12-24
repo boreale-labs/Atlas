@@ -1,10 +1,10 @@
 // One sheet a game: the game as a whole, and what one platform says of it.
 import { leaveBrowse } from "./browse.js";
 import { syncPlatform } from "./controls.js";
-import { PLATFORMS, el, get, results, shard, sheet, t } from "./core.js";
+import { PLATFORMS, get, results, shard, t } from "./core.js";
 import { gameHref } from "./platforms.js";
 import { from, pressed, setFrom, setStatus } from "./router.js";
-import { backTo, renderSheet, roundBack } from "./sheet.js";
+import { backTo, noSheet, renderSheet } from "./sheet.js";
 
 // The sheet of a game on several platforms, by its Wikidata item.
 export async function unified(qid, query) {
@@ -16,9 +16,7 @@ export async function unified(qid, query) {
   const part = await get(`x/u/${shard(qid, meta.shards)}.json`);
   const u = part[qid];
   if (!u) {
-    sheet.replaceChildren(roundBack(backTo(from || PLATFORMS[0])), el("p", { text: t("x_not_found") }));
-    sheet.hidden = false;
-    setStatus("");
+    noSheet(qid, backTo(from || PLATFORMS[0]));
     return;
   }
   if (!from) {
@@ -30,7 +28,7 @@ export async function unified(qid, query) {
   // The game as a whole, or what one of its platforms says of it (`?p=<platform>`): the same sheet, the same
   // address but for that, and a row of buttons on it to pass from one to the other.
   const only = query && u.platforms.length > 1 ? u.platforms.find((e) => e.p === query.get("p")) : null;
-  renderSheet(only ? { ...u, platforms: [only] } : u, backTo(from), u.platforms.length > 1 ? { qid, all: u.platforms, on: only ? only.p : "" } : null);
+  renderSheet(only ? { ...u, platforms: [only] } : u, backTo(from), u.platforms.length > 1 ? { qid, name: u.name, all: u.platforms, on: only ? only.p : "" } : null);
 }
 
 // The sheet of a game on one platform; a game on several goes to the sheet of all of them (the address is replaced):
@@ -49,9 +47,7 @@ export async function game(platform, id, query) {
     return unified(g.qid);
   }
   if (!g) {
-    sheet.replaceChildren(roundBack(backTo(platform)), el("p", { text: t("x_not_found") }));
-    sheet.hidden = false;
-    setStatus("");
+    noSheet(id, backTo(platform));
     return;
   }
   renderSheet(platformSheet(platform, id, g), backTo(platform));
@@ -63,6 +59,7 @@ export function platformSheet(platform, id, g) {
   for (const k of ["release", "upcoming", "popular", "reviews", "rating", "igdb_rating", "igdb_cover", "igdb_art", "views", "reach", "steam", "gamepass", "tech", "edition_of", "slug"]) if (g[k]) entry[k] = g[k];
   return { name: g.name, id, qid: g.qid, unified: g.unified ? g.qid : "", wd: g.wd, platforms: [entry], traits: g.traits,
     similar: (g.similar || []).map(([o, name, s, pic, shared]) => [platform, o, name, s, pic, shared]),
+    studio: (g.studio || []).map((r) => [platform, ...r]), first_release: g.first_release,
     editions: g.editions ? g.editions.map((r) => [platform, ...r]) : null,
     family: g.family ? [g.family[0], g.family[1].map((r) => [platform, ...r])] : null, links: g.links };
 }

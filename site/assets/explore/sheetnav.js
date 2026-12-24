@@ -2,69 +2,9 @@
 import { el, num, search, sheet, status, t } from "./core.js";
 import { calm } from "./home.js";
 import { go } from "./router.js";
-import { MOTION } from "./tiles.js";
 
-// A row that scrolls sideways says so: a fade on the edge that has more beyond it (explorer.css, under 600px).
-export function scrollFades(...rows) {
-  for (const row of rows.flatMap((r) => (r.matches && r.matches("dd, nav") ? [r] : [...r.querySelectorAll("dd")]))) {
-    const update = () => {
-      row.classList.toggle("fade-l", row.scrollLeft > 2);
-      row.classList.toggle("fade-r", Math.abs(row.scrollLeft) + row.clientWidth < row.scrollWidth - 2);
-      // A row that scrolls is reached by the keyboard too (arrows scroll it once focused); one that fits is left out of the tab order.
-      if (row.scrollWidth > row.clientWidth + 1) row.tabIndex = 0; else row.removeAttribute("tabindex");
-    };
-    row.addEventListener("scroll", update, { passive: true });
-    if (window.ResizeObserver) new ResizeObserver(update).observe(row);
-    update();
-  }
-}
-
-// The bar that slides in once the head has left the window: the game, its score, the sheet's sections (the one in
-// view marked). Buttons, not links: the address belongs to the router.
-export let barOff = null;
-export let keepScroll = null;       // the scroll to come back to after the sheet is drawn again (its views' buttons)
+export let keepScroll = null;       // the scroll to come back to after the sheet is drawn again (its platforms' links)
 export const setKeepScroll = (v) => { keepScroll = v; };
-export function sectionBar(head, name, score) {
-  if (barOff) barOff();
-  const targets = [...sheet.querySelectorAll(".cols section")].filter((x) => x.querySelector(":scope > h3"));
-  if (!targets.length) return null;
-  const ctl = new AbortController(), on = { signal: ctl.signal, passive: true };
-  const buttons = targets.map((sec) => {
-    const b = el("button", { type: "button", class: "tab", text: sec.querySelector(":scope > h3").textContent });
-    b.addEventListener("click", () => sec.scrollIntoView({ behavior: MOTION.matches ? "smooth" : "auto", block: "start" }));
-    return b;
-  });
-  // On a phone the same sections stand as a row under the head from the start (the fixed bar only comes once the head is gone).
-  const jump = el("nav", { class: "jump", "aria-label": t("x_sections") }, ...targets.map((sec) => {
-    const b = el("button", { type: "button", class: "tab", text: sec.querySelector(":scope > h3").textContent });
-    b.addEventListener("click", () => sec.scrollIntoView({ behavior: MOTION.matches ? "smooth" : "auto", block: "start" }));
-    return b;
-  }));
-  head.after(jump);
-  scrollFades(jump);
-  const bar = el("div", { class: "sheet-bar", inert: "" },
-    el("p", { class: "bar-title" }, el("span", { text: name }), score ? el("b", { text: String(score) }) : null),
-    el("nav", { "aria-label": t("x_sections") }, ...buttons));
-  let frame = 0;
-  const update = () => {
-    frame = 0;
-    const shownBar = head.getBoundingClientRect().bottom < 0;
-    bar.classList.toggle("on", shownBar);
-    bar.toggleAttribute("inert", !shownBar);
-    let here = -1;
-    // A section that left the page (a screenshots strip none of whose pictures came) leaves the bar too.
-    targets.forEach((sec, i) => { buttons[i].hidden = jump.children[i].hidden = !sec.isConnected; if (sec.isConnected && sec.getBoundingClientRect().top <= window.innerHeight * 0.3) here = i; });
-    buttons.forEach((b, i) => { b.classList.toggle("here", i === here); if (i === here) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
-    const cur = buttons[here];
-    if (cur && shownBar) { const nav = bar.querySelector("nav"); nav.scrollLeft = cur.offsetLeft - nav.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2; }   // offsetLeft is the bar's (it is fixed), not the nav's
-  };
-  const ask = () => { if (!frame) frame = requestAnimationFrame(update); };
-  window.addEventListener("scroll", ask, on);
-  window.addEventListener("resize", ask, on);
-  barOff = () => { ctl.abort(); jump.remove(); barOff = null; };
-  ask();
-  return bar;
-}
 
 // Where a sheet was opened from (kept for the tab): the list's address, how far it was scrolled, how many rows it
 // showed and its games in order. The sheet steps to the one before and after (arrows too), and the list comes

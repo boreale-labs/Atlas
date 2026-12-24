@@ -3,7 +3,7 @@
    the abyss under it, the snow of the words); here they follow the theme: the
    night in the dark, white and ink in the light. What lies over a picture
    (a card's words, the big picture of the first page, the viewer) stays at
-   night in both. */
+   night in both. A game's sheet has its own file, sheet.css. */
 body > :not(.sky, .footer) {
   --night: var(--surface);
   --abyss: var(--bg);
@@ -26,7 +26,7 @@ body > :not(.sky, .footer) :is(.cardgrid a.card, .stage, .cover, .bubble, .shots
 
 /* The page around it: a short heading, so that the controls come up the
    screen; the header stays at the top of the page, whose edge is the
-   explorer's own bars' (.sheet-bar, .xmini). */
+   explorer's own bars' (.xmini). */
 .top.live { position: absolute; }
 .top.live::before { opacity: 0; }
 .hero-inner { gap: 8px; padding-block: clamp(20px, 3vw, 36px) clamp(8px, 1.4vw, 16px); }
@@ -110,97 +110,29 @@ body > :not(.sky, .footer) :is(.cardgrid a.card, .stage, .cover, .bubble, .shots
 .dim { color: var(--mist); }
 .date { font-family: var(--body); color: var(--snow); }
 
-.sheet { --sheet-r: 20px; display: grid; gap: 22px; padding: clamp(18px, 4vw, 32px); background: var(--night); border: 1px solid var(--night-line); border-radius: var(--sheet-r); }
+.sheet:not(.g-sheet) { --sheet-r: 20px; display: grid; gap: 22px; padding: clamp(18px, 4vw, 32px); background: var(--night); border: 1px solid var(--night-line); border-radius: var(--sheet-r); }
 .sheet[hidden] { display: none; }
-.sheet header { display: grid; gap: 10px; }
-.sheet h2 { font-size: clamp(1.5rem, 4vw, 2.25rem); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.sheet:not(.g-sheet) h2 { font-size: clamp(1.5rem, 4vw, 2.25rem); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .sheet h2:focus { outline: none; }
-.sheet h3 { font-size: 1.0625rem; margin-bottom: 10px; }
 .back { display: inline-flex; align-items: center; min-height: 32px; font-size: 0.9375rem; justify-self: start; }
-.ids { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; color: var(--mist); }
-.ids code { color: var(--snow); }
-.ids small { color: var(--mist); }
-.ids a { display: inline-flex; align-items: center; min-height: 32px; }
 .badge { font-family: var(--body); font-size: 0.875rem; border-radius: 99px; padding: 2px 10px; border: 1px solid var(--night-line); color: var(--mist); white-space: nowrap; }
-.stats { margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
-.stats div { padding: 12px 14px; border-radius: 14px; background: var(--abyss); border: 1px solid var(--night-line); display: grid; gap: 4px; }
-.stats dt { font-family: var(--body); font-size: 0.875rem; color: var(--mist); }
-.stats dd { margin: 0; font-family: var(--display); font-size: 1.125rem; font-weight: 600; }
-.traits { margin: 0; display: grid; gap: 10px; }
-.traits div { display: grid; grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr); gap: 8px; align-items: baseline; }
-.traits dt { display: flex; align-items: center; gap: 8px; color: var(--mist); font-size: 0.875rem; }
 .chip .ico { width: 1rem; height: 1rem; }
-.traits dd .more-chips { display: contents; }
-.traits dd .more-chips > summary { cursor: pointer; list-style: none; }
-.traits dd .more-chips > summary::-webkit-details-marker { display: none; }
 .cover { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: var(--abyss); border: 1px solid var(--night-line); aspect-ratio: 460 / 215; max-width: 100%; }
 .cover img, .cover svg { display: block; width: 100%; height: 100%; object-fit: cover; }
-.cover.poster { width: 140px; aspect-ratio: 2 / 3; }
-.cover.poster svg { color: var(--snow); }
 .cover svg { color: var(--snow); }
 .cover figcaption { position: absolute; inset: auto 0 0 0; padding: 22px 14px 12px; font-weight: 600; overflow-wrap: anywhere; color: var(--snow); background: linear-gradient(to top, rgb(0 0 0 / 0.65), transparent); }
-.shots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
-.shots a { flex: none; display: block; scroll-snap-align: start; border-radius: 10px; overflow: hidden; border: 1px solid var(--night-line); }
-.shots img { display: block; width: 240px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--abyss); }
-.byplat { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.byplat li { border-radius: 14px; background: var(--abyss); border: 1px solid var(--night-line); }
-.byplat li:hover, .byplat li:focus-within { border-color: var(--mist); }
-.byplat a { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 44px; padding: 10px 14px; border-radius: inherit; color: var(--snow); text-decoration: none; }
-.byplat .out { margin-left: auto; color: var(--link); }
-.traits dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .saved ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 6px 0 0; }
 .saved li { display: inline-flex; align-items: center; gap: 2px; }
 .saved .x { background: none; border: 0; color: var(--snow); cursor: pointer; font-size: 1rem; padding: 0 4px; }
-.views .curve { width: 100%; max-width: 560px; height: auto; color: var(--aurora)); }
-.awards { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; }
 a.chip { text-decoration: none; }
 a.chip:hover, a.chip:focus-visible { background: color-mix(in srgb, var(--ice) 20%, transparent); }
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--ice) 10%, transparent); border: 1px solid color-mix(in srgb, var(--ice) 25%, transparent); color: var(--snow); }
 .similar { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; }
 .similar li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .similar a { display: inline-flex; min-height: 32px; align-items: center; }
-.sheet .links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.sheet .links li { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; border-radius: 12px; border: 1px solid var(--night-line); background: var(--abyss); }
-.sheet .links a.out-link { padding: 0 8px; min-height: 44px; }
-.sheet .links a { display: inline-flex; align-items: center; min-height: 32px; min-width: 24px; justify-content: center; }
 
-/* ---- The head of a sheet with pictures: a wide picture fading into the page behind it, the vertical cover
-   overlapping it, the title (or the game's logo), and the scores as rings. */
-.sheet { position: relative; overflow: clip; isolation: isolate; }
-.sheet .backdrop { position: absolute; inset: 0 0 auto 0; height: clamp(260px, 46vw, 460px); z-index: -1; opacity: 0; transition: opacity 0.5s ease; pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent); mask-image: linear-gradient(to bottom, #000 35%, transparent); }
-.sheet .backdrop.ready { opacity: 0.8; }
-/* The cut passes under the foot: right on it, at a fraction of a pixel, it left a line across the sheet. */
-.sheet .backdrop { clip-path: inset(0 0 -4px 0 round var(--sheet-r) var(--sheet-r) 0 0); }
-.sheet .backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
-.sheet .backdrop.blurred img { filter: blur(28px) saturate(1.3); transform: scale(1.25); }
-.sheet .backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, var(--night), transparent 55%), linear-gradient(to top, var(--night), transparent 60%); }
-.sheet header.masthead { padding-top: clamp(40px, 12vw, 150px); }
+.sheet:not(.g-sheet) { position: relative; overflow: clip; isolation: isolate; }
 .banner { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 18px 24px; }
-.banner .cover.poster { width: clamp(110px, 22vw, 190px); border-radius: 12px; border-color: color-mix(in srgb, var(--snow) 18%, transparent); box-shadow: 0 14px 40px rgb(0 0 0 / 0.55); flex: none; }
-.banner .info { display: grid; gap: 12px; flex: 1 1 260px; min-width: 0; }
-.banner .info h2 { text-shadow: 0 2px 18px rgb(0 0 0 / 0.6); }
-.logo { max-width: min(100%, 420px); max-height: 140px; object-fit: contain; object-position: left bottom; justify-self: start; filter: drop-shadow(0 4px 14px rgb(0 0 0 / 0.6)); }
-.has-logo h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.rings { display: flex; flex-wrap: wrap; gap: 14px; }
-.ring { position: relative; display: grid; justify-items: center; gap: 2px; width: 84px; --tone: var(--aurora); }
-.ring.mid { --tone: var(--gold); }
-.ring.low { --tone: var(--low); }
-.ring svg { width: 64px; height: 64px; transform: rotate(-90deg); fill: none; stroke-width: 3; }
-.ring .track { stroke: color-mix(in srgb, var(--snow) 14%, transparent); }
-.ring .arc { stroke: var(--tone); stroke-linecap: round; }
-.ring b { position: absolute; top: 0; height: 64px; display: grid; place-items: center; font: 600 1.25rem var(--display); }
-.ring small { font: 0.875rem var(--body); color: var(--mist); text-align: center; }
-@media (prefers-reduced-motion: reduce) { .sheet .backdrop { transition: none; } }
-
-/* ---- Two columns from 1000px: the story, and beside it what stays in view while the story scrolls. */
-.cols, .main, .side { display: grid; gap: 22px; min-width: 0; align-content: start; }
-@media (min-width: 1000px) {
-  .cols { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 28px; align-items: start; }
-  .side.stuck { position: sticky; top: 16px; }
-}
-.shots { scroll-snap-type: x mandatory; align-items: flex-start; }
-.shots a { scroll-snap-align: start; }
 
 /* The screenshots' viewer. */
 .viewer { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; display: none; place-items: center; }
@@ -246,59 +178,16 @@ a.card .cover { border: 0; border-radius: 0; width: 100%; aspect-ratio: 460 / 21
 .status { font-size: 0.875rem; }
 
 /* A store's reviews in the figures: the share of good ones large, the sentence under it. */
-.stats .rev dd { display: grid; gap: 2px; }
-.stats .pct { font: 600 1.5rem/1.1 var(--display); }
 .pct.high { color: var(--aurora); }
 .pct.mid { color: var(--gold); }
 .pct.low { color: var(--low); }
-.stats .rev small { font: 400 0.875rem/1.4 var(--body); color: var(--mist); }
-.sheet .figures { margin-top: -10px; font-size: 0.875rem; }
 a.badge { display: inline-flex; align-items: center; min-height: 28px; text-decoration: none; }
 a.badge:hover, a.badge:focus-visible { color: var(--snow); border-color: var(--mist); }
 
 /* The screenshots on a wide screen: the first large, up to four beside it, the last saying how many more the viewer
    holds; on a phone, a strip scrolled sideways. */
-@media (min-width: 700px) {
-  .shots.n2, .shots.n3, .shots.n4, .shots.n5 { display: grid; gap: 8px; overflow: visible; padding-bottom: 0; }
-  .shots.n2 { grid-template-columns: 1fr 1fr; }
-  .shots.n3, .shots.n4 { grid-template-columns: 2fr 1fr; }
-  .shots.n5 { grid-template-columns: 2fr 1fr 1fr; }
-  .shots.n3 a.first { grid-row: span 2; }
-  .shots.n4 a.first { grid-row: span 3; }
-  .shots.n5 a.first { grid-row: span 2; }
-  .shots:is(.n2, .n3, .n4, .n5) a:nth-child(n+6) { display: none; }
-  .shots:is(.n2, .n3, .n4, .n5) img, .shots:is(.n2, .n3, .n4, .n5) a.first img { width: 100%; height: 100%; }
-  .shots.n1 a.first img { width: min(100%, 640px); }
-  .shots a[data-more] { position: relative; }
-  .shots a[data-more]::after {
-    content: attr(data-more); position: absolute; inset: 0; display: grid; place-items: center;
-    background: rgb(5 8 16 / 0.6); font: 600 1.5rem var(--display); color: var(--snow);
-  }
-}
-.shots a { transition: border-color 0.15s ease; }
-.shots a:hover, .shots a:focus-visible { border-color: var(--mist); }
 .viewer-count { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; margin: 0; padding: 4px 12px; border-radius: 99px; background: rgb(14 22 40 / 0.85); font: 500 0.875rem var(--body); color: var(--snow); }
 .viewer.single .viewer-btn.prev, .viewer.single .viewer-btn.next, .viewer.single .viewer-count { display: none; }
-
-/* A sheet on a phone: the cover beside the title, two figures a row, smaller rings. */
-@media (max-width: 600px) {
-  /* The cover and the title (or logo) side by side; the badges and the rings under both, across the sheet. */
-  .banner:has(> .poster) { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: end; gap: 14px; }
-  .banner:has(> .poster) .info { display: contents; }
-  .banner:has(> .poster) .info > :is(.logo, h2) { grid-column: 2; grid-row: 1; }
-  .banner:has(> .poster) .info > :is(.tagline, .ids, .rings) { grid-column: 1 / -1; }
-  .banner .cover.poster { width: 92px; }
-  .logo { max-height: 84px; }
-  .ring { width: 66px; }
-  .ring svg { width: 52px; height: 52px; }
-  .ring b { height: 52px; font-size: 1.0625rem; }
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .stats div { padding: 10px 12px; }
-  .stats .pct { font-size: 1.25rem; }
-}
-
-/* The rings are buttons: pressed, the line under them says what each measures. */
-.ring[title] { cursor: help; }
 
 /* ---- The explorer's controls: the platform picker and the search on one line, the lists as tabs; in Browse the
    filters stand in a column beside the games (a panel rising from the bottom on a phone). */
@@ -539,14 +428,10 @@ button.layout:hover { color: var(--snow); }
 @media (prefers-reduced-motion: no-preference) {
   .bar i, .hb-bar i { transition: width 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .colbar i { transition: height 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.15s ease; }
-  .ring .arc { animation: ring-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both 0.15s; }
   .results li { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 18ms); }
   .fig { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
-  .sheet:not([hidden]) > header, .sheet:not([hidden]) > .stats { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-  .sheet:not([hidden]) > .stats { animation-delay: 0.08s; }
   .unveil { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .unveil.seen { opacity: 1; transform: none; }
-  .sheet .backdrop:not(.blurred).ready img { animation: drift 28s ease-in-out infinite alternate; }
   a.card .cover img { transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
   a.card:hover .cover img, a.card:focus-visible .cover img { transform: scale(1.06); }
   .results a { transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease; }
@@ -557,30 +442,6 @@ button.layout:hover { color: var(--snow); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes drift { from { transform: scale(1.03); } to { transform: scale(1.12) translate(-1.5%, 1%); } }
 @keyframes zoom-in { from { opacity: 0; transform: scale(0.97); } }
-
-/* Where a game stands on its platform, under its figures. */
-.insights { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 0; }
-.insights[hidden] { display: none; }
-.chip.insight { min-height: 30px; padding: 4px 12px; font-size: 0.875rem; }
-.chip.insight.above { background: color-mix(in srgb, var(--aurora) 10%, transparent); border-color: color-mix(in srgb, var(--aurora) 35%, transparent); }
-.chip.insight.below { background: color-mix(in srgb, var(--gold) 8%, transparent); border-color: color-mix(in srgb, var(--gold) 35%, transparent); }
-@media (prefers-reduced-motion: no-preference) { .insights:not([hidden]) { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both 0.15s; } }
-
-/* ---- A platform's tile on a sheet: its own colour (explore/ TINTS), its short name large and faint behind it, with a computer
-   or a console drawn beside. */
-.byplat li.plat {
-  position: relative; overflow: hidden; isolation: isolate;
-  background: linear-gradient(115deg, color-mix(in srgb, var(--tint, var(--ice)) 34%, var(--abyss)), var(--abyss) 78%);
-  border-color: color-mix(in srgb, var(--tint, var(--ice)) 40%, var(--night-line));
-}
-.plat .wm {
-  position: absolute; z-index: -1; right: -8px; bottom: -14px; display: flex; align-items: center; gap: 6px;
-  color: color-mix(in srgb, var(--tint, var(--ice)) 75%, var(--snow)); opacity: 0.2; pointer-events: none; white-space: nowrap;
-}
-.plat .wm b { font: 800 3.25rem/1 var(--display); letter-spacing: -0.04em; }
-.plat .wm .ico { width: 3.25rem; height: 3.25rem; stroke-width: 1.5; }
-.byplat li.plat:hover .wm { opacity: 0.3; }
-.byplat li.plat:hover, .byplat li.plat:focus-within { border-color: color-mix(in srgb, var(--tint, var(--ice)) 70%, var(--snow)); }
 
 /* ---- The cards of a sheet and of the figures (alike games, editions, best rated, gems): one size each, the picture
    filling the card under a shade, the name and the figures laid over it. */
@@ -622,7 +483,6 @@ button.layout:hover { color: var(--snow); }
   background: rgb(14 22 40 / 0.8); border: 1px solid color-mix(in srgb, var(--snow) 20%, transparent); font: 500 0.875rem var(--body); color: var(--snow);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.sim { font: 500 0.875rem var(--body); color: var(--aurora); }
 @media (max-width: 600px) {
   .cardgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .cardgrid a.card { aspect-ratio: 4 / 3; }
@@ -630,35 +490,11 @@ button.layout:hover { color: var(--snow); }
   .cardgrid.carousel { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; margin-inline: -4px; padding-inline: 4px; scrollbar-width: none; }
   .cardgrid.carousel::-webkit-scrollbar { display: none; }
   .cardgrid.carousel > li { flex: 0 0 62%; scroll-snap-align: start; min-width: 0; }
-  .rings { gap: 8px; }
-  .ring { width: 60px; }
 }
 
 /* ---- A platform's tile, in full: a small ring for its renown, its name (starred where the game is best known), its
    release and how long after the first it came, its reviews and what the platform adds, a link to its store. */
-.byplat li.plat {
-  position: relative;
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-}
-.byplat .plat-main {
-  display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 4px 12px; padding: 10px 40px 10px 14px; min-height: 56px;
-}
-.byplat .plat-main.has-ring { grid-template-columns: 44px minmax(0, 1fr); }
-.byplat .plat-main.has-ring > .mini-ring { grid-row: span 2; }
-.byplat .plat-main.has-ring > .plat-more { grid-column: 1 / -1; }
-.plat-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.plat-when, .plat-more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
-.plat .star { color: var(--gold); font-size: 0.9375rem; line-height: 1; }
-.plat .chip { font-size: 0.875rem; padding: 1px 8px; }
-.chip.gap { background: color-mix(in srgb, var(--gold) 10%, transparent); border-color: color-mix(in srgb, var(--gold) 35%, transparent); }
 .chip.first { background: color-mix(in srgb, var(--aurora) 10%, transparent); border-color: color-mix(in srgb, var(--aurora) 35%, transparent); }
-.byplat .out { position: absolute; right: 14px; bottom: 10px; margin: 0; }
-.byplat a.store {
-  position: absolute; top: 6px; right: 6px; z-index: 2; display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0;
-  border-radius: 10px; color: var(--mist); font-size: 1rem; text-decoration: none;
-}
-.byplat a.store:hover, .byplat a.store:focus-visible { color: var(--snow); background: color-mix(in srgb, var(--snow) 12%, transparent); }
-.byplat li.plat.best { box-shadow: 0 0 0 1px color-mix(in srgb, var(--tint, var(--ice)) 55%, transparent), 0 8px 26px -10px var(--tint, var(--ice)); }
 .mini-ring { position: relative; display: grid; place-items: center; width: 44px; height: 44px; --tone: var(--aurora); }
 .mini-ring.mid { --tone: var(--gold); }
 .mini-ring.low { --tone: var(--low); }
@@ -668,33 +504,13 @@ button.layout:hover { color: var(--snow); }
 .mini-ring b { font: 600 0.875rem var(--display); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .byplat li.plat { transition: transform 0.15s ease-out, border-color 0.15s ease, box-shadow 0.2s ease; }
   .cardgrid a.card { transition: transform 0.15s ease-out, box-shadow 0.2s ease, border-color 0.15s ease; }
   .mini-ring .arc { animation: ring-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both 0.2s; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .byplat li.plat, .cardgrid a.card { transform: none !important; }
+  .cardgrid a.card { transform: none !important; }
   .cardgrid a.card::before { display: none; }
 }
-
-/* A row of cards that scrolls sideways must not widen the column that holds it. */
-.main, .side { grid-template-columns: minmax(0, 1fr); }
-.main > *, .side > * { min-width: 0; }
-
-/* The bar that comes in when the head is out of the window: the game, its score, the sheet's sections. */
-.sheet-bar { position: fixed; z-index: 30; inset: 0 0 auto 0; display: flex; align-items: center; gap: 14px; padding: 8px clamp(12px, 3vw, 24px); background: color-mix(in srgb, var(--abyss) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--night-line); transform: translateY(-110%); visibility: hidden; transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s 0.25s; }
-.sheet-bar.on { transform: none; visibility: visible; transition-delay: 0s; }
-.bar-title { display: flex; align-items: center; gap: 10px; margin: 0; min-width: 0; flex: none; max-width: 40%; font: 600 0.9375rem/1.2 var(--display); }
-.bar-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar-title b { flex: none; padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--ice) 15%, transparent); color: var(--snow); font-size: 0.875rem; }
-.sheet-bar nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; scroll-behavior: smooth; }
-.sheet-bar nav::-webkit-scrollbar { display: none; }
-.sheet-bar .tab { flex: none; min-height: 36px; padding: 4px 12px; border-radius: 99px; border: 1px solid transparent; background: none; color: var(--mist); font: inherit; font-size: 0.875rem; cursor: pointer; }
-.sheet-bar .tab:hover { color: var(--snow); }
-.sheet-bar .tab.here { color: var(--snow); background: color-mix(in srgb, var(--ice) 12%, transparent); border-color: color-mix(in srgb, var(--ice) 30%, transparent); }
-.cols section { scroll-margin-top: 72px; }
-@media (max-width: 640px) { .bar-title { max-width: 34%; } .bar-title b { display: none; } }
-@media (prefers-reduced-motion: reduce) { .sheet-bar, .sheet-bar nav { transition: none; scroll-behavior: auto; } }
 
 /* How many games of the platform have a notion, on its chip. */
 a.chip .n { color: var(--mist); font-size: 0.875rem; }
@@ -710,8 +526,6 @@ a.chip .n { color: var(--mist); font-size: 0.875rem; }
 @media (prefers-reduced-motion: no-preference) { .dist { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both 0.2s; } }
 
 /* The line above a sheet: the way back, the steps through the list it was opened from, the heart. */
-.topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.topline .tools { display: inline-flex; align-items: center; gap: 8px; }
 .pager { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; }
 .step { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--night-line); background: var(--abyss); color: var(--snow); font-size: 1.25rem; line-height: 1; text-decoration: none; }
 a.step:hover { border-color: var(--mist); }
@@ -720,19 +534,6 @@ a.step:hover { border-color: var(--mist); }
 .fav:hover { color: var(--snow); border-color: var(--mist); }
 .fav.on { color: var(--heart); border-color: color-mix(in srgb, var(--heart) 50%, transparent); background: color-mix(in srgb, var(--heart) 10%, transparent); }
 @media (prefers-reduced-motion: no-preference) { .fav.on { animation: beat 0.35s ease-out; } @keyframes beat { 40% { transform: scale(1.25); } } }
-
-/* A game on several platforms: when each one came out, on one axis. */
-.timeline { margin: 14px 0 0; display: grid; gap: 8px; }
-.timeline figcaption { font-size: 0.875rem; color: var(--mist); }
-.timeline ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.timeline li { display: grid; grid-template-columns: minmax(4.5rem, 8rem) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 0.875rem; }
-.tl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tl-track { position: relative; height: 2px; margin-inline: 7px; background: var(--night-line); border-radius: 1px; }
-.tl-track i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--tint); box-shadow: 0 0 0 3px var(--night); }
-.tl-date { font-family: var(--body); color: var(--mist); white-space: nowrap; }
-
-/* The games of a series: the one on this sheet is marked. */
-.family a.card.here { outline: 2px solid color-mix(in srgb, var(--ice) 70%, transparent); outline-offset: -2px; }
 
 /* The favourites, and two or three of them side by side. */
 .results li.fav-bar { counter-increment: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
@@ -758,21 +559,11 @@ table.compare td.win { background: color-mix(in srgb, var(--gold) 14%, transpare
 table.compare .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* The way back from a sheet: a round button kept in the corner of the window. */
-.topline { justify-content: flex-end; }
 .back.fab { position: fixed; z-index: 25; left: clamp(12px, 2vw, 28px); bottom: clamp(14px, 3vh, 28px); display: inline-grid; place-items: center; width: 48px; height: 48px; min-height: 0; border-radius: 50%; background: color-mix(in srgb, var(--abyss) 90%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--night-line); color: var(--snow); font-size: 1.375rem; line-height: 1; text-decoration: none; box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); transition: border-color 0.15s ease, transform 0.15s ease; }
 .back.fab:hover, .back.fab:focus-visible { border-color: var(--mist); transform: translateX(-2px); }
 @media (prefers-reduced-motion: reduce) { .back.fab { transition: none; } .back.fab:hover, .back.fab:focus-visible { transform: none; } }
 
-/* A platform's own sheet takes the platform's colour (as its tile does): a glow from the corner, a watermark. */
-.sheet.platform { background: radial-gradient(90% 38% at 0 0, color-mix(in srgb, var(--tint) 20%, transparent), transparent 70%), var(--night); border-color: color-mix(in srgb, var(--tint) 35%, var(--night-line)); }
-.sheet-wm { position: absolute; z-index: -1; top: 14px; right: clamp(14px, 3vw, 32px); display: inline-flex; align-items: center; gap: 12px; color: color-mix(in srgb, var(--tint) 75%, var(--snow)); opacity: 0.16; pointer-events: none; white-space: nowrap; }
-.sheet-wm .ico { width: clamp(36px, 6vw, 64px); height: clamp(36px, 6vw, 64px); }
-.sheet-wm b { font: 700 clamp(2rem, 7vw, 4.5rem)/1 var(--display); letter-spacing: -0.03em; }
-a.chip.store-link { min-height: 36px; padding: 4px 14px; }
-a.chip.store-link { border-color: color-mix(in srgb, var(--tint, var(--ice)) 55%, transparent); background: color-mix(in srgb, var(--tint, var(--ice)) 14%, transparent); }
-
 /* The Atlas score: the first ring is larger, and a table says what it rests on. */
-.ring.atlas { transform: scale(1.12); transform-origin: left center; margin-right: 10px; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--ice) 35%, transparent)); }
 .recipe { border: 1px solid var(--night-line); border-radius: 14px; background: var(--abyss); padding: 10px 14px; }
 .recipe summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
 .recipe table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 0.875rem; }
@@ -780,15 +571,6 @@ a.chip.store-link { border-color: color-mix(in srgb, var(--tint, var(--ice)) 55%
 .recipe tbody th { font-weight: 500; }
 .recipe .score { display: inline-flex; align-items: center; gap: 8px; }
 .recipe p { margin: 0; font-size: 0.875rem; }
-
-/* The steps through the list and the heart float with the way back: back at the left, steps in the middle, heart at the right. */
-.pager.fab { position: fixed; z-index: 25; left: 50%; bottom: clamp(14px, 3vh, 28px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 6px; border-radius: 24px; background: color-mix(in srgb, var(--abyss) 90%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--night-line); box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); font-size: 0.875rem; }
-.pager.fab .step { border-color: transparent; background: none; }
-.pager.fab a.step:hover, .pager.fab a.step:focus-visible { background: color-mix(in srgb, var(--ice) 12%, transparent); }
-.fav.fab { position: fixed; z-index: 25; right: clamp(12px, 2vw, 28px); bottom: clamp(14px, 3vh, 28px); width: 48px; height: 48px; background: color-mix(in srgb, var(--abyss) 90%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); font-size: 1.375rem; }
-.fav.fab.on { background: color-mix(in srgb, var(--heart) 14%, var(--night)); }
-.topline { justify-content: flex-start; }
-.ring-note { margin: 0.4rem 0 0; font-size: 0.875rem; }
 
 /* On a sheet the game comes first: the platforms, machines and views fold behind one button; the search stays. */
 .x-on-sheet #x-views { display: none; }
@@ -841,10 +623,6 @@ a.chip.store-link { border-color: color-mix(in srgb, var(--tint, var(--ice)) 55%
   .x-on-sheet .xc-top { gap: 0; }
   .x-on-sheet .searchbar input { min-height: 40px; }
 }
-.tagline { margin: 2px 0 0; font: 500 0.9375rem var(--body); color: var(--mist); }
-.sheet > .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); max-width: 640px; }
-.sheet > .stats div { align-content: start; min-height: 84px; }
-.sheet > .stats dd { font-size: 1.0625rem; line-height: 1.25; }
 .recipe { border: 0; background: none; padding: 0; }
 .recipe summary { display: inline-flex; min-height: 28px; font: 500 0.875rem var(--body); color: var(--mist); cursor: pointer; text-decoration: underline; text-decoration-color: var(--night-line); text-underline-offset: 4px; }
 .recipe summary:hover { color: var(--snow); }
@@ -862,30 +640,8 @@ a.chip.store-link { border-color: color-mix(in srgb, var(--tint, var(--ice)) 55%
 .seg.critics, .dot.critics { background: #00e0b0; }
 .seg.store, .dot.store { background: var(--ice); }
 .seg.players, .dot.players { background: #b57bff; }
-.seg.reach, .dot.reach { background: var(--gold); }
 .recipe .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-inline-end: 8px; vertical-align: baseline; }
 
-/* The sheet's content: the traits in two groups, the awards folded, the interest curve with its peak and a hover. */
-.traits div:not(.makers) + .makers { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--night-line); }
-.awards li[hidden] { display: none; }
-.awards li .chip::before { content: ""; flex: none; width: 0.9rem; height: 0.9rem; background: var(--gold);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978'/%3E%3Cpath d='M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978'/%3E%3Cpath d='M18 9h1.5a1 1 0 0 0 0-5H18'/%3E%3Cpath d='M4 22h16'/%3E%3Cpath d='M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z'/%3E%3Cpath d='M6 9H4.5a1 1 0 0 1 0-5H6'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978'/%3E%3Cpath d='M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978'/%3E%3Cpath d='M18 9h1.5a1 1 0 0 0 0-5H18'/%3E%3Cpath d='M4 22h16'/%3E%3Cpath d='M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z'/%3E%3Cpath d='M6 9H4.5a1 1 0 0 1 0-5H6'/%3E%3C/svg%3E") center / contain no-repeat; }
-.awards .chip { gap: 6px; }
-.sheet button.see { margin-top: 10px; min-height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--night-line); background: none; color: var(--mist); font: 600 0.875rem var(--body); cursor: pointer; }
-.sheet button.see:hover { color: var(--snow); border-color: var(--mist); }
-.views { position: relative; max-width: 560px; }
-.views .peak { fill: var(--gold); }
-.views .now { fill: var(--aurora)); }
-.views-tip { position: absolute; top: -6px; translate: -50% -100%; padding: 4px 8px; border-radius: 8px; background: var(--snow); color: var(--abyss); font: 600 0.875rem var(--body); white-space: nowrap; pointer-events: none; }
-.views-tip[hidden] { display: none; }
-.sheet .links li code { font-size: 0.875rem; color: var(--mist); }
-
-/* Share: a round button beside the heart; "done" when the address was copied. */
-.share.fab { position: fixed; z-index: 25; right: calc(clamp(12px, 2vw, 28px) + 58px); bottom: clamp(14px, 3vh, 28px); display: inline-grid; place-items: center; width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--night-line); background: color-mix(in srgb, var(--abyss) 90%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: var(--snow); cursor: pointer; box-shadow: 0 6px 18px rgb(0 0 0 / 0.4); }
-.share.fab .ico { width: 1.25rem; height: 1.25rem; }
-.share.fab:hover, .share.fab:focus-visible { border-color: var(--mist); }
-.share.fab.done { border-color: var(--aurora); color: var(--aurora); }
 /* A row of cards that scrolls sideways fades at its edge on a phone: there is more. */
 @media (max-width: 699px) {
   .cardgrid.carousel { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
@@ -894,10 +650,6 @@ a.chip.store-link { border-color: color-mix(in srgb, var(--tint, var(--ice)) 55%
 /* Seen recently: the suggestions' box, titled, when the search is focused and empty. */
 .suggest[data-title]:not([data-title=""])::before { content: attr(data-title); display: block; padding: 6px 12px 4px; font: 600 0.875rem var(--body); color: var(--mist); }
 /* The screenshots' places hold a quiet shimmer until the pictures come. */
-.shots a { background: var(--night); border-radius: 12px; }
-@media (prefers-reduced-motion: no-preference) {
-  .shots a { background: linear-gradient(100deg, var(--night) 30%, color-mix(in srgb, var(--snow) 7%, var(--night)) 50%, var(--night) 70%) 0 0 / 200% 100%; animation: sweep 1.4s linear infinite; }
-}
 .fav-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 /* The keys' help. */
 dialog.help { width: min(92vw, 28rem); padding: 20px 22px; border: 1px solid var(--night-line); border-radius: 16px; background: var(--night); color: var(--snow); }
@@ -923,8 +675,6 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 /* Coming soon by month. */
 .results li.month { counter-increment: none; padding-top: 14px; font: 600 0.875rem var(--body); color: var(--mist); }
 .results li.month:first-child { padding-top: 0; }
-/* A sheet of several platforms: its own soft colour. */
-.sheet.tinted { background: radial-gradient(90% 38% at 0 0, color-mix(in srgb, var(--tint) 13%, transparent), transparent 70%), var(--night); border-color: color-mix(in srgb, var(--tint) 22%, var(--night-line)); }
 
 /* Lists of favorites: the tabs, the "move to" menu */
 .results li.fav-tabs { counter-increment: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -994,17 +744,6 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 .confetti span { position: absolute; top: 0; left: var(--x); width: 9px; height: 14px; border-radius: 2px; background: hsl(var(--h) 85% 60%); }
 @media (prefers-reduced-motion: reduce) { .stage-slide { transition: none; } #x-home::before { transition: none; } }
 
-/* A sheet takes a glow from its picture (explore/ mood()), the picture slides as the page scrolls, the curve is drawn. */
-.sheet.moody { background: radial-gradient(90% 42% at 100% 0, color-mix(in srgb, var(--mood) 24%, transparent), transparent 70%), radial-gradient(60% 30% at 0 0, color-mix(in srgb, var(--mood) 12%, transparent), transparent 70%), var(--night); border-color: color-mix(in srgb, var(--mood) 30%, var(--night-line)); }
-@media (prefers-reduced-motion: no-preference) {
-  /* It starts above the sheet and slides down: it cuts itself at the sheet's top edge, as WebKit does not clip a
-     moving layer to a rounded parent (the picture showed over the search box on an iPhone). */
-  .sheet .backdrop { top: -70px; height: calc(clamp(260px, 46vw, 460px) + 70px); transform: translateY(calc(var(--par, 0) * 70px)); clip-path: inset(calc((1 - var(--par, 0)) * 70px) 0 -4px 0 round var(--sheet-r) var(--sheet-r) 0 0); }
-  .sheet .backdrop.ready { opacity: calc(0.8 - var(--par, 0) * 0.55); }
-  .views .curve polyline { stroke-dasharray: 1; animation: draw 1.3s cubic-bezier(0.3, 0.6, 0.3, 1) 0.2s both; }
-  .views .curve polygon { animation: rise 0.9s ease-out 0.9s both; }
-  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-}
 /* The command palette (Ctrl+K). */
 .palette { width: min(92vw, 560px); margin-top: 12vh; padding: 0; border: 1px solid var(--night-line); border-radius: 18px; background: var(--night); color: var(--snow); overflow: hidden; }
 .palette::backdrop { background: rgb(0 0 0 / 0.55); backdrop-filter: blur(5px); }
@@ -1013,8 +752,6 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 .palette-list { list-style: none; margin: 0; padding: 6px; max-height: min(52vh, 380px); overflow: auto; }
 .palette-list li { padding: 10px 12px; border-radius: 10px; cursor: pointer; }
 .palette-list li[aria-selected="true"] { background: color-mix(in srgb, var(--snow) 10%, transparent); }
-
-/* What the visitor keeps of a game: a status and a note on the sheet, shown on the favorites page; a shared list. */
 
 /* The stats page: a timeline of years and a map of genres. */
 .timeline-years { list-style: none; margin: 0; padding: 4px 2px 12px; display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; }
@@ -1082,107 +819,26 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 
 /* A sheet on a phone: the game first (the page's title and the search box fold away, the search is in the bar), its
    buttons in one bar at the foot, above the home indicator, and the head's links on one line each. */
-.store-link .short, .dock .find { display: none; }
-.dock { display: contents; }
 @media (max-width: 700px) {
   .x-on-sheet .hero-inner { display: none; }
   body.x-on-sheet:not(.x-sheet-find) .controls, .x-on-sheet .rbar:has(> .status:empty) { display: none; }
   .x-on-sheet .explorer { padding-block: 12px 24px; }
   body.x-on-sheet { --footer-gap: 40px; }
-  .dock { position: fixed; inset-inline: 0; bottom: 0; z-index: 40; display: flex; align-items: center; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--abyss) 92%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--night-line); }
-  .dock > :is(.back, .pager, .find, .share, .fav).fab { position: static; inset: auto; transform: none; width: 44px; height: 44px; box-shadow: none; }
-  .dock > .pager.fab { width: auto; height: 44px; }
-  .dock .find { display: inline-grid; place-items: center; min-height: 0; padding: 0; margin-inline-start: auto; border-radius: 50%; border: 1px solid var(--night-line); background: color-mix(in srgb, var(--abyss) 90%, transparent); color: var(--snow); cursor: pointer; }
-  .dock .find .ico { width: 1.25rem; height: 1.25rem; }
   body.x-on-sheet { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
-}
-@media (max-width: 600px) {
-  .topline { flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
-  .topline .chip, .topline a.chip.store-link { white-space: nowrap; min-height: 40px; padding: 0 10px; }
-  .store-link .long { display: none; }
-  .store-link .short { display: inline; }
 }
 
 /* A sheet on a phone, denser: across the window (no frame), its figures as lines (a label, a value), each trait's
    label beside its chips, and taps of a thumb's size in the bar of sections and on the chips. */
 @media (max-width: 600px) {
-  .sheet { --sheet-r: 0; margin-inline: -16px; padding-inline: 16px; border-inline: 0; }
-  .sheet > .stats { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--night-line); border-radius: 14px; background: var(--abyss); }
-  .sheet > .stats div { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: baseline; gap: 12px; min-height: 0; padding: 10px 14px; border: 0; border-radius: 0; background: none; }
-  .sheet > .stats div + div { border-top: 1px solid var(--night-line); }
-  .sheet > .stats dd { text-align: end; font-size: 1rem; }
-  .traits div { grid-template-columns: 7rem minmax(0, 1fr); gap: 10px; }
-  .traits dt { font-size: 0.875rem; }
-  .sheet .links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sheet .links li { min-width: 0; justify-content: space-between; }
+  .sheet:not(.g-sheet) { --sheet-r: 0; margin-inline: -16px; padding-inline: 16px; border-inline: 0; }
 }
-@media (max-width: 700px) {
-  .sheet-bar .tab { min-height: 44px; }
-}
-@media (max-width: 700px) and (pointer: coarse) {
-  .sheet .traits dd .chip, .sheet .ids .chip { min-height: 32px; }
-  .sheet .traits dd { gap: 8px; }
-}
-
-/* The compare button among a sheet's round ones: how many games are picked, in a small count on its corner. */
-.cmp.fab { position: fixed; z-index: 25; right: calc(clamp(12px, 2vw, 28px) + 116px); bottom: clamp(14px, 3vh, 28px); display: inline-grid; place-items: center; width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--night-line); background: color-mix(in srgb, var(--abyss) 90%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); color: var(--snow); cursor: pointer; }
-.cmp.fab .ico { width: 1.25rem; height: 1.25rem; }
-.cmp.fab:hover, .cmp.fab:focus-visible { border-color: var(--mist); }
-.cmp.fab[aria-pressed="true"] { border-color: var(--aurora); color: var(--aurora); background: color-mix(in srgb, var(--aurora) 12%, var(--night)); }
-.cmp.fab .n { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--action); color: var(--action-text); font: 700 0.875rem/20px var(--body); text-align: center; }
-.cmp.fab .n:empty { display: none; }
-@media (prefers-reduced-motion: no-preference) { .cmp.fab.pulse { animation: pulse 0.35s ease-out; } }
-@media (max-width: 700px) {
-  .dock { gap: 6px; }
-  .dock > :is(.back, .pager, .find, .cmp, .share, .fav).fab { position: static; inset: auto; transform: none; width: 42px; height: 42px; box-shadow: none; }
-  .dock > .pager.fab { width: auto; height: 42px; gap: 2px; white-space: nowrap; }
-  .dock > .cmp.fab { position: relative; }
-}
-
-/* ---- The "By platform" tiles, the name first (2026-11-10): the platform's name is the title and the date a line under it;
-   the watermark fades out before the text; the store's link says what it is; the best known platform says it. */
-.byplat .plat-title { padding: 0; border: 0; background: none; color: var(--snow); font: 600 1rem/1.25 var(--display); white-space: normal; }
-.byplat .plat-when .date { font: 500 0.875rem var(--body); color: var(--mist); }
-.plat .wm { opacity: 0.12; -webkit-mask-image: linear-gradient(to left, #000 25%, transparent 85%); mask-image: linear-gradient(to left, #000 25%, transparent 85%); }
-.byplat li.plat:hover .wm { opacity: 0.2; }
-.plat .wm b { font-size: 2.75rem; }
-.plat .wm .ico { width: 2.75rem; height: 2.75rem; }
-.plat-name { flex-wrap: wrap; row-gap: 2px; }
-.byplat li.plat:has(a.store) .plat-name { padding-right: 84px; }
-.byplat a.store { top: 8px; right: 8px; display: inline-flex; align-items: center; min-width: 0; padding: 0 10px; border: 1px solid var(--night-line); font: 500 0.875rem var(--body); color: var(--mist); white-space: nowrap; }
-.byplat a.store:hover, .byplat a.store:focus-visible { border-color: var(--mist); }
-.chip.best-chip { background: color-mix(in srgb, var(--gold) 10%, transparent); border-color: color-mix(in srgb, var(--gold) 40%, transparent); color: var(--gold); }
-.ring-note { margin: 0 0 0.5rem; }
 
 /* ---- A sheet's views (2026-11-11): the game as a whole or what one of its platforms says of it, a row of buttons under
    the head (links: the address says which); and where the game is read, a bar a language. */
-.viewswitch { display: flex; gap: 6px; margin: 4px 0 14px; overflow-x: auto; scrollbar-width: none; }
-.viewswitch::-webkit-scrollbar { display: none; }
 a.chip.view { flex: none; min-height: 40px; padding: 4px 14px; text-decoration: none; background: none; border-color: var(--night-line); color: var(--mist); }
 a.chip.view:hover, a.chip.view:focus-visible { border-color: var(--mist); color: var(--snow); }
 a.chip.view[aria-current] { color: var(--snow); background: color-mix(in srgb, var(--tint, var(--ice)) 22%, transparent); border-color: color-mix(in srgb, var(--tint, var(--ice)) 60%, var(--night-line)); }
-.reach { margin: 0; display: grid; gap: 8px; max-width: 560px; }
-.reach figcaption { font-size: 0.875rem; }
-.reach ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.reach li { display: grid; grid-template-columns: minmax(6.5rem, 30%) 1fr 3.25rem; align-items: center; gap: 10px; font-size: 0.875rem; color: var(--mist); }
-.reach .reach-track { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--snow) 8%, transparent); overflow: hidden; }
-.reach .reach-track i { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--ice) 55%, transparent); }
-.reach .reach-n { font: 500 0.875rem var(--body); text-align: end; color: var(--snow); }
-.reach li.mine { color: var(--snow); }
-.reach li.mine .reach-track i { background: var(--aurora)); }
-.reach li { grid-template-areas: "lang track n" ". notes notes"; }
-.reach .reach-lang { grid-area: lang; } .reach .reach-track { grid-area: track; } .reach .reach-n { grid-area: n; }
-.reach .reach-notes { grid-area: notes; display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: -2px; font: 500 0.875rem var(--body); color: var(--mist); }
-.reach .reach-hi { color: var(--aurora); }
-.reach .reach-lo { color: var(--gold); }
 
-/* A trailer's player: a button first, YouTube's frame only after the press. */
-.sheet .trailer { margin: 0; display: grid; gap: 8px; }
-.sheet .trailer-play { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; aspect-ratio: 16 / 9; max-height: 320px; border-radius: 14px; border: 1px solid var(--night-line); background: var(--abyss); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
-.sheet .trailer-play:hover, .sheet .trailer-play:focus-visible { border-color: var(--aurora); }
-.sheet .trailer-play span[aria-hidden] { font-size: 1.6em; }
-.sheet .trailer-frame { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 14px; background: #000; }
-.sheet .trailer figcaption { font-size: 0.85em; }
 /* The explorer on a phone: a slimmer header (the page's nav goes, the bar at the foot being the explorer's: the logo leads home, the footer lists the pages), a
    sheet's head that gets to its figures sooner (a ring beside its label, less room above the cover), and a round
    arrow back to the top once a screen has been scrolled. */
@@ -1195,59 +851,14 @@ a.chip.view[aria-current] { color: var(--snow); background: color-mix(in srgb, v
   .totop:focus-visible { outline: 2px solid var(--aurora); outline-offset: 2px; }
 }
 @media (max-width: 600px) {
-  .sheet header.masthead { padding-top: 20px; }
   .banner { gap: 12px 14px; }
   /* The scores as one card of equal columns, the ring above its short label, not rings and labels wrapping unevenly. */
-  .rings { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 12px 6px; padding: 12px 8px; border-radius: 14px; background: color-mix(in srgb, var(--abyss) 60%, transparent); border: 1px solid var(--night-line); backdrop-filter: blur(6px); }
-  .ring { width: auto; justify-items: center; align-content: start; gap: 4px; }
-  .ring b { left: 0; right: 0; width: auto; }
-  .ring small { text-align: center; max-width: none; line-height: 1.25; }
-  .ring.atlas { transform: none; margin: 0; }
   /* The traits: the label above its row, the chips on one line that scrolls sideways, a fade where there is more. */
-  .traits div { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .traits dd { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding: 3px 2px; margin: -3px -2px; overscroll-behavior-x: contain; }
-  .traits dd::-webkit-scrollbar { display: none; }
-  .traits dd > *, .traits dd .more-chips > * { flex: none; white-space: nowrap; scroll-snap-align: start; }
-  .traits dd.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
-  .traits dd.fade-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); }
-  .traits dd.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
   /* The sheet's sections, under the head from the start. */
-  .jump { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: -4px; padding: 0 4px; }
-  .jump::-webkit-scrollbar { display: none; }
-  .jump .tab { flex: none; min-height: 40px; padding: 4px 14px; border-radius: 99px; border: 1px solid var(--night-line); background: color-mix(in srgb, var(--abyss) 60%, transparent); color: var(--snow); font: inherit; font-size: 0.875rem; cursor: pointer; }
-  .jump .tab[hidden] { display: none; }
-  .jump.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
-  .jump.fade-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); }
-  .jump.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
 }
-.jump { display: none; }
-@media (max-width: 600px) { .jump { display: flex; } }
-
-/* The reviews of all the stores: the share of good ones large, the count beside the word, a thin bar under. */
-.stats .rev.pooled dd { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; }
-.stats .rev.pooled .bar.wide { grid-column: 1 / -1; width: 100%; height: 4px; }
-
-.sheet-bar .tab[hidden] { display: none; }
 
 /* A platform's reviews on its tile: the share large and coloured, the count beside it, a thin bar under. */
-.rev-line { display: grid; grid-template-columns: auto auto; align-items: baseline; justify-content: end; gap: 0 6px; }
-.rev-line .pct { font: 600 1.125rem/1.1 var(--display); }
-.rev-line .dim { font-size: 0.875rem; white-space: nowrap; }
-.rev-line .bar.wide { grid-column: 1 / -1; height: 4px; margin-top: 3px; }
-.plat-when .rev-line { margin-left: auto; flex: none; }
-.plat-more .rev-line { flex: 1 1 100%; }
 .bar.wide { width: 100%; }
-@media (max-width: 600px) {
-  /* The store link shrinks to its arrow, so a long platform name keeps its line. */
-  .byplat li.plat:has(a.store) .plat-name { padding-right: 44px; }
-  .byplat a.store { min-width: 36px; min-height: 36px; padding: 0; justify-content: center; }
-  .byplat a.store > span:first-child { display: none; }
-  /* The other stores: a row each, the name, the id cut short, the arrow at the end (it used to run out of the box). */
-  .sheet .links.stores { grid-template-columns: minmax(0, 1fr); }
-  .sheet .links.stores li { justify-content: flex-start; gap: 10px; padding: 2px 0 2px 12px; min-height: 48px; }
-  .sheet .links.stores li code { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sheet .links.stores li a.out { flex: none; min-width: 48px; min-height: 48px; margin-left: auto; }
-}
 
 /* The first page's row of the other platforms: a tile each, tinted by the platform, that scrolls sideways. */
 .platiles { list-style: none; margin: 0; padding: 0 0 8px; display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
@@ -1259,12 +870,9 @@ a.chip.view[aria-current] { color: var(--snow); background: color-mix(in srgb, v
 .platile small { font-size: 0.875rem; }
 .platile:hover, .platile:focus-visible { border-color: var(--tint, var(--ice)); }
 
-/* ---- In the light: a game's own logo, white on most pages, leaves its
-   place to its name, and the names over the pale pictures lose their shade. */
+/* ---- In the light: the names over the pale pictures lose their shade. */
 @media (prefers-color-scheme: light) {
-  .logo { display: none; }
-  .has-logo h2 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
-  .banner .info h2, .results:not(.cards) li:not(.fav-item) > a .name { text-shadow: none; }
+  .results:not(.cards) li:not(.fav-item) > a .name { text-shadow: none; }
   /* A card's shade would show cut under a row that scrolls. */
   .cardgrid a.card { box-shadow: none; }
   .results.podium > li:nth-child(1) { --medal: #a87400; }

@@ -68,7 +68,7 @@ MAKERS = [
     ("Atari", ["atari2600", "atarist"]),
     ("x_plat_computers", ["c64", "amiga", "zxspectrum", "amstradcpc", "msx", "apple2", "dos"]),
 ]
-UI_ICONS = ["search", "chevron-down", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows"]
+UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows"]
 MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
 # The pages, by their path under each language's folder.
 PAGES = {"": "home", "explore/": "explore", "files/": "files", "news/": "news", "status/": "status"}
@@ -485,8 +485,6 @@ def icon_sprite() -> str:
 
     symbols = [(f"i-{letter}-{key}", icon) for letter, key, icon, _ in taxonomy.CONCEPTS]
     symbols += [(f"i-k-{kind}", icon) for kind, icon in taxonomy.KIND_ICONS.items()]
-    # A platform's kind, drawn faintly behind its tile on a sheet: a computer's stores and machines, else a console.
-    symbols += [("i-d-pc", "monitor"), ("i-d-console", "gamepad-2")]
     # The explorer's controls (i-ui-<name>).
     symbols += [(f"i-ui-{name}", name) for name in UI_ICONS]
     return "".join(f'<symbol id="{name}" viewBox="0 0 24 24">{drawing(icon)}</symbol>' for name, icon in symbols)
@@ -528,7 +526,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "feed_link": f'<link rel="alternate" type="application/atom+xml" title="{html.escape(catalog["title_news"], quote=True)}" '
                      f'href="{root}{folder(language)}news/feed.xml">',
         # The explorer's own: its styles and its modules.
-        "styles": f'<link rel="stylesheet" href="{root}assets/explorer.css">' if page == "explore" else "",
+        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet")) if page == "explore" else "",
         "scripts": f'<script type="module" src="{root}assets/explore/main.js"></script>' if page == "explore" else "",
         "audience": ATLAS.audience(root),
         "hero": hero(page, catalog, root, language),

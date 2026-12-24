@@ -1,13 +1,9 @@
-// What a sheet says of a game: the technical block, the trailer, the timeline, the distribution, the Atlas score and
+// What a sheet says of a game: the technical block, the trailer, the distribution, the Atlas score and
 // its recipe.
-import { LANG, S, SVG, el, num, t, ymd } from "./core.js";
-import { hueOf } from "./media.js";
-import { TINTS, dayOf, dayOn, joinedPlay } from "./platforms.js";
-import { section } from "./search.js";
-import { scrollFades } from "./sheetnav.js";
+import { LANG, SVG, el, num, t, ymd } from "./core.js";
 
-// The technical details of a game (tools/tech.py): where it runs, how the Steam Deck takes it, who can
-// play together, what it offers, its languages and its age ratings; each store's, put together.
+// The technical details of a game (tools/tech.py): where it runs, how the Steam Deck takes it, who can play together,
+// what it offers, its languages and its age ratings; each store's, put together.
 const OS_NAMES = { windows: "Windows", mac: "macOS", linux: "Linux", xbox: "Xbox" };
 const FEATURES = ["achievements", "cloud", "controller", "controller_partial", "crossplay", "play_anywhere", "4k", "hdr", "60fps", "vrr", "keyboard_mouse"];
 const AGES = ["PEGI", "ESRB", "USK", "CERO"];
@@ -26,54 +22,37 @@ export const ownLanguage = (code) => {
   return a[0] === b[0] && (a.length === 1 || b.length === 1 || a[1] === b[1]);
 };
 
-export function techBlock(es, wd) {
-  const techs = es.map((e) => e.tech).filter(Boolean);
-  wd = wd || {};
-  if (!techs.length && !(wd.age || wd.engine)) return null;
+// The rows of the facts: [label, values, how many show before the fold].
+export function techRows(es, wd) {
+  const techs = es.map((e) => e.tech).filter(Boolean), rows = [];
   const union = (key) => [...new Set(techs.flatMap((x) => x[key] || []))];
-  const dl = el("dl", { class: "traits" });
-  const row = (label, ...content) => dl.append(el("div", {}, el("dt", { text: label }), el("dd", {}, ...content)));
-  const chips = (items) => items.map((x) => el("span", { class: "chip", text: x }));
-
-  // On a sheet of several platforms these are the PC's systems only (the platforms are the tiles): "Runs on Windows"
-  // would say the game is not on the consoles.
-  const several = es.length > 1;
-  const os = union("os").filter((o) => !several || ["windows", "mac", "linux"].includes(o));
-  if (os.length) row(several ? t("x_runs_on_pc") : t("x_runs_on"), ...chips(os.map((o) => OS_NAMES[o] || o)));
+  // On a sheet of several platforms these are the PC's systems only (the platforms have their own list): "Runs on
+  // Windows" would say the game is not on the consoles.
+  const several = es.length > 1, os = union("os").filter((o) => !several || ["windows", "mac", "linux"].includes(o));
+  rows.push([several ? t("x_runs_on_pc") : t("x_runs_on"), os.map((o) => OS_NAMES[o] || o)]);
   const deck = techs.map((x) => x.deck).find(Boolean);
-  if (deck) row("Steam Deck", ...chips([t(`x_deck_${deck}`)]));
+  if (deck) rows.push(["Steam Deck", [t(`x_deck_${deck}`)]]);
   const most = (key) => Math.max(0, ...techs.map((x) => (x.players && x.players[key]) || 0));
-  const players = [most("local") ? t("x_players_local", { n: most("local") }) : "", most("online") ? t("x_players_online", { n: most("online") }) : ""].filter(Boolean);
-  if (players.length) row(t("x_players"), ...chips(players));
+  rows.push([t("x_players"), [most("local") ? t("x_players_local", { n: most("local") }) : "", most("online") ? t("x_players_online", { n: most("online") }) : ""].filter(Boolean)]);
   // The newest version the eShop served (tools/tech.py's `ver`: [version, day]).
   const ver = techs.map((x) => x.ver).find(Boolean);
-  if (ver) row(t("x_version_latest"), ...chips([`v${ver[0]} · ${ymd(ver[1])}`]));
-  const found = new Set(union("feat"));
-  if (found.has("controller")) found.delete("controller_partial");
-  const feat = FEATURES.filter((f) => found.has(f));
-  if (feat.length) row(t("x_features"), ...chips(feat.map((f) => t(`x_f_${f}`))));
-  const access = union("access");
-  if (access.length) row(t("x_accessibility"), ...chips(access.map((a) => t(`x_access_${a}`))));
-  if (wd.engine && wd.engine.length) row(t("x_engine"), ...chips(wd.engine));
+  if (ver) rows.push([t("x_version_latest"), [`v${ver[0]} · ${ymd(ver[1])}`]]);
+  rows.push([t("x_engine"), wd.engine || []]);
   const ages = [];
   for (const system of AGES) {
     // The stores' ratings first, Wikidata's for the systems they do not give.
     const one = techs.flatMap((x) => x.age || []).concat(wd.age || []).find((a) => a[0] === system);
     if (one) ages.push(`${one[0]} ${one[1]}`);
   }
-  if (ages.length) row(t("x_age"), ...chips(ages));
-  const list = (label, codes) => {
-    if (!codes.length) return;
-    // The visitor's own language first and marked (tools/tech.py's matches()).
-    codes = [...codes].sort((a, b) => ownLanguage(b) - ownLanguage(a));
-    const items = codes.map((c) => el("span", { class: ownLanguage(c) ? "chip mine" : "chip", text: languageName(c) }));
-    const shown = items.slice(0, 6), rest = items.slice(6);
-    row(label, ...shown, rest.length ? el("details", { class: "more-chips" }, el("summary", { class: "chip", text: `+${num(rest.length)}` }), ...rest) : null);
-  };
-  list(t("x_languages"), union("langs"));
-  list(t("x_voices"), union("voices"));
-  scrollFades(dl);
-  return dl.childElementCount ? section(t("x_tech"), dl) : null;
+  rows.push([t("x_age"), ages]);
+  // The visitor's own language first (tools/tech.py's matches()).
+  const spoken = (codes) => codes.sort((a, b) => ownLanguage(b) - ownLanguage(a)).map(languageName);
+  rows.push([t("x_languages"), spoken(union("langs"))], [t("x_voices"), spoken(union("voices"))]);
+  const found = new Set(union("feat"));
+  if (found.has("controller")) found.delete("controller_partial");
+  rows.push([t("x_features"), FEATURES.filter((f) => found.has(f)).map((f) => t(`x_f_${f}`)), 3]);
+  rows.push([t("x_accessibility"), union("access").map((a) => t(`x_access_${a}`)), 2]);
+  return rows;
 }
 
 // A trailer's player: nothing is asked of YouTube until the visitor presses play (a button, the note under it says what
@@ -91,24 +70,6 @@ export function trailerPlayer(id) {
   });
   box.append(play, el("figcaption", { class: "dim", text: t("x_trailer_note") }));
   return box;
-}
-
-// The release dates of a game on several platforms on one axis: a row a platform (name, a dot where its date falls
-// between the first and the last, the date); the dot is for the eye, the names and dates are the text.
-export function timeline(es) {
-  const joined = joinedPlay(es);
-  const dated = es.filter((e) => e.release && dayOn(e) === e.release && e !== joined).sort((x, y) => x.release - y.release || x.p.localeCompare(y.p));
-  if (dated.length < 2) return null;
-  const a = dayOf(dated[0].release), span = dayOf(dated[dated.length - 1].release) - a;
-  // Dates a few days apart say no more than the tiles' own ("+1 day"): a line is for a real gap.
-  if (span < 14) return null;
-  return el("figure", { class: "timeline" }, el("figcaption", { text: t("x_timeline") }),
-    el("ol", {}, ...dated.map((e) => {
-      const dot = el("i", {});
-      dot.style.setProperty("left", `${(((dayOf(e.release) - a) / span) * 100).toFixed(1)}%`);
-      dot.style.setProperty("--tint", TINTS[e.p] || `hsl(${hueOf(e.p)} 60% 50%)`);
-      return el("li", {}, el("span", { class: "tl-name", text: S._names[e.p] || e.p }), el("span", { class: "tl-track", "aria-hidden": "true" }, dot), el("span", { class: "tl-date", text: ymd(e.release) }));
-    })));
 }
 
 // Where a score falls among the platform's: its 101 cut points counted in bands of 5, one bar a band, one line for
