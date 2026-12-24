@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """The PlayStation 4's and PlayStation 5's files, in platforms/ps4/ and
-platforms/ps5/, every Monday, a game by Wikidata item (QID), from Wikidata
-and Wikipedia alone (Wikidata's games of the machine: P400 = Q5014725, the
+platforms/ps5/, every Monday, a game by Wikidata item (QID), from Wikidata,
+Wikipedia and IGDB alone (Wikidata's games of the machine: P400 = Q5014725, the
 PS4; Q63184502, the PS5):
 
 - games.json: each game's name, its first day on the machine (release,
-  YYYYMMDD: the publication date, P577, said to the day: the one Wikidata
-  gives for this machine, else the game's first one for every machine if
-  the machine was out by then), its PlayStation Store ids as Wikidata
+  YYYYMMDD: the publication date, P577, said to the day, Wikidata gives for
+  this machine, else IGDB's for it, else none), the game's first release
+  anywhere (first_release, as tools/retro.py's), its PlayStation Store ids as Wikidata
   gives them (ps: concept ids, P12332; ps_product: the products of the
   machine, P5944, P5971, P5999, CUSA… for the PS4, PPSA… for the PS5), and
   its traits (series, developers, publishers, genres, modes), and the
@@ -45,8 +45,6 @@ import retro
 # The machines, by their folder: (Wikidata item, the prefix of its store products).
 MACHINES = {"ps4": ("Q5014725", "CUSA"), "ps5": ("Q63184502", "PPSA")}
 ITEMS = [item for item, _ in MACHINES.values()]
-# The day each machine came out (its first sales anywhere): a date before is not the machine's.
-LAUNCH = {"Q5014725": 20131115, "Q63184502": 20201112}
 KINDS = tuple(features.KINDS)   # series, developers, genres, publishers, modes
 GAMES = retro.games_query(ITEMS)
 # A query a kind (one for all of them runs past the query service's minute).
@@ -78,13 +76,9 @@ def traits_of(src):
 
 def releases(rows, item):
     """{QID: YYYYMMDD}: each game's date on the machine `item`, said to the day. The earliest of the statements
-    that name this machine (the P400 qualifier) when there is one; else the earliest of the statements that name none
-    (Wikidata's dates of the game, for every machine) that the machine existed for (LAUNCH): one before is the game's
-    and not the machine's, and a game with no other has none. (The earliest of both used to be taken: a game's
-    first date, from a phone or a computer, beat the PlayStation's own, and half of the PS5's games came out in
-    the 2010s.)"""
-    named, anywhere = {}, {}
-    launch = LAUNCH.get(item, 0)
+    that name this machine (the P400 qualifier). One that names no machine is the game's first date, on a computer or
+    another console as often as not, and says nothing of this one."""
+    out = {}
     for b in rows:
         game = retro.qid(b["tid"]["value"])
         on = retro.qid(b["on"]["value"]) if "on" in b else None
@@ -93,15 +87,11 @@ def releases(rows, item):
             precise = int(b.get("precision", {}).get("value", "0")) >= DAY_PRECISION
         except ValueError:
             precise = False
-        if not game or not m or not precise or (on and on != item):
+        if not game or not m or not precise or on != item:
             continue
         day = int("".join(m.groups()))
-        if day % 10000 and (on or day >= launch):       # a date for no machine, from before this one existed, is the game's
-            kept = named if on else anywhere
-            if game not in kept or day < kept[game]:
-                kept[game] = day
-    out = dict(anywhere)
-    out.update(named)
+        if day % 10000 and (game not in out or day < out[game]):
+            out[game] = day
     return out
 
 
@@ -132,9 +122,13 @@ def machines_of(src):
     first = retro.first_releases(dates)
     ids = links.links(common.bindings(src("wikidata/links.json").get("rows") or []))
     others = igdb.others(src)
+    igdb_days = igdb.releases(src)
+    registry = platforms.registry()["platforms"]
     out = {}
     for pid, (item, prefix) in MACHINES.items():
-        days = releases(dates, item)
+        named = releases(dates, item)
+        slug = registry[pid]["igdb"]
+        days = {g: d[slug] for g, d in igdb_days.items() if slug in d} | named
         mine = {}
         for game, g in found.items():
             if all(p != item for p, _ in g["platforms"]):
@@ -147,6 +141,8 @@ def machines_of(src):
             entry.update(store_ids(ids.get(game) or {}, prefix))
             entry.update({k: v for k, v in traits.get(game, {}).items() if k in KINDS})
             mine[game] = entry
+        print(f"{pid}: a day on the machine for {sum('release' in e for e in mine.values())} games, "
+              f"{sum(g in named for g in mine)} of them Wikidata's", file=sys.stderr)
         print(f"{pid}: IGDB's traits or rating for {igdb.complete(mine, others)} games", file=sys.stderr)
         out[pid] = mine
     return out
@@ -181,7 +177,7 @@ def consolidate(src, out_dir, previous_dir, today):
             return {"schema": common.SCHEMA, "platform": pid, "generated": today.isoformat(), **extra, "source": source,
                     "games": entries}
         common.publish(out_dir, platforms.path(pid, "games.json"), payload(
-            "Wikidata (P400, P577, P12332, P5944, P5971, P5999, P179, P178, P123, P136, P404, P444)", by_id(games)),
+            "Wikidata (P400, P577, P12332, P5944, P5971, P5999, P179, P178, P123, P136, P404, P444), IGDB (release_dates)", by_id(games)),
             previous_dir, report)
         common.publish(out_dir, platforms.path(pid, "popular.json"), payload(
             "Wikidata (P400, sitelinks, P444 with P7887), Wikimedia pageviews (en.wikipedia)",
@@ -192,7 +188,7 @@ def consolidate(src, out_dir, previous_dir, today):
                 {g: {k: e[k] for k in KINDS if k in e} for g, e in games.items()}, max_shared=300))),
             previous_dir, report)
         common.publish(out_dir, platforms.path(pid, "upcoming.json"), payload(
-            "Wikidata (P577)", by_id(upcoming(games, today))), previous_dir, report)
+            "Wikidata (P577), IGDB (release_dates)", by_id(upcoming(games, today))), previous_dir, report)
     print(common.summary(report), file=sys.stderr)
 
 

@@ -7,7 +7,8 @@
     half the game's renown on Wikipedia (by the Wikidata item that gives its
     Microsoft Store id, P5885), half its players' ratings on the store; a
     game in the Game Pass lifted;
-  - platforms/xbox/games.json: each game's name, release, players' rating, Game Pass,
+  - platforms/xbox/games.json: each game's name, release (first_release when it is from
+    before the Xbox One), players' rating, Game Pass,
     Wikidata item and traits (developers, publishers, genres);
   - platforms/xbox/gamepass.json: the games in the Game Pass, ["console", "pc"];
   - platforms/xbox/upcoming.json and platforms/xbox/similar.json.
@@ -35,6 +36,7 @@ import features
 import igdb
 
 XBOX = "xbox"
+LAUNCH = 20131122       # the Xbox One's: a date before is another machine's
 PRODUCTS = ("https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={ids}&market={country}"
             "&languages=en-us&fieldsTemplate=details")
 GAMEPASS = "https://catalog.gamepass.com/sigls/v2?id={list}&language=en-us&market=US"
@@ -108,8 +110,8 @@ def entry(product, qid=None, gamepass=()):
     if qid:
         out["qid"] = qid
     day = day_of(((product.get("MarketProperties") or [{}])[0]).get("OriginalReleaseDate"))
-    if day:
-        out["release"] = day
+    # A game of the Xbox 360 or the first Xbox keeps its first day in the store: the game's, not the Xbox One's.
+    common.date_entry(out, day, LAUNCH)
     r = rating(product)
     if r:
         out["rating"] = r

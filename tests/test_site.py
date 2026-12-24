@@ -300,6 +300,12 @@ class SiteData(unittest.TestCase):
         self.assertEqual(site_data.around([*mates, undated], undated)[-1], undated)
         self.assertEqual(site_data.around(mates[:3], mates[1]), mates[:3])
 
+    def test_a_games_first_release_is_the_earliest_its_platforms_say(self):
+        got = site_data.unify({"gog": ("1", {"name": "Lantern", "release": 20110310, "first_release": "1999-06-01"}),
+                               "ps4": ("Q1", {"name": "Lantern", "first_release": "2001"}), "steam": ("2", {"name": "Lantern"})})
+        self.assertEqual(got["first_release"], "1999-06-01")
+        self.assertEqual({e["p"]: e.get("release") for e in got["platforms"]}, {"gog": 20110310, "ps4": None, "steam": None})
+
     def test_first_day(self):
         self.assertEqual(site_data.first_day({"release": 20160102, "first_release": "1986"}), 19860000)
         self.assertEqual(site_data.first_day({"release": 19850102, "first_release": "1986-09"}), 19850102)

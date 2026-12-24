@@ -1,6 +1,7 @@
 """tools/igdb.py without the network: the games found by their slug, their
 traits and hype, their popularity ranked, and what build.py makes of them."""
 import contextlib
+import calendar
 import datetime
 import io
 import json
@@ -258,6 +259,21 @@ class Others(unittest.TestCase):
         self.assertEqual(len(others), 1)
         self.assertIn('"lantern-tale"', others[0])
         self.assertNotIn("quiet-pond", others[0])
+
+    def test_releases(self):
+        def said(platform, day, form="YYYYMMMMDD", status=None):
+            at = calendar.timegm(datetime.date(day // 10000, day // 100 % 100, day % 100).timetuple())
+            return {"date": at, "platform": {"slug": platform}, "date_format": {"format": form}, **({"status": {"name": status}} if status else {})}
+        records = [{"slug": "lantern-tale", "release_dates": [
+            said("win", 20181206), said("ps4--1", 20210813), said("ps4--1", 20210810, status="Full Release"),
+            said("ps5", 20210101, form="YYYY"), said("ps5", 20210701, status="Cancelled"), said("ps5", 20210702, status="Beta"),
+            {"platform": {"slug": "ps5"}}, "x", {"date": 5, "platform": 48}]}, {"slug": "quiet-pond"}]
+        kept = igdb.read_releases(records)
+        self.assertEqual(kept, [{"slug": "lantern-tale", "days": {"ps4--1": 20210810, "win": 20181206}}])
+        sources = {"wikidata/others-igdb.json": {"rows": [qid_row("Q1", "lantern-tale")]}, "igdb/releases.json": {"items": kept}}
+        self.assertEqual(igdb.releases(lambda name: sources.get(name, {})), {"Q1": kept[0]["days"]})
+        self.assertEqual(igdb.releases(lambda name: {}), {})
+        self.assertIn("release_dates.platform.slug", igdb.releases_query(["a"]))
 
     def test_collect_without_keys(self):
         with tempfile.TemporaryDirectory() as out, mock.patch.dict(os.environ, {}, clear=True):

@@ -9,7 +9,7 @@ import gog  # noqa: E402
 
 
 def product(pid, title, rating=43, count=120, release="2023.09.26"):
-    return {"id": str(pid), "slug": title.lower().replace(" ", "_"), "title": title, "releaseDate": release,
+    return {"id": str(pid), "slug": title.lower().replace(" ", "_"), "title": title, "releaseDate": release, "storeReleaseDate": release,
             "productType": "game", "developers": ["Lantern Works"], "publishers": ["Tiny Owl"],
             "genres": [{"name": "Role-playing", "slug": "rpg"}], "tags": [{"name": "Cozy", "slug": "cozy"}],
             "reviewsRating": rating, "reviewsCount": count}
@@ -22,6 +22,17 @@ class Gog(unittest.TestCase):
             "reviews": [120, 86], "developers": [["name:lantern works", "Lantern Works"]],
             "publishers": [["name:tiny owl", "Tiny Owl"]], "genres": [["genre:rpg", "Role-playing"]],
             "tags": [["tag:cozy", "Cozy"]]})
+
+    def test_the_day_on_gog_is_not_the_games(self):
+        def dates(store, game, today=20261224):
+            out = gog.entry(dict(product(900010, "Amber Lantern"), releaseDate=game, storeReleaseDate=store), today=today)
+            return {k: out[k] for k in ("release", "first_release") if k in out}
+        self.assertEqual(dates("2011.03.10", "2004.09.09"), {"release": 20110310, "first_release": "2004-09-09"})
+        self.assertEqual(dates("2020.10.06", "2023.08.03"), {"release": 20201006})      # sold there before it was finished
+        self.assertEqual(dates(None, "1999.06.01"), {"first_release": "1999-06-01"})    # GOG gives no day of its own
+        self.assertEqual(dates(None, "2027.03.25"), {"release": 20270325})              # announced
+        self.assertEqual(dates("2014.01.02", None), {"release": 20140102})
+        self.assertEqual(dates(None, None), {})
 
     def test_read_catalog(self):
         pages = {1: {"pages": 2, "products": [product(900010, "A"), product(900011, "B")]},

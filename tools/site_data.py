@@ -38,7 +38,7 @@ import re
 from bisect import bisect_left
 
 import alike
-from common import SCHEMA
+from common import SCHEMA, earliest
 from taxonomy import KINDS, clean_title, game_title, company_key, company_merges, drop_note, split_company, find, fold, tidy_label, with_parents
 import common
 from editions import by_name as editions_by_name
@@ -675,9 +675,9 @@ def unify(entries: dict) -> dict:
     ordered = {k: merged[k] for k in TRAIT_KINDS if merged.get(k)}
     if ordered:
         out["traits"] = ordered
-    first = next((entries[p][1]["first_release"] for p in order if entries[p][1].get("first_release")), None)
+    first = earliest([entries[p][1]["first_release"] for p in order if entries[p][1].get("first_release")])
     if first:
-        out["first_release"] = first                    # the game's, the same on every platform that has it
+        out["first_release"] = first                    # the game's: the earliest its platforms say
     links = {}
     for p in order:
         for other, ids in (entries[p][1].get("links") or {}).items():

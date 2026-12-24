@@ -22,7 +22,11 @@ genres, modes: complete()) and their players' rating (igdb_rating), each
 IGDB value's id "igdb:…" ("igdb:genre:12") where Wikidata's is a QID. One
 request a 500 games; each game asked again every REFRESH weeks, the others
 kept from the last run (collect.py).
+
+The PS4's and PS5's games also get their day on each machine from IGDB's
+release dates (releases()), all asked every week (sources/igdb/releases.json).
 """
+import datetime
 import json
 import re
 import sys
@@ -71,6 +75,43 @@ def others_games_query(batch):
               "game_modes.name", "involved_companies.company.name", "involved_companies.developer",
               "involved_companies.publisher", "cover.image_id", "artworks.image_id"]
     return f"fields {','.join(fields)}; where slug = ({quoted(batch)}); limit {BATCH};"
+
+
+# What IGDB dates that is no release on the platform (release_date_statuses, by name).
+NOT_OUT = {"alpha", "beta", "offline", "cancelled", "digital compatibility release"}
+
+
+def releases_query(batch):
+    fields = ["slug"] + [f"release_dates.{f}" for f in ("date", "date_format.format", "platform.slug", "status.name")]
+    return f"fields {','.join(fields)}; where slug = ({quoted(batch)}); limit {BATCH};"
+
+
+def read_releases(records):
+    """[{"slug": …, "days": {IGDB platform (slug): YYYYMMDD}}] from IGDB's games: the first day each came out on each
+    platform, in any country, of the dates said to the day."""
+    out = []
+    for g in records:
+        days = {}
+        for r in g.get("release_dates") or []:
+            if not isinstance(r, dict) or not isinstance(r.get("date"), int):
+                continue
+            said, platform, status = ((r.get(k) or {}) if isinstance(r.get(k), dict) else {} for k in ("date_format", "platform", "status"))
+            if said.get("format") != "YYYYMMMMDD" or not platform.get("slug") or str(status.get("name") or "").lower() in NOT_OUT:
+                continue
+            day = datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=r["date"])
+            day = int(day.strftime("%Y%m%d"))
+            days[platform["slug"]] = min(day, days.get(platform["slug"], day))
+        if days and g.get("slug"):
+            out.append({"slug": g["slug"], "days": dict(sorted(days.items()))})
+    return sorted(out, key=lambda r: r["slug"])
+
+
+def releases(src):
+    """{QID: {IGDB platform (slug): YYYYMMDD}} of the records collected (sources/igdb/releases.json), {} without them."""
+    import common
+    import retro
+    by_slug = slugs(common.bindings(src("wikidata/others-igdb.json").get("rows") or []), retro.qid)
+    return {qid: r["days"] for r in src("igdb/releases.json").get("items") or [] for qid in by_slug.get(r["slug"]) or []}
 
 
 COVER = re.compile(r"^[a-z0-9]{6,40}$")

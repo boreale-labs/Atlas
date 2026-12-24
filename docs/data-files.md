@@ -335,7 +335,9 @@ catalog (`tools/gog.py`), every game and pack it sells (some 8,400):
 - `platforms/gog/popular.json` (half the game's renown on Wikipedia, by
   the Wikidata item that gives its GOG page, P2725; half its GOG reviews;
   GOG's 100 first in its "trending" order lifted by their rank),
-  `platforms/gog/games.json` (each game's `name`, `slug`, `release`, `reviews` as
+  `platforms/gog/games.json` (each game's `name`, `slug`, `release`, the day it came
+  to GOG, `first_release`, the game's own first day as GOG says it (`"1999-06-01"`)
+  when it is earlier or GOG gives no day of its own, `reviews` as
   `[count, percent]`, its rating out of 5 doubled into a percent, `qid`,
   `pack` for a bundle, and its traits as `[id, name]`: `developers`,
   `publishers`, `genres`, `tags`), `platforms/gog/upcoming.json` and
@@ -350,7 +352,8 @@ and the Game Pass's (some 6,700), from the store's catalog
 
 - `platforms/xbox/popular.json` (half the game's renown on Wikipedia,
   half its players' ratings on the store; a game in the Game Pass lifted),
-  `platforms/xbox/games.json` (each game's `name`, `release`, `rating` as `[count,
+  `platforms/xbox/games.json` (each game's `name`, `release` (`first_release` instead,
+  `"2008-10-28"`, for a day before the Xbox One's: a game of an older Xbox), `rating` as `[count,
   percent]`, its stars out of 5 into a percent, `gamepass`, `qid`, and its
   traits as `[id, name]`: `developers`, `publishers`, `genres`),
   `platforms/xbox/gamepass.json` (the games in the Game Pass: `["console", "pc"]`, from
@@ -405,18 +408,17 @@ no item for.
 
 `platforms/ps4/` and `platforms/ps5/`, every Monday (`tools/playstation.py`),
 their games by Wikidata item (`"Q900001"`), from Wikidata and Wikipedia
-alone: Wikidata's games of the machine (P400 = Q5014725, the PS4;
+(and, with its keys, IGDB): Wikidata's games of the machine (P400 = Q5014725, the PS4;
 Q63184502, the PS5). A game on both is in both folders, and `links.json`
 ties them (`ps4`, `ps5`: its item) to each other and to its other
 platforms (Steam, Switch…).
 
 - `games.json`: each game's `name`, its first day on the machine
-  (`release`, YYYYMMDD: its publication date,
-  [P577](https://www.wikidata.org/wiki/Property:P577), said to the day: the
-  earliest one Wikidata names for this machine, else the earliest it gives for
-  every machine that is not from before the machine came out; a game with
-  neither has none: the game's first date, from a phone or a computer, is not
-  the console's), its PlayStation Store ids as Wikidata
+  (`release`, YYYYMMDD: the earliest publication date,
+  [P577](https://www.wikidata.org/wiki/Property:P577), Wikidata gives to the
+  day *for this machine*, else the earliest IGDB gives for it; a game with
+  neither has none: a date said for no machine is the game's, on a computer or
+  another console as often as not, and is in `first_release` alone), its PlayStation Store ids as Wikidata
   has them, plain identifiers (`ps`: concept ids,
   [P12332](https://www.wikidata.org/wiki/Property:P12332); `ps_product`:
   the machine's products, P5944, P5971, P5999: `CUSA…` for the PS4,

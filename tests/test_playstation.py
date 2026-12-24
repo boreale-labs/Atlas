@@ -51,7 +51,7 @@ SOURCES = {
         date("Q900001", "2019-03-14T00:00:00Z"), date("Q900001", "2020-11-12T00:00:00Z", on=PS5),
         date("Q900001", "2018-01-01T00:00:00Z", precision=9),              # a year: not a day
         date("Q900002", "2017-06-02T00:00:00Z", on="Q19610114"),            # the Switch's, not the PS4's
-        date("Q900003", "2027-02-20T00:00:00Z")]},
+        date("Q900003", "2027-02-20T00:00:00Z", on=PS5)]},
     "wikidata/links.json": {"rows": [
         link("Q900001", "P12332", "10900001"), link("Q900001", "P5944", "UP0001-CUSA00001_00-LANTERNTALE00000"),
         link("Q900001", "P5971", "EP0001-PPSA00001_00-LANTERNTALE00000"), link("Q900001", "P1733", "900010"),
@@ -71,9 +71,9 @@ class Machines(unittest.TestCase):
         self.assertEqual(sorted(got["ps5"]), ["Q900001", "Q900003"])
         lantern = got["ps4"]["Q900001"]
         self.assertEqual(lantern["name"], "Lantern Tale")
-        self.assertEqual(lantern["release"], 20190314)
         self.assertEqual(got["ps5"]["Q900001"]["release"], 20201112)   # the day said for this machine, not the earlier one said for every machine
-        self.assertEqual(got["ps4"]["Q900001"]["release"], 20190314)   # none for the PS4 in particular: the game's first, the PS4 being out by then
+        self.assertNotIn("release", lantern)                           # none for the PS4 in particular: the game's first, said as such
+        self.assertEqual(lantern["first_release"], "2018")
         self.assertEqual(lantern["ps"], ["10900001"])
         self.assertEqual(lantern["ps_product"], ["UP0001-CUSA00001_00-LANTERNTALE00000"])   # CUSA: the PS4's
         self.assertEqual(got["ps5"]["Q900001"]["ps_product"], ["EP0001-PPSA00001_00-LANTERNTALE00000"])
@@ -101,22 +101,22 @@ class Machines(unittest.TestCase):
         self.assertEqual(playstation.releases([{"tid": {"value": E + "Q1"}, "date": {"value": "nonsense"},
                                                 "precision": {"value": "x"}}], PS4), {})
 
-    def test_a_date_before_the_machine_is_the_games(self):
+    def test_a_date_said_for_no_machine_is_the_games(self):
         rows = common.bindings([
-            date("Q1", "2018-11-16T00:00:00Z"),                                       # a game's first date (a phone), for every machine
-            date("Q2", "2018-11-16T00:00:00Z"), date("Q2", "2021-12-14T00:00:00Z"),   # and a later one, for every machine
-            date("Q3", "2018-11-16T00:00:00Z"), date("Q3", "2021-12-14T00:00:00Z", on=PS4),   # the PS4's own, after the game's first
-            date("Q4", "2012-05-01T00:00:00Z", on=PS4),                               # said for the machine: kept as it is
-            date("Q5", "2020-11-12T00:00:00Z")])                                      # the PS5's launch day: it was out
-        ps4, ps5 = playstation.releases(rows, PS4), playstation.releases(rows, PS5)
-        self.assertNotIn("Q1", ps5)                       # before the PS5 existed: the game's, not the PS5's
-        self.assertEqual(ps4["Q1"], 20181116)             # the PS4 was out
-        self.assertEqual(ps5["Q2"], 20211214)             # the earliest one the PS5 was out for
-        self.assertEqual(ps4["Q2"], 20181116)
-        self.assertEqual(ps4["Q3"], 20211214)             # its own date beats the game's earlier one
-        self.assertNotIn("Q3", ps5)                       # (the PS4's own says nothing of the PS5)
-        self.assertEqual(ps4["Q4"], 20120501)             # not second-guessed
-        self.assertEqual(ps5["Q5"], 20201112)
+            date("Q1", "2018-12-06T00:00:00Z"), date("Q1", "2020-09-17T00:00:00Z"),   # a computer's, then a Switch's
+            date("Q2", "2018-11-16T00:00:00Z"), date("Q2", "2021-12-14T00:00:00Z", on=PS4), date("Q2", "2021-12-20T00:00:00Z", on=PS4),
+            date("Q3", "2012-05-01T00:00:00Z", on=PS4)])                              # said for the machine: kept as it is
+        self.assertEqual(playstation.releases(rows, PS4), {"Q2": 20211214, "Q3": 20120501})
+        self.assertEqual(playstation.releases(rows, PS5), {})
+
+    def test_igdb_dates_what_wikidata_does_not(self):
+        more = dict(SOURCES, **{
+            "wikidata/others-igdb.json": {"rows": [{"tid": E + "Q900001", "slug": "lantern-tale"}]},
+            "igdb/releases.json": {"items": [{"slug": "lantern-tale", "days": {"ps4--1": 20210813, "ps5": 20210814, "win": 20181206}}]}})
+        got = playstation.machines_of(lambda name: more.get(name, {}))
+        self.assertEqual(got["ps4"]["Q900001"]["release"], 20210813)
+        self.assertEqual(got["ps5"]["Q900001"]["release"], 20201112)   # Wikidata's own for the machine first
+        self.assertNotIn("release", got["ps4"]["Q900002"])
 
     def test_upcoming(self):
         games = {"Q1": {"name": "Soon", "release": 20270101}, "Q2": {"name": "Out", "release": 20261030},
