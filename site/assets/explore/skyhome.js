@@ -3,18 +3,18 @@
 //   #all/home?q=<words>&platform=<id>&genre=<key>&years=<from>-<to>
 // and which place of the sky: #all/home, #all/trending, #all/upcoming, #all/favorites (skyplaces.js), the last one with
 // `share=<code>` for a list someone else made.
-// The list and the search work on their own; the scene is asked once the list is drawn (`SCENES`, one a look).
+// The list and the search work on their own; the scene is asked once the list is drawn (`LOOKS`, skylooks.js).
 import { $, LANG, el, fold, icon, iconOf, labelOf, num, t, ymd } from "./core.js";
 import { countFavs, decodeShare, favHref, favs, keepFavs, listSharer, picOf } from "./favs.js";
 import { namedCover } from "./land.js";
 import { cover, tileOrigins } from "./media.js";
 import { gameHref, shortName, storeName } from "./platforms.js";
 import { NO_DAY, choose, counts, dayOfYear, findRefs, namesFor, pageCount, readNames, readPlaces, readStars, sky, yearOfDay } from "./skydata.js";
+import { LOOKS, allIn, keepLook, lineIn, lookNow } from "./skylooks.js";
 import { countIn, figureIn, groupIn, lookOf, noteIn, titleIn } from "./skyplaces.js";
 import { MOTION, depart, plainClick } from "./tiles.js";
 import { FIRST_VISIT, PLACES, from, go } from "./router.js";
 
-const SCENES = { sky: () => import("./sky.js") };
 const stage = $("ks-stage"), box = $("ks-q"), rows = $("ks-rows"), moreRows = $("ks-more"), panelBox = $("ks-panel"), peekBox = $("ks-peek"), pause = $("ks-pause");
 const NARROW = window.matchMedia("(max-width: 899px)");
 // `among`: the place's own games (null: all of them); `loose`: the visitor's that are no star, by the key they are kept with.
@@ -92,7 +92,7 @@ async function drawRows(again) {
   const facets = new URLSearchParams(state.genre ? [["genres", state.genre]] : []).toString(), all = $("ks-all");
   all.hidden = !state.platform && !(words && state.place !== "all");
   // What a place does not have, the whole sky may.
-  if (words && state.place !== "all") { all.href = `#all/home?${new URLSearchParams([["q", words]])}`; all.textContent = `${t("x_place_all")} · “${words}”`; return; }
+  if (words && state.place !== "all") { all.href = `#all/home?${new URLSearchParams([["q", words]])}`; all.textContent = `${allIn()} · “${words}”`; return; }
   if (state.platform) { all.href = `#${state.platform}/browse${facets ? `?${facets}` : ""}`; all.textContent = `${t("x_empty_browse")} · ${storeName(state.platform)}`; }
 }
 moreRows.addEventListener("click", async () => {
@@ -134,8 +134,8 @@ function sayCount(n) {
 }
 function sayAsked() {
   const words = [state.q.trim() && `“${state.q.trim()}”`, state.platform && storeName(state.platform), state.genre && labelOf("genres", state.genre)].filter(Boolean);
-  $("ks-line").replaceChildren(...(words.length ? [words.join(", ")] : state.place === "all" ? [el("span", { text: t("x_sky_line") }), el("span", { text: t("x_sky_short") })]
-    : [t(state.share ? "x_fav_shared" : `x_${state.place}_line`)]));
+  const line = words.length ? [words.join(", ")] : state.share ? [t("x_fav_shared")] : lineIn(state.place);
+  $("ks-line").replaceChildren(...(line.length > 1 ? line.map((text) => el("span", { text })) : line));
   // The way to the other places keeps the platform and the genre.
   const kept = new URLSearchParams(["platform", "genre"].filter((k) => state[k]).map((k) => [k, state[k]])).toString();
   for (const a of document.querySelectorAll("[data-place]")) {
@@ -151,13 +151,16 @@ function sayAsked() {
   }
   $("ks-whole").hidden = !state.range;
 }
+// What the scene is told beside the games to light: the place's marks, and what was asked (`few`: some games, by name or
+// by place, rather than all of a platform's or a genre's).
+const dress = () => Object.assign(found, sky.stars ? lookOf(state.place, found.order) : {}, { platform: state.platform, genre: state.genre, few: !!state.q.trim() || state.place !== "all" });
 function ask({ refit = true, tell = true } = {}) {
   found = choose(state);
   // Nothing has the words as typed: the names a slip away from them.
   if (!found.order.length && state.q.trim().length > 3) found = choose(state, true);
   rowsAsked = firstRows();
   if (scene) { peek(-1); scene.point(-1); }
-  Object.assign(found, sky.stars ? lookOf(state.place, found.order) : {});
+  dress();
   sayCount(howMany());
   sayAsked();
   keepAddress();
@@ -202,7 +205,7 @@ rows.addEventListener("keydown", (e) => {
 /* ---- The platform, the genre and the years: a list each, in a dialog. */
 let sheetBox = null;
 function pick(kind, button) {
-  if (!sky.stars) return;
+  if (!sky.stars && kind !== "look") return;
   const find = el("input", { type: "search", autocomplete: "off", spellcheck: "false", placeholder: t("x_plat_find"), "aria-label": t("x_plat_find") });
   const list = el("ul", {}), close = el("button", { type: "button", class: "ks-close", "aria-label": t("x_close") }, icon("i-ui-x"));
   const dialog = sheetBox = el("dialog", { class: "ks-pick", "aria-label": button.dataset.none },
@@ -212,7 +215,13 @@ function pick(kind, button) {
     b.addEventListener("click", () => { dialog.close(); if (kind === "years") { state.range = value; if (scene) scene.years(value); travelled(); } else { state[kind] = value; ask(); } });
     return el("li", {}, b);
   };
-  if (kind === "years") {
+  if (kind === "look") {
+    list.append(...Object.entries(LOOKS).map(([name, l]) => {
+      const b = el("button", { type: "button", "aria-pressed": String(name === lookNow()) }, icon(`i-ui-${l.icon}`), el("span", { text: t(`x_look_${name}`) }, el("small", { text: t(l.short) })));
+      b.addEventListener("click", () => { dialog.close(); setLook(name); });
+      return el("li", {}, b);
+    }));
+  } else if (kind === "years") {
     const s = sky.stars, per = new Map();
     for (const i of found.order) if (s.day[i] !== NO_DAY) { const y = Math.floor(yearOfDay(s.day[i]) / 10) * 10; per.set(y, (per.get(y) || 0) + 1); }
     const now = state.range && yearsText(state.range);
@@ -232,14 +241,16 @@ function pick(kind, button) {
   document.body.append(dialog);
   // Under its button on a wide screen; from the foot of a phone (sky.css).
   const r = button.getBoundingClientRect(), side = panelBox.getBoundingClientRect();
-  dialog.style.setProperty("--x", `${side.left + 14}px`);
+  if (kind === "look") dialog.classList.add("ks-pick-look");
+  dialog.style.setProperty("--x", `${kind === "look" ? r.left : side.left + 14}px`);
+  dialog.style.setProperty("--up", `${window.innerHeight - r.top + 8}px`);
   dialog.style.setProperty("--y", `${r.bottom + 8}px`);
   dialog.style.setProperty("--w", `${side.width - 28}px`);
   button.setAttribute("aria-expanded", "true");
   dialog.showModal();
   if (NARROW.matches) list.querySelector("[aria-pressed='true']").focus();
 }
-for (const [kind, b] of [["platform", $("ks-platform")], ["genre", $("ks-genre")], ["years", $("ks-years")]]) b.addEventListener("click", () => pick(kind, b));
+for (const [kind, b] of [["platform", $("ks-platform")], ["genre", $("ks-genre")], ["years", $("ks-years")], ["look", $("ks-look")]]) b.addEventListener("click", () => pick(kind, b));
 
 /* ---- The scene. */
 function travelled() {
@@ -282,6 +293,7 @@ const host = {
   paused: () => pause.classList.contains("paused"),
   moved(range) { state.range = range; travelled(); },
   peek,
+  platform(p) { state.platform = p; ask(); },
   open(i) {
     peek(i, 0, 0, false);
     const at = links().find((a) => +a.dataset.i === i);
@@ -312,17 +324,44 @@ if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => { onScre
 document.addEventListener("visibilitychange", playNow);
 
 function openLook() {
-  opening = opening || SCENES.sky().then((m) => {
+  const name = lookNow();
+  opening = opening || LOOKS[name].open().then((m) => {
+    if (name !== lookNow()) return;          // another was chosen while this one was read
     scene = m.openScene(stage, host);
     // The scene is built, then it starts: two short tasks rather than one, so that the list answers in between.
+    const mine = scene;
     setTimeout(() => {
+      if (scene !== mine) return;
       stage.classList.add("live");
       namePause();
       playNow();
+      dress();
       scene.show(found, state.range);
     });
   }, () => { opening = null; });
 }
+// The words and the button of the look chosen. The page is built with the sky's.
+function sayLook() {
+  const name = lookNow(), l = LOOKS[name], b = $("ks-look");
+  stage.dataset.look = name;
+  stage.setAttribute("aria-label", t(l.stage));
+  b.setAttribute("aria-label", `${t("x_look")}: ${t(`x_look_${name}`)}`);
+  b.replaceChildren(icon(`i-ui-${l.icon}`), el("span", { text: t(`x_look_${name}`) }));
+  for (const a of document.querySelectorAll("[data-place=all] span")) a.textContent = allIn();
+}
+// Another look over the same games: what was asked, the list and the address stay.
+function setLook(name) {
+  if (name === lookNow()) return;
+  keepLook(name);
+  sayLook();
+  sayAsked();
+  peek(-1);
+  if (scene) scene.close();
+  scene = opening = null;
+  stage.classList.remove("live");
+  if (started) openLook();
+}
+sayLook();
 
 /* ---- The place's games, before they are asked. */
 let gathering = 0, keptThen = "";

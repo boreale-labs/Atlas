@@ -145,7 +145,9 @@ jobs:
           sleep 2
           status=0
           SITE=http://localhost:8000 npm run smoke || status=$?
-          for engine in chromium webkit; do SITE=http://localhost:8000 npm run pace -- "$engine" || status=$?; done
+          for engine in chromium webkit; do
+            for look in sky peaks; do SITE=http://localhost:8000 npm run pace -- "$engine" "$look" || status=$?; done
+          done
           kill "$server"
           exit "$status"
 
