@@ -27,6 +27,7 @@ import urllib.parse
 
 import build
 import common
+import critics
 import features
 
 GOG = "gog"
@@ -36,13 +37,9 @@ QUERY = """
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
 PREFIX schema: <http://schema.org/>
-PREFIX p: <http://www.wikidata.org/prop/>
-PREFIX ps: <http://www.wikidata.org/prop/statement/>
-PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
-SELECT ?tid ?item ?links ?article ?score ?count WHERE {
+SELECT ?tid ?item ?links ?article WHERE {
   ?item wdt:P2725 ?tid; wikibase:sitelinks ?links.
   OPTIONAL { ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. }
-  OPTIONAL { ?item p:P444 ?statement. ?statement ps:P444 ?score. OPTIONAL { ?statement pq:P7887 ?count } }
 }
 """
 QLEVER = "https://qlever.dev/api/wikidata"
@@ -167,18 +164,20 @@ def catalog(src, out_dir, previous_dir, today):
     report = []
     found = catalog_games(src)
     rows, known = known_of(src)
-    critics = build.reviews(rows, ident=slug_of)
     qids = {}
     for b in rows:
         slug = slug_of(b["tid"]["value"])
         if slug and slug not in qids:
             qids[slug] = b["item"]["value"].rsplit("/", 1)[-1]
     games = {str(p["id"]): entry(p, qids.get((p.get("slug") or "").lower())) for p, _ in found}
+    scores = critics.of(critics.read(src, GOG), {pid: g["qid"] for pid, g in games.items() if g.get("qid")})
+    print(f"gog: {critics.attach(games, scores)} games with critics' scores", file=sys.stderr)
+    by_slug = {games[pid]["slug"]: score for pid, score in scores.items()}
     ranks = {str(p["id"]): rank for p, rank in found}
     starts, end = build.months(today)
     slugs = {g["slug"] for g in games.values()}
     read = build.views_from({s: known[s] for s in known if s in slugs}, src("wikipedia/monthly.json").get("pages") or {})
-    table = popular({s: known[s] for s in known if s in slugs}, critics, read, games, ranks)
+    table = popular({s: known[s] for s in known if s in slugs}, critics.weighed(by_slug), read, games, ranks)
     first = int(today.strftime("%Y%m%d"))
     last = int((today + datetime.timedelta(days=UPCOMING_DAYS)).strftime("%Y%m%d"))
     coming = {pid: [g["release"], g["name"]] for pid, g in sorted(games.items(), key=lambda kv: int(kv[0]))
@@ -189,7 +188,7 @@ def catalog(src, out_dir, previous_dir, today):
         return {"platform": GOG, "generated": today.isoformat(), **extra, "schema": common.SCHEMA, "source": source,
                 "games": entries}
     by_id = lambda d: dict(sorted(d.items(), key=lambda kv: int(kv[0])))   # noqa: E731
-    common.publish(out_dir, f"platforms/{GOG}/games.json", payload("GOG's catalog, Wikidata (P2725)", by_id(games)),
+    common.publish(out_dir, f"platforms/{GOG}/games.json", payload("GOG's catalog, Wikidata (P2725, P444)", by_id(games)),
                    previous_dir, report)
     common.publish(out_dir, f"platforms/{GOG}/popular.json", payload(
         "Wikidata (P2725, sitelinks, P444 with P7887), Wikimedia pageviews (en.wikipedia), GOG's reviews and trending",

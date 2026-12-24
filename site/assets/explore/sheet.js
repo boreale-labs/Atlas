@@ -110,7 +110,7 @@ export function renderSheet(m, backHref, views) {
     return a;
   } };
   const trailers = ((m.wd || {}).yt || []).filter((id) => /^[\w-]{11}$/.test(id)), similar = similarRow(m);
-  const main = el("div", { class: "g-main" }, ...[figures(es), part("wide pics", "", gallery(shown.shots)), trailers.length ? part("film", "", trailerPlayer(trailers[0])) : null, about(m),
+  const main = el("div", { class: "g-main" }, ...[figures(es, views ? views.all : es), part("wide pics", "", gallery(shown.shots)), trailers.length ? part("film", "", trailerPlayer(trailers[0])) : null, about(m),
     seriesRow(m, es), similar, studioRow(m), reading(es), traits(m, es[0].p || from || PLATFORMS[0])].filter(Boolean));
   const side = el("div", { class: "g-side" }, ...[whereToPlay(views ? views.all : es, on, key), sheetFacts(m, es), standing(es, multi), editions(m, es), outside(m, es)].filter(Boolean));
   sheet.append(bar, head, el("div", { class: "g-cols" }, main, side));

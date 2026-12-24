@@ -29,6 +29,7 @@ import urllib.parse
 
 import build
 import common
+import critics
 import features
 
 STEAM = "steam"
@@ -36,13 +37,9 @@ QUERY = """
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
 PREFIX schema: <http://schema.org/>
-PREFIX p: <http://www.wikidata.org/prop/>
-PREFIX ps: <http://www.wikidata.org/prop/statement/>
-PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
-SELECT ?tid ?item ?links ?article ?score ?count WHERE {
+SELECT ?tid ?item ?links ?article WHERE {
   ?item wdt:P1733 ?tid; wikibase:sitelinks ?links.
   OPTIONAL { ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. }
-  OPTIONAL { ?item p:P444 ?statement. ?statement ps:P444 ?score. OPTIONAL { ?statement pq:P7887 ?count } }
 }
 """
 QLEVER = "https://qlever.dev/api/wikidata"
@@ -248,16 +245,16 @@ def consolidate(src, out_dir, previous_dir, today):
     report = []
     rows = common.bindings(src("wikidata/steam.json").get("rows") or [])
     known = build.games(rows, ident=app_id)
-    critics = build.reviews(rows, ident=app_id)
-    print(f"steam: {len(known)} apps in Wikidata, {len(critics)} with critics' scores", file=sys.stderr)
+    print(f"steam: {len(known)} apps in Wikidata", file=sys.stderr)
     played = src("steam-store/most-played.json").get("items") or {}
     tags = {int(k): v for k, v in (src("steam-store/tags.json").get("items") or {}).items()}
     games = store_games(src, known, played)
-    print(f"steam: {len(games)} games", file=sys.stderr)
+    scores = critics.of(critics.read(src, STEAM), {app: g["qid"] for app, g in games.items() if g.get("qid")})
+    print(f"steam: {len(games)} games, {critics.attach(games, scores)} with critics' scores", file=sys.stderr)
     starts, end = build.months(today)
     read = build.views_from({app: known[app] for app in games if app in known},
                             src("wikipedia/monthly.json").get("pages") or {})
-    table = popular(known, critics, read, games, played)
+    table = popular(known, critics.weighed(scores), read, games, played)
 
     def payload(source, entries, **extra):
         return {"platform": STEAM, "generated": today.isoformat(), **extra,
@@ -267,7 +264,7 @@ def consolidate(src, out_dir, previous_dir, today):
     with_achievements(games, kept, src("steam-achievements/apps.json").get("games") or {})
     used = {t for app in kept for t in games[app].get("tags", [])}
     common.publish(out_dir, f"platforms/{STEAM}/games.json", payload(
-        "Steam's store (GetItems, GetTagList), Wikidata (P1733)",
+        "Steam's store (GetItems, GetTagList), Wikidata (P1733, P444)",
         {app: games[app] for app in sorted(kept, key=int)},
         tags={str(t): tags[t] for t in sorted(used) if t in tags}), previous_dir, report)
     common.publish(out_dir, f"platforms/{STEAM}/popular.json", payload(

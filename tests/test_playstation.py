@@ -56,6 +56,9 @@ SOURCES = {
         link("Q900001", "P12332", "10900001"), link("Q900001", "P5944", "UP0001-CUSA00001_00-LANTERNTALE00000"),
         link("Q900001", "P5971", "EP0001-PPSA00001_00-LANTERNTALE00000"), link("Q900001", "P1733", "900010"),
         link("Q900003", "P11072", "0100000000030000")]},
+    "wikidata/critics.json": {"rows": [
+        {"game": E + "Q900001", "by": E + "Q21039459", "score": "84/100", "count": "31", "method": E + "Q114712322", "on": ""},
+        {"game": E + "Q900009", "by": E + "Q21039459", "score": "60/100", "count": "12", "method": E + "Q114712322", "on": ""}]},
     "wikipedia/monthly.json": {"pages": {"Lantern_Tale": [900, 1000, 3000], "Ember_Vale": [10, 10, 20]}},
 }
 src = lambda name: SOURCES.get(name, {})   # noqa: E731
@@ -132,6 +135,10 @@ class Machines(unittest.TestCase):
                 self.assertEqual(body["schema"], common.SCHEMA)
                 self.assertEqual(schemas.errors(body, schemas.KINDS[name]), [], name)
             self.assertEqual(ps5["upcoming"]["games"], {"Q900003": [20270220, "Ember Vale"]})
+            self.assertEqual(ps5["games"]["games"]["Q900001"]["critics"], [84, 31, "OpenCritic"])
+            self.assertEqual(ps5["popular"]["games"]["Q900001"][2], 84)
+            self.assertNotIn("critics", ps5["games"]["games"]["Q900003"])
+            self.assertNotIn("Q900009", ps5["popular"]["games"])                    # not a game of the machine
             self.assertGreater(ps5["popular"]["games"]["Q900001"][0], ps5["popular"]["games"]["Q900003"][0])
             self.assertEqual(ps5["similar"]["games"]["Q900001"][0][0], "Q900003")   # the same series
             self.assertNotIn("PlayStation Store", ps5["games"]["source"])   # Wikidata's ids, nothing of the store

@@ -56,6 +56,7 @@ import urllib.error
 import urllib.parse
 
 import common
+import critics
 import editions
 import features
 import igdb
@@ -66,13 +67,11 @@ from common import (AGENT, GUARD_FLOOR, GUARD_KEEP, MAX_WAIT, SCHEMA, SPARQL, co
                     publish, scale, sparql, summary, write)
 
 # One query (Wikidata's service may allow one a minute): each game with a
-# Switch title id, its sitelinks and English page, and each of its critics'
-# scores with the number of reviews behind it (a row each).
+# Switch title id, its sitelinks and English page.
 QUERY = """
-SELECT ?tid ?game ?links ?article ?score ?count WHERE {
+SELECT ?tid ?game ?links ?article WHERE {
   ?game wdt:P11072 ?tid; wikibase:sitelinks ?links.
   OPTIONAL { ?article schema:about ?game; schema:isPartOf <https://en.wikipedia.org/>. }
-  OPTIONAL { ?game p:P444 ?statement. ?statement ps:P444 ?score. OPTIONAL { ?statement pq:P7887 ?count } }
 }
 """
 VIEWS = ("https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/"
@@ -127,49 +126,6 @@ def qids(bindings, ident=None):
         if tid not in best or rank < best[tid][0]:
             best[tid] = (rank, item)
     return {tid: item for tid, (_, item) in best.items()}
-
-
-def score_of(text):
-    """A critics' score as Wikidata writes it ("84%", "8.5/10", "80/100") on 0..100, or None."""
-    m = re.match(r"^\s*([0-9]+(?:\.[0-9]+)?)\s*(%|/\s*([0-9]+(?:\.[0-9]+)?))?\s*$", text or "")
-    if not m:
-        return None
-    value = float(m.group(1))
-    if m.group(2) == "%":
-        top = 100.0
-    elif m.group(3):
-        top = float(m.group(3))
-    else:
-        return None
-    if top <= 0 or value < 0 or value > top:
-        return None
-    return value * 100.0 / top
-
-
-def count_of(text):
-    """A number of reviews; 0 for Wikidata's "unknown value" (a blank node's
-    address) or anything else that is not a number."""
-    try:
-        return max(0, int(float(text)))
-    except (TypeError, ValueError, OverflowError):
-        return 0
-
-
-def reviews(bindings, ident=None):
-    """{title id: (reviews, critics' score)}: the most reviews any of its
-    scores counts, and the score that counts the most reviews."""
-    ident = ident or base_id
-    out = {}
-    for b in bindings:
-        tid = ident(b["tid"]["value"])
-        score = score_of(b["score"]["value"]) if "score" in b else None
-        if not tid or score is None:
-            continue
-        count = count_of(b["count"]["value"]) if "count" in b else 0
-        old = out.get(tid, (0, 0.0))
-        if count > old[0] or (old[1] == 0 and count == old[0]):
-            out[tid] = (count, score)
-    return out
 
 
 def months(today):
@@ -254,17 +210,17 @@ def read_views(known, starts, end):
     return views_from(known, fetch_views(best, starts, end))
 
 
-def popular(known, critics, read, steam=None, igdb_popularity=None):
+def popular(known, reviewed_by, read, steam=None, igdb_popularity=None):
     """{title id: [score, trend, critics' score]}, the games scored above 0."""
     steam = steam or {}
     igdb_popularity = igdb_popularity or {}
     most_steam = max((s["positive"] + s["negative"] for s in steam.values()), default=0)
     most_links = max((links for links, _ in known.values()), default=1)
-    most_reviews = max((n for n, _ in critics.values()), default=1)
+    most_reviews = max((n for n, _ in reviewed_by.values()), default=1)
     most_views = max([c[-1] for c in read.values()] + [1])
     table = {}
     for tid, (links, article) in sorted(known.items()):
-        reviewed, critic = critics.get(tid, (0, 0.0))
+        reviewed, critic = reviewed_by.get(tid, (0, 0.0))
         counts = read.get(article) if article else None
         if read:
             # Views read: they weigh most; a game whose page was not read
@@ -424,9 +380,9 @@ def consolidate(src, out_dir, previous_dir, today):
     rows = common.bindings(src("wikidata/switch.json").get("rows") or [])
     known = games(rows)
     print(f"{len(known)} games with a Switch title id", file=sys.stderr)
-    critics = reviews(rows)
-    print(f"{len(critics)} with critics' scores", file=sys.stderr)
     items = qids(rows)
+    scores = critics.of(critics.read(src, SWITCH), items)
+    print(f"{len(scores)} with critics' scores", file=sys.stderr)
     print(f"{len(items)} with a Wikidata item", file=sys.stderr)
     read = views_from(known, src("wikipedia/monthly.json").get("pages") or {})
 
@@ -449,6 +405,8 @@ def consolidate(src, out_dir, previous_dir, today):
         if tid in releases:
             entry["release"] = releases[tid]       # as the other platforms' games have it: the sheet's date, the lists by year
         entry.update(game_traits.get(tid, {}))
+        if tid in scores:
+            entry["critics"] = scores[tid]
         if tid in found["ratings"]:
             entry["igdb_rating"] = found["ratings"][tid]
         if tid in found["covers"]:
@@ -460,7 +418,7 @@ def consolidate(src, out_dir, previous_dir, today):
         table[tid] = entry
     publish(out_dir, f"platforms/{SWITCH}/games.json", {
         "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(),
-        "source": "blawar/titledb (names), Wikidata (P179, P178, P123, P136, P404, P1733), Steam's store, SteamSpy"
+        "source": "blawar/titledb (names), Wikidata (P179, P178, P123, P136, P404, P1733, P444), Steam's store, SteamSpy"
                   + (" and IGDB" if found["traits"] else ""),
         "games": table}, previous_dir, report)
     # The covers alone: a console draws its games without reading all of games.json.
@@ -499,7 +457,7 @@ def consolidate(src, out_dir, previous_dir, today):
         "views": bool(read),
         "source": "Wikidata (P11072, sitelinks, P444 with P7887), Wikimedia pageviews (en.wikipedia), Steam's store"
                   + (" and IGDB" if found["popularity"] else ""),
-        "games": popular(known, critics, read, steam, found["popularity"])}, previous_dir, report)
+        "games": popular(known, critics.weighed(scores), read, steam, found["popularity"])}, previous_dir, report)
 
     publish(out_dir, f"platforms/{SWITCH}/upcoming.json", {
         "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(),

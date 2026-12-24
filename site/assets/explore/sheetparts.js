@@ -15,19 +15,38 @@ const mean = (xs) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
 const bestKnown = (es) => es.filter((e) => e.popular).sort((x, y) => y.popular[0] - x.popular[0])[0];
 export const criticsOf = (es) => { const c = es.map((e) => (e.popular ? e.popular[2] : 0)).filter(Boolean); return c.length ? mean(c) : 0; };
 
+// What the players of the game's stores gave it: { sum, n, from }. A console whose store Atlas has no reviews of (the
+// PlayStation's, the Switch's) shows Steam's for the same game, said to be the PC's.
+function storeReviews(es, all) {
+  const add = (rows) => rows.reduce((o, [store, [n, p]]) => ({ sum: o.sum + n * p, n: o.n + n, from: o.from.includes(store) ? o.from : [...o.from, store] }), { sum: 0, n: 0, from: [] });
+  const own = add(es.flatMap((e) => [e.reviews, e.rating].filter((r) => r && r[0]).map((r) => [storeName(e.p), r])));
+  if (own.n) return own;
+  const pc = all.find((e) => e.p === "steam" && e.reviews && e.reviews[0]), spied = es.map((e) => e.steam).find((x) => x && x.positive + x.negative > 0);
+  if (pc) return add([["Steam (PC)", pc.reviews]]);
+  return spied ? add([["Steam (PC)", [spied.positive + spied.negative, (100 * spied.positive) / (spied.positive + spied.negative)]]]) : own;
+}
+
 // Three figures at most: the critics, the players (the stores' reviews together, else IGDB's rating), the renown.
-export function figures(es) {
-  const list = [], critics = criticsOf(es), best = bestKnown(es);
-  let n = 0, sum = 0;
-  for (const e of es) for (const r of [e.reviews, e.rating]) if (r && r[0]) { n += r[0]; sum += r[0] * r[1]; }
+// The first two say whose they are and how many reviews they rest on. `all`: the game's platforms, when `es` is one of them.
+export function figures(es, all = es) {
+  const list = [], best = bestKnown(es), store = storeReviews(es, all);
+  const press = es.map((e) => e.critics).filter(Boolean).sort((x, y) => y[1] - x[1])[0];
   const voters = es.filter((e) => e.igdb_rating && e.igdb_rating[1] >= 20).sort((x, y) => y.igdb_rating[1] - x.igdb_rating[1])[0];
   const short = new Intl.NumberFormat(LANG, { notation: "compact", maximumSignificantDigits: 3 });
-  if (critics) list.push([critics, "", t("x_critics"), "/ 100", t("x_critics_help")]);
-  if (n) list.push([Math.round(sum / n), "%", t("x_players"), t("x_review_count", { n: short.format(n) }), t("x_pooled", { p: num(Math.round(sum / n)), n: num(n) })]);
-  else if (voters) list.push([voters.igdb_rating[0], "", t("x_players"), "/ 100", t("x_players_help", { n: num(voters.igdb_rating[1]) })]);
-  if (best && best.popular[0]) list.push([best.popular[0], "", t("x_score"), "/ 100", t("x_score_help")]);
+  const of = (n) => t("x_review_count", { n: short.format(n) });
+  if (press) {
+    // Only Metacritic's average is one machine's: the others count the reviews of the game on all of them.
+    const wide = es.length === 1 && press[2] !== "Metacritic" ? t("x_critics_wide") : "";
+    list.push([press[0], "", t("x_critics"), ["/ 100", press[2], of(press[1]), wide], t("x_critics_from", { source: press[2], n: num(press[1]) })]);
+  }
+  if (store.n) {
+    const p = Math.round(store.sum / store.n);
+    list.push([p, "%", t("x_players"), [store.from.join(", "), of(store.n)], t("x_pooled", { p: num(p), n: num(store.n) })]);
+  } else if (voters) list.push([voters.igdb_rating[0], "", t("x_players"), ["/ 100", "IGDB", of(voters.igdb_rating[1])], t("x_players_help", { n: num(voters.igdb_rating[1]) })]);
+  if (best && best.popular[0]) list.push([best.popular[0], "", t("x_score"), ["/ 100"], t("x_score_help")]);
   return list.length ? el("dl", { class: "g-figs" }, ...list.map(([v, unit, label, small, help]) => el("div", { title: help },
-    el("dt", { text: label }), el("dd", {}, el("b", {}, el("span", { "data-count": String(v), text: num(v) }), unit ? `\u00a0${unit}` : null), el("small", { text: small }))))) : null;
+    el("dt", { text: label }), el("dd", {}, el("b", {}, el("span", { "data-count": String(v), text: num(v) }), unit ? `\u00a0${unit}` : null),
+      el("small", {}, ...small.filter(Boolean).map((text) => el("span", { text }))))))) : null;
 }
 
 // Where and when: a row a platform, the oldest first; the ones nothing is known of but that they have the game share one.
