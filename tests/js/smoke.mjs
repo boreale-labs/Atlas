@@ -51,8 +51,15 @@ try {
   assert.equal(await first.textContent(), best, "the search finds the game by its name");
   await up.keyboard.press("Escape");
   await up.locator("#ks-platform").click();
-  await up.locator(".ks-pick li:nth-child(2) button").click();
+  // The platforms by family: a family is a choice, and so is each of its platforms, under its chevron.
+  await up.locator(".ks-fam > button").first().click();
+  assert.match(up.url(), /#all\/home\?family=pc$/, "the address keeps the family");
+  const family = await up.locator("#ks-count").textContent();
+  await up.locator("#ks-platform").click();
+  await up.locator(".ks-fam .ks-open").first().click();
+  await up.locator("#ks-fam-pc button").first().click();
   assert.match(up.url(), /#all\/home\?platform=[\w-]+$/, "the address keeps the platform");
+  await up.waitForFunction((n) => document.getElementById("ks-count").textContent !== n, family);
   await up.locator("#ks-stage").focus();
   await up.keyboard.press("+");
   await up.waitForURL(/&years=\d{4}-\d{4}$/);
@@ -112,7 +119,8 @@ try {
   assert.equal(await up.locator(".ks-pills").isVisible(), false, "the sentence stands for the filters' buttons");
   for (const [kind, name] of [["Platform", /Steam/], ["Year", /2010/]]) {
     await up.locator(`.ks-word[data-none=${kind}]`).click();
-    await up.locator(".ks-pick li button", { hasText: name }).first().click();
+    if (kind === "Platform") await up.locator("[aria-controls=ks-fam-pc]").click();
+    await up.locator(kind === "Platform" ? "#ks-fam-pc button" : ".ks-pick li button", { hasText: name }).first().click();
     await up.waitForFunction((k) => document.activeElement.matches(`.ks-word[data-none=${k}]`), kind);
   }
   assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from the 2010s on Steam.");

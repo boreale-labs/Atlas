@@ -2,7 +2,7 @@
 // the browser, and the words that go with each. The sky is what opens when nothing was chosen; another look is a line
 // here, its module and its `x_look_<name>`, `x_<name>_…` texts.
 import { S, labelOf, t } from "./core.js";
-import { storeName } from "./platforms.js";
+import { choiceName } from "./platforms.js";
 
 export const LOOKS = {
   sky: { icon: "sparkles", open: () => import("./sky.js"), line: "x_sky_line", short: "x_sky_short", stage: "x_sky_stage", all: "x_place_all" },
@@ -32,14 +32,15 @@ export const allIn = () => t(LOOKS[look].all);
 // "years") on those that can be changed. Every language has its own sentence for each place (x_say_<place>), in its own
 // order, and its own words for each genre, article and case included (x_say_g_<genre>): nothing is put together here but
 // whole phrases. In a phrase, [ ] holds what can be pressed. `years`: [first, last] or null.
+const OWN_WORDS = { arcade: "x_say_on_arcade", "family:computers": "x_say_on_computers" };      // the ones that are no brand
 export function sayingOf({ place = "all", shared = false, platform = "", genre = "", years = null }) {
   const [a, b] = years || [], decade = years && a % 10 === 0 && b === a + 9;
   const phrases = {
     genre: S[`x_say_g_${genre || "any"}`] || `[${labelOf("genres", genre)}]`,
-    platform: t(!platform ? "x_say_on_any" : platform === "arcade" ? "x_say_on_arcade" : "x_say_on"),
+    platform: t(!platform ? "x_say_on_any" : OWN_WORDS[platform] || "x_say_on"),
     years: t(!years ? "x_say_in_any" : decade ? "x_say_in_decade" : a === b ? "x_say_in_year" : "x_say_in_span"),
   };
-  const values = { name: storeName(platform), y: a, a, b }, out = [];
+  const values = { name: choiceName(platform), y: a, a, b }, out = [];
   const add = (text, kind) => {
     const full = text.replace(/\{(\w+)\}/g, (_, k) => values[k]), last = out.at(-1);
     if (!full) return;

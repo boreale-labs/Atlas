@@ -26,15 +26,25 @@ export const miniRing = (v, label) => el("span", { class: `mini-ring ${toneOf(v)
 export const gameHref = (kind, ref) => (kind === "u" ? `#game/${encodeURIComponent(ref)}` : `#${kind}/game/${encodeURIComponent(ref)}`);
 export const storeName = (p) => (p === "steam" ? "Steam" : STORE_NAMES[p] || S._names[p] || p);
 
+// The families (tools/platforms.py): the PC's stores, a maker's consoles. What the first page's lists are asked by is one
+// value, a platform's id or "family:<id>"; in the address, `platform=<id>` or `family=<id>`. "other" holds the machines
+// of no family: a heading, not a choice.
+export const FAMILIES = Object.entries(S._families || {}).map(([id, f]) => ({ id, ...f, value: id === "other" ? "" : `family:${id}` }));
+const familyOf = (value) => (value ? FAMILIES.find((f) => f.value === value) : undefined);
+export const membersOf = (value) => { const f = familyOf(value); return f ? f.ids : [value]; };
+export const askedAs = (value) => (familyOf(value) ? ["family", familyOf(value).id] : ["platform", value]);
+// Its name where a platform is chosen: Xbox is the family's there, and the Microsoft Store's own line says which games.
+export const choiceName = (value) => { const f = familyOf(value); return f ? f.name : value === "xbox" ? "Microsoft Store (Xbox)" : storeName(value); };
+
 // The platforms' short names.
 export const SHORT = { switch: "Switch", switch2: "Switch 2", xboxone: "Xbox One", xboxseries: "Xbox Series", steam: "Steam", gog: "GOG", xbox: "Xbox", ps4: "PS4", ps5: "PS5", ps3: "PS3", ps2: "PS2", ps1: "PS1",
   psp: "PSP", psv: "Vita", "3ds": "3DS", nds: "DS", wiiu: "Wii U", wii: "Wii", gamecube: "GameCube", n64: "N64", snes: "SNES", nes: "NES",
-  "xbox-og": "Xbox", xbox360: "360", genesis: "Mega Drive", dreamcast: "Dreamcast", saturn: "Saturn", gb: "Game Boy", gbc: "GBC", gba: "GBA" };
+  epic: "Epic", msstore: "Microsoft Store", "xbox-og": "Xbox", xbox360: "360", genesis: "Mega Drive", dreamcast: "Dreamcast", saturn: "Saturn", gb: "Game Boy", gbc: "GBC", gba: "GBA" };
 // Each platform's own colour, the one its machines and stores are known by (a colour, not a mark); a hue from
 // the id for the others.
 export const TINTS = { switch: "#e60012", switch2: "#ff5a4f", xboxone: "#2f8f2f", xboxseries: "#52b043", "3ds": "#ce181e", nds: "#b8bcc6", wii: "#34bedd", wiiu: "#009ac7", gamecube: "#6a5acd",
   n64: "#2c9a3c", snes: "#8f7fd0", nes: "#e60012", fds: "#e8b400", gb: "#8bac0f", gbc: "#f5b60a", gba: "#5a4fcf",
-  steam: "#1a9fff", gog: "#a649d6", xbox: "#107c10", "xbox-og": "#3fa535", xbox360: "#9bc848",
+  steam: "#1a9fff", epic: "#8a8f98", msstore: "#00a4ef", gog: "#a649d6", xbox: "#107c10", "xbox-og": "#3fa535", xbox360: "#9bc848",
   ps1: "#b7b7b7", ps2: "#2d50c8", ps3: "#5a6e8c", ps4: "#0070d1", ps5: "#2f6ff0", psp: "#6d7c95", psv: "#1f63c6",
   genesis: "#0060a8", sms: "#e03a3e", gamegear: "#3a3d9c", saturn: "#4b5bb5", dreamcast: "#f26f22", segacd: "#2b6cc4",
   neogeo: "#d8a71d", turbografx16: "#ff6a13", atari2600: "#c8102e", colecovision: "#e4572e", c64: "#6c5eb5",
@@ -60,3 +70,14 @@ export const joinedPlay = (es) => {
   const raw = (e) => e.release || e.upcoming || 0;
   return ps4 && ps5 && raw(ps4) === raw(ps5) && JSON.stringify(ps4.popular || null) === JSON.stringify(ps5.popular || null) ? ps4 : null;
 };
+
+// Where a game is, for its line in a list: the platforms asked first ("" for none asked), all of them up to three, two
+// and how many more past that; of a family, up to four of its own. The Microsoft Store's Xbox is not said beside the
+// console the game is on, unless it is what is asked.
+export function namedOn(all, choice) {
+  const asked = choice ? membersOf(choice) : [];
+  const said = asked.length !== 1 && all.some((p) => p === "xboxone" || p === "xboxseries") ? all.filter((p) => p !== "xbox") : all;
+  const mine = said.filter((p) => asked.includes(p)), on = [...mine, ...said.filter((p) => !asked.includes(p))].map(shortName);
+  const n = Math.max(on.length > 3 ? 2 : 3, Math.min(4, mine.length));
+  return { named: on.slice(0, n), more: Math.max(0, on.length - n) };
+}

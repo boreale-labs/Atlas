@@ -145,6 +145,19 @@ test("the sky: the search, the platform and the genre, and how many each has", (
   assert.deepEqual(api.counts("platforms", { among }), [["steam", 3], ["switch", 2]]);
 });
 
+test("the sky: a family is all its platforms' games, each once", () => {
+  const { api } = load({ families: { pc: { name: "PC", ids: ["steam", "gog", "msstore"] }, nintendo: { name: "Nintendo", ids: ["switch", "nes"] }, other: { name: "Others", ids: ["arcade"] } } });
+  const stars = { platforms: ["steam", "gog", "switch", "arcade"], genres: ["puzzle", "racing"], sets: { platforms: [[0, 1], [1, 2], [2], [3]], genres: [[0], [1]] },
+    platformsOf: [0, 1, 2, 3, 0], genresOf: [0, 1, 1, 0, 1], renown: [90, 80, 70, 60, 50] }, names = ["a", "b", "c", "d", "e"];
+  api.setSky({ stars, names, folded: names, n: 5 });
+  assert.deepEqual(api.choose({ platform: "family:pc" }).order, [0, 1, 4]);
+  assert.deepEqual(api.choose({ platform: "family:nintendo", genre: "racing" }).order, [1, 2]);
+  assert.deepEqual(api.choose({ platform: "family:pc", among: [4, 2, 1] }).order, [4, 1], "in a place, its own games");
+  const games = Object.fromEntries(api.counts("platforms", {}));
+  assert.deepEqual(games, { steam: 2, gog: 3, switch: 2, arcade: 1, "family:pc": 3, "family:nintendo": 2 }, "a game of two shops counts once; the machines of no family have no total");
+  assert.deepEqual(api.counts("genres", { platform: "family:pc" }), [["racing", 2], ["puzzle", 1]]);
+});
+
 test("the sentence: written for each language, its words in their case and their order", () => {
   const dir = new URL("../../site/i18n/", import.meta.url), catalogs = Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => [f.slice(0, -5), JSON.parse(readFileSync(new URL(f, dir), "utf8"))]));
   const say = (lang, asked) => load({ texts: catalogs[lang] }).api.sayingOf(asked).map((p) => (p.kind ? `[${p.text}]` : p.text)).join("");
@@ -155,6 +168,7 @@ test("the sentence: written for each language, its words in their case and their
   assert.equal(say("ru", { ...asked, years: [1995, 1995] }), "Ищу [ролевую игру] [1995 года] для [Steam].");
   assert.equal(say("ja", asked), "[1990年代]の[Steam]で遊べる[RPG]を探しています。");
   assert.equal(say("ko", { ...asked, years: [1990, 1994] }), "[1990년~1994년] [Steam]용 [RPG]를 찾고 있습니다.");
+  assert.equal(say("fr", { platform: "family:computers" }), "Je cherche un [jeu] de [n'importe quelle année] sur [micro-ordinateur].");
   assert.equal(say("en-US", { platform: "arcade", place: "mine", shared: true }), "Among these stars, I'm looking for a [game] from [any year] in the [arcades].");
   // Whole in every catalog: a sentence for each place with its three words (no year for the games to come), one word to
   // press in each phrase, and a phrase for each genre there is.

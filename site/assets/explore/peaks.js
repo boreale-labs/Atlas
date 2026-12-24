@@ -6,7 +6,7 @@
 // so that nearer the old machines grow. A game counts at its first release, wherever that was: the few that are older
 // than the machine make no foothill (FOOT). Flat, one canvas, and drawn only when something moves.
 import { $, el, num } from "./core.js";
-import { shortName } from "./platforms.js";
+import { membersOf, shortName } from "./platforms.js";
 import { NO_DAY, choose, sky } from "./skydata.js";
 import { DAWN, FIRST, LAST, REST, STILL, WHOLE, between, clockOf, glide, settle, tripOver, writerOf } from "./skytrip.js";
 
@@ -53,7 +53,7 @@ export function openScene(stage, host) {
   let depth = peaks, genre = null, risen = 0, lights = [], lit = 0, shown = [], tags = [], tallest = 1;
 
   const clock = clockOf({ paint, woken: stir }), { move, wake } = clock;
-  const asked = () => (choice && choice.platform ? S.platforms.indexOf(choice.platform) : -1);
+  let mine = [];           // the mountains asked for: a platform's, or all of a family's
   const trip = tripOver(stage, host, clock, { box: () => box, home, near: () => home() !== WHOLE, nearest, point, pointed: () => pointed, spot, over, press }, signal), { X, dayAt } = trip;
 
   /* ---- Where things stand. */
@@ -91,7 +91,7 @@ export function openScene(stage, host) {
 
   /* ---- Which mountains: the highest of each part of the years on screen, then the highest. */
   function pickShown() {
-    const small = phone(), parts = small ? 5 : 8, most = small ? 8 : 15, mine = asked(), best = [];
+    const small = phone(), parts = small ? 5 : 8, most = small ? 8 : 15, best = [];
     const k0 = Math.max(0, Math.floor((dayAt(box.left) - FIRST) / BIN)), k1 = Math.min(BINS - 1, Math.ceil((dayAt(box.right) - FIRST) / BIN));
     tallest = 0.5;
     for (const m of peaks) {
@@ -102,8 +102,8 @@ export function openScene(stage, host) {
       if (top > 0) best.push([m, top, Math.min(parts - 1, Math.floor(((at - k0) / (k1 - k0 + 1)) * parts))]);
     }
     best.sort((a, b) => b[1] - a[1]);
-    const keep = new Set(mine >= 0 ? [peaks[mine]] : []), had = new Set();
-    for (const [m, , part] of best) if (!had.has(part)) { had.add(part); keep.add(m); }
+    const keep = new Set(mine.length === 1 ? [peaks[mine[0]]] : best.filter(([m]) => mine.includes(m.seed)).slice(0, most - 2).map(([m]) => m)), had = new Set();
+    for (const [m, , part] of best) if (!had.has(part) && keep.size < most) { had.add(part); keep.add(m); }
     for (const [m] of best) if (keep.size < most) keep.add(m);
     return keep;
   }
@@ -111,7 +111,7 @@ export function openScene(stage, host) {
   /* ---- The drawing. */
   function paint() {
     if (!box || !choice) return false;
-    const look = DAWN.matches ? DAWN_LOOK : NIGHT_LOOK, keep = pickShown(), mine = asked(), view = trip.view(), pace = (view[1] - view[0]) / (box.right - box.left);
+    const look = DAWN.matches ? DAWN_LOOK : NIGHT_LOOK, keep = pickShown(), view = trip.view(), pace = (view[1] - view[0]) / (box.right - box.left);
     let fading = false;
     const toward = (now, to) => { const v = STILL.matches ? to : now + between(to - now, -0.09, 0.09); if (Math.abs(v - to) > 0.001) { fading = true; return v; } return to; };
     pen.clearRect(0, 0, W, H);
@@ -119,8 +119,8 @@ export function openScene(stage, host) {
     // A point every few pixels, at the same days whatever is on screen: the ridges do not shiver as they go by.
     let grid = YEAR / 128;
     while (grid / pace < (phone() ? 4 : 3)) grid *= 2;
-    shown = depth.filter((m) => { m.on = toward(m.on, keep.has(m) ? 1 : 0); m.pick = toward(m.pick, m.seed === mine ? 1 : m.seed === hovered ? 0.35 : 0); return m.on > 0; });
-    const from = Math.floor(dayAt(-12) / grid) * grid, until = dayAt(W + 12), others = mine >= 0 ? 0.45 : 0, step = grid / pace;
+    shown = depth.filter((m) => { m.on = toward(m.on, keep.has(m) ? 1 : 0); m.pick = toward(m.pick, mine.includes(m.seed) ? 1 : m.seed === hovered ? 0.35 : 0); return m.on > 0; });
+    const from = Math.floor(dayAt(-12) / grid) * grid, until = dayAt(W + 12), others = mine.length ? 0.45 : 0, step = grid / pace;
     shown.forEach((m, k) => {
       const start = Math.max(from, Math.floor((FIRST + (m.from - 1) * BIN) / grid) * grid), end = Math.min(until, FIRST + (m.till + 2) * BIN + grid), x0 = X(start);
       let top = 0, at = 0;
@@ -134,12 +134,12 @@ export function openScene(stage, host) {
       if (top) m.summit = [at, top];
       drawPeak(m, k / Math.max(1, shown.length - 1), look, others * (1 - m.pick), grid);
     });
-    // The one asked comes in front of the others.
-    if (mine >= 0 && peaks[mine].on && peaks[mine].len) drawPeak(peaks[mine], 1, look, 0, grid, peaks[mine].pick);
+    // The ones asked come in front of the others.
+    for (const m of shown) if (mine.includes(m.seed) && m.on && m.len) drawPeak(m, 1, look, 0, grid, m.pick);
     drawWater(look);
     writer.years({ view, box, X, ink: look.ink, warm: look.warm, light: DAWN.matches });
     drawLights(look);
-    drawNames(look, mine);
+    drawNames(look);
     sun.style.transform = `translate(${between(X(sky.today), -400, W + 400)}px,${box.shore}px) scale(4)`;
     return fading;
   }
@@ -255,8 +255,8 @@ export function openScene(stage, host) {
   }
   // The highest of a game's mountains at its day, or the one asked: also one too low to be among those drawn.
   function slope(i) {
-    const mine = asked(), view = trip.view(), pace = (view[1] - view[0]) / (box.right - box.left);
-    return Math.max(...S.sets.platforms[S.platformsOf[i]].map((k) => (mine < 0 || k === mine ? ridge(peaks[k], S.at[i], pace) : 0)));
+    const view = trip.view(), pace = (view[1] - view[0]) / (box.right - box.left);
+    return Math.max(...S.sets.platforms[S.platformsOf[i]].map((k) => (!mine.length || mine.includes(k) ? ridge(peaks[k], S.at[i], pace) : 0)));
   }
   function spot(i) {
     const g = lights.find((v) => v.i === i);
@@ -266,11 +266,11 @@ export function openScene(stage, host) {
   }
 
   /* ---- The names: the mountains', on their summits, then the best known lights'. */
-  function drawNames(look, mine) {
+  function drawNames(look) {
     const small = phone(), font = `600 ${small ? 13 : 15}px Figtree, sans-serif`, light = `500 ${small ? 12 : 14}px Figtree, sans-serif`, taken = [], clash = (r) => taken.some((b) => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]);
     const write = (text, x, y, f, ink) => { pen.font = f; pen.strokeText(text, x, y); pen.fillStyle = ink; pen.fillText(text, x, y); };
     pen.textBaseline = "alphabetic"; pen.textAlign = "center"; pen.lineJoin = "round"; pen.lineWidth = 4; pen.strokeStyle = look.halo;
-    const first = (m) => (m.seed === mine ? 2 : m.seed === hovered ? 1 : 0);
+    const first = (m) => (mine.includes(m.seed) ? 2 : m.seed === hovered ? 1 : 0);
     tags = [];
     const tall = small ? 17 : 36, tip = small ? 14 : 30;
     for (const m of shown.filter((m) => m.summit && (first(m) || (m.summit[1] > 5 && m.summit[0] > box.left + 6 && m.summit[0] < box.right - 6))).sort((a, b) => first(b) - first(a) || b.summit[1] - a.summit[1])) {
@@ -290,7 +290,7 @@ export function openScene(stage, host) {
         }
         taken.push(r);
         tags.push([m, r]);
-        const ink = m.seed === mine ? (DAWN.matches ? "rgb(0,92,75)" : "rgb(120,240,212)") : `rgb(${look.ink})`;
+        const ink = mine.includes(m.seed) ? (DAWN.matches ? "rgb(0,92,75)" : "rgb(120,240,212)") : `rgb(${look.ink})`;
         write(m.name, x, small ? y : y - tip + 13, font, ink);
         if (!small) write(count, x, y, light, `rgba(${look.ink},.85)`);
         break;
@@ -331,11 +331,11 @@ export function openScene(stage, host) {
   }
   // A press on a mountain asks for its games; on the one asked, or beside them all, for every platform again.
   function press(x, y) {
-    const m = peakAt(x, y), mine = asked();
-    if (!m && mine < 0) return false;
+    const m = peakAt(x, y);
+    if (!m && !mine.length) return false;
     point(-1);
     host.peek(-1);
-    host.platform(m && m.seed !== mine ? m.p : "");
+    host.platform(m && !(mine.length === 1 && m.seed === mine[0]) ? m.p : "");
     return true;
   }
 
@@ -343,9 +343,9 @@ export function openScene(stage, host) {
   // The years to open on: the platform's own with some of its neighbours', the lights', else all of them.
   function home() {
     if (!choice) return WHOLE;
-    const m = peaks[asked()];
     let a = Infinity, b = -Infinity;
-    if (m && m.to) m.to.forEach((v, k) => { if (v > m.high * 0.03) { a = Math.min(a, FIRST + k * BIN); b = Math.max(b, FIRST + (k + 1) * BIN); } });
+    const high = Math.max(...mine.map((k) => peaks[k].high));
+    if (mine.length) for (const k of mine) (peaks[k].to || []).forEach((v, k) => { if (v > high * 0.03) { a = Math.min(a, FIRST + k * BIN); b = Math.max(b, FIRST + (k + 1) * BIN); } });
     else for (const g of lights) { a = Math.min(a, S.at[g.i]); b = Math.max(b, S.at[g.i]); }
     if (b < a) return WHOLE;
     const size = Math.max(YEAR * 16, (b - a) * 1.5), mid = (a + b) / 2;
@@ -354,6 +354,7 @@ export function openScene(stage, host) {
   function show(next, range) {
     const opened = !choice;
     choice = next;
+    mine = next.platform ? membersOf(next.platform).map((p) => S.platforms.indexOf(p)).filter((k) => k >= 0) : [];
     pointed = -1;
     if (genre !== next.genre) {
       genre = next.genre;

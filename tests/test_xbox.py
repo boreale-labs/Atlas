@@ -35,7 +35,19 @@ class Xbox(unittest.TestCase):
             "name": "Amber Lantern", "qid": "Q900001", "release": 20201023, "rating": [463, 84],
             "gamepass": ["console", "pc"], "developers": [["name:lantern works", "Lantern Works"]],
             "publishers": [["name:tiny owl", "Tiny Owl"]],
-            "genres": [["genre:action & adventure", "Action & adventure"], ["genre:platformer", "Platformer"]]})
+            "genres": [["genre:action & adventure", "Action & adventure"], ["genre:platformer", "Platformer"]],
+            "devices": ["pc", "xbox"]})
+
+    def test_where_it_runs(self):
+        def on(platforms, gamepass=()):
+            made = product(A, "Amber Lantern")
+            made["Properties"]["Platforms"] = platforms
+            return xbox.entry(made, None, gamepass).get("devices")
+        self.assertEqual(on(["Windows.Desktop"]), ["pc"])
+        self.assertEqual(on(["Windows.Xbox"]), ["xbox"])
+        self.assertEqual(on(["Windows.Xbox", "Windows.Desktop"]), ["pc", "xbox"])
+        self.assertEqual(on([], ["console"]), ["xbox"])            # a bundle has no package: the Game Pass says
+        self.assertIsNone(on([]))                                  # neither: not said, the site keeps it an Xbox game
 
     def test_a_day_before_the_xbox_one_is_the_games(self):
         old = product(A, "Amber Lantern")

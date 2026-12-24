@@ -1,5 +1,6 @@
 // The dialog the first page's lists open in (a platform, a genre, years, a look): skyhome.js fills it.
-import { el, icon, t } from "./core.js";
+import { S, el, fold, icon, t } from "./core.js";
+import { FAMILIES, choiceName, shortName } from "./platforms.js";
 
 // A list with its title and its cross. The button that asked for it has the focus again when it closes.
 export function pickBox(button, inside) {
@@ -9,6 +10,40 @@ export function pickBox(button, inside) {
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener("close", () => { dialog.remove(); button.setAttribute("aria-expanded", "false"); button.focus({ preventScroll: true }); });
   return dialog;
+}
+
+// The platforms by family, a line each: its name asks for all its games, its chevron shows its platforms and shops, each
+// a choice too. The family of what is chosen is open. `games`: Map(value, how many), the ones with none left out;
+// `line(value, name, count, on)` makes a choice. `find(words)` keeps what has them, the platforms found in sight.
+export function familyRows(games, chosen, line) {
+  const made = [];
+  for (const { id, name, ids, value } of FAMILIES) {
+    const mine = ids.filter((p) => games.get(p));
+    if (!mine.length) continue;
+    const open = el("button", { type: "button", class: "ks-open", "aria-controls": `ks-fam-${id}`, "aria-label": t("x_fam_open", { name }) }, icon("i-ui-chevron-down"));
+    const inside = el("ul", { id: `ks-fam-${id}` }, ...mine.map((p) => line(p, choiceName(p), games.get(p), p === chosen)));
+    const show = (on) => { inside.hidden = !on; open.setAttribute("aria-expanded", String(on)); };
+    const row = value ? line(value, name, games.get(value), value === chosen) : el("li", {}, el("button", { type: "button" }, el("span", { text: name })));
+    const main = row.firstChild;
+    main.firstChild.append(el("small", { text: mine.map((p) => (id !== "xbox" ? shortName(p) : p === "xbox" ? "Microsoft Store" : S._names[p] || shortName(p))).join(", ") }));
+    row.className = "ks-fam";
+    row.append(open, inside);
+    const mineChosen = mine.includes(chosen);
+    show(mineChosen);
+    open.addEventListener("click", () => show(inside.hidden));
+    if (!value) main.addEventListener("click", () => show(inside.hidden));
+    made.push({ row, name: fold(name), inside, show, mineChosen });
+  }
+  return { rows: made.map((m) => m.row), find(words) {
+    const q = fold(words.trim());
+    for (const m of made) {
+      const whole = m.name.includes(q);
+      let any = false;
+      for (const li of m.inside.children) { const has = fold(li.textContent).includes(q); li.hidden = !whole && !has; any = any || has; }
+      m.row.hidden = !whole && !any;
+      m.show(q ? any : m.mineChosen);
+    }
+  } };
 }
 
 // Under its button on a wide screen, over it for the looks (`above`), as wide as the panel when the button is in it;

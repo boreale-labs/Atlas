@@ -33,6 +33,12 @@ class Registry(unittest.TestCase):
         self.assertEqual(got["3ds"]["kind"], "console")   # every machine retro.py asks has its folder
         self.assertEqual(platforms.path("nes", "games.json"), "platforms/nes/games.json")
 
+    def test_each_is_of_one_family(self):
+        got = platforms.registry(datetime.date(2026, 10, 30))["platforms"]
+        members = [p for _, _, ids in platforms.FAMILIES for p in ids]
+        self.assertEqual(sorted(members), sorted(list(got) + [shop for shop, _ in platforms.SHOPS]))
+        self.assertEqual([got[p]["family"] for p in ("steam", "3ds", "xbox360", "arcade")], ["pc", "nintendo", "xbox", "other"])
+
     def test_schema(self):
         # platforms.json carries the data files' schema, like every other file (README).
         self.assertEqual(platforms.registry(datetime.date(2026, 10, 30))["schema"], common.SCHEMA)

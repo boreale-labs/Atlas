@@ -12,6 +12,9 @@ data: the 3DS, whose eShop closed, from Nlib API and Wikidata; the PS4 and
 the PS5, whose store's terms forbid collecting it, from Wikidata alone; the
 Switch 2, the Xbox One and the Xbox Series X|S, by Wikidata item too) or
 retro (Wikidata alone).
+
+Each is of one family (FAMILIES): the PC's stores, a maker's consoles. The explorer, the home page and
+platforms.json's `family` follow it.
 """
 import datetime
 import os
@@ -81,6 +84,22 @@ RETRO = [
     ("apple2", "Apple II", "Q3017175", "appleii", None),
     ("dos", "MS-DOS", "Q47604", None, None),
 ]
+# Shops that are no folder: what the explorer (tools/sky.py) knows of them comes from elsewhere. Epic's games are
+# links.json's; the Microsoft Store's that run on a PC are platforms/xbox/'s, by their `devices`.
+SHOPS = [("epic", "Epic Games"), ("msstore", "Microsoft Store (PC)")]
+# The families, as (id, name, platforms and shops): a name that starts with x_ is a key of the site's catalogs, the
+# others are brands. The last holds the machines of no family: a
+# heading, not a choice.
+FAMILIES = [
+    ("pc", "PC", ["steam", "epic", "gog", "msstore", "dos"]),
+    ("nintendo", "Nintendo", ["switch2", "switch", "3ds", "nds", "gba", "gbc", "gb", "wiiu", "wii", "gamecube", "n64", "snes", "nes", "fds"]),
+    ("playstation", "PlayStation", ["ps5", "ps4", "ps3", "ps2", "ps1", "psv", "psp"]),
+    ("xbox", "Xbox", ["xboxseries", "xboxone", "xbox", "xbox360", "xbox-og"]),
+    ("sega", "Sega", ["dreamcast", "saturn", "segacd", "genesis", "sms", "gamegear"]),
+    ("atari", "Atari", ["atari2600", "atarist"]),
+    ("computers", "x_plat_computers", ["c64", "amiga", "zxspectrum", "amstradcpc", "msx", "apple2"]),
+    ("other", "x_plat_other", ["arcade", "neogeo", "turbografx16", "colecovision", "3do", "cdi"]),
+]
 RETRO_BY_QID = {qid: pid for pid, _, qid, _, _ in RETRO}
 # What a machine of retro.py's query is not RETRO's: its own folder, its own tool (the 3DS's
 # games are retro.py's rows, n3ds.py's folder; the PS4's and PS5's, playstation.py's own).
@@ -94,10 +113,10 @@ def path(platform, name):
 
 def registry(today=None):
     """platforms.json's content."""
-    entries = {}
+    entries, family = {}, {p: f for f, _, ids in FAMILIES for p in ids}
     for pid, name, qid, igdb, aurore, kind in STORES + CONSOLES + [r + ("retro",) for r in RETRO]:
         entries[pid] = {k: v for k, v in (("name", name), ("qid", qid), ("igdb", igdb), ("aurore", aurore),
-                                          ("kind", kind)) if v}
+                                          ("kind", kind), ("family", family.get(pid))) if v}
     return {"schema": common.SCHEMA, "generated": (today or datetime.date.today()).isoformat(),
             "source": "Atlas (Wikidata items, IGDB platforms, Aurore's ids)", "platforms": entries}
 
