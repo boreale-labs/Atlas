@@ -99,7 +99,7 @@ body.x-game { padding-bottom: 0; }
 .g-figs b { display: block; font: 600 2.125rem/1.05 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .g-figs > div { display: grid; align-content: start; grid-template-areas: "v" "l" "s"; }
 .g-figs dd { display: contents; }
-.g-figs b { grid-area: v; } .g-figs dt { grid-area: l; margin-top: 4px; font-weight: 600; font-size: 0.9375rem; } .g-figs small { grid-area: s; color: var(--muted); font-size: 0.875rem; }
+.g-figs b { grid-area: v; } .g-figs dt { grid-area: l; margin-top: 4px; font-weight: 600; font-size: 0.9375rem; } .g-figs small { grid-area: s; color: var(--muted); font-size: 0.875rem; } .g-figs small span { display: block; }
 
 /* What slides sideways runs to the window's edges on a phone. */
 .g-shots, .g-cards { display: flex; gap: 12px; margin-inline: calc(-1 * var(--g-side)) !important; padding-inline: var(--g-side) !important; scroll-padding-inline: var(--g-side); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; }

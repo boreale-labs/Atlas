@@ -193,7 +193,7 @@ Each game is `[score, trend, critics]`:
 
 - **score**, 1 to 100: how well known it is. It weighs how many Wikipedias have a page on the game (Wikidata's sitelinks), how many critics reviewed it (Wikidata's review scores and their number of reviews, OpenCritic's mostly) and, when `views` is true, how often its English Wikipedia page was read last month. Each is on a log scale against the most of all. A game also sold on Steam can be lifted by its Steam reviews (a quarter of the score at most), never lowered; with IGDB, a game can be lifted the same way by its popularity there (its rank among the games for its visits on IGDB and the players who want to play it, play it or have played it).
 - **trend**, -100 to 999: how much more (or less) the game was read on Wikipedia in the last seven days than in a week of the four before, in percent, its pages in English, French, German, Spanish, Italian, Japanese, Dutch and Portuguese added up. It is measured every day for the 400 best known games ([`daily.yml`](../.github/workflows/daily.yml), `tools/trends.py`; a page Wikimedia turns away for too many requests is asked again after the time it says, up to 10 minutes of waiting a day), and `trends` gives the day; it is 0 when the game was read fewer than 300 times in the week. The same collection keeps 91 days (13 weeks) of views, `sources/wikipedia/daily.json`, from which the site draws each of those games' weekly curve. Between two measures, and for the others, the trend is the weekly build's: last month's English views against the two months before.
-- **critics**, 0 to 100: the critics' score that counts the most reviews (0 when none is known).
+- **critics**, 0 to 100: the critics' average, `games.json`'s `critics` below without its source (0 when none is known).
 
 Wikimedia's pageviews are asked for the 400 best known games, one at a time (a page turned away for too many requests asked again once, after the time Wikimedia says, 30 s to 2 minutes). When too many are turned away (fewer than half read), `views` is false: every game is scored by its sitelinks and reviews alone, and none has a trend.
 
@@ -414,19 +414,36 @@ platforms (Steam, Switch…).
   game's first publication date anywhere, as the old machines' files say it
   (below): a string, to the day, the month or the year.
 - `popular.json`: `[score, trend, critics]` as `platforms/switch/popular.json`,
-  from the game's renown on Wikipedia alone (its sitelinks, and its English
-  page's views for the 400 best known of both machines), weighed among the
-  machine's games; `critics` is 0.
+  from the game's renown on Wikipedia (its sitelinks, and its English
+  page's views for the 400 best known of both machines) and its number of
+  critics' reviews, weighed among the machine's games.
 - `similar.json`: the 12 most alike among the machine's games, by their traits.
 - `upcoming.json`: the games whose first day is still to come, within a
   year, `[YYYYMMDD, name]` (a day Wikidata says only to the month or the
   year is left out).
 
-No players' ratings nor sales ranks: nothing is asked of
+No players' ratings of the store nor sales ranks (the critics' average and
+IGDB's rating are the game's, see [Critics](#critics)): nothing is asked of
 the PlayStation Store nor of any `playstation.com` address, whose terms of
 use forbid collecting their data and building a database of it. The PS3,
 PSP and Vita stay with the old machines below (Wikidata alone too, and their
 stores sell nothing new).
+
+### Critics
+
+`critics`, in the `games.json` of the Switch, the PS4, the PS5, Steam, GOG and Xbox, is what the press gave the
+game: `[score 0..100, number of reviews, aggregator]`, such as `[71, 50, "OpenCritic"]`. It comes from Wikidata's
+review scores (P444, CC0), never from the aggregators' own sites (`tools/critics.py`):
+
+- the aggregators read are OpenCritic (its Top Critic Average), CriticDB, Kritikanstvo and Metacritic; the average
+  that counts the most reviews is kept, three reviews at least;
+- a share of reviews that recommend the game (OpenCritic's "Critics Recommend") and a players' score are not averages
+  of the press, and are left out;
+- OpenCritic, CriticDB and Kritikanstvo give one average for the game on **every machine together**: say so beside it. Metacritic's
+  is one machine's, and is read only for the machine it names.
+
+No store publishes the players' reviews of a Switch or PlayStation game in a way that lets them be shared again. A reader who wants
+players' reviews finds Steam's in `platforms/steam/games.json`, through `links.json`: those of the PC game, to be shown as such.
 
 ### Retro
 

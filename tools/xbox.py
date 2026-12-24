@@ -30,6 +30,7 @@ import urllib.parse
 
 import build
 import common
+import critics
 import features
 import igdb
 
@@ -42,13 +43,9 @@ QUERY = """
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
 PREFIX schema: <http://schema.org/>
-PREFIX p: <http://www.wikidata.org/prop/>
-PREFIX ps: <http://www.wikidata.org/prop/statement/>
-PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
-SELECT ?tid ?item ?links ?article ?score ?count WHERE {
+SELECT ?tid ?item ?links ?article WHERE {
   ?item wdt:P5885 ?tid; wikibase:sitelinks ?links.
   OPTIONAL { ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. }
-  OPTIONAL { ?item p:P444 ?statement. ?statement ps:P444 ?score. OPTIONAL { ?statement pq:P7887 ?count } }
 }
 """
 QLEVER = "https://qlever.dev/api/wikidata"
@@ -200,15 +197,16 @@ def views_known(src):
 def catalog(src, out_dir, previous_dir, today):
     report = []
     rows, known = known_of(src)
-    critics = build.reviews(rows, ident=big_id)
     gamepass, games = store_games(src, rows, known)
     print(f"xbox: IGDB's traits or rating for {igdb.complete(games, igdb.others(src))} games", file=sys.stderr)
     print(f"xbox: {len(games)} games, {sum(1 for g in games.values() if 'gamepass' in g)} in the Game Pass",
           file=sys.stderr)
+    scores = critics.of(critics.read(src, XBOX), {pid: g["qid"] for pid, g in games.items() if g.get("qid")})
+    print(f"xbox: {critics.attach(games, scores)} games with critics' scores", file=sys.stderr)
     starts, end = build.months(today)
     read = build.views_from({pid: known[pid] for pid in games if pid in known},
                             src("wikipedia/monthly.json").get("pages") or {})
-    table = popular(known, critics, read, games)
+    table = popular(known, critics.weighed(scores), read, games)
     first = int(today.strftime("%Y%m%d"))
     last = int((today + datetime.timedelta(days=UPCOMING_DAYS)).strftime("%Y%m%d"))
     coming = {pid: [g["release"], g["name"]] for pid, g in sorted(games.items()) if first < g.get("release", 0) <= last}
@@ -218,7 +216,7 @@ def catalog(src, out_dir, previous_dir, today):
         return {"platform": XBOX, "generated": today.isoformat(), **extra, "schema": common.SCHEMA, "source": source,
                 "games": entries}
     common.publish(out_dir, f"platforms/{XBOX}/games.json", payload(
-        "Microsoft Store's catalog (displaycatalog), Game Pass lists, Wikidata (P5885)", dict(sorted(games.items()))),
+        "Microsoft Store's catalog (displaycatalog), Game Pass lists, Wikidata (P5885, P444)", dict(sorted(games.items()))),
         previous_dir, report)
     common.publish(out_dir, f"platforms/{XBOX}/gamepass.json", payload(
         "Game Pass's lists (console, PC)", {pid: gamepass[pid] for pid in sorted(gamepass) if pid in games}),

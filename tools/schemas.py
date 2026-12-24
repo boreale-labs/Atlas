@@ -54,6 +54,8 @@ KINDS = {
             "slug": {"type": "string"}, "pack": {"type": "boolean"}, "coming_soon": {"type": "boolean"},
             "reviews": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
             "rating": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+            "critics": {"type": "array", "minItems": 3, "maxItems": 3, "prefixItems": [
+                {"type": "integer", "minimum": 0, "maximum": 100}, {"type": "integer", "minimum": 1}, {"type": "string"}]},
             "igdb_rating": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
             "igdb_cover": {"type": "string", "pattern": r"^[a-z0-9]{6,40}$"},
             "igdb_art": {"type": "string", "pattern": r"^[a-z0-9]{6,40}$"},

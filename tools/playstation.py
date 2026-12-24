@@ -10,11 +10,12 @@ PS4; Q63184502, the PS5):
   the machine was out by then), its PlayStation Store ids as Wikidata
   gives them (ps: concept ids, P12332; ps_product: the products of the
   machine, P5944, P5971, P5999, CUSA… for the PS4, PPSA… for the PS5), and
-  its traits (series, developers, publishers, genres, modes);
+  its traits (series, developers, publishers, genres, modes), and the
+  critics' average (critics, tools/critics.py);
 - popular.json: [score, trend, critics] as platforms/switch/popular.json,
   the game's renown on Wikipedia (its sitelinks, its English page's views
-  for the 400 best known of both machines), weighed among the machine's
-  games; critics 0;
+  for the 400 best known of both machines) and its critics' reviews,
+  weighed among the machine's games;
 - similar.json: the machine's games most like each one, by their traits;
 - upcoming.json: the games whose first day is still to come, within a
   year, [YYYYMMDD, name].
@@ -34,6 +35,7 @@ import sys
 
 import build
 import common
+import critics
 import features
 import igdb
 import links
@@ -172,16 +174,18 @@ def consolidate(src, out_dir, previous_dir, today):
         print(f"{pid}: {len(games)} games", file=sys.stderr)
         if not games:
             continue
+        scores = critics.read(src, pid)
+        print(f"{pid}: {critics.attach(games, scores)} with critics' scores", file=sys.stderr)
 
         def payload(source, entries, **extra):
             return {"schema": common.SCHEMA, "platform": pid, "generated": today.isoformat(), **extra, "source": source,
                     "games": entries}
         common.publish(out_dir, platforms.path(pid, "games.json"), payload(
-            "Wikidata (P400, P577, P12332, P5944, P5971, P5999, P179, P178, P123, P136, P404)", by_id(games)),
+            "Wikidata (P400, P577, P12332, P5944, P5971, P5999, P179, P178, P123, P136, P404, P444)", by_id(games)),
             previous_dir, report)
         common.publish(out_dir, platforms.path(pid, "popular.json"), payload(
-            "Wikidata (P400, sitelinks), Wikimedia pageviews (en.wikipedia)",
-            by_id(build.popular({g: known[g] for g in games if g in known}, {}, read)),
+            "Wikidata (P400, sitelinks, P444 with P7887), Wikimedia pageviews (en.wikipedia)",
+            by_id(build.popular({g: known[g] for g in games if g in known}, critics.weighed({g: s for g, s in scores.items() if g in games}), read)),
             month=starts[-1].strftime("%Y-%m"), views=bool(read)), previous_dir, report)
         common.publish(out_dir, platforms.path(pid, "similar.json"), payload(
             f"platforms/{pid}/games.json's traits", by_id(features.similar(

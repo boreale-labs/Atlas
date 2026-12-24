@@ -175,6 +175,8 @@
   "x_remove_filter": "Filter {name} entfernen",
   "x_score_help": "Wie bekannt das Spiel ist, von 100: seine Wikipedia-Seiten und -Aufrufe, seine Kritiken und Store-Bewertungen, gemessen an den bekanntesten.",
   "x_critics_help": "Der Durchschnitt der Kritiken, von 100, wie Wikidata ihn angibt.",
+  "x_critics_from": "Der Durchschnitt aus {n} Kritiken laut {source}, von 100, wie Wikidata ihn angibt.",
+  "x_critics_wide": "alle Plattformen",
   "x_players_help": "Die Spielerwertung auf IGDB, von 100, aus {n} Bewertungen.",
   "x_alike_pct": "{n} % ähnlich",
   "x_open_store": "Auf {store} öffnen",
