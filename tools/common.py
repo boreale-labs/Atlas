@@ -182,6 +182,19 @@ def earliest(dates):
     return first
 
 
+def date_entry(entry, day, launch=0, game_day=0):
+    """Dates a game's `entry` (games.json): `release` is `day` (YYYYMMDD, 0 when unknown), its day on the platform. One
+    from before the platform came out (`launch`) is the game's, from elsewhere, and so is `game_day`, the store's word on
+    the game: the earliest of them is `first_release` ("YYYY-MM-DD") when the platform's day is not as early."""
+    own = day if day >= launch else 0
+    if own:
+        entry["release"] = own
+    first = min((d for d in (day, game_day) if d), default=0)
+    if first and first != own:
+        text = str(first)
+        entry["first_release"] = f"{text[:4]}-{text[4:6]}-{text[6:]}"
+
+
 def scale(value, most):
     return math.log1p(value) / math.log1p(most) if most > 0 else 0.0
 

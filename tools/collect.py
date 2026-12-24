@@ -353,7 +353,7 @@ def collect_steam_achievements(what, out_dir, previous_dir, fresh, today, report
         "Steam Web API terms of use", games=answers), previous_dir, report)
 
 
-GOG_FIELDS = ("id", "title", "slug", "releaseDate", "productType", "reviewsCount", "reviewsRating",
+GOG_FIELDS = ("id", "title", "slug", "releaseDate", "storeReleaseDate", "productType", "reviewsCount", "reviewsRating",
               "developers", "publishers", "genres", "tags", "operatingSystems")
 GOG_IMAGES = "https://images.gog-statics.com/"
 
@@ -510,6 +510,13 @@ def collect_igdb(what, out_dir, previous_dir, fresh, today, report, client=None)
     print(f"igdb: {len(external)} store pages of games", file=sys.stderr)
     common.publish_source(out_dir, f"{common.SOURCES}/igdb/external.json", payload(
         "igdb", today, "IGDB (api.igdb.com: external_games)", terms, items=external), previous_dir, report)
+    # Each PlayStation game's day on each machine, which Wikidata seldom says; last, so that a refusal costs nothing else.
+    machines = retro.games_of(common.bindings(common.source(f"{common.SOURCES}/wikidata/playstation.json", *fresh).get("rows") or []))
+    names = sorted(n for n, qids in wanted.items() if any(q in machines for q in qids))
+    dated = igdb.read_releases(igdb.read_records(client, names, igdb.releases_query))
+    print(f"igdb: {len(dated)} of the {len(names)} PlayStation games have a day on a platform", file=sys.stderr)
+    common.publish_source(out_dir, f"{common.SOURCES}/igdb/releases.json", payload(
+        "igdb", today, "IGDB (api.igdb.com: games' release_dates)", terms, items=dated), previous_dir, report)
 
 
 def collect_visits(out_dir, previous_dir, fresh, today, report, client, fetch=common.fetch):

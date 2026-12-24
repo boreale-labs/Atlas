@@ -21,16 +21,20 @@ export function roundBack(href, where) {
   return el("a", { class: "back fab", href, title: label, "aria-label": label, text: "←" });
 }
 
+// A day, said to be still to come when it is.
+const dayText = (day) => (day > Number(new Date().toISOString().slice(0, 10).replace(/-/g, "")) ? t("x_coming", { date: ymd(day) }) : ymd(day));
+
 // The game's date as far as it is known: its first day on the sheet's platforms, or its first release anywhere, which
-// Wikidata may know to the month or the year only.
+// Wikidata may know to the month or the year only. On one platform, both when they differ: its own day, then the game's.
 function when(m, es) {
   const out = es.filter((e) => e.release && dayOn(e) === e.release).map((e) => e.release), soon = es.map((e) => e.upcoming).filter(realDay);
   const first = String(m.first_release || ""), parts = first.split("-"), day = Number((first.replace(/-/g, "") + "0101").slice(0, 8));
   if (parts[0] && (!out.length || day < Math.min(...out))) {
     const style = [{ year: "numeric" }, { year: "numeric", month: "long" }, { dateStyle: "medium" }][parts.length - 1];
-    return t("x_first_out", { date: new Intl.DateTimeFormat(LANG, { ...style, timeZone: "UTC" }).format(new Date(`${first}${"-01".repeat(3 - parts.length)}T00:00:00Z`)) });
+    const anywhere = t("x_first_out", { date: new Intl.DateTimeFormat(LANG, { ...style, timeZone: "UTC" }).format(new Date(`${first}${"-01".repeat(3 - parts.length)}T00:00:00Z`)) });
+    return es.length === 1 && dayOn(es[0]) ? `${dayText(dayOn(es[0]))} · ${anywhere}` : anywhere;
   }
-  if (out.length) return Math.min(...out) > Number(new Date().toISOString().slice(0, 10).replace(/-/g, "")) ? t("x_coming", { date: ymd(Math.min(...out)) }) : ymd(Math.min(...out));
+  if (out.length) return dayText(Math.min(...out));
   return soon.length ? t("x_coming", { date: ymd(Math.min(...soon)) }) : "";
 }
 

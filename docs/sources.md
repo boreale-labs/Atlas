@@ -27,7 +27,7 @@ others' in `schemas/`. A file larger than 15 MB is cut in parts
 | `sources/gog/catalog/` | `US.json`: the catalog's products by product id, in its trending order, with their systems, features, age ratings and the names of their cover, poster and first 6 screenshots | Monday |
 | `sources/msstore/` | `products.json` (with each product's age ratings, capabilities, platforms and the names of its box art, poster, hero art and first 6 screenshots), `gamepass.json` | Monday |
 | `sources/nlib-ctr/` | `categories.json` (the 3DS's title ids by category), `titles.json` (each base game's name, region, publisher, product code, first day; kept from run to run) | Monday |
-| `sources/igdb/` | `games.json`, `popularity.json`: IGDB's records of the Switch's games; `others.json`, of every console's (with its keys only); `visits.json`, how much more each game's page is visited there than in a usual week, in percent (`tools/visits.py`; the visits themselves are not published) | Monday, `visits` every day |
+| `sources/igdb/` | `games.json`, `popularity.json`: IGDB's records of the Switch's games; `others.json`, of every console's (with its keys only); `releases.json`, the PS4's and PS5's games' first day on each platform; `visits.json`, how much more each game's page is visited there than in a usual week, in percent (`tools/visits.py`; the visits themselves are not published) | Monday, `visits` every day |
 | `sources/wikipedia/` | `monthly.json` (the best known games' English pages' views a month: the last three whole months, so the pages are asked once a month, and the weeks between keep the last run's), `daily.json` (the Switch's and Steam's best known games' pages' views a day, in the site's 11 languages; a page read little is asked once in 3 or 7 days, each on a day of its own, and the last run's series moved forward between two readings: about 45 % of the requests of asking every page every day, for under 1.1 % of the views moved), `all.json` (every game's pages, on every platform, in the same 11 languages: their views on each of the last 35 days, from Wikimedia's daily dumps; `read` lists the days read, `[]` is a page nobody read, `null` a day before the page was known), `extracts.json` (the first lines of the best known games' English and French pages, `{qid: {lang: text}}`, CC BY-SA 4.0: 2,500 games a Monday, most-translated first, the known ones kept; the sheet credits Wikipedia and links the page) | Monday, every day |
 
 Each file says its source, its licence or terms, the day it was
@@ -157,4 +157,11 @@ run), and take in their `games.json` what Wikidata does not give them:
 `genres`, `modes`, each trait `["igdb:<kind>:<id>", name]` (`igdb:genre:12`,
 `igdb:company:300`…) where Wikidata's is `[QID, label]`, and `igdb_rating`.
 Steam's and GOG's games keep their stores' traits.
+
+The PS4's and PS5's games are also asked their release dates (`release_dates`),
+all of them every week, some 15 requests: `sources/igdb/releases.json` keeps
+each game's first day on each platform, by IGDB's slugs, when it is said to the
+day (not an alpha's or a beta's, nor a cancelled one). It gives their `release`
+to the games Wikidata dates for no machine in particular; without IGDB's keys,
+those have their `first_release` alone.
 

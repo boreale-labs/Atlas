@@ -37,6 +37,13 @@ class Xbox(unittest.TestCase):
             "publishers": [["name:tiny owl", "Tiny Owl"]],
             "genres": [["genre:action & adventure", "Action & adventure"], ["genre:platformer", "Platformer"]]})
 
+    def test_a_day_before_the_xbox_one_is_the_games(self):
+        old = product(A, "Amber Lantern")
+        old["MarketProperties"][0]["OriginalReleaseDate"] = "2008-10-28T00:00:00.0000000Z"
+        got = xbox.entry(old)
+        self.assertNotIn("release", got)
+        self.assertEqual(got["first_release"], "2008-10-28")
+
     def test_read_products(self):
         def fetch(url):
             self.assertIn("market=JP", url)
