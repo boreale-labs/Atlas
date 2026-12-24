@@ -1,5 +1,6 @@
 """The data's branches (tools/branches.conf): `data`, which jsDelivr serves whole, without sources/ (`sources`,
-2026-11-10) nor the PC stores' files and links.json (`data-stores`, 2026-11-13).
+2026-11-10), the PC stores' files and links.json (`data-stores`, 2026-11-13) nor the old machines' (`data-retro`,
+2026-12-24).
 tools/data-branch.sh puts them all in ./data-branch, tools/publish.sh sends each back to its own."""
 import json
 import os
@@ -149,6 +150,48 @@ class Branches(unittest.TestCase):
         heads = run(self.origin, "git", "rev-parse", "data", "data-stores")
         self.assertIn("nothing changed", run(again, "tools/publish.sh", "data-branch", "data: 2026-11-15"))
         self.assertEqual(run(self.origin, "git", "rev-parse", "data", "data-stores"), heads)
+
+    def test_the_old_machines_leave_the_data_branch_whole(self):
+        # As the branch was: the old machines' files on `data`, a store's already on its own branch.
+        day = {"schema": 1, "generated": "2026-12-23", "games": {}}
+        retro = {f"platforms/{m}/{f}" for m in ("nes", "ps2", "wiiu") for f in ("games.json", "popular.json", "similar.json")}
+        retro.add("platforms/ps2/games.lite.json")
+        kept = {"platforms/switch/games.json", "platforms/ps4/games.json", "platforms/3ds/games.json"}
+        first = self.clone("first")
+        run(first, "tools/data-branch.sh")
+        data = os.path.join(first, "data-branch")
+        for name in retro | kept:
+            put(data, name, {**day, "platform": name})
+        run(data, "git", "add", "-A")
+        run(data, "git", "commit", "-q", "-m", "as it was")
+        run(data, "git", "push", "-q", "origin", "HEAD:data")
+        blobs = {name: run(self.origin, "git", "rev-parse", f"data:{name}") for name in retro}
+
+        # The first run after moves them, byte for byte.
+        job = self.clone("job")
+        run(job, "tools/data-branch.sh")
+        run(job, "tools/publish.sh", "data-branch", "data: 2026-12-24")
+        self.assertEqual(self.files("data-retro"), retro)
+        self.assertEqual(self.files("data"), kept | {"index.json"})
+        self.assertEqual({name: run(self.origin, "git", "rev-parse", f"data-retro:{name}") for name in retro}, blobs)
+        self.assertTrue(retro <= set(json.loads(run(self.origin, "git", "show", "data:index.json"))["files"]))
+
+        # The next run, and the site's build, read them all in one folder again.
+        nxt = self.clone("next")
+        run(nxt, "tools/data-branch.sh")
+        for name in retro | kept:
+            self.assertTrue(os.path.exists(os.path.join(nxt, "data-branch", name)), name)
+
+    def test_every_old_machine_is_on_its_branch(self):
+        # A machine added to platforms.py's RETRO is added to tools/branches.conf too; the others are not there.
+        import sys
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import common
+        import platforms
+        for entry in platforms.RETRO:
+            self.assertEqual(common.side_branch(f"platforms/{entry[0]}/games.json"), "data-retro", entry[0])
+        for entry in platforms.STORES + platforms.CONSOLES:
+            self.assertNotEqual(common.side_branch(f"platforms/{entry[0]}/games.json"), "data-retro", entry[0])
 
     def test_a_wrong_source_is_put_back_from_its_branch(self):
         import sys

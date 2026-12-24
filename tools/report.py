@@ -92,12 +92,33 @@ def platforms(directory):
     return out
 
 
-def branches(directory, conf=None):
+def weighty(now, before):
+    """The alert's lines on the branches jsDelivr serves (those named `data…`, tools/branches.conf; `sources` is
+    far over the limit on purpose): one at BRANCH_WARN of the limit or more, and one that took more than
+    BRANCH_STEP since the last run, long before the limit is near."""
+    lines = []
+    for name, e in now.items():
+        if not name.startswith("data"):
+            continue
+        mb, limit = e["bytes"] / 1_000_000, common.BRANCH_LIMIT // 1_000_000
+        last = before.get(name)
+        last = last.get("bytes") if isinstance(last, dict) else None
+        grown = e["bytes"] - last if isinstance(last, int) and last else 0
+        if e["share"] >= common.BRANCH_WARN:
+            lines.append(f"The `{name}` branch is {mb:.1f} MB, {round(e['share'] * 100)} % of the {limit} MB jsDelivr serves: "
+                         "past it, every file of the branch answers 403. Move a folder to its own branch (tools/branches.conf).")
+        elif grown > common.BRANCH_STEP:
+            lines.append(f"The `{name}` branch took {grown / 1_000_000:.1f} MB in one run: {mb:.1f} MB, "
+                         f"{limit - mb:.1f} left of the {limit} jsDelivr serves.")
+    return lines
+
+
+def branches(directory, conf=None, before=None):
     """Each branch's size against what jsDelivr serves (tools/branches.conf
     names what lives beside `data`; `data` is the rest): its files' bytes, the
-    limit, and the share of it used. A branch at WARN_SHARE or more says so in
-    the run's alert (ALERTS, tools/alert.sh): a Monday's run past the limit
-    would cut the whole branch off."""
+    limit, and the share of it used. What is worth a word (weighty(), against
+    `before`, the last report's branches) goes in the run's alert (ALERTS,
+    tools/alert.sh): a run past the limit would cut the whole branch off."""
     conf = conf or os.path.join(os.path.dirname(os.path.abspath(__file__)), "branches.conf")
     apart = {}
     try:
@@ -124,14 +145,10 @@ def branches(directory, conf=None):
                 pass
     out = {name: {"bytes": n, "limit": common.BRANCH_LIMIT, "share": round(n / common.BRANCH_LIMIT, 3)}
            for name, n in sizes.items()}
-    if os.environ.get("ALERTS"):
-        near = [(name, e) for name, e in out.items() if e["share"] >= common.BRANCH_WARN]
-        if near:
-            with open(os.environ["ALERTS"], "a", encoding="utf-8") as f:
-                for name, e in near:
-                    f.write(f"The `{name}` branch is {e['bytes'] / 1_000_000:.1f} MB, {round(e['share'] * 100)} % of "
-                            f"the {common.BRANCH_LIMIT // 1_000_000} MB jsDelivr serves: past it, every file of the branch "
-                            "answers 403. Move a folder to its own branch (tools/branches.conf).\n")
+    lines = weighty(out, before or {})
+    if lines and os.environ.get("ALERTS"):
+        with open(os.environ["ALERTS"], "a", encoding="utf-8") as f:
+            f.write("".join(line + "\n" for line in lines))
     return out
 
 
@@ -150,7 +167,8 @@ def report(directory, run, runtimes):
     return {"schema": common.REPORT_SCHEMA, "generated": datetime.date.today().isoformat(), "run": run,
             "source": "Atlas (its own files: sources/, platforms/, links.json)",
             "sources": sources(directory), "platforms": platforms(directory),
-            "branches": branches(directory), "steps": steps(runtimes)}
+            "branches": branches(directory, before=read(os.path.join(directory, "report.json"), common.REPORT_SCHEMA).get("branches")),
+            "steps": steps(runtimes)}
 
 
 def main():

@@ -2,7 +2,8 @@
 # The data branch's files as they are in <data-dir>, published: index.json
 # made again (tools/index.py, of every file, whatever its branch), what
 # tools/branches.conf names to its own branch (sources/ to `sources`, the PC
-# stores' files and links.json to `data-stores`) and the rest to `data`, each replaced by one commit with
+# stores' files and links.json to `data-stores`, the old machines' to
+# `data-retro`) and the rest to `data`, each replaced by one commit with
 # no history (the files' past is not needed: each run reads only the last
 # one, and a history of daily files would grow the repository by hundreds
 # of MB a year), pushed, and jsDelivr asked again for the files that

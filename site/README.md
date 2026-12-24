@@ -7,6 +7,7 @@
 ```sh
 git submodule update --init               # library/boreale-site, what Boréale's sites share
 git clone --depth 1 -b data https://github.com/boreale-labs/Atlas data   # the data branch
+tools/side-branches.sh data                # and the branches beside it (tools/branches.conf)
 python3 tools/build_site.py build data    # the pages, data/ and x/ (some 80 MB)
 python3 tools/check_site.py build         # links, catalogs, CSP, the explorer's shards, its size (Pages: 1 GB)
 python3 -m http.server -d build           # then http://localhost:8000/

@@ -22,7 +22,7 @@ Then a pull request with a conventional title and a scope (`feat(platforms): …
 ## Good to know
 
 - **Formats** — every data file carries an integer `schema`. A new field keeps it; a field that changes meaning bumps it, and the reader skips what it does not know. A new field is also in `tools/schemas.py` and in [the data files](docs/data-files.md).
-- **The `data`, `data-stores` and `sources` branches** are written by the workflows only: never commit to them by hand.
+- **The `data`, `data-stores`, `data-retro` and `sources` branches** are written by the workflows only: never commit to them by hand.
 - **Keys** (IGDB, Steam) live in the repository's secrets, never in a file; none is required to run or test.
 - **Tests** — `tools/<name>.py` has its `tests/test_<name>.py`. A change to the site also runs `tools/check_site.py` (see [`site/README.md`](site/README.md)).
 - **Examples and tests** use games and names that are made up.
