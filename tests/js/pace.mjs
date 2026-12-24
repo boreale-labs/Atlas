@@ -1,5 +1,5 @@
 // What the explorer's sky costs a phone, held under a budget, on the built site served:
-// SITE=http://localhost:8000 node tests/js/pace.mjs [chromium|webkit] [sky|peaks]
+// SITE=http://localhost:8000 node tests/js/pace.mjs [chromium|webkit] [sky|peaks|words]
 // Every look of the first page (skylooks.js) is held to the same.
 // A runner has no graphics card, so its frames a second say little: they are printed, never judged. What is judged is
 // the same everywhere, or has room to spare: what is loaded, what is kept in memory, the script's work in a frame, and

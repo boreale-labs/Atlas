@@ -12,7 +12,7 @@ python3 tools/check_site.py build         # links, catalogs, CSP, the explorer's
 python3 -m http.server -d build           # then http://localhost:8000/
 SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --skip data --skip x   # phones to desktop, with axe (Playwright; site.yml's adds the explorer's views)
 SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (WCAG 2.2 A and AA, targets of 24 px) on the pages, wide and on a phone
-SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a budget (`-- webkit` for Safari's engine, `-- chromium peaks` for the mountains)
+SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a budget (`-- webkit` for Safari's engine, `-- chromium peaks` for the mountains, `words` for the sentence)
 ```
 
 - `.github/workflows/site.yml` builds the site and publishes it to GitHub Pages after each successful `build` or `daily` run, at each push to main touching it, and on demand. Its build and checks are `.github/workflows/site-build.yml`, which `test.yml` also calls on a pull request touching the site: `ci-ok`, the required check, waits for them.
@@ -61,11 +61,13 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `show.js` | `show()` and `render()` (which view the address asks for), the saved views |
 | `tiles.js` | A game as a row, a tile or a card; trend, critics, score, bars; the lean toward the pointer |
 | `skyhome.js` | The first page of all the platforms: the search, the filters, the list, the address, and the scene over it |
-| `skylooks.js` | The looks of the first page (`LOOKS`): which scene stands over the list, the one chosen, its words |
+| `skylooks.js` | The looks of the first page (`LOOKS`): which scene stands over the list, the one chosen, its words; what is asked, as a sentence (`sayingOf()`) |
+| `skypick.js` | The dialog the first page's lists open in |
 | `skydata.js` | The sky's data: the stars, the names, `choose()` and `counts()` |
 | `skyplaces.js` | The sky's places: what each says, a game's figure and heading in its list, what it asks the scene to draw |
 | `skytrip.js` | What the scenes over the years share: the clock that draws only while something moves, the travelling (finger, wheel, keys), the line of the years |
 | `peaks.js` | The scene "mountains", loaded on demand: a platform a mountain |
+| `words.js` | The scene "a sentence", loaded on demand: the filters said in words, the answers on the shore |
 | `sky.js`, `skygl.js`, `skymarks.js` | The scene "sky", loaded on demand: the stars, the aurora, the names; its two WebGL drawings; the trails, the constellation and the glints over them |
 | `home.js` | Lists, a platform's first page (hero, confetti, roulette), the rows under both, `homeView()` |
 | `search.js` | `near()`, `find()`, `findAll()`, the suggestions and the search box's keys |
@@ -124,6 +126,12 @@ The first page of all the platforms (`#all/home`, or no address) opens on a sky 
   - A press on a mountain asks for its platform, a second one or a press on the open sky for all of them.
   - The platform's best known games, and those of a search or of a place, are lights on the slopes, the better known the higher up.
   - One canvas, no WebGL. On a wide screen the mist is two elements moved by CSS, which wait while anything else moves and rest after `REST` as the aurora does; a phone has none, nor the mountains' image in the lake.
+- **The sentence** (`words.js`): "I'm looking for a role-playing game from the 1990s on Steam." The underlined words are the filters: each opens the list its button opened, and the buttons are gone.
+  - It is written for each language, never put together from words. `x_say_<place>` is the whole sentence (all, week, soon, mine, shared) with `{genre}`, `{years}` and `{platform}` in that language's order. What goes there is a phrase of its own: `x_say_g_<genre>` has the article and the case (German "einen Shooter", Russian "ролевую игру", Korean "RPG를"), `x_say_on…` the platform, `x_say_in…` the years. `[ ]` holds what is underlined.
+  - **A new genre** needs its `x_say_g_<key>` in the 15 catalogs beside its name; `explore.test.mjs` fails without it.
+  - The words are as large as they can be over the games of the shore, or in a phone's strip.
+  - On a wide screen the best known answers stand on the shore; they are the list's first ones, so a screen reader and the keyboard skip them. A phone has the list right below instead.
+  - Elements, no canvas: a word or a cover moves once when it changes, and nothing runs between two answers, so there is no pause button.
 - **Another look** is a line in `LOOKS`, its texts, and a module with the same `openScene(stage, host)` (described at the head of `sky.js`), `close()` included. One over the years takes its clock and its travelling from `skytrip.js`. What a place asks of it beside the stars to light (`near`, `span`, `tall`, `trails`, `path`, `bright`) may be ignored. The data, the panel and the address are not its business. Its budget is the sky's: add it to the `pace` step of `test.yml`.
 - The mountains and the lake are `assets/sky/night.webp` and `dawn.webp`, drawn by `tools/draw_shore.py` from boreale-site's landscape. The observatory is the project page's, its telescope turned to the star pointed at.
 - The games with no date (some 2 900) are in the list and the count, not in the sky.

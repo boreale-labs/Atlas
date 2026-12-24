@@ -15,6 +15,8 @@ function column(text, Kind) {
   return new Kind(bytes.buffer);
 }
 export const yearOfDay = (d) => new Date(d * DAY_MS).getUTCFullYear();
+// The first and the last year of a stretch of days.
+export const spanOf = ([a, b]) => [yearOfDay(a + 20), yearOfDay(b - 20)];
 export const dayOfYear = (y, month = 0) => Date.UTC(y, month, 1) / DAY_MS;
 
 // The stars: { day, precision, renown, trend, platforms, genres } (a column each, best known first), and `at`, the day
