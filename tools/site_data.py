@@ -41,7 +41,7 @@ import alike
 from common import SCHEMA, earliest
 from taxonomy import KINDS, clean_title, game_title, company_key, company_merges, drop_note, split_company, find, fold, tidy_label, with_parents
 import common
-from editions import by_name as editions_by_name
+from editions import MODERN, by_name as editions_by_name
 import extracts
 import sky
 import tech
@@ -376,8 +376,12 @@ STAT_YEAR_LIST = 3     # the best known games the timeline shows for a year
 STAT_YEARS = 30         # years of releases it counts, the latest
 
 
-def edition_map(names: dict, games: dict, known: dict) -> dict:
-    """{edition's id: the game's id}: the editions a source lists, and those the names give."""
+def edition_map(platform: str, names: dict, games: dict, known: dict, item=str, remakes=None) -> dict:
+    """{edition's id: the game's id}: the editions a source lists, and on the platforms of today's stores those the
+    names give, but for a remake (`remakes`: {item: the items it is a remake of}; `item(id)`: a game's item)."""
+    if platform not in MODERN:
+        return dict(known)
+
     def keys(gid):
         game = games.get(gid)
         found = set()
@@ -387,7 +391,7 @@ def edition_map(names: dict, games: dict, known: dict) -> dict:
         return found
     companies = {g: keys(g) for g in names}
     order = {g: (games.get(g) or {}).get("release") or 99999999 if isinstance(games.get(g), dict) else 99999999 for g in names}
-    out = editions_by_name(names, companies, order)
+    out = {e: g for e, g in editions_by_name(names, companies, order).items() if item(g) not in (remakes or {}).get(item(e), ())}
     out.update(known)
     return out
 
@@ -421,11 +425,10 @@ def around(entries: list, me) -> list:
     return rows[start:start + FAMILY]
 
 
-def entries_of(sheets_of: dict, one: dict, editions_of: dict, pics: dict) -> tuple:
-    """(alike.Games, {(platform, id): entry}, alike.Names) of all the sheets: an entry for each game with one sheet for
+def entries_of(sheets_of: dict, one: dict, editions_of: dict, pics: dict, remakes: dict) -> tuple:
+    """(alike.Games, {(platform, id): entry}) of all the sheets: an entry for each game with one sheet for
     all its platforms (`one`) and for each sheet not in one of those. An edition goes by its game's name (`editions_of`:
     {platform: {edition: game}}). `pics`: {(platform, id): the name of its picture}."""
-    names = alike.Names(s["name"] for sheets in sheets_of.values() for s in sheets.values() if s.get("name"))
     home = {}
 
     def entry(ref, at, sheet):
@@ -434,12 +437,13 @@ def entries_of(sheets_of: dict, one: dict, editions_of: dict, pics: dict) -> tup
         p, gid = next(iter(at.items()))
         named = (sheets_of[p].get(editions_of[p].get(gid)) or {}).get("name") or name
         found = {pics.get(where, "") for where in at.items()} | ({f"s{at['steam']}"} if "steam" in at and ref[0] == "u" else set())
+        item = next((q for q in (ref[1], sheet.get("qid") or "") if re.match(r"^Q\d+$", q)), "")
         made = alike.Entry(
-            ref, at, name, names.key(named), min(found - {""}, key=lambda x: ("sgi".find(x[0]), x), default=""),
+            ref, at, name, alike.key(named), min(found - {""}, key=lambda x: ("sgi".find(x[0]), x), default=""),
             max((s.get("popular") or [0])[0] for s in mine), {company_key(c) for kind in COMPANIES for c in traits.get(kind) or ()},
             company_key((traits.get("developers") or [""])[0]), (traits.get("series") or [""])[0],
             min((d for d in map(first_day, mine) if d), default=0),
-            next((q for q in (ref[1], sheet.get("qid") or "") if re.match(r"^Q\d+$", q)), ""))
+            item, remakes.get(item, ()))
         home.update(dict.fromkeys(at.items(), made))
 
     for qid, sheet in one.items():
@@ -450,17 +454,17 @@ def entries_of(sheets_of: dict, one: dict, editions_of: dict, pics: dict) -> tup
                 home[p, gid] = next(home[e["p"], e["id"]] for e in one[sheet["qid"]]["platforms"])      # a store's second entry of the game
             elif (p, gid) not in home:
                 entry((p, gid), {p: gid}, sheet)
-    return alike.Games({e.ref: e for e in home.values()}.values()), home, names
+    return alike.Games({e.ref: e for e in home.values()}.values()), home
 
 
-def others(me, rows: list, editions: list, games, names, platform: str = "") -> dict:
+def others(me, rows: list, editions: list, games, platform: str = "") -> dict:
     """What a sheet says of other games, each in one place only: "editions" (`editions`, the entries known as such,
     then the ones the names give), "family" (its series), "similar" (`rows`: [(entry, likeness, shared notions)]) and,
     when those are few, "studio". A row starts with the game's id on `platform`, or without one with its kind and id
     ("u" for a game with one sheet for all its platforms). An edition is said by its whole name, the rest without its
     edition's words."""
     def row(e, *more):
-        out = [*([e.home[platform]] if platform else e.ref), e.name if e is me else names.short(e.name), *more]
+        out = [*([e.home[platform]] if platform else e.ref), e.name if e is me else alike.plain(e.name), *more]
         while len(out) > (2 if platform else 3) and not out[-1]:
             out.pop()
         return out
@@ -473,7 +477,8 @@ def others(me, rows: list, editions: list, games, names, platform: str = "") -> 
     family += kin
     said = {}
     for e in editions + games.editions(me, platform):
-        said.setdefault(alike.fold(e.name) or e.ref, e)
+        if not e.name or alike.is_game(e.name):         # not a season pass: it is out of the lists, and no edition
+            said.setdefault(alike.fold(e.name) or e.ref, e)
     if said:
         out["editions"] = [[*([e.home[platform]] if platform else e.ref), e.name] for e in said.values()]
     if family and me.name:
@@ -741,6 +746,7 @@ def build(data_dir: str, out_dir: str) -> dict:
         about = {l: t for l, t in texts.items() if l in extracts.LANGS and isinstance(t, str) and t} if isinstance(texts, dict) else {}
         if about and wdfacts.QID.match(str(qid)):
             wd.setdefault(qid, {})["about"] = about            # Wikipedia's first lines (tools/extracts.py)
+    remakes = wdfacts.remakes(common.reader(data_dir))
     curves = trends.curves(common.reader(data_dir))  # the best known games' Wikipedia views a week
     seen = {}      # the names of studios and publishers of every platform, so a company is written one way on all
     for platform in plats:
@@ -762,12 +768,17 @@ def build(data_dir: str, out_dir: str) -> dict:
         reach = reach_of(read(os.path.join(data_dir, "platforms", platform, "reach.json")) or {})
         # A game's other editions are one game with it, not games of their own: titledb's (the Switch) and the ones the
         # names give (a name plus edition words, a company in common).
-        editions = edition_map(names, games, files["editions"].get("games") or {})
+        own_links = links.get(platform) or {}
+
+        def item(gid):
+            game = games.get(gid)
+            return (own_links.get(gid) or [""])[0] or (game.get("qid") if isinstance(game, dict) else "") or gid
+
+        editions = edition_map(platform, names, games, files["editions"].get("games") or {}, item, remakes)
         base = os.path.join(out_dir, "x", platform)
         os.makedirs(base, exist_ok=True)
 
         stores = tech.read(data_dir, platform)       # what the stores' own sources say: runs on, languages, ages, pictures
-        own_links = links.get(platform) or {}
 
         def pic(gid, long_ok=True):
             return picture(platform, gid, games.get(gid), own_links.get(gid), stores.get(gid), long_ok)
@@ -878,7 +889,7 @@ def build(data_dir: str, out_dir: str) -> dict:
     if len(plats) > 1:
         write(os.path.join(out_dir, "x", "all", "lists.json"), dict(all_lists(pool), generated=max((summary[k].get("generated") or "" for k in summary), default="")))
     one = {q: dict(unify(entries), qid=q) for q, entries in kept.items()}
-    games, home, names = entries_of(sheets_of, one, editions_of, pics)
+    games, home = entries_of(sheets_of, one, editions_of, pics, remakes)
     mine = {}               # (platform, game): its other editions there
     for platform, editions in editions_of.items():
         for e, g in sorted(editions.items()):
@@ -898,10 +909,10 @@ def build(data_dir: str, out_dir: str) -> dict:
             for row in rows_of(e["p"], e["id"]):
                 if row[0].ref not in rows or row[1] > rows[row[0].ref][1]:
                     rows[row[0].ref] = row
-        sheet.update(others(home[sheet["platforms"][0]["p"], sheet["platforms"][0]["id"]], list(rows.values()), editions, games, names))
+        sheet.update(others(home[sheet["platforms"][0]["p"], sheet["platforms"][0]["id"]], list(rows.values()), editions, games))
     for platform, sheets in sheets_of.items():
         for gid, sheet in sheets.items():
-            sheet.update(others(home[platform, gid], rows_of(platform, gid), mine.get((platform, gid), []), games, names, platform))
+            sheet.update(others(home[platform, gid], rows_of(platform, gid), mine.get((platform, gid), []), games, platform))
         base = os.path.join(out_dir, "x", platform)
         lists_of[platform]["shards"] = summary[platform]["shards"] = sharded(base, "g", sheets)
         write(os.path.join(base, "lists.json"), lists_of[platform])

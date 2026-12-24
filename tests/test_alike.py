@@ -7,8 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import alike  # noqa: E402
 from alike import Entry, Games  # noqa: E402
 
-# (a store's name, the game it is an edition of), read among KNOWN.
-KNOWN = ["Amber Lantern", "Moss: Black Tide", "Moss", "Frost Harbor", "The Owl", "Iron Vale 3: Wild Marsh", "Duskfall", "Duskfall 3D"]
+# (a store's name, the game it is an edition of).
 CASES = [
     ("Amber Lantern - Gold Edition", "Amber Lantern"),
     ("Amber Lantern: Digital Deluxe Edition", "Amber Lantern"),
@@ -24,8 +23,10 @@ CASES = [
     ("Amber Lantern 10th Anniversary Edition", "Amber Lantern"),
     ("Amber Lantern + Soundtrack", "Amber Lantern"),
     ("Amber Lantern & Original Soundtracks", "Amber Lantern"),
-    ("Amber Lantern - Supporter Edition", "Amber Lantern"),         # words of its own, and a game of that name
-    ("The Owl: Back to School Bundle", "The Owl"),
+    ("Amber Lantern - Digital Supporter Edition", "Amber Lantern"),
+    ("Amber Lantern Soundtrack Edition", "Amber Lantern"),
+    ("Amber Lantern - Deluxe Edition Bundle", "Amber Lantern"),
+    ("Amber Lantern - Cross-Gen Bundle", "Amber Lantern"),
     ("Moss: Black Tide Gold Edition", "Moss: Black Tide"),          # not an edition of "Moss"
     ("Iron Vale III: Wild Marsh – Complete Edition", "Iron Vale 3: Wild Marsh"),
     # Games of their own.
@@ -36,7 +37,21 @@ CASES = [
     ("Pocket Beasts Gold", "Pocket Beasts Gold"),
     ("Super Brawl Ultimate", "Super Brawl Ultimate"),
     ("The Party Pack 3", "The Party Pack 3"),
-    ("Nobody's Edition", "Nobody's"),
+    ("Nobody's Edition", "Nobody's Edition"),
+    # Never a figure nor a word it does not know, cut to reach a shorter name.
+    ("Moss 3 Gold Edition", "Moss 3"),
+    ("Moss 7: History Edition", "Moss 7: History Edition"),
+    ("Moss - The Black Tide Ultimate Reed Edition", "Moss - The Black Tide Ultimate Reed Edition"),
+    ("Moss: Digital 5th Edition", "Moss: Digital 5th Edition"),
+    ("Moss (LIGHTSPEED EDITION)", "Moss (LIGHTSPEED EDITION)"),
+    ("The Owl: Back to School Bundle", "The Owl: Back to School Bundle"),
+    # Several games, often.
+    ("Moss Bundle", "Moss Bundle"),
+    ("Moss Classic Bundle", "Moss Classic Bundle"),
+    ("Moss I-VI Bundle", "Moss I-VI Bundle"),
+    # A game of its own.
+    ("Moss VR", "Moss VR"),
+    ("Moss - VR Edition", "Moss - VR Edition"),
     ("Edition", "Edition"),
     ("橘子物語", "橘子物語"),
 ]
@@ -44,19 +59,19 @@ CASES = [
 
 def entry(ref, name, key=None, **more):
     ref = tuple(ref.split("/"))
-    return Entry(ref, more.pop("home", {ref[0]: ref[1]}), name, key or alike.Names(KNOWN + [name]).key(name), **more)
+    return Entry(ref, more.pop("home", {ref[0]: ref[1]}), name, key or alike.key(name), **more)
 
 
 class Reading(unittest.TestCase):
     def test_the_game_a_name_is_an_edition_of(self):
-        names = alike.Names(KNOWN + [n for n, game in CASES if n == game])
         for name, game in CASES:
             with self.subTest(name):
-                self.assertEqual(names.key(name), alike.fold(game))
+                self.assertEqual(alike.key(name), alike.fold(game))
 
     def test_what_is_no_game(self):
         for name in ("Amber Lantern Soundtrack", "Amber Lantern - Demo", "Amber Lantern: Season Pass", "Amber Lantern Playtest",
-                     "Amber Lantern - Expansion Pack", "Amber Lantern Digital Artbook", "Amber Lantern Dedicated Server", ""):
+                     "Amber Lantern - Expansion Pack", "Amber Lantern Digital Artbook", "Amber Lantern Dedicated Server", "Amber Lantern: DLC Bundle",
+                     "Amber Lantern Costume Pack Bundle", "Amber Lantern - Complete Edition Upgrade Bundle", ""):
             self.assertFalse(alike.is_game(name), name)
         for name in ("Amber Lantern", "Amber Lantern + Soundtrack", "Demolition Yard", "Ghost Post"):
             self.assertTrue(alike.is_game(name), name)
@@ -93,6 +108,34 @@ class Grouping(unittest.TestCase):
         self.assertEqual(games.editions(old), [])
         self.assertIs(games.stands(port), old)
         self.assertEqual(games.sort_out(old, [(new, 80, []), (port, 90, [])]), ([], [new]))     # its namesake is in its series
+
+    def test_a_remake_is_a_game_of_its_own(self):
+        old = entry("u/Q1", "Duskfall", renown=9, companies={"id"}, item="Q1", release=20020101)
+        new = entry("u/Q2", "Duskfall: Definitive Edition", renown=5, companies={"id"}, item="Q2", home={"steam": "2"}, release=20040101, remakes={"Q1"})
+        again = entry("gog/3", "Duskfall: Definitive Edition", companies={"id"}, release=20020101)
+        games = Games([old, new, again])
+        self.assertEqual(games.editions(old), [])
+        self.assertIs(games.stands(again), new)             # its very name, whatever its date
+        self.assertEqual(games.sort_out(old, [(new, 80, [])]), ([], [new]))         # in its series
+        hd = entry("u/Q4", "Duskfall HD Remaster", companies={"id"}, item="Q4", release=20150101, remakes={"Q1"})
+        self.assertEqual(Games([old, hd]).editions(old), [hd])                      # its name says better what it is
+
+    def test_an_edition_is_not_out_years_before_its_game(self):
+        old = entry("dos/Q1", "Duskfall", companies={"id"}, item="Q1", release=19940101)
+        new = entry("u/Q2", "Duskfall", renown=9, companies={"id"}, item="Q2", home={"steam": "2"}, release=20230101)
+        enhanced = entry("u/Q3", "Duskfall: Enhanced Edition", companies={"id"}, item="Q3", home={"steam": "3"}, release=19950101)
+        late = entry("gog/4", "Duskfall - Gold Edition", companies={"id"}, release=20300101)
+        games = Games([old, new, enhanced, late])
+        self.assertEqual(games.editions(new), [late])
+        self.assertEqual(games.editions(old), [enhanced])
+        self.assertEqual(Games([new, enhanced]).editions(new), [])
+
+    def test_an_old_machines_name_says_nothing(self):
+        rocks = entry("arcade/Q1", "Rocks", companies={"id"}, item="Q1", release=19790101)
+        deluxe = entry("arcade/Q2", "Rocks Deluxe", companies={"id"}, item="Q2", release=19810101)
+        today = entry("switch/3", "Rocks - Deluxe Edition", companies={"id"}, release=20200101)
+        remaster = entry("ps3/Q4", "Rocks HD", companies={"id"}, item="Q4", release=20110101)
+        self.assertEqual({e.name for e in Games([rocks, deluxe, today, remaster]).editions(rocks)}, {"Rocks - Deluxe Edition", "Rocks HD"})
 
     def test_one_item_is_one_game_however_it_is_spelled(self):
         a = entry("u/Q1", "Tiny Owl's Frost Harbor", companies={"owl"}, item="Q1")

@@ -7,7 +7,8 @@ editions.json: {"schema": 1, "games": {"<edition's title id>": "<the game's titl
 
 The game is the edition out first; a game with no other edition is not
 listed. Words that make another game (Remastered, Special, Enhanced, a
-second title after "+") are not edition words: those stay apart.
+second title after "+") are not edition words, nor is "Bundle" alone (several
+games, often): those stay apart.
 """
 import collections
 import re
@@ -22,6 +23,17 @@ PLATFORM_TAG = re.compile(r"\s*[(\[]\s*(?:xbox\b|playstation\s*[45]|ps\s*[45]\b|
 PLUS_DLC = re.compile(r"\s*\+\s*[^+]*\b(?:dlc|pack|expansion|season pass|add-?ons?)\b.*$", re.I)
 
 
+# The platforms whose stores sell editions today. On an older machine a "Deluxe" or a "Gold" is another game (Asteroids
+# Deluxe, Killer Instinct Gold): there a name alone says nothing.
+MODERN = frozenset(("steam", "gog", "xbox", "xboxone", "xboxseries", "switch", "switch2", "ps4", "ps5"))
+APART_YEARS = 5     # years between two games of one name that make them two ("Doom", 1993 and 2016)
+
+
+def years_before(day: int, other: int) -> bool:
+    """`day` (YYYYMMDD) is APART_YEARS or more before `other`; False when one is unknown."""
+    return 0 < day < 90000000 and 0 < other < 90000000 and other - day >= APART_YEARS * 10000
+
+
 def core(name):
     """A name without its edition words, folded for comparing."""
     n = re.sub(r"[™®©]", "", name or "").strip()
@@ -29,7 +41,7 @@ def core(name):
     n = PLATFORM_TAG.sub("", n)
     for _ in range(2):
         n = EDITION.sub("", n).strip(" -:–—")
-    n = re.sub(r"\s+(?:edition|bundle)$", "", n, flags=re.I)
+    n = re.sub(r"\s+edition$", "", n, flags=re.I)
     return re.sub(r"[^a-z0-9]+", " ", n.lower()).strip()
 
 
@@ -79,7 +91,7 @@ def by_name(names: dict, companies: dict, order: dict) -> dict:
     words ("X - Gold Edition" next to "X"), put out by a company the two share (a developer or a publisher). The game is
     the one with no edition word in its name: a game that has none is never an edition (two "Resident Evil 4" from
     different years are two games), and an edition with no such game to belong to stays apart. When several games
-    qualify, the one out first (`order`: id -> sortable) is it.
+    qualify, the one out first (`order`: id -> sortable) is it. An edition out years before a game is not one of it.
     companies: id -> set of company keys; order: id -> release (yyyymmdd, large when unknown)."""
     groups = collections.defaultdict(list)
     for gid, name in names.items():
@@ -96,7 +108,7 @@ def by_name(names: dict, companies: dict, order: dict) -> dict:
             if plain_of(names[gid]) == key:
                 continue
             mine = companies.get(gid) or set()
-            found = [g for g in plain if mine & (companies.get(g) or set())]
+            found = [g for g in plain if mine & (companies.get(g) or set()) and not years_before(order.get(gid, 0), order.get(g, 0))]
             if found:
                 out[gid] = min(found, key=lambda g: (order.get(g, 99999999), g))
     return out
