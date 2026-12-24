@@ -12,9 +12,9 @@ const SITE = (process.env.SITE || "http://localhost:8000").replace(/\/$/, ""), E
 const SLOWER = ENGINE === "chromium" ? 6 : 1;
 const BUDGET = {
   "first screen, KB gzipped": 850,
-  "scene in memory, MB": 14,
-  "script in a frame, ms (median)": SLOWER > 1 ? 14 : 8,
-  "longest wait while loading, ms": 600,        // Chromium alone says it
+  "scene in memory, MB": 12,
+  "script in a frame, ms (median)": SLOWER > 1 ? 6 : 4,
+  "longest wait while loading, ms": 350,        // Chromium alone says it
   "drawings a second, left alone": 0,
   "drawings a second, scrolled away": 0,
   "drawings a second, on a game's sheet": 0,
