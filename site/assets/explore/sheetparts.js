@@ -125,6 +125,7 @@ function risen(es) {
   const lines = (rise.why || []).filter(([kind]) => say[kind]).map((w) => say[w[0]](w));
   if (rise.langs && rise.langs.length) lines.push(t("x_rise_langs", { langs: rise.langs.slice(0, 3).map(([lang, share]) => `${languageName(lang)} (${num(share)}\u00a0%)`).join(", ") }));
   if (rise.peak) lines.push(t("x_rise_peak", { date: ymd(Number(rise.peak.replace(/-/g, ""))) }));
+  if (rise.igdb > 0) lines.push(t("x_rise_igdb", { p: num(rise.igdb) }));
   return el("div", { class: "g-rise" }, el("p", {}, el("b", { text: t("x_rise_title") }), " ", t("x_rise_more", { p: num(rise.trend) })),
     el("ul", { class: "g-notes" }, ...lines.map((l) => el("li", {}, l))));
 }

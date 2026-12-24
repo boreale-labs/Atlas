@@ -27,7 +27,7 @@ others' in `schemas/`. A file larger than 15 MB is cut in parts
 | `sources/gog/catalog/` | `US.json`: the catalog's products by product id, in its trending order, with their systems, features, age ratings and the names of their cover, poster and first 6 screenshots | Monday |
 | `sources/msstore/` | `products.json` (with each product's age ratings, capabilities, platforms and the names of its box art, poster, hero art and first 6 screenshots), `gamepass.json` | Monday |
 | `sources/nlib-ctr/` | `categories.json` (the 3DS's title ids by category), `titles.json` (each base game's name, region, publisher, product code, first day; kept from run to run) | Monday |
-| `sources/igdb/` | `games.json`, `popularity.json`: IGDB's records of the Switch's games; `others.json`, of every console's (with its keys only) | Monday |
+| `sources/igdb/` | `games.json`, `popularity.json`: IGDB's records of the Switch's games; `others.json`, of every console's (with its keys only); `visits.json`, how much more each game's page is visited there than in a usual week, in percent (`tools/visits.py`; the visits themselves are not published) | Monday, `visits` every day |
 | `sources/wikipedia/` | `monthly.json` (the best known games' English pages' views a month: the last three whole months, so the pages are asked once a month, and the weeks between keep the last run's), `daily.json` (the Switch's and Steam's best known games' pages' views a day, in the site's 11 languages; a page read little is asked once in 3 or 7 days, each on a day of its own, and the last run's series moved forward between two readings: about 45 % of the requests of asking every page every day, for under 1.1 % of the views moved), `all.json` (every game's pages, on every platform, in the same 11 languages: their views on each of the last 35 days, from Wikimedia's daily dumps; `read` lists the days read, `[]` is a page nobody read, `null` a day before the page was known), `extracts.json` (the first lines of the best known games' English and French pages, `{qid: {lang: text}}`, CC BY-SA 4.0: 2,500 games a Monday, most-translated first, the known ones kept; the sheet credits Wikipedia and links the page) | Monday, every day |
 
 Each file says its source, its licence or terms, the day it was
@@ -78,7 +78,7 @@ public data set that anyone may copy:
 | Source | Why not |
 |---|---|
 | Google Trends | its API is an alpha one applies to, with no published terms or quota; its pages are not for programs (`robots.txt` refuses `/explore`) |
-| Twitch, and IGDB's popularity figures that come with it | "Re-syndication and re-distribution of Program Materials or data as available from a Twitch API is prohibited" |
+| Twitch | "Re-syndication and re-distribution of Program Materials or data as available from a Twitch API is prohibited" |
 | YouTube | API data kept 30 days at most, and no "new or derived data or metrics" from it |
 | Reddit | a licence to show content in one's own app, nothing kept beyond it |
 | Steam's players at the moment | given "to end users for their personal use via your Application"; Steam only |
@@ -141,6 +141,11 @@ secret, kept in the repository's Actions secrets (the workflow passes them to
 the build). Without them, or when IGDB fails, the files are made from the
 other sources alone. IGDB answers 4 requests a second, which the build keeps
 to.
+
+Every day, the visits of some 62,000 games' pages (PopScore, some 125 requests) make the trends' second source
+(`tools/visits.py`). The days read stay in the workflow's cache; only each game's rise, worked out from them, is
+published. When the cache is lost, the window starts again from the Mondays in the releases. To stop it, set the
+repository's Actions variable `IGDB_TRENDS` to `off`: the next daily trends are Wikipedia's alone.
 
 Beyond the Switch, every console's games Wikidata links to IGDB (P5794 of
 the games of the 3DS, the PS4, the PS5, the old machines, P400, and of the
