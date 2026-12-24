@@ -82,14 +82,14 @@ KINDS = {
                "base": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 100}},
                "counts": {"type": "array", "items": {"type": "integer", "minimum": 0}},
                "ranks": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "integer", "minimum": 0}}}}),
-    "trending": file_schema("The games that rise most on Wikipedia, and why: the rise in percent, the views [last week, a usual week], "
-                            "the languages the rise comes from [language, percent], the busiest day, what the calendar says", {
-        "type": "object", "required": ["trend", "views", "langs", "peak", "why"], "properties": {
+    "trending": file_schema("The games that rise most on Wikipedia and IGDB, and why: the rise in percent, the views [last week, a usual week], "
+                            "the languages the rise comes from [language, percent], the busiest day, how much more it is visited on IGDB in percent, what the calendar says", {
+        "type": "object", "required": ["trend", "why"], "properties": {
             "trend": {"type": "integer", "minimum": 1, "maximum": 999},
             "views": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 2, "maxItems": 2},
             "langs": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [
                 {"type": "string"}, {"type": "integer", "minimum": 0, "maximum": 100}]}},
-            "peak": DATE, "why": {"type": "array", "items": {
+            "peak": DATE, "igdb": {"type": "integer", "minimum": -100, "maximum": 999}, "why": {"type": "array", "items": {
                 "type": "array", "minItems": 2, "maxItems": 5, "prefixItems": [
                     {"enum": ["out", "series", "soon", "years"]}, {"type": "integer"}, {"type": "string"}, {"type": "string"},
                     {"type": "string"}]}}}}),

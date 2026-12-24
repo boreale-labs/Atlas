@@ -846,7 +846,7 @@ def build(data_dir: str, out_dir: str) -> dict:
             if gid in reach:
                 sheet["reach"] = reach[gid]
             if gid in rising and gid in scores and scores[gid][1] == rising[gid].get("trend"):    # both of the same day
-                sheet["rise"] = {k: rising[gid][k] for k in ("trend", "langs", "peak", "why") if k in rising[gid]}
+                sheet["rise"] = {k: rising[gid][k] for k in ("trend", "langs", "peak", "igdb", "why") if k in rising[gid]}
             if gid in stores:
                 sheet["tech"] = stores[gid]
             if gid in upcoming:

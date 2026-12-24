@@ -6,7 +6,8 @@ build's scores kept (tools/build.py, tools/steam.py), with the day it was
 measured (`trends`).
 
 Every game with a Wikipedia page is measured from Wikimedia's daily dumps
-(tools/pageviews.py), once for all its platforms. Until enough of their days
+(tools/pageviews.py), once for all its platforms, and joined by its visits on
+IGDB when they are known (tools/visits.py). Until enough of their days
 are read, the Switch and Steam have the trends of the pages asked one by one:
 
 The Switch's and Steam's best known games (TOP, by score): Wikidata
@@ -39,6 +40,7 @@ import common
 import pageviews
 import reasons
 import steam
+import visits
 
 # The Wikipedias of the site's languages (site/i18n: the 15 locales, Pulka's too, are these 11 languages; the first 8
 # keep their place, reach.json's rows being in this order).
@@ -387,10 +389,13 @@ def rising(popular, measured, items, calendar, today):
     for gid, row in sorted(rows(popular).items(), key=lambda kv: (-interest(kv[1]), kv[0])):
         item = items.get(gid)
         one = measured.get(item)
-        if row[1] < MIN_RISE or not one or not one.get("views") or item in seen:
+        if row[1] < MIN_RISE or not one or not (one.get("views") or "igdb" in one) or item in seen:
             continue
         seen.add(item)
-        out[gid] = {**one, "why": calendar.why(item, today)}
+        # The languages and the day are the Wikipedia rise's: nothing to say when it is IGDB's alone.
+        read_more = one.get("views") and one["views"][0] > one["views"][1]
+        out[gid] = {**{k: v for k, v in one.items() if k != "spike" and (read_more or k not in ("langs", "peak"))},
+                    "why": calendar.why(item, today)}
         if len(out) == RISING:
             break
     return out
@@ -412,6 +417,10 @@ def consolidate(src, out_dir, previous_dir, today, late=0):
     pages_known = pageviews.pages_of(src("wikidata/facts-wiki.json").get("rows") or [])
     measured = pageviews.measure(collected(src, "wikipedia/all.json", today, late), pages_known)
     print(f"trends: {len(measured)} games measured from the dumps", file=sys.stderr)
+    if measured:
+        # The second source, when it was read: without it, Wikipedia's trends as they are.
+        risen_there = collected(src, "igdb/visits.json", today, late).get("games")
+        measured = visits.joined(measured, risen_there if isinstance(risen_there, dict) else {})
     asked = {platform: base_id for platform, _, base_id in PLATFORMS}
     platforms = platforms_in(previous_dir) if measured else list(asked)
     calendar, items = reasons.Calendar(), {}
@@ -439,7 +448,7 @@ def consolidate(src, out_dir, previous_dir, today, late=0):
         if measured:
             common.write(folder_of(out_dir, platform, "trending.json"), {
                 "schema": common.SCHEMA, "platform": platform, "generated": today.isoformat(),
-                "source": "Wikimedia pageviews (daily dumps), Wikidata (the games' pages, their series), Atlas (releases)",
+                "source": "Wikimedia pageviews (daily dumps), IGDB.com (visits), Wikidata (the games' pages, their series), Atlas (releases)",
                 "games": rising(popular, measured, items[platform], calendar, today)})
     if report:
         print(common.summary(report), file=sys.stderr)

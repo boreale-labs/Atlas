@@ -2,7 +2,8 @@
 # - the sources asked (tools/collect.py: sources/<source>/): the best known
 #   Switch and Steam games' pages on the Wikipedias of Pulka's languages
 #   (Wikidata), then their views a day (Wikimedia), then every game's pages'
-#   views, on every platform (Wikimedia's daily dump);
+#   views, on every platform (Wikimedia's daily dump), and how much each is
+#   visited on IGDB;
 # - every platform's popular.json's trends and trending.json made from them, asking
 #   nothing (tools/trends.py); then everything committed to the `data`
 #   branch, where Pulka reads it through jsDelivr. A file made from
@@ -54,6 +55,24 @@ jobs:
       - name: Wikipedia, every game
         continue-on-error: true
         run: python3 tools/collect.py wikipedia all out data-branch out
+      # How much each game is visited on IGDB (tools/visits.py), when its keys
+      # are there: the trends' second source. The days read stay in the cache,
+      # never in a branch. The repository's variable IGDB_TRENDS set to `off`
+      # stops it, and the trends are Wikipedia's alone.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ vars.IGDB_TRENDS != 'off' }}
+        with:
+          path: visits/
+          key: igdb-visits-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: igdb-visits-
+      - name: IGDB, the visits
+        if: ${{ vars.IGDB_TRENDS != 'off' }}
+        continue-on-error: true
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+          HISTORY: visits
+        run: python3 tools/collect.py igdb visits out data-branch out
       - name: Keep the files
         if: always()
         env:

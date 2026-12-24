@@ -28,7 +28,8 @@ is kept and said (common.publish_source).
 - msstore (weekly): products.json and gamepass.json.
 - igdb (weekly, with its keys): games.json and popularity.json, IGDB's records
   of the Switch's games; others.json, of every other platform's games
-  Wikidata links to IGDB (tools/igdb.py).
+  Wikidata links to IGDB (tools/igdb.py); visits (daily): visits.json, how much more each game is
+  visited there than usual, never the visits themselves (tools/visits.py).
 - nlib-ctr (weekly): Nlib API's 3DS lists of title ids (categories.json)
   and its base games' names, regions and product codes (titles.json, each
   asked once: tools/n3ds.py).
@@ -61,6 +62,7 @@ import playstation
 import retro
 import steam
 import trends
+import visits
 import wdfacts
 import xbox
 
@@ -472,6 +474,8 @@ def collect_igdb(what, out_dir, previous_dir, fresh, today, report, client=None)
     if client is None and (not client_id or not secret):
         print("igdb: no keys, nothing asked", file=sys.stderr)
         return
+    if what == "visits":
+        return collect_visits(out_dir, previous_dir, fresh, today, report, client or igdb.Client(client_id, secret, common.AGENT))
     rows = common.bindings(common.source(f"{common.SOURCES}/wikidata/switch-igdb.json", *fresh).get("rows") or [])
     by_slug = igdb.slugs(rows, build.base_id)
     client = client or igdb.Client(client_id, secret, common.AGENT)
@@ -506,6 +510,27 @@ def collect_igdb(what, out_dir, previous_dir, fresh, today, report, client=None)
     print(f"igdb: {len(external)} store pages of games", file=sys.stderr)
     common.publish_source(out_dir, f"{common.SOURCES}/igdb/external.json", payload(
         "igdb", today, "IGDB (api.igdb.com: external_games)", terms, items=external), previous_dir, report)
+
+
+def collect_visits(out_dir, previous_dir, fresh, today, report, client, fetch=common.fetch):
+    """How much more each game is visited on IGDB than usual (tools/visits.py): the days read stay in HISTORY's folder."""
+    items = {p: trends.items_of(common.previous_file(previous_dir, f"platforms/{p}/games.json").get("games") or {})
+             for p in trends.platforms_in(previous_dir)}
+    ids = visits.items_of(common.reader(*fresh, previous_dir), items)
+    folder = os.environ.get("HISTORY") or "visits"
+    days = visits.load(folder) or visits.archived(today, fetch)
+    found = visits.read(client, ids) if ids else None
+    if not found:
+        print("visits: IGDB gave none", file=sys.stderr)
+        return
+    days[today.isoformat()] = found
+    visits.save(folder, days, today)
+    risen = visits.measure(days, ids, today)
+    print(f"visits: {len(ids)} games asked, {len(days)} days known, {len(risen)} games measured", file=sys.stderr)
+    if risen:
+        common.publish_source(out_dir, f"{common.SOURCES}/igdb/visits.json", payload(
+            "igdb", today, "worked out from IGDB (api.igdb.com: popularity_primitives, visits)", "data from IGDB.com",
+            games=risen), previous_dir, report)
 
 
 def monthly_wanted(fresh, previous_dir):

@@ -176,7 +176,7 @@ Under the sky are the platforms, then three doors: Browse, Stats and Play. On ea
   - For the 400 best known Switch and Steam games, a curve of the Wikipedia views a week over the last 13 weeks (the pages of all 8 languages added up, from `sources/wikipedia/daily.json`).
   - It is drawn as an SVG with a text for screen readers.
   - A game read fewer than 100 times in all, or with less than 4 weeks of views, has none.
-  - Under the curve, **this week's rise** (`rise`, from the platform's `trending.json`, `risen()` in `sheetparts.js`) says why a game is trending: how much more it is read than in a usual week, what the calendar says of that time (it came out, a game of its series did, an anniversary), the languages the rise comes from and its busiest day. The words (`x_rise_*`) state facts beside the rise and never call them its cause. It shows only when `trending.json` and `popular.json` are of the same day.
+  - Under the curve, **this week's rise** (`rise`, from the platform's `trending.json`, `risen()` in `sheetparts.js`) says why a game is trending: how much more it is read than in a usual week, what the calendar says of that time (it came out, a game of its series did, an anniversary), the languages the rise comes from, its busiest day and how much more it is visited on IGDB. The words (`x_rise_*`) state facts beside the rise and never call them its cause. It shows only when `trending.json` and `popular.json` are of the same day.
 
 ### Search
 
