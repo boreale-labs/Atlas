@@ -42,6 +42,7 @@ import common
 from editions import MODERN, by_name as editions_by_name
 import extracts
 import game_pages
+import homebrew
 import sky
 import tech
 import trends
@@ -821,7 +822,7 @@ def sharded(base: str, folder: str, entries: dict) -> int:
     return shards
 
 
-def build(data_dir: str, out_dir: str, then=None, given=()) -> dict:
+def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None) -> dict:
     """Writes x/ into out_dir; returns {platform: summary} for the pages. `then` is given what the games' pages
     are made from (game_pages.build): every sheet, the editions, the games that get a page, the data's day. `given`: the items of the games that had one before."""
     links = reverse_links(read(os.path.join(data_dir, "links.json")))
@@ -1048,7 +1049,10 @@ def build(data_dir: str, out_dir: str, then=None, given=()) -> dict:
     generated = max((summary[k].get("generated") or "" for k in summary), default="")
     sky.build(out_dir, sheets_of, outside_of, games, generated)
     paged = game_pages.choose(out_dir, one, sheets_of, editions_of, given)      # a sheet says when its game has a page
-    game_pages.resolver(out_dir, read(os.path.join(data_dir, "links.json")), one, sheets_of)
+    game_pages.resolver(out_dir, read(os.path.join(data_dir, "links.json")), one, sheets_of, (read(os.path.join(data_dir, "platforms", "switch2", "games.json")) or {}).get("games"))
+    marked = homebrew.mark(brewed or {}, homebrew.links(), one, sheets_of, game_pages.item_of)      # a sheet says its homebrew
+    if then:
+        game_pages.write(os.path.join(out_dir, "g", "homebrew.json"), marked)
     for platform, sheets in sheets_of.items():
         base = os.path.join(out_dir, "x", platform)
         lists_of[platform]["shards"] = summary[platform]["shards"] = sharded(base, "g", {g: slim(s) for g, s in sheets.items()})

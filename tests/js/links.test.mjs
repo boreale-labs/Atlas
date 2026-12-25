@@ -48,3 +48,12 @@ test("a release as a calendar's event", () => {
   assert.match(text, /SUMMARY:Frost\\, Harbor\\; /);
   assert.ok(text.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75));
 });
+
+test("links: a title id opens a game of the Switch or of the Switch 2, whichever it is asked as", async () => {
+  const get = async (path) => ({ "x/ids/switch2.json": { schema: 1, games: { "0400000000aa0000": "Q900007" } } })[path];
+  assert.deepEqual(askedOf(new URLSearchParams("switch=0100a1b2c3d4e000")), { store: "switch", id: "0100A1B2C3D4E000" });
+  const two = askedOf(new URLSearchParams("switch=0400000000AA0000"));
+  assert.equal(two.store, "switch2");
+  assert.equal(await linkHash(two, get), "#game/Q900007");
+  assert.equal(await linkHash({ store: "switch2", id: "0400000000BB0000" }, get), "");
+});

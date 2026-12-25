@@ -1,0 +1,67 @@
+{
+"schema": 1,
+"homebrew": {
+ "arcropolis": [
+  {"kind": "mods", "games": {"Q54093632": "Super Smash Bros. Ultimate"}, "quote": "for Super Smash Bros. Ultimate.", "source": "https://github.com/Raytwo/ARCropolis/blob/8988af14d87cb5acae75871fcbddf8fff8b005a7/README.md?plain=1#L3"}
+ ],
+ "cannonball-ps5": [
+  {"kind": "engine", "games": {"Q1142287": "Out Run"}, "quote": "Place your legally obtained OutRun ROM files", "source": "https://github.com/JJBurtenshaw/CannonBall-PS5/blob/e2f39d9708e0f79f6a9836d58e68dbcd45ee960b/README.md?plain=1#L54"}
+ ],
+ "capturesight": [
+  {"kind": "tool", "games": {"Q61951031": "Pokémon Sword", "Q61951086": "Pokémon Shield"}, "quote": "Sword & Shield", "source": "https://github.com/zaksabeast/CaptureSight/blob/3ea02dbdc48f6d2ca61c28991f4bf2aa73bb4578/README.md?plain=1#L7"},
+  {"kind": "tool", "games": {"switch/0100000011D90000": "Pokémon Brilliant Diamond", "switch/010018E011D92000": "Pokémon Shining Pearl"}, "quote": "Brilliant Diamond & Shining Pearl", "source": "https://github.com/zaksabeast/CaptureSight/blob/3ea02dbdc48f6d2ca61c28991f4bf2aa73bb4578/README.md?plain=1#L25"},
+  {"kind": "tool", "games": {"Q105688771": "Pokémon Legends: Arceus"}, "quote": "Legends Arceus", "source": "https://github.com/zaksabeast/CaptureSight/blob/3ea02dbdc48f6d2ca61c28991f4bf2aa73bb4578/README.md?plain=1#L35"}
+ ],
+ "devilutionx": [
+  {"kind": "engine", "games": {"Q220960": "Diablo", "gog/1826514265": "Hellfire"}, "quote": "DevilutionX is a port of Diablo and Hellfire", "source": "https://github.com/diasurgical/DevilutionX/blob/9c2c9388771be059df9e2ffd4c8fae636cd26199/README.md?plain=1#L19"}
+ ],
+ "doukutsu-rs": [
+  {"kind": "engine", "games": {"Q1051853": "Cave Story", "Q101076778": "Cave Story+"}, "quote": "original freeware, Cave Story+, and Nintendo Switch data files", "source": "https://github.com/doukutsu-rs/doukutsu-rs/blob/3a0f571449af1861bebfafabf01fe53c327aa98a/README.md?plain=1#L5"}
+ ],
+ "fheroes2": [
+  {"kind": "engine", "games": {"Q532912": "Heroes of Might and Magic 2: Gold", "xbox/9NSB55HX1GGN": "Heroes of Might and Magic II - Gold Edition"}, "quote": "is a recreation of the Heroes of Might and Magic II game engine", "source": "https://github.com/ihhub/fheroes2/blob/55a8f7b2e322db1ff4209dabc289e703a3afa24d/README.md?plain=1#L3"}
+ ],
+ "julius": [
+  {"kind": "engine", "games": {"Q908008": "Caesar 3"}, "quote": "Julius is a fully working open-source version of Caesar 3", "source": "https://github.com/bvschaik/julius/blob/9e8d38a0bc25ed4c14ae82782fa11b430a104052/README.md?plain=1#L15"}
+ ],
+ "nxquake": [
+  {"kind": "engine", "games": {"Q217423": "Quake"}, "quote": "If you have the full version, copy both", "source": "https://github.com/fgsfdsfgs/nxquake/blob/fb7287f457ee5626967521c9a5ab82d845cfb78d/README.md?plain=1#L15"},
+  {"kind": "engine", "games": {"steam/9040": "QUAKE Mission Pack 1: Scourge of Armagon"}, "quote": "If you want to play Scourge of Armagon", "source": "https://github.com/fgsfdsfgs/nxquake/blob/fb7287f457ee5626967521c9a5ab82d845cfb78d/README.md?plain=1#L17"},
+  {"kind": "engine", "games": {"steam/9030": "QUAKE Mission Pack 2: Dissolution of Eternity"}, "quote": "If you want to play Dissolution of Eternity", "source": "https://github.com/fgsfdsfgs/nxquake/blob/fb7287f457ee5626967521c9a5ab82d845cfb78d/README.md?plain=1#L18"}
+ ],
+ "pkdex": [
+  {"kind": "tool", "games": {"Q54497780": "Pokémon: Let’s Go, Pikachu!", "Q54498208": "Pokémon: Let’s Go, Eevee!"}, "quote": "Let's Go Pikachu & Eevee", "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L14"},
+  {"kind": "tool", "games": {"switch/0100000011D90000": "Pokémon Brilliant Diamond", "switch/010018E011D92000": "Pokémon Shining Pearl"}, "quote": "Brilliant Diamond & Shining Pearl", "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L15"},
+  {"kind": "tool", "games": {"Q105688771": "Pokémon Legends: Arceus"}, "quote": "Legends: Arceus", "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L16"},
+  {"kind": "tool", "games": {"Q61951031": "Pokémon Sword", "Q61951086": "Pokémon Shield"}, "quote": "Sword & Shield", "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L17"},
+  {"kind": "tool", "games": {"switch/0100A3D008C5C000": "Pokémon Scarlet", "switch/01008F6008C5E000": "Pokémon Violet"}, "quote": "Scarlet & Violet", "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L18"},
+  {"kind": "tool", "games": {"switch/0100F43008C44000": "Pokémon Legends: Z-A", "Q124672125": "Pokémon Legends: Z-A"}, "quote": "Legends: Z-A", "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L19"}
+ ],
+ "pkhouse": [
+  {"kind": "tool", "games": {"Q54497780": "Pokémon: Let’s Go, Pikachu!"}, "quote": "Pokemon Let's Go Pikachu", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L94"},
+  {"kind": "tool", "games": {"Q54498208": "Pokémon: Let’s Go, Eevee!"}, "quote": "Pokemon Let's Go Eevee", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L95"},
+  {"kind": "tool", "games": {"Q61951031": "Pokémon Sword"}, "quote": "Pokemon Sword", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L96"},
+  {"kind": "tool", "games": {"Q61951086": "Pokémon Shield"}, "quote": "Pokemon Shield", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L97"},
+  {"kind": "tool", "games": {"switch/0100000011D90000": "Pokémon Brilliant Diamond"}, "quote": "Pokemon Brilliant Diamond", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L98"},
+  {"kind": "tool", "games": {"switch/010018E011D92000": "Pokémon Shining Pearl"}, "quote": "Pokemon Shining Pearl", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L99"},
+  {"kind": "tool", "games": {"Q105688771": "Pokémon Legends: Arceus"}, "quote": "Pokemon Legends: Arceus", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L100"},
+  {"kind": "tool", "games": {"switch/0100A3D008C5C000": "Pokémon Scarlet"}, "quote": "Pokemon Scarlet", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L101"},
+  {"kind": "tool", "games": {"switch/01008F6008C5E000": "Pokémon Violet"}, "quote": "Pokemon Violet", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L102"},
+  {"kind": "tool", "games": {"switch/0100F43008C44000": "Pokémon Legends: Z-A", "Q124672125": "Pokémon Legends: Z-A"}, "quote": "Pokemon Legends: Z-A", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L103"},
+  {"kind": "tool", "games": {"switch/0100554023408000": "(English) Pokémon FireRed Version", "switch/01004B3023412000": "(French) Pokémon FireRed Version", "switch/0100EB702342C000": "(Spanish) Pokémon FireRed Version"}, "quote": "Pokemon FireRed", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L104"},
+  {"kind": "tool", "games": {"switch/010034D02340E000": "(English) Pokémon LeafGreen Version", "switch/010087C02342E000": "(French) Pokémon LeafGreen Version", "switch/01002B5023434000": "(Spanish) Pokémon LeafGreen Version"}, "quote": "Pokemon LeafGreen", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L105"}
+ ],
+ "super-haxagon": [
+  {"kind": "remake", "games": {"Q218568": "Super Hexagon"}, "quote": "open source _Super Hexagon_ clone", "source": "https://github.com/RedTopper/Super-Haxagon/blob/88a8f6c3e0a40cb015b5055d5212c3abec1f279d/README.md?plain=1#L8"}
+ ],
+ "tomotoolnx": [
+  {"kind": "tool", "games": {"switch/010051F0207B2000": "Tomodachi Life: Living the Dream"}, "quote": "#define TOMODACHI_TITLE_ID 0x010051F0207B2000ULL", "source": "https://github.com/miiazertyy/TomoToolNX/blob/a7b17d686ffe9c048c561b5ffb0d332147ff8fd9/include/save_mount.h?plain=1#L10"}
+ ],
+ "turnips": [
+  {"kind": "tool", "games": {"Q64566657": "Animal Crossing: New Horizons"}, "quote": "Turnip prices previewer for Animal Crossing: New Horizons.", "source": "https://github.com/averne/Turnips/blob/97da581d6404032b6efb2f9a3ae193a8b855d420/README.md?plain=1#L2"}
+ ],
+ "ultimate-training-modpack": [
+  {"kind": "mods", "games": {"Q54093632": "Super Smash Bros. Ultimate"}, "quote": "01006A800016E000", "source": "https://github.com/jugeeya/UltimateTrainingModpack/blob/2e2391b3a6c9599b1242ffec321b228265454868/Cargo.toml?plain=1#L65"}
+ ]
+}
+}

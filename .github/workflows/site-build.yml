@@ -32,9 +32,9 @@ jobs:
     with:
       ref: ${{ inputs.ref }}
       # The data branch, and the sources' files from their own branch (the sheets read them);
-      # then the games' addresses the live site has given, which this one keeps.
-      setup: git clone --quiet --depth 1 --branch data "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/data" && tools/side-branches.sh "$RUNNER_TEMP/data" && python3 tools/given.py "$RUNNER_TEMP/given.json"
-      build: python3 tools/build_site.py build "$RUNNER_TEMP/data" "$RUNNER_TEMP/given.json"
+      # then the games' addresses the live site has given, which this one keeps, and Bivouac's homebrew.
+      setup: git clone --quiet --depth 1 --branch data "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/data" && tools/side-branches.sh "$RUNNER_TEMP/data" && python3 tools/given.py "$RUNNER_TEMP/given.json" && python3 tools/homebrew.py "$RUNNER_TEMP/homebrew.json"
+      build: python3 tools/build_site.py build "$RUNNER_TEMP/data" "$RUNNER_TEMP/given.json" "$RUNNER_TEMP/homebrew.json"
       check: |
         # Their links, catalogs and Content-Security-Policy, then the size.
         python3 tools/check_site.py build
@@ -45,7 +45,7 @@ jobs:
       skip: '["data", "x", "g", "embed"]'
       wait: networkidle
       extra_if: x
-      extra: '["explore/#steam/popular", "explore/#switch/trending", "fr/explore/#switch/game/0100000000010000", "explore/#steam/search/portal", "explore/#steam/game/620", "explore/#game/Q279446", "g/Q279446/", "embed/?Q279446"]'
+      extra: '["explore/#steam/popular", "explore/#switch/trending", "fr/explore/#switch/game/0100000000010000", "explore/#steam/search/portal", "explore/#steam/game/620", "explore/#game/Q279446", "g/Q279446/", "g/Q908008/", "explore/#game/Q908008", "embed/?Q279446"]'
       browsers: '["chromium", "firefox", "webkit"]'
       wide: '["", "files/", "news/", "status/", "explore/"]'
       timeout_minutes: 60
