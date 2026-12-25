@@ -123,6 +123,7 @@ class Series(unittest.TestCase):
     def test_the_pages_are_whole(self):
         at = self.site(given=["Q99"])
         self.assertEqual(series.errors(self.out), [])
+        self.assertEqual(series.errors(os.path.relpath(self.out)), [], "asked from the folder above, as the workflow does")
         with open(at("Q10", "index.html"), encoding="utf-8") as f:
             text = f.read()
         self.assertLess(text.index("Moss 2"), text.index("Moss 3"))

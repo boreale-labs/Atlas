@@ -315,8 +315,8 @@ def errors(site) -> list:
     def opens(key) -> bool:
         kind, _, ref = key.partition("/")
         if kind not in sheets:
-            at = os.path.join(site, "x", kind if kind == "u" else os.path.join(kind, "g"))
-            sheets[kind] = {k for f in os.listdir(at) if f[0].isdigit() for k in read(at, f)} if os.path.isdir(at) else set()
+            at = os.path.join("x", kind, "" if kind == "u" else "g")
+            sheets[kind] = {k for f in os.listdir(os.path.join(site, at)) if f[0].isdigit() for k in read(at, f)} if os.path.isdir(os.path.join(site, at)) else set()
         return ref in sheets[kind]
     if set(lines) != {f[:-5] for f in os.listdir(folder) if ITEM.match(f[:-5]) and f.endswith(".json")}:
         out.append("s/index.json: not the series that have a file")
