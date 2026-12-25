@@ -9,7 +9,8 @@
   - platforms/gog/games.json: each game's name, slug, release (its day on GOG),
     first_release (the game's, when earlier), reviews, Wikidata item and traits (developers, publishers, genres, tags);
   - platforms/gog/upcoming.json: the games still to come, [YYYYMMDD, name];
-  - platforms/gog/similar.json: the games most like each one, by their traits.
+  - platforms/gog/similar.json: the games most like each one, by their traits;
+  - platforms/gog/relations.json: the packs that are an edition of a game, several games or no game (tools/relations.py).
 
 GOG's catalog (catalog.gog.com, no key) gives every game and pack, 100 a
 page, some 85 pages (asked as in the US: the order and the reviews are the
@@ -20,15 +21,18 @@ Usage: tools/gog.py catalog <out-dir> <previous-dir> <sources-dir>
 """
 import concurrent.futures
 import datetime
+import re
 import sys
 import time
 import urllib.error
 import urllib.parse
+import zlib
 
 import build
 import common
 import critics
 import features
+import relations
 
 GOG = "gog"
 CATALOG = ("https://catalog.gog.com/v1/catalog?limit=100&page={page}&countryCode=US"
@@ -44,6 +48,11 @@ SELECT ?tid ?item ?links ?article WHERE {
 """
 QLEVER = "https://qlever.dev/api/wikidata"
 WORKERS = 4
+PRODUCT = "https://api.gog.com/v2/games/{id}?locale=en-US"
+LINKED = re.compile(r"/games/(\d+)")
+CONTENT_WORKERS = 8
+REFRESH = 4            # weeks in which each pack's contents are asked again
+DEPTH = 4              # a pack in a pack in a pack
 PAUSE = 0.3
 MAX_PAGES = 200        # a bound, should GOG's page count go wrong
 TAGS_KEPT = 10
@@ -75,6 +84,50 @@ def read_catalog(fetch, workers=WORKERS, pause=PAUSE):
             out.append((product, len(out) + 1))
     print(f"gog: {len(out)} products, {pages} pages", file=sys.stderr)
     return out
+
+
+def content(body):
+    """What Atlas keeps of a product's own page: its type, its title, the products it is made of."""
+    inside = body.get("_embedded") or {}
+    found = (LINKED.search((link or {}).get("href") or "") for link in (body.get("_links") or {}).get("includesGames") or [])
+    out = {"type": str(inside.get("productType") or "").lower(), "title": ((inside.get("product") or {}).get("title") or "")[:200]}
+    includes = list(dict.fromkeys(m[1] for m in found if m))
+    if includes:
+        out["includes"] = includes
+    return out
+
+
+def read_contents(products, kept, fetch, week, workers=CONTENT_WORKERS):
+    """{product id: content()} of the catalog's packs, and of what they are made of that the catalog does not list (a
+    DLC, a game sold in a pack only). `products`: {id: the catalog's product}; `kept`: the last run's, which stands for
+    all but the packs never read and a REFRESH-th of the others, another one each week."""
+    out, asked, refused = {}, 0, 0
+
+    def ask(pid):
+        try:
+            return pid, fetch(PRODUCT.format(id=pid))
+        except common.NOT_READ as e:
+            print(f"gog: product {pid}: {e}", file=sys.stderr)
+            return pid, None
+
+    wanted = [pid for pid, p in products.items() if p.get("productType") == "pack"]
+    turn = {pid for pid in wanted if zlib.crc32(pid.encode()) % REFRESH == week % REFRESH}
+    with concurrent.futures.ThreadPoolExecutor(workers) as pool:
+        for _ in range(DEPTH):
+            due = [pid for pid in wanted if pid not in kept or pid in turn]
+            out.update({pid: kept[pid] for pid in wanted if pid in kept})
+            for pid, body in pool.map(ask, due):
+                if body:
+                    out[pid] = content(body)
+                else:
+                    refused += 1
+            asked += len(due)
+            wanted = sorted({i for pid in wanted for i in out.get(pid, {}).get("includes", ()) if i not in out and i not in products})
+            if not wanted:
+                break
+    print(f"gog: what {sum(1 for c in out.values() if c.get('includes'))} packs are made of, {asked} products asked, "
+          f"{refused} without an answer", file=sys.stderr)
+    return dict(sorted(out.items(), key=lambda kv: int(kv[0])))
 
 
 def day_of(text):
@@ -197,6 +250,12 @@ def catalog(src, out_dir, previous_dir, today):
     common.publish(out_dir, f"platforms/{GOG}/upcoming.json", payload("GOG's catalog", coming), previous_dir, report)
     common.publish(out_dir, f"platforms/{GOG}/similar.json", payload(
         "platforms/gog/games.json's traits", features.similar(traits, max_shared=300)), previous_dir, report)
+    contents = src("gog/contents.json").get("games") or {}
+    if contents:
+        products = relations.read({str(p["id"]): relations.Product(p.get("title"), p.get("productType") in ("game", "pack"))
+                                   for p, _ in found}, contents)
+        common.publish(out_dir, f"platforms/{GOG}/relations.json", relations.payload(
+            GOG, today.isoformat(), "GOG's product pages: what each pack is made of", products, games), previous_dir, report)
     print(common.summary(report), file=sys.stderr)
 
 

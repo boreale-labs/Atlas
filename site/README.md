@@ -273,6 +273,8 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
 - **Editions** (`tools/editions.py` `by_name()`, `tools/site_data.py` `edition_map()`, `alike()`):
   - A game's other editions ("X - Gold Edition", "X Deluxe") are one game with it. A season pass goes with its game too, but is no edition on its sheet.
   - Titledb's mapping (the Switch) and, on the platforms of today's stores (`MODERN`), a name that is another's plus edition words from a company they share (a developer or a publisher), give `edition -> game`.
+  - What the store says of its packs (`platforms/<id>/relations.json`, `by_store()`) goes before the names: its editions are added, whatever their name ("Olympus Edition"), and a pack of several games is no edition even when its name looks like one. A bundle keeps its whole name on a sheet, so it is not taken for a game in it.
+  - Two entries of one name with two different Wikidata items stay two games, even when the store ties them.
   - A remake by Wikidata, a "Bundle" with no other word, and an edition out five years or more before the game are left apart.
   - The game is the one with no edition word in its name. A plain name is never an edition (two "Resident Evil 4" are two games). An edition with no such game stays apart.
   - Editions are out of the lists, the browse view, the figures, the alike lists (an edition becomes its game, the game itself and its own editions are dropped, once each) and the series strip.
