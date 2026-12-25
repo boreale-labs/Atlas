@@ -14,7 +14,8 @@
     both (devices), as the store says;
   - platforms/xbox/gamepass.json: the games in the Game Pass, ["console", "pc"];
   - platforms/xbox/eaplay.json: those in EA Play, the same way;
-  - platforms/xbox/upcoming.json and platforms/xbox/similar.json.
+  - platforms/xbox/upcoming.json and platforms/xbox/similar.json;
+  - platforms/xbox/relations.json: the bundles that are an edition of a game or several games (tools/relations.py).
 
 The games are those Wikidata gives a Microsoft Store id (some 6,500) and the
 Game Pass's and EA Play's (their public lists, console and PC); the Microsoft Store's
@@ -37,6 +38,7 @@ import common
 import critics
 import features
 import igdb
+import relations
 
 XBOX = "xbox"
 LAUNCH = 20131122       # the Xbox One's: a date before is another machine's
@@ -64,6 +66,7 @@ SELECT ?tid ?item ?links ?article WHERE {
 QLEVER = "https://qlever.dev/api/wikidata"
 BIG_ID = re.compile(r"^[0-9A-Z]{12}$")
 BATCH = 200
+DEPTH = 4                # a bundle in a bundle in a bundle
 WORKERS = 3
 PAUSE = 0.3
 UPCOMING_DAYS = 365
@@ -97,6 +100,30 @@ def read_products(ids, country, fetch, workers=WORKERS, pause=PAUSE):
                     out[pid] = p
     print(f"xbox: {country}: {len(out)} of {len(ids)} products known", file=sys.stderr)
     return out
+
+
+def included(product):
+    """The products a bundle is made of, by bigId, as each way it is sold says."""
+    found = (big_id((b or {}).get("BigId")) for s in product.get("DisplaySkuAvailabilities") or []
+             for b in ((s.get("Sku") or {}).get("Properties") or {}).get("BundledSkus") or [])
+    return list(dict.fromkeys(i for i in found if i and i != big_id(product.get("ProductId"))))
+
+
+def read_contents(products, read):
+    """{bigId: {"type", "title", "includes"}} of what the bundles of `products` ({bigId: the store's product}) are made
+    of and is not one of them (a DLC, a game sold in a bundle only). read(ids) gives the store's products."""
+    out, wanted = {}, {i for p in products.values() for i in included(p)} - set(products)
+    for _ in range(DEPTH):
+        if not wanted:
+            break
+        found = read(wanted)
+        for pid, p in found.items():
+            out[pid] = {"type": str(p.get("ProductKind") or "").lower(),
+                        "title": ((p.get("LocalizedProperties") or [{}])[0].get("ProductTitle") or "")[:200]}
+            if included(p):
+                out[pid]["includes"] = included(p)
+        wanted = {i for p in found.values() for i in included(p)} - set(products) - set(out)
+    return dict(sorted(out.items()))
 
 
 def rating(product):
@@ -286,6 +313,13 @@ def catalog(src, out_dir, previous_dir, today):
     common.publish(out_dir, f"platforms/{XBOX}/upcoming.json", payload("Microsoft Store's catalog", coming), previous_dir, report)
     common.publish(out_dir, f"platforms/{XBOX}/similar.json", payload(
         "platforms/xbox/games.json's traits", features.similar(traits, max_shared=300)), previous_dir, report)
+    contents = src("msstore/contents.json").get("games") or {}
+    if contents:
+        products = relations.read({pid: relations.Product(
+            (p.get("LocalizedProperties") or [{}])[0].get("ProductTitle"), p.get("ProductKind") == "Game",
+            (p.get("Properties") or {}).get("Bundled") or ()) for pid, p in (src("msstore/products.json").get("games") or {}).items()}, contents)
+        common.publish(out_dir, f"platforms/{XBOX}/relations.json", relations.payload(
+            XBOX, today.isoformat(), "Microsoft Store's catalog: what each bundle is made of", products, games), previous_dir, report)
     print(common.summary(report), file=sys.stderr)
 
 

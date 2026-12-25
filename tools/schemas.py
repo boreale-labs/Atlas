@@ -100,6 +100,13 @@ KINDS = {
                     {"enum": ["out", "series", "soon", "years"]}, {"type": "integer"}, {"type": "string"}, {"type": "string"},
                     {"type": "string"}]}}}}),
     "editions": file_schema("An edition's game: {edition id: game id}", {"type": "string"}),
+    "relations": file_schema("What a store's product is to its games: `kind` (edition: of one game, bundle: of several, addon: "
+                             "no game in it; a reader skips one it does not know), `of` the games' ids, `adds` what an edition adds, "
+                             "`by` who says it; `names`: the games of an `of` that games.json does not have", {
+        "type": "object", "required": ["kind", "by"], "properties": {
+            "kind": {"type": "string"}, "of": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+            "adds": {"type": "array", "items": {"type": "string"}, "minItems": 1}, "by": {"type": "string"}}},
+        extra={"names": {"type": "object", "additionalProperties": {"type": "string"}}}),
     "covers": file_schema("Each game's cover: {id: its name on IGDB's image service}", {
         "type": "string", "pattern": r"^[a-z0-9]{6,40}$"}),
     "names": file_schema("Every game's name: {id: name}", {"type": "string"}),
@@ -191,7 +198,7 @@ def kind_of(path):
         return "source"
     if path in ("links.json", "links-review.json", "platforms.json", "index.json", "report.json", "changes.json"):
         return path[:-5]
-    m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|editions|covers|names|versions|"
+    m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|editions|relations|covers|names|versions|"
                  r"gamepass|eaplay|reach|trending|also)\.json$", path)
     if m:
         return m.group(1).replace(".lite", "")

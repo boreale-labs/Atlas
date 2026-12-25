@@ -32,6 +32,7 @@
   "file_similar": "각 게임과 가장 비슷한 게임",
   "file_upcoming": "앞으로 1년 안에 나올 게임",
   "file_editions": "각 에디션과 원래 게임",
+  "file_relations": "각 패키지: 게임의 에디션, 여러 게임 모음 또는 추가 콘텐츠",
   "file_links": "Wikidata 항목별 각 스토어의 게임 ID. 제목으로 연결한 것은 inferred로 표시",
   "file_links-review": "게시하기엔 불확실한 제목 기반 연결, 수작업 확인용",
   "file_index": "각 파일의 날짜, 크기, 해시",

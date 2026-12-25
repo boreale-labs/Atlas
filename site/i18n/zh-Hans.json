@@ -32,6 +32,7 @@
   "file_similar": "与每款游戏最相似的游戏",
   "file_upcoming": "未来一年内推出的游戏",
   "file_editions": "每个版本及其所属的游戏",
+  "file_relations": "每个捆绑包：某款游戏的版本、多款游戏的合集，或附加内容",
   "file_links": "按 Wikidata 条目列出的游戏在各商店的 ID；按标题关联的标记为 inferred",
   "file_links-review": "把握不足、未发布的标题关联，供人工核对",
   "file_index": "每个文件的日期、大小和哈希",

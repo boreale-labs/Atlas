@@ -376,9 +376,10 @@ STAT_YEAR_LIST = 3     # the best known games the timeline shows for a year
 STAT_YEARS = 30         # years of releases it counts, the latest
 
 
-def edition_map(platform: str, names: dict, games: dict, known: dict, item=str, remakes=None) -> dict:
+def edition_map(platform: str, names: dict, games: dict, known: dict, item=str, remakes=None, store=None) -> dict:
     """{edition's id: the game's id}: the editions a source lists, and on the platforms of today's stores those the
-    names give, but for a remake (`remakes`: {item: the items it is a remake of}; `item(id)`: a game's item)."""
+    names give, but for a remake (`remakes`: {item: the items it is a remake of}; `item(id)`: a game's item). What the
+    store says a product is made of (`store`: relations.json's games) goes before its name."""
     if platform not in MODERN:
         return dict(known)
 
@@ -393,7 +394,51 @@ def edition_map(platform: str, names: dict, games: dict, known: dict, item=str, 
     order = {g: (games.get(g) or {}).get("release") or 99999999 if isinstance(games.get(g), dict) else 99999999 for g in names}
     out = {e: g for e, g in editions_by_name(names, companies, order).items() if item(g) not in (remakes or {}).get(item(e), ())}
     out.update(known)
-    return out
+    return by_store(out, names, store, lambda g: item(g) if item(g) != g else "") if store else out
+
+
+def by_store(named: dict, names: dict, store: dict, item=lambda gid: "") -> dict:
+    """`named` ({edition: game}, by their names) with what the store says: several games are no edition and have none; an
+    edition is of the game in it. `item(id)`: its Wikidata item, "" when unknown. Two entries of one name and two items
+    stay two games ("Halo Infinite" and its free multiplayer). The game stands for its editions, but where Wikidata
+    knows its other entry and not it; for a game the store sells in packs only, the plainest of them does."""
+    bundles = {i for i, r in store.items() if r.get("kind") == "bundle"}
+    out = {e: g for e, g in named.items() if e not in bundles and g not in bundles}
+    alone = {}
+    for e, r in store.items():
+        if r.get("kind") != "edition" or not r.get("of") or e not in names:
+            continue
+        game = next((g for g in r["of"] if g in names), None)
+        if game and (not item(e) or item(game) in ("", item(e)) or alike.fold(names[e]) != alike.fold(names[game])):
+            out[e] = game
+            if out.get(game) == e:          # the names said the reverse
+                del out[game]
+        elif not game and e not in out:
+            alone.setdefault(r["of"][0], []).append(e)
+
+    def game_of(e):
+        seen = [e]
+        while out.get(e):
+            e = out[e]
+            if e in seen:
+                return min(seen[seen.index(e):])
+            seen.append(e)
+        return e
+
+    def plainest(same):
+        return min(same, key=lambda e: (not item(e), "standard" not in names[e].lower(), len(names[e]), e))
+    groups = {}
+    for e in sorted(out):
+        groups.setdefault(game_of(e), set()).add(e)
+    found = {}
+    for game, same in [*groups.items(), *((None, set(same)) for same in alone.values())]:
+        # Its own entry, or the store's standard edition of it: not a Deluxe one, whose name is not the game's.
+        same = same | ({game} if game else set())
+        known = [e for e in same if e in store and item(e) and (alike.fold(names[e]) == alike.fold(names[game])
+                                                                or "standard" in names[e].lower())] if game and not item(game) else []
+        first = plainest(known or same) if known or game is None else game
+        found.update({e: first for e in same if e != first})
+    return found
 
 
 def without_editions(gid: str, pairs: list, editions: dict) -> list:
@@ -425,10 +470,11 @@ def around(entries: list, me) -> list:
     return rows[start:start + FAMILY]
 
 
-def entries_of(sheets_of: dict, one: dict, editions_of: dict, pics: dict, remakes: dict) -> tuple:
+def entries_of(sheets_of: dict, one: dict, editions_of: dict, pics: dict, remakes: dict, bundles=frozenset()) -> tuple:
     """(alike.Games, {(platform, id): entry}) of all the sheets: an entry for each game with one sheet for
     all its platforms (`one`) and for each sheet not in one of those. An edition goes by its game's name (`editions_of`:
-    {platform: {edition: game}}). `pics`: {(platform, id): the name of its picture}."""
+    {platform: {edition: game}}). `pics`: {(platform, id): the name of its picture}. One of `bundles` keeps its whole name: it is none of the
+    games in it ("Mass Effect Legendary Edition")."""
     home = {}
 
     def entry(ref, at, sheet):
@@ -439,7 +485,7 @@ def entries_of(sheets_of: dict, one: dict, editions_of: dict, pics: dict, remake
         found = {pics.get(where, "") for where in at.items()} | ({f"s{at['steam']}"} if "steam" in at and ref[0] == "u" else set())
         item = next((q for q in (ref[1], sheet.get("qid") or "") if re.match(r"^Q\d+$", q)), "")
         made = alike.Entry(
-            ref, at, name, alike.key(named), min(found - {""}, key=lambda x: ("sgi".find(x[0]), x), default=""),
+            ref, at, name, alike.fold(name) if not bundles.isdisjoint(at.items()) else alike.key(named), min(found - {""}, key=lambda x: ("sgi".find(x[0]), x), default=""),
             max((s.get("popular") or [0])[0] for s in mine), {company_key(c) for kind in COMPANIES for c in traits.get(kind) or ()},
             company_key((traits.get("developers") or [""])[0]), (traits.get("series") or [""])[0],
             min((d for d in map(first_day, mine) if d), default=0),
@@ -697,7 +743,7 @@ def unify(entries: dict) -> dict:
 
 def platform_files(data_dir: str, platform: str) -> dict:
     base = os.path.join(data_dir, "platforms", platform)
-    return {k: read(os.path.join(base, f"{k}.json")) or {} for k in ("popular", "games", "upcoming", "similar", "editions", "names")}
+    return {k: read(os.path.join(base, f"{k}.json")) or {} for k in ("popular", "games", "upcoming", "similar", "editions", "relations", "names")}
 
 
 def names_of(files: dict) -> dict:
@@ -754,6 +800,7 @@ def build(data_dir: str, out_dir: str) -> dict:
         tally(found.get("games") or {}, found.get("tags") or {}, seen)
     spelled = spelled_of(seen)
     every_platform = []     # each platform's headline figures, side by side (x/stats.json)
+    bundles = set()         # (platform, id) of the products that are several games, by their store
     pool = {"popular": [], "trending": [], "upcoming": [], "recent": []}   # every platform's lists, for the first page of all
     everyone = {}           # each game once, its scores on every platform it is on (x/all/stats.json)
     for platform in plats:
@@ -774,7 +821,9 @@ def build(data_dir: str, out_dir: str) -> dict:
             game = games.get(gid)
             return (own_links.get(gid) or [""])[0] or (game.get("qid") if isinstance(game, dict) else "") or gid
 
-        editions = edition_map(platform, names, games, files["editions"].get("games") or {}, item, remakes)
+        store = files["relations"].get("games") or {}
+        bundles |= {(platform, g) for g, r in store.items() if r.get("kind") == "bundle"}
+        editions = edition_map(platform, names, games, files["editions"].get("games") or {}, item, remakes, store)
         base = os.path.join(out_dir, "x", platform)
         os.makedirs(base, exist_ok=True)
 
@@ -893,7 +942,7 @@ def build(data_dir: str, out_dir: str) -> dict:
     if len(plats) > 1:
         write(os.path.join(out_dir, "x", "all", "lists.json"), dict(all_lists(pool), generated=max((summary[k].get("generated") or "" for k in summary), default="")))
     one = {q: dict(unify(entries), qid=q) for q, entries in kept.items()}
-    games, home = entries_of(sheets_of, one, editions_of, pics, remakes)
+    games, home = entries_of(sheets_of, one, editions_of, pics, remakes, bundles)
     mine = {}               # (platform, game): its other editions there
     for platform, editions in editions_of.items():
         for e, g in sorted(editions.items()):

@@ -443,7 +443,7 @@ class NoPrices(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out, mock.patch.object(common, "fetch", lambda url, **k: fetch(url)):
             collect.collect_gog("weekly", out, None, [], datetime.date(2026, 11, 2), [])
             kept = common.read_records(out, "sources/gog/catalog/US.json")
-        self.assertEqual(len(asked), 1)
+        self.assertEqual(len(asked), 1)                     # no pack: no product page asked
         self.assertNotIn("currencyCode", asked[0])
         self.assertEqual(kept["games"]["1207000001"]["reviewsCount"], 12)
         self.assertNotIn("price", kept["games"]["1207000001"])

@@ -42,8 +42,8 @@ lists every file, whatever its branch. Each platform has a folder of its own in 
 | `platforms/steam/games.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/steam/games.json` |
 | `platforms/steam/upcoming.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/steam/upcoming.json` |
 | `platforms/steam/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/steam/similar.json` |
-| `platforms/gog/popular.json`, `platforms/gog/games.json`, `platforms/gog/upcoming.json`, `platforms/gog/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/gog/popular.json`… |
-| `platforms/xbox/popular.json`, `platforms/xbox/games.json`, `platforms/xbox/gamepass.json`, `platforms/xbox/eaplay.json`, `platforms/xbox/upcoming.json`, `platforms/xbox/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/xbox/popular.json`… |
+| `platforms/gog/popular.json`, `platforms/gog/games.json`, `platforms/gog/upcoming.json`, `platforms/gog/similar.json`, `platforms/gog/relations.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/gog/popular.json`… |
+| `platforms/xbox/popular.json`, `platforms/xbox/games.json`, `platforms/xbox/gamepass.json`, `platforms/xbox/eaplay.json`, `platforms/xbox/upcoming.json`, `platforms/xbox/similar.json`, `platforms/xbox/relations.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/xbox/popular.json`… |
 | `platforms/3ds/games.json`, `popular.json`, `similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/3ds/games.json`… |
 | `platforms/ps4/games.json`, `popular.json`, `similar.json`, `upcoming.json` (and `platforms/ps5/`) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/ps4/games.json`… |
 | `platforms/switch2/games.json`, `popular.json`, `similar.json`, `upcoming.json` (and `platforms/xboxone/`, `platforms/xboxseries/`) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch2/games.json`… |
@@ -351,8 +351,31 @@ catalog (`tools/gog.py`), every game and pack it sells (some 8,400):
   when it is earlier or GOG gives no day of its own, `reviews` as
   `[count, percent]`, its rating out of 5 doubled into a percent, `qid`,
   `pack` for a bundle, and its traits as `[id, name]`: `developers`,
-  `publishers`, `genres`, `tags`), `platforms/gog/upcoming.json` and
-  `platforms/gog/similar.json`, every Monday.
+  `publishers`, `genres`, `tags`), `platforms/gog/upcoming.json`,
+  `platforms/gog/similar.json` and `platforms/gog/relations.json`, every Monday.
+
+`platforms/gog/relations.json` (and `platforms/xbox/relations.json`): what a pack is to the
+games in it, as the store says what it is made of (`tools/relations.py`).
+
+```json
+{"schema": 1, "platform": "gog", "generated": "2026-12-25", "source": "GOG's product pages: what each pack is made of",
+ "games": {"900011": {"kind": "edition", "of": ["900010"], "adds": ["Amber Lantern - Night Outfit"], "by": "store"},
+           "900012": {"kind": "bundle", "of": ["900010", "900020"], "by": "store"},
+           "900013": {"kind": "addon", "by": "store"}},
+ "names": {"900020": "Quiet Pond"}}
+```
+
+- `kind`: `edition`, one game, with DLCs or not; `bundle`, several games; `addon`, no game in it (a season
+  pass, a pack of outfits). Skip a kind you do not know: more may come. `by` says who tells it: `store`.
+- `of`: the ids of the game, or of the bundle's games. A game may have several (the Xbox One's and the Xbox
+  Series'). One the store sells in packs only is not in `games.json`: `names` gives its name, and two
+  editions `of` the same id are of one game all the same.
+- `adds`: what an edition has besides, by name (40 at most): DLCs, a soundtrack, another game given with it.
+
+A product with no entry is a game, or one the rule is not sure of: an edition's name has to start as its
+game's does, a launcher (one product for a whole series) is no game to be an edition of, and neither an episode
+nor a number ("Warfront 6" made of "Warfront") counts. The site goes by this file before the names. The Switch's
+`editions.json` stays as it is.
 
 ### Xbox and the Microsoft Store
 
@@ -372,8 +395,8 @@ and the Game Pass's and EA Play's (some 6,750), from the store's catalog
   traits as `[id, name]`: `developers`, `publishers`, `genres`),
   `platforms/xbox/gamepass.json` (the games in the Game Pass: `["console", "pc"]`, from
   its public lists), `platforms/xbox/eaplay.json` (those in EA Play, the same way, from its lists served beside
-  them), `platforms/xbox/upcoming.json`, `platforms/xbox/similar.json`,
-  every Monday.
+  them), `platforms/xbox/upcoming.json`, `platforms/xbox/similar.json`
+  and `platforms/xbox/relations.json` (the same as [GOG's](#gog)), every Monday.
 
 EA Play's games of the PC are products of their own in the store. Atlas keeps one entry a game (`tools/eaplay.py`): the
 console's product says `eaplay: ["console", "pc"]` when the PC's has its title, but for the edition, and its publisher.

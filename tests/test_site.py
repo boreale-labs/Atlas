@@ -290,6 +290,25 @@ class SiteData(unittest.TestCase):
         self.assertEqual(site_data.without_editions("x", [("b", 80), ("a", 70), ("y", 60), ("x", 99)], {"b": "a"}), [("a", 80), ("y", 60)])
         self.assertEqual(site_data.without_editions("a", [("b", 80), ("y", 60)], {"b": "a"}), [("y", 60)])      # its own edition is not a game like it
 
+    def test_the_store_goes_before_the_names(self):
+        names = {"a": "Venetica", "b": "Venetica - Gold Edition", "c": "Venetica: Carnival Edition", "d": "Venetica Collection", "e": "Venetica"}
+        made = {"c": {"kind": "edition", "of": ["a"]}, "b": {"kind": "bundle", "of": ["a", "z"]}, "x": {"kind": "edition", "of": ["a"]}}
+        self.assertEqual(site_data.by_store({"b": "a"}, names, made), {"c": "a"})       # several games: no edition, whatever its name
+        self.assertEqual(site_data.by_store({"a": "e"}, names, {"e": {"kind": "edition", "of": ["a"]}}), {"e": "a"})     # not both ways
+        # One name, two Wikidata items: two games. An item on one side only: that entry stands for the game.
+        same = {"e": {"kind": "edition", "of": ["a"]}}
+        self.assertEqual(site_data.by_store({}, names, same, {"a": "Q1", "e": "Q2"}.get), {})
+        self.assertEqual(site_data.by_store({}, names, same, lambda g: {"e": "Q2"}.get(g, "")), {"a": "e"})
+        # A game sold in packs only: the plainest stands for it, a kind not known is skipped.
+        packs = {"b": {"kind": "edition", "of": ["z"]}, "c": {"kind": "edition", "of": ["z"]}, "d": {"kind": "demo", "of": ["a"]}}
+        self.assertEqual(site_data.by_store({}, names, packs), {"c": "b"})
+
+    def test_a_bundle_is_not_an_edition_of_a_game_in_it(self):
+        sheets = {"gog": {"1": {"name": "Venetica"}, "2": {"name": "Venetica Legendary Edition"}}}
+        for bundles, shared in ((set(), True), ({("gog", "2")}, False)):
+            _, home = site_data.entries_of(sheets, {}, {"gog": {}}, {}, {}, bundles)
+            self.assertEqual(home["gog", "1"].key == home["gog", "2"].key, shared)
+
     def relations(self, platform, *entries):
         """others() of the first of `entries`, all of them alike 90, 89…"""
         for e in entries:
