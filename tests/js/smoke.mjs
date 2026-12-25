@@ -255,6 +255,31 @@ try {
   await visitor.waitForURL(/#\w+\/game\//, { timeout: 10000 });
   await visitor.context().close();
 
+  // Which version to pick: what is marked brings its versions first, is kept for the other games and on the game's own page.
+  const compared = Object.entries(await (await page.request.get(`${SITE}/x/u/0.json`)).json()).filter(([, u]) => u.page && ["steam", "gog"].every((p) => u.platforms.some((e) => e.p === p && (e.tech || {}).os)));
+  for (const [width, scheme] of [[1280, "light"], [320, "dark"]]) {
+    const chooser = await (await browser.newContext({ viewport: { width, height: 800 }, bypassCSP: true, reducedMotion: "reduce", colorScheme: scheme })).newPage();
+    watch(chooser, `versions ${width}`);
+    await chooser.goto(`${SITE}/explore/#game/${compared[0][0]}`, { waitUntil: "networkidle" });
+    const first = chooser.locator(".vs tbody button").first(), asked = await first.getAttribute("data-ask");
+    await first.focus();
+    await chooser.keyboard.press("Enter");
+    assert.equal(await chooser.evaluate(() => document.activeElement.dataset.ask), asked, "the focus stays on what was marked");
+    assert.equal(await chooser.locator(`.vs [data-ask="${asked}"]`).getAttribute("aria-pressed"), "true");
+    const counts = await chooser.locator(".vs .vs-n").allTextContents();
+    assert.deepEqual(counts, [...counts].sort().reverse(), "the versions that have it come first");
+    const clean = async (where) => {
+      await chooser.evaluate(AXE);
+      assert.deepEqual(await chooser.evaluate((tags) => window.axe.run(document.querySelector(".vs"), { runOnly: { type: "tag", values: tags } }).then((r) => r.violations.map((v) => v.id)), AXE_TAGS), [], `axe ${width}px ${where}`);
+      assert.equal(await chooser.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${where}: no wider than ${width}`);
+    };
+    await clean("the versions on a sheet");
+    await chooser.goto(`${SITE}/g/${compared[1][0]}/`, { waitUntil: "networkidle" });
+    assert.equal(await chooser.locator(`.vs [data-ask="${asked}"]`).getAttribute("aria-pressed"), "true", "asked of every game");
+    await clean("the versions on a game's page");
+    await chooser.context().close();
+  }
+
   // The game on one's own Bridge: a folded line until there is an address, which stays in this browser; then a plain link.
   const [bridged, onSwitch] = Object.entries(await (await page.request.get(`${SITE}/x/u/0.json`)).json()).find(([, u]) => u.platforms.some((e) => e.p === "switch"));
   for (const width of [1280, 320]) {

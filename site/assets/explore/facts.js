@@ -1,6 +1,7 @@
 // What a sheet says of a game: the technical block, the trailer, the distribution, the Atlas score and
 // its recipe.
 import { LANG, SVG, el, num, t, ymd } from "./core.js";
+import { sameLanguage } from "./versions.js";
 
 // The technical details of a game (tools/tech.py): where it runs, how the Steam Deck takes it, who can play together,
 // what it offers, its languages and its age ratings; each store's, put together.
@@ -15,12 +16,7 @@ export const languageName = (code) => {
   } catch (e) { return code; }
 };
 
-// Whether a game's language is the visitor's (tools/tech.py's matches()): the same language, and the same region or
-// script unless one of the two names none ("pt" is "pt-BR" for the visitor, "zh-Hans" is not "zh-Hant").
-export const ownLanguage = (code) => {
-  const a = code.split("-"), b = LANG.split("-");
-  return a[0] === b[0] && (a.length === 1 || b.length === 1 || a[1] === b[1]);
-};
+export const ownLanguage = (code) => sameLanguage(code, LANG);      // whether a game's language is the visitor's
 
 // The rows of the facts: [label, values, how many show before the fold].
 export function techRows(es, wd) {

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Builds Atlas's website (the PlayInsights repository's) into <out-dir> (site/README.md).
 
-    python3 tools/build_site.py <out-dir> [<data-dir>]
+    python3 tools/build_site.py <out-dir> [<data-dir> [<given>]]
 
 <data-dir> is a copy of the data branch (git clone -b data): it is
 published as it is under data/, cut for the explorer under x/
 (tools/site_data.py), and its index.json gives the files' page its rows,
 their sizes and days. Without it the pages are built with no figures.
+<given> is what tools/given.py read of the live site: the games whose address was
+given, which keep their page. A build that is put online needs it.
 
 site/template.html is the page around site/home.html (the project),
 site/files.html (files/: what is published and how to read it), site/news.html,
@@ -34,6 +36,7 @@ from urllib.parse import urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import game_pages  # noqa: E402
+import given  # noqa: E402
 import news  # noqa: E402
 import platforms  # noqa: E402
 from common import REPORT_SCHEMA  # noqa: E402
@@ -552,7 +555,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "feed_link": f'<link rel="alternate" type="application/atom+xml" title="{html.escape(catalog["title_news"], quote=True)}" '
                      f'href="{root}{folder(language)}news/feed.xml">',
         # The explorer's own: its styles and its modules.
-        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "sky")) if page == "explore" else "",
+        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "versions", "sky")) if page == "explore" else "",
         "scripts": f'<script type="module" src="{root}assets/{SCRIPTS[page]}.js"></script>' if page in SCRIPTS else "",
         "audience": ATLAS.audience(root),
         "hero": hero(page, catalog, root, language),
@@ -595,11 +598,12 @@ def lost_page(template: str, language: str, catalog: dict) -> str:
 
 def main() -> None:
     global VERSIONS
-    if len(sys.argv) not in (2, 3):
+    if len(sys.argv) not in (2, 3, 4):
         sys.exit(__doc__)
     VERSIONS = boreale.latest_versions()
     out = Path(sys.argv[1])
-    data = Path(sys.argv[2]) if len(sys.argv) == 3 else None
+    data = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+    known = given.items(json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))) if len(sys.argv) > 3 else []
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -617,8 +621,8 @@ def main() -> None:
 
         def pages(*made):
             nonlocal of_games
-            of_games = game_pages.build(str(out), *made, ATLAS, landscape.theme(), catalogs, folder)
-        summary = site_data.build(str(data), str(out), pages)
+            of_games = game_pages.build(str(out), *made, ATLAS, landscape.theme(), catalogs, folder, known)
+        summary = site_data.build(str(data), str(out), pages, known)
         # The number the explorer shows: a game and its editions are one.
         for platform, games, *_ in (site_home.read(out / "x" / "stats.json") or {}).get("platforms") or []:
             if platform in summary:

@@ -5,12 +5,13 @@
   the visitor's language with g/i18n/<lang>.json;
 - g/<item>.json: the same game as data (GAME_SCHEMA; g/schema.json describes it, docs/data-files.md explains it);
 - calendar/all.ics and calendar/<platform>.ics: the releases to come, to subscribe to in a calendar;
+- g/given.json: {schema, games: [items]}, every address given so far (tools/given.py reads the live site's before a build);
 - x/q/<shard>.json: {item: "<platform>/<id>"} of the games on one platform, so that #game/<item> opens any game;
 - x/ids/<store>.json: {schema, games: {a store's id: item}}, for a store's link pasted in the search or given to open/;
 - sitemap-games.xml: the pages' addresses.
 
 The PAGES best known games of the sky (tools/sky.py) that have an item get a page, with the week's most read and the
-ones to come. The other games have their sheet in the explorer, where 404.html sends the address of one with no page.
+ones to come; a game that had a page keeps it, whatever becomes of its rank. The other games have their sheet in the explorer, where 404.html sends the address of one with no page.
 
 What a source does not say is not in the data, and is said to be unknown on the page, or left out.
 
@@ -27,6 +28,7 @@ from urllib.parse import quote
 import platforms
 
 GAME_SCHEMA = 1
+GIVEN_SCHEMA = 1
 IDS_SCHEMA = 1
 PAGES = 15_300
 CARD = (420, 200)       # the embedded card's size, as the page's code gives it
@@ -46,10 +48,15 @@ SHORT = {"switch": "Switch", "switch2": "Switch 2", "xboxone": "Xbox One", "xbox
          "n64": "N64", "snes": "SNES", "nes": "NES", "xbox-og": "Xbox", "xbox360": "Xbox 360", "genesis": "Mega Drive", "saturn": "Saturn",
          "sms": "Master System", "turbografx16": "PC Engine", "c64": "C64", "zxspectrum": "Spectrum", "amstradcpc": "CPC",
          "gbc": "GBC", "gba": "GBA", "segacd": "Mega-CD", "fds": "Famicom Disk", "cdi": "CD-i", "dos": "DOS"}
+OS = {"windows": "Windows", "mac": "macOS", "linux": "Linux"}
+# The texts of the versions compared (explore/versions.js).
+VERSIONS = tuple(f"x_vs_{k}" for k in ("title", "hint", "texts", "voices", "couch", "online", "handheld", "sub", "full", "part", "none", "same", "silent",
+                                       "critics", "yes", "no", "unknown", "of", "few"))
 # The texts game.js reads, beside the genres' (x_g_…): keys of the site's catalogs.
 TEXTS = ("x_search", "find_hint", "x_critics", "x_players_rating", "x_score", "x_review_count", "x_where", "x_no_day", "x_coming", "x_first_out", "x_store",
          "x_open_store", "x_same_series", "x_similar", "x_share", "x_link_copied", "x_links", "x_official_site", "x_ics", "use_copy", "use_copied",
-         "gp_sheet", "gp_use", "gp_use_text", "gp_link", "gp_card", "gp_data", "preview_badge", "footer_trademarks", "chrome_legal", "gp_sky")
+         "gp_sheet", "gp_use", "gp_use_text", "gp_link", "gp_card", "gp_data", "preview_badge", "footer_trademarks", "chrome_legal", "gp_sky",
+         "x_f_cloud", "x_f_crossplay", "x_f_achievements", *VERSIONS)
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -119,6 +126,30 @@ def players(entries: list, name: dict):
     return (voted[0], voted[1], "IGDB") if voted else None
 
 
+DECK = {1: "unsupported", 2: "playable", 3: "verified"}
+
+
+def facts(entry: dict) -> dict:
+    """What a platform's own store says of the game there, for g/<item>.json: a fact no source gives is not in it, and a
+    false or an empty one is what the store does not list (explore/versions.js compares them, and its factsOf() is the same)."""
+    told, found = entry.get("tech") or {}, next((r for r in (entry.get("reviews"), entry.get("rating")) if r and r[0]), None)
+    out = {"players": found and {"score": rounded(found[1]), "reviews": found[0]},
+           "languages": told.get("langs"), "voices": told.get("voices"), "systems": told.get("os"), "steam_deck": DECK.get(told.get("deck")),
+           "multiplayer": {k: bool(v) for k, v in zip(("local", "online"), told.get("play") or ()) if v is not None},
+           "most_players": told.get("players"), "features": told.get("feat")}
+    out = {k: v for k, v in out.items() if v}
+    if entry["p"] == "xbox":        # the only store whose subscriptions Atlas has the lists of
+        out["subscriptions"] = [name for key, name in (("gamepass", "Game Pass"), ("eaplay", "EA Play")) if entry.get(key)]
+    return out
+
+
+def compared(rows: list) -> list:
+    """The platforms of g/<item>.json that can be compared, their stores saying something of the game, the best known first
+    (explore/versions.js, versionsOf): from two on they are."""
+    known = [p for p in rows if p.keys() & {"players", "languages", "systems", "features", "multiplayer"}]
+    return sorted(known, key=lambda p: -p.get("renown", 0))
+
+
 def store_page(entry: dict, links: dict) -> str:
     """The game's page at a platform's store, "" when Atlas has none (explore/core.js, storePage)."""
     p, gid = entry["p"], entry["id"]
@@ -166,7 +197,7 @@ def game(item: str, sheet: dict, generated: str, site: str, paged, name: dict) -
         "renown": known, "critics": press and {"score": press[0], "reviews": press[1], "source": press[2]},
         "players": crowd and {"score": crowd[0], "reviews": crowd[1], "source": crowd[2]},
         "platforms": [{k: v for k, v in (("id", e["p"]), ("name", name[e["p"]]), ("release", iso(day_on(e)) if day_on(e) else ""),
-                                         ("renown", (e.get("popular") or [0])[0]), ("store", store_page(e, links))) if v} for e in entries],
+                                         ("renown", (e.get("popular") or [0])[0]), ("store", store_page(e, links))) if v} | facts(e) for e in entries],
         "ids": {k: v for k, v in ids.items() if v}, "cover": pictures(entries)[0],
         "in_series": near(paged((sheet.get("family") or ["", []])[1])), "similar": near(paged(sheet.get("similar") or [])),
         "terms": "https://github.com/boreale-labs/Atlas/blob/main/docs/data-files.md"}
@@ -191,7 +222,15 @@ def json_schema(site: str) -> dict:
             "renown": {"type": "integer", "minimum": 1, "maximum": 100, "description": "How well known the game is, on its best known platform."},
             "critics": score, "players": {**score, "description": "The stores' reviews together, in % of positive ones, or IGDB's ratings."},
             "platforms": {"type": "array", "items": {"type": "object", "required": ["id", "name"], "properties": {
-                "id": text, "name": text, "release": day, "renown": {"type": "integer"}, "store": text}}},
+                "id": text, "name": text, "release": day, "renown": {"type": "integer"}, "store": text,
+                "players": {"type": "object", "required": ["score", "reviews"], "description": "This store's own reviews, in % of positive ones.",
+                            "properties": {"score": {"type": "integer", "minimum": 0, "maximum": 100}, "reviews": {"type": "integer"}}},
+                "languages": {**words, "description": "On screen (BCP 47)."}, "voices": words,
+                "systems": {**words, "description": "windows, mac, linux, xbox."}, "steam_deck": {"enum": list(DECK.values())},
+                "multiplayer": {"type": "object", "description": "Several on one screen, online: false is what the store does not list, a missing one is unknown.",
+                                "properties": {"local": {"type": "boolean"}, "online": {"type": "boolean"}}},
+                "most_players": {"type": "object", "properties": {"local": {"type": "integer"}, "online": {"type": "integer"}}},
+                "features": words, "subscriptions": {**words, "description": "Those the store's version is in; an empty list is none, a missing one unknown."}}}},
             "ids": {"type": "object", "additionalProperties": words, "description": "The game's ids, by store."},
             "cover": text, "in_series": near, "similar": near, "terms": text}}
 
@@ -315,6 +354,22 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict) -> str:
                 f'<span data-t="x_store">{esc(catalog["x_store"])}</span> ↗</a>') if p.get("store") else ""
         return f'<li><b>{esc(p["name"])}</b><span>{when(day, generated, catalog)}</span>{shop}</li>'
 
+    def told(p):
+        """What a store says of its version, in English: game.js puts the comparison in its place (explore/versions.js)."""
+        play, most = p.get("multiplayer") or {}, p.get("most_players") or {}
+        said = [f'{p["players"]["score"]}% of {compact(p["players"]["reviews"])} reviews are good' if p.get("players") else "",
+                f'{len(p["languages"])} language{"s" * (len(p["languages"]) > 1)}' if p.get("languages") else "",
+                f'voices in {len(p["voices"])}' if p.get("voices") else "",
+                f'up to {most["local"]} on one screen' if most.get("local") else "several on one screen" if play.get("local") else "",
+                "online play" if play.get("online") else "", f'Steam Deck: {p["steam_deck"]}' if p.get("steam_deck") else "",
+                *[OS[o] for o in p.get("systems") or () if o in OS], *(p.get("subscriptions") or ()), "cloud saves" if "cloud" in (p.get("features") or ()) else ""]
+        return f'<li><b>{esc(p["name"])}</b> {esc(", ".join(x for x in said if x))}</li>'
+    versions = compared(body["platforms"])
+    silent = {p["id"] for p in body["platforms"]} - {p["id"] for p in versions} - ({"xboxone", "xboxseries"} if "xbox" in on else set())
+    which = (f'<section class="vs"><h2 data-t="x_vs_title">{esc(catalog["x_vs_title"])}</h2><ul>{"".join(map(told, versions))}</ul></section>\n') if len(versions) > 1 else ""
+    # Of one version alone something is known: said, rather than left to be wondered at.
+    few = f'<p class="few" data-t="x_vs_few">{esc(catalog["x_vs_few"])}</p>' if len(versions) == 1 and silent else ""
+
     def linked(key, title_key):
         found = body.get(key) or []
         return (f'<section><h2 data-t="{title_key}">{esc(catalog[title_key])}</h2><ul class="gp-near">'
@@ -356,7 +411,7 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict) -> str:
             f'<p class="gp-acts"><a class="button primary" data-sheet href="../../explore/#game/{item}" data-t="gp_sheet">{esc(catalog["gp_sheet"])}</a>'
             f'<button type="button" class="button" data-share data-t="x_share" hidden>{esc(catalog["x_share"])}</button>'
             f'{remind}</p>\n{figs}'
-            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}</ul></section>\n'
+            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}</ul>{few}</section>\n{which}'
             f'{linked("in_series", "x_same_series")}{linked("similar", "x_similar")}'
             f'<section><h2 data-t="x_links">{esc(catalog["x_links"])}</h2><ul class="gp-near">{outside}</ul></section>\n'
             f'<section class="gp-use"><h2 data-t="gp_use">{esc(catalog["gp_use"])}</h2><p data-t="gp_use_text">{esc(catalog["gp_use_text"])}</p><dl></dl></section>\n'
@@ -372,7 +427,7 @@ def framed(atlas, theme: str, catalog: dict) -> dict:
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\'; font-src \'self\'; '
             'img-src \'self\' https://wsrv.nl; connect-src \'self\' https://gateway.umami.is; base-uri \'none\'; form-action \'none\'">\n'
             f'{theme}\n<link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="{root}assets/apple-touch-icon.png">\n'
-            + "".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("boreale", "landscape", "game"))
+            + "".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("boreale", "landscape", "game", "versions"))
             + f'\n<script src="{root}assets/lang.js"></script><script type="module" src="{root}assets/game.js"></script>\n{atlas.audience(root)}\n'
             '<meta property="og:type" content="website"><meta property="og:site_name" content="Atlas">\n')
     field = esc(catalog["find_hint"])
@@ -399,9 +454,9 @@ def item_of(platform: str, gid: str, sheet: dict) -> str:
     return found if ITEM.match(found) else ""
 
 
-def choose(out_dir: str, one: dict, sheets_of: dict, editions_of: dict) -> dict:
+def choose(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, given=()) -> dict:
     """{item: (platform, id), or None for a game with a sheet of all its platforms} of the games that get a page, the best
-    known first; their sheets say so (`page`), for the explorer's share button. Writes x/q/ (see the top)."""
+    known first, then those of `given` (the items that had one); their sheets say so (`page`), for the explorer's share button. Writes x/q/ (see the top)."""
     folder = os.path.join(out_dir, "x", "sky")
     refs = []
     for n in range(len(os.listdir(folder)) - 1):
@@ -421,12 +476,18 @@ def choose(out_dir: str, one: dict, sheets_of: dict, editions_of: dict) -> dict:
         if item and item not in found and sheet.get("name"):
             found[item] = at
             sheet["page"] = 1
-    alone = {}
+    alone, other = {}, {}
     for platform, sheets in sheets_of.items():
         for gid, sheet in sheets.items():
             item = item_of(platform, gid, sheet)
-            if item and item not in one and gid not in editions_of[platform]:
-                alone.setdefault(item, f"{platform}/{gid}")
+            if item and item not in one:
+                (other if gid in editions_of[platform] else alone).setdefault(item, f"{platform}/{gid}")
+    for item in given:
+        at = None if item in one else (alone.get(item) or other.get(item) or "").partition("/")[::2]
+        sheet = one[item] if at is None else sheets_of.get(at[0], {}).get(at[1]) or {}
+        if item not in found and sheet.get("name"):
+            found[item] = at
+            sheet["page"] = 1
     alone.update({q: "/".join(at) for q, at in found.items() if at})
     import site_data
     os.makedirs(os.path.join(out_dir, "x"), exist_ok=True)
@@ -511,8 +572,9 @@ def calendars(out_dir: str, sheets_of: dict, editions_of: dict, paged: dict, gen
 
 # ---- All of it.
 
-def build(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, paged: dict, generated: str, atlas, theme: str, catalogs: dict, folder) -> int:
-    """Writes g/, calendar/ and sitemap-games.xml; returns how many games have a page. `folder(language)`: a language's."""
+def build(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, paged: dict, generated: str, atlas, theme: str, catalogs: dict, folder, given=()) -> int:
+    """Writes g/, calendar/ and sitemap-games.xml; returns how many games have a page. `folder(language)`: a language's.
+    `given`: the items that had a page before; one no source has any more has none, and is kept for the day it is back."""
     english, name = catalogs["en-US"], names()
     frame, site = framed(atlas, theme, english), atlas.url
     generated = generated or datetime.date.today().isoformat()
@@ -531,6 +593,10 @@ def build(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, paged: di
         write(os.path.join(out_dir, "g", f"{item}.json"), body)
         write(os.path.join(out_dir, "g", item, "index.html"), page(body, sheet, english, frame))
     write(os.path.join(out_dir, "g", "schema.json"), json_schema(site))
+    gone = [q for q in given if q not in paged]
+    write(os.path.join(out_dir, "g", "given.json"), {"schema": GIVEN_SCHEMA, "games": sorted({*paged, *gone}, key=lambda q: int(q[1:]))})
+    if gone:
+        print(f"::warning::game_pages: {len(gone)} games that had a page are in no source any more: {', '.join(gone[:20])}")
     for language, catalog in catalogs.items():
         write(os.path.join(out_dir, "g", "i18n", f"{folder(language).rstrip('/') or 'en-US'}.json"),
               {k: v for k, v in catalog.items() if k in TEXTS or k.startswith("x_g_")})
@@ -561,6 +627,10 @@ def errors(site) -> list:
         if f'<link rel="canonical" href="{body.get("url")}">' not in text or 'content="no-referrer"' not in text or "{{" in text:
             out.append(f"g/{item}/: not a whole page")
         out += [f"g/{item}/: a link to {q}, which has no page" for q in set(re.findall(r'href="\.\./(Q\d+)/"', text)) - pages]
+    with open(os.path.join(folder, "given.json"), encoding="utf-8") as f:
+        lost = pages - set(json.load(f)["games"])
+    if lost:
+        out.append(f"g/given.json: {len(lost)} games' addresses are not in it, and the next build would not keep them")
     with open(os.path.join(site, "sitemap-games.xml"), encoding="utf-8") as f:
         if f.read().count("<loc>") != len(pages):
             out.append("sitemap-games.xml: not the games that have a page")

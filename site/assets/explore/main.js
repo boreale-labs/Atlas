@@ -21,12 +21,13 @@ import "./chrome.js";
 import "./sheet.js";
 import { figures, whereToPlay } from "./sheetparts.js";
 import "./stats.js";
+import { factsOf, pickVersionBy, picksNow, versionsOf, weigh } from "./versions.js";
 import "./game.js";
 import "./play.js";
 import "./controls.js";
 
 // The tests (tests/js) read the pure helpers through this, when they ask for it before the script runs.
-if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { favs, listNames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, switchIds, near, fold, shard, realDay, figures, whereToPlay, choose, counts, sayingOf, unpacked, firstNames, pictures, icsOf, parseLink, askedOf, linkHash, setSky: (v) => Object.assign(sky, v) };
+if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { factsOf, pickVersionBy, picksNow, versionsOf, weigh, favs, listNames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, switchIds, near, fold, shard, realDay, figures, whereToPlay, choose, counts, sayingOf, unpacked, firstNames, pictures, icsOf, parseLink, askedOf, linkHash, setSky: (v) => Object.assign(sky, v) };
 window.addEventListener("hashchange", show);
 countFavs();
 show();

@@ -6,6 +6,7 @@ import { cover, tileOrigins } from "./media.js";
 import { dayOn, gameHref, joinedPlay, storeName, storeOnly } from "./platforms.js";
 import { fmt1 } from "./stats.js";
 import { trend } from "./tiles.js";
+import { compareVersions, factsOf, versionsOf } from "./versions.js";
 
 export const part = (cls, title, ...content) => {
   const inside = content.flat().filter(Boolean);
@@ -56,8 +57,17 @@ export function figures(es, all = es) {
       el("small", {}, ...small.filter(Boolean).map((text) => el("span", { text }))))))) : null;
 }
 
+// Which version to pick: the stores' own words side by side, null when there are not two to compare.
+export function versions(es) {
+  const iso = (day) => (day ? String(day).replace(/^(\d{4})(\d\d)(\d\d)$/, "$1-$2-$3") : ""), box = el("section", { class: "g-sec vs" }, el("h2", { text: t("x_vs_title") }));
+  // Only Metacritic's average is one machine's.
+  const press = es.some((e) => e.critics) && !es.some((e) => e.critics && e.critics[2] === "Metacritic");
+  return compareVersions(box, es.map((e) => factsOf(e, S._names[e.p] || e.p, iso(dayOn(e)))), { say: t, tag: LANG, press }) ? box : null;
+}
+
 // Where and when: a row a platform, the oldest first; the ones nothing is known of but that they have the game share one.
-export function whereToPlay(all, views, key) {
+// `apart`: the versions are compared beside it, and their reviews, subscriptions and Steam Deck are said there.
+export function whereToPlay(all, views, key, apart = false) {
   const joined = joinedPlay(all), shopOnly = storeOnly(all), paged = all.some((e) => e !== shopOnly && e.xbox);
   const rows = all.filter((e) => e !== joined).map((e) => ({ e, day: e === shopOnly ? 0 : dayOn(e), rev: e.reviews || e.rating }))
     .sort((x, y) => (x.day || 99999999) - (y.day || 99999999) || ((y.e.popular || [0])[0] - (x.e.popular || [0])[0]));
@@ -69,15 +79,17 @@ export function whereToPlay(all, views, key) {
   const bare = rows.filter(({ e, day, rev }) => !day && !rev && !e.gamepass && !e.eaplay && !storePage(e)), folded = bare.length > 1 && bare.length < rows.length ? bare : [];
   const list = el("ul", { class: "g-rel" }, views && views.on ? el("li", { class: "all" }, views.link("", t("x_all_platforms"))) : null, ...rows.filter((r) => !folded.includes(r)).map(({ e, day, rev }) => {
     const shop = e === shopOnly && paged ? null : storePage(e), store = storeName(e.p), deck = e.tech && e.tech.deck;
-    const notes = [rev && rev[0] ? el("span", { text: t("x_reviews", { n: num(rev[0]), p: rev[1] }) }) : null,
-      e.devices && e.devices.length > 1 ? el("span", { text: "Xbox, PC" }) : null, e.gamepass ? el("strong", { text: "Game Pass" }) : null, e.eaplay ? el("strong", { text: "EA Play" }) : null, deck >= 2 ? el("span", { text: `Steam Deck · ${t(`x_deck_${deck}`)}` }) : null,
+    const notes = [rev && rev[0] && (!apart || e === shopOnly) ? el("span", { text: t("x_reviews", { n: num(rev[0]), p: rev[1] }) }) : null,
+      e.devices && e.devices.length > 1 ? el("span", { text: "Xbox, PC" }) : null, e.gamepass && !apart ? el("strong", { text: "Game Pass" }) : null, e.eaplay && !apart ? el("strong", { text: "EA Play" }) : null, deck >= 2 && !apart ? el("span", { text: `Steam Deck · ${t(`x_deck_${deck}`)}` }) : null,
       e.compatible && e !== shopOnly ? el("span", { text: t("x_also_runs", { platforms: e.compatible.map((p) => S._names[p] || p).join(", ") }) }) : null].filter(Boolean);
     return el("li", {}, name(e), el("span", { class: "when", text: e === shopOnly ? "" : !day ? t("x_no_day") : e.release && day <= today ? ymd(day) : t("x_coming", { date: ymd(day) }) }),
       notes.length ? el("p", { class: "notes" }, ...notes) : null,
       shop ? el("a", { class: "shop", href: shop, rel: "noreferrer noopener", referrerpolicy: "no-referrer", target: "_blank", "aria-label": t("x_open_store", { store }), title: t("x_open_store", { store }) }, `${t("x_store")} ↗`) : null);
   }), folded.length ? el("li", { class: "also" }, el("span", { text: t("x_also") }), ...folded.map(({ e }) => name(e))) : null);
   const dated = rows.filter((r) => r.day).map(({ e, day }) => ({ p: e.p, day, known: e.popular ? e.popular[0] : 0 }));
-  return part("where", t("x_where"), smallSky(dated, key), list);
+  // One store alone says something of its version: the others cannot be weighed against it, and that is said.
+  const { known, silent } = versionsOf(all.map((e) => factsOf(e, "", "")));
+  return part("where", t("x_where"), smallSky(dated, key), list, known.length === 1 && silent.length ? el("p", { class: "dim", text: t("x_vs_few") }) : null);
 }
 
 // A row of covers. A row: { kind, ref, name, pic, meta, tip }. The names hold on two lines, the whole one is in the title.

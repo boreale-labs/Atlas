@@ -821,9 +821,9 @@ def sharded(base: str, folder: str, entries: dict) -> int:
     return shards
 
 
-def build(data_dir: str, out_dir: str, then=None) -> dict:
+def build(data_dir: str, out_dir: str, then=None, given=()) -> dict:
     """Writes x/ into out_dir; returns {platform: summary} for the pages. `then` is given what the games' pages
-    are made from (game_pages.build): every sheet, the editions, the games that get a page, the data's day."""
+    are made from (game_pages.build): every sheet, the editions, the games that get a page, the data's day. `given`: the items of the games that had one before."""
     links = reverse_links(read(os.path.join(data_dir, "links.json")))
     by_slug(links, (read(os.path.join(data_dir, "platforms", "gog", "games.json")) or {}).get("games") or {})
     summary = {}
@@ -1047,7 +1047,7 @@ def build(data_dir: str, out_dir: str, then=None) -> dict:
             sheet.update(others(home[platform, gid], rows_of(platform, gid), mine.get((platform, gid), []), games, platform))
     generated = max((summary[k].get("generated") or "" for k in summary), default="")
     sky.build(out_dir, sheets_of, outside_of, games, generated)
-    paged = game_pages.choose(out_dir, one, sheets_of, editions_of)      # a sheet says when its game has a page
+    paged = game_pages.choose(out_dir, one, sheets_of, editions_of, given)      # a sheet says when its game has a page
     game_pages.resolver(out_dir, read(os.path.join(data_dir, "links.json")), one, sheets_of)
     for platform, sheets in sheets_of.items():
         base = os.path.join(out_dir, "x", platform)
