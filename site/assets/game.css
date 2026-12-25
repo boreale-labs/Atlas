@@ -1,0 +1,85 @@
+/* A game's page (tools/game_pages.py): the game's sky at the top, in both themes, then what is known of it in one column.
+   Loaded after boreale.css and landscape.css, whose colours and buttons it takes. */
+.gp { --col: min(760px, 100% - var(--gutter-l) - var(--gutter-r)); }
+.gp-top .brand { flex: none; }
+.gp-top { position: absolute; z-index: 2; inset: env(safe-area-inset-top) 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: var(--col); min-height: 72px; margin: 0 auto; }
+.gp-find { display: flex; flex: 0 1 300px; min-width: 0; padding: 3px; border: 1px solid var(--edge); border-radius: 999px; background: color-mix(in srgb, var(--surface) 62%, transparent); }
+.gp-find:focus-within { outline: 2px solid var(--link); outline-offset: 2px; }
+.gp-find input { flex: 1; width: 0; min-width: 0; min-height: 44px; padding: 0 4px 0 16px; border: 0; outline: none; background: none; color: var(--text); text-overflow: ellipsis; font: 500 1rem var(--body); -webkit-appearance: none; appearance: none; }
+.gp-find input::placeholder { color: var(--muted); opacity: 1; }
+.gp-find button { flex: none; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--text); font: 600 0.9375rem var(--body); cursor: pointer; }
+.gp-find button:hover { background: var(--hover); }
+
+/* The game's sky: its releases are the stars, over the shore the explorer's sky stands on. */
+.gp-head { position: relative; isolation: isolate; overflow: hidden; padding-top: calc(72px + env(safe-area-inset-top)); background: linear-gradient(var(--sky-1), var(--bg)); }
+.gp-head::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 190px; background: url("sky/night.webp") repeat-x 50% 100% / auto 100%; }
+.gp-sky { display: block; width: min(860px, 100%); height: 230px; margin: 0 auto; overflow: visible; }
+.gp-sky.one { height: 190px; }
+.gp-sky line { stroke: var(--steel); stroke-width: 1.4; opacity: 0.5; }
+.gp-sky circle { fill: var(--steel); }
+.gp-sky .h { opacity: 0.12; }
+.gp-sky .f { opacity: 0.35; }
+.gp-sky text { font: 600 14px var(--body); fill: var(--text); text-anchor: middle; }
+.gp-sky .y { font-weight: 500; fill: var(--muted); }
+.gp-who { display: flex; align-items: end; gap: 20px; width: var(--col); margin: 0 auto; padding-bottom: 28px; }
+.gp-who > div { flex: 1; min-width: 0; }
+.gp-cover { flex: none; width: clamp(104px, 28vw, 150px); height: auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; background: var(--surface); box-shadow: var(--card-shadow), 0 0 0 1px var(--edge); }
+.gp h1 { font-size: clamp(1.75rem, 1.2rem + 2.6vw, 2.875rem); hyphens: manual; overflow-wrap: anywhere; }
+.gp h1.long { font-size: clamp(1.375rem, 1.1rem + 1.4vw, 2rem); line-height: 1.2; }
+.gp time { white-space: nowrap; }
+/* The name stands before the hills: a veil of the page's own colour keeps it readable. */
+.gp-who p { margin-top: 6px; color: var(--text); font-weight: 500; }
+.gp-head::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 200px; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 78%, transparent) 55%, var(--bg)); }
+
+.gp-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; width: var(--col); margin: 0 auto; padding: 8px 0 72px; }
+.gp-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.gp-acts [hidden] { display: none; }
+.gp h2 { margin-bottom: 14px; font-size: 1.375rem; }
+.gp-figs { display: flex; flex-wrap: wrap; gap: 20px 48px; }
+.gp-figs dt { color: var(--muted); font-size: 0.9375rem; }
+.gp-figs b { font: 600 2.375rem/1.2 var(--display); letter-spacing: -0.03em; }
+.gp-figs small, .gp-figs small span { display: block; }
+.gp-figs small { color: var(--muted); font-size: 0.875rem; }
+.gp-where, .gp-near { margin: 0; padding: 0; list-style: none; }
+.gp-where li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 52px; border-top: 1px solid var(--line); }
+.gp-where li:last-child { border-bottom: 1px solid var(--line); }
+.gp-where span { color: var(--muted); }
+.gp-where .shop { grid-column: 3; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.gp-where .shop:hover { text-decoration: underline; }
+.gp-where .shop span { color: inherit; }
+.gp-near { display: flex; flex-wrap: wrap; gap: 8px; }
+.gp-near li { max-width: 100%; }
+.gp-near a { display: inline-flex; align-items: center; gap: 0.35em; max-width: 100%; min-height: 44px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 22px; color: var(--text); font-weight: 500; line-height: 1.3; text-decoration: none; }
+.gp-near a:hover { border-color: var(--muted); background: var(--hover); }
+.gp-use p { max-width: 60ch; margin-bottom: 14px; color: var(--muted); }
+.gp-use dl div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: 4px 16px; padding: 6px 0; border-top: 1px solid var(--line); }
+.gp-use dd { display: flex; align-items: center; gap: 12px; }
+.gp-use code { flex: 1; min-width: 0; overflow-x: auto; padding: 8px 12px; border-radius: var(--round-small); font: 0.875rem var(--mono); white-space: nowrap; scrollbar-width: none; }
+.gp-copy { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text); font: 600 0.9375rem var(--body); cursor: pointer; }
+.gp-copy:hover { border-color: var(--muted); }
+.gp-foot { padding: 28px max(var(--gutter-l), calc(50% - 380px)) calc(36px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9375rem; }
+.gp-foot p + p { margin-top: 8px; }
+.gp-foot a { color: inherit; }
+@media (max-width: 560px) {
+  .gp-top { min-height: 64px; }
+  .gp-find { flex-basis: 240px; }
+  .gp-find button { padding: 0 12px; }
+  .gp-sky { height: 210px; }
+  .gp-sky.one { height: 150px; }
+  .gp-who { gap: 16px; }
+  .gp-acts .button { flex: 1 1 auto; padding-inline: 20px; }
+  .gp-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 0 14px; }
+  .gp-figs > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; }     /* a label on two lines keeps the figures in a row */
+  .gp-figs dt { align-self: end; }
+  .gp-figs b { font-size: 2.125rem; }
+  .gp-where li { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0; }
+  .gp-where li > b { grid-column: 1; }
+  .gp-where li > span { grid-column: 1; }
+  .gp-where .shop { grid-area: 1 / 2 / span 2; }
+  .gp-use dl div { grid-template-columns: minmax(0, 1fr); padding-top: 12px; }
+}
+@media (prefers-color-scheme: light) {
+  .gp-head::before { background-image: url("sky/dawn.webp"); }
+  .gp-sky line { stroke: var(--land); }
+  .gp-sky circle { fill: var(--land); }
+}

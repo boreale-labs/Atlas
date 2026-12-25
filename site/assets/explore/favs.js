@@ -1,9 +1,9 @@
 // What the visitor keeps in this browser (favourites, lists, recent, compared), the heart, sharing and comparing.
 import { toast } from "./chrome.js";
-import { $, PLATFORMS, ROOT, el, get, icon, num, t } from "./core.js";
+import { $, PLATFORMS, ROOT, el, icon, num, t } from "./core.js";
 import { calm } from "./home.js";
 import { gameHref } from "./platforms.js";
-import { SHARE_LIST, go, route } from "./router.js";
+import { go, route } from "./router.js";
 
 // Favourites: games marked with a heart, kept in this browser only (a key "<platform>/<id>", or "u/<Wikidata item>"
 // for a game on several platforms, and its name).
@@ -47,6 +47,17 @@ export function listSharer(list, attrs) {
       if (navigator.share) await navigator.share({ title: t("x_place_mine"), url });
       else { await navigator.clipboard.writeText(url); b.textContent = t("x_link_copied"); setTimeout(() => { b.textContent = t("x_fav_share"); }, 1800); }
     } catch (e) { /* cancelled */ }
+  });
+  return b;
+}
+// Someone else's list, joined to the visitor's own; `joined()` once it is.
+export function listJoiner(code, joined) {
+  const b = el("button", { type: "button", text: t("x_fav_shared_add") });
+  b.addEventListener("click", () => {
+    const list = favs(), have = new Set(list.map((f) => f.k));
+    keepFavs(list.concat(decodeShare(code).filter((f) => !have.has(f.k))));
+    countFavs();
+    joined();
   });
   return b;
 }
@@ -107,14 +118,9 @@ export function heart(m, es) {
 // The sheet's address, shared: the system's sheet where there is one (a phone), else copied; the button says so.
 export function share(m) {
   const b = el("button", { type: "button", class: "share fab", "aria-label": t("x_share"), title: t("x_share") }, icon("i-ui-share-2"));
-  let timer = 0, link = "";
-  // A best known game of one platform has a page of its own that gives a preview in chats (g/…, SHARE_LIST in site_data.py).
-  const only = m.platforms.length === 1 ? m.platforms[0] : null;
-  if (only && /^[A-Za-z0-9_.-]+$/.test(String(only.id))) {
-    get(`x/${only.p}/lists.json`).then((l) => {
-      if ((l.popular || []).slice(0, SHARE_LIST).some((r) => r[0] === only.id)) link = new URL(`${ROOT}g/${only.p}/${only.id}/`, location.href).href;
-    }, () => {});
-  }
+  let timer = 0;
+  // A game with a page of its own (tools/game_pages.py) is shared by it: chats and social sites show its picture.
+  const link = m.page && /^Q\d+$/.test(m.qid || "") ? new URL(`${ROOT}g/${m.qid}/`, location.href).href : "";
   b.addEventListener("click", async () => {
     const url = link || location.href;
     try {

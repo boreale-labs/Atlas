@@ -126,9 +126,9 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
 .ks-group h3 { padding: 16px 8px 6px; font: 600 0.9375rem var(--display); color: var(--muted); }
 .ks-group:first-child h3 { padding-top: 4px; }
 .ks-group h3::first-letter { text-transform: uppercase; }
-.ks-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 8px 10px; }
+.ks-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 8px 10px; }
 .ks-acts[hidden] { display: none; }
-.ks-acts > * { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: var(--text); font: 500 0.9375rem var(--body); text-decoration: none; cursor: pointer; }
+.ks-acts > * { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: var(--text); font: 500 0.9375rem var(--body); text-decoration: none; cursor: pointer; }
 .ks-acts > :hover { background: var(--hover); }
 .ks-panel .more { width: 100%; margin-top: 8px; border-radius: 999px; background: none; }
 .ks-panel .more:hover { background: var(--hover); }
