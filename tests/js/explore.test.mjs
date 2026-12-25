@@ -259,6 +259,19 @@ test("the link to a Bridge: the game's Switch ids of the right form, its own fir
   assert.equal(api.bridgeLink("https://bridge.example.org", [own, other]), `https://bridge.example.org/.well-known/lantern-title?platform=switch&title_id=${own},${other}`);
 });
 
+test("no Bridge yet: one folded line, with the way to the guide, which learns nothing of the game", () => {
+  const guide = "https://bridge.example.org/send/?utm_source=atlas&utm_medium=link";
+  const { onMyBridge } = load({ texts: { _guide: guide, x_bridge_what: "What", x_bridge_how: "How" } }).window.__ATLAS_TEST__.api;
+  const fold = onMyBridge([{ p: "switch", id: "0100ABCD00020000" }]).querySelector("details.g-bridge-ask");
+  assert.equal(fold.open, false);
+  const link = fold.querySelector("p a");
+  assert.equal(link.getAttribute("href"), guide);
+  assert.equal(link.getAttribute("referrerpolicy"), "strict-origin");
+  assert.equal(link.textContent, "How");
+  assert.equal(fold.querySelector("p").textContent, "What How");
+  assert.equal(onMyBridge([{ p: "steam", id: "620" }]), null);
+});
+
 test("the games on a Bridge: kept with their day, read as none when they are not a list, and gone with the address", () => {
   const { api } = load();
   const url = "https://bridge.example.org", own = "0100ABCD00020000";

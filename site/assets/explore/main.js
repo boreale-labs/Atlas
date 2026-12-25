@@ -1,5 +1,5 @@
 // The explorer's entry (a module): it loads every screen, then draws the view the address asks for.
-import { bridgeAddress, bridgeLink, bridges, gamesOn, keepBridges, switchIds } from "./bridge.js";
+import { bridgeAddress, bridgeLink, bridges, gamesOn, keepBridges, onMyBridge, switchIds } from "./bridge.js";
 import { listFrom, shareLink } from "./bridgelist.js";
 import { sorted } from "./browse.js";
 import { ROOT, fold, realDay, shard } from "./core.js";
@@ -34,7 +34,7 @@ import "./play.js";
 import "./controls.js";
 
 // The tests (tests/js) read the pure helpers through this, when they ask for it before the script runs.
-if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { nextOf, placed, startedOf, seriesNamed, sideBySide, besideOf, besideText, editionAsked, factsOf, pickVersionBy, picksNow, versionsOf, weigh, favs, listNames, library, setGame, renameGames, bareRef, ownedOn, joinLibrary, libraryFile, libraryTable, copyDue, readList, matchGames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, switchIds, gamesOn, listFrom, shareLink, near, worded, fold, shard, realDay, figures, whereToPlay, choose, counts, lengthCounts, saidTime, saidLength, sayingOf, unpacked, firstNames, pictures, icsOf, parseLink, askedOf, linkHash, setSky: (v) => Object.assign(sky, v) };
+if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { nextOf, placed, startedOf, seriesNamed, sideBySide, besideOf, besideText, editionAsked, factsOf, pickVersionBy, picksNow, versionsOf, weigh, favs, listNames, library, setGame, renameGames, bareRef, ownedOn, joinLibrary, libraryFile, libraryTable, copyDue, readList, matchGames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, onMyBridge, switchIds, gamesOn, listFrom, shareLink, near, worded, fold, shard, realDay, figures, whereToPlay, choose, counts, lengthCounts, saidTime, saidLength, sayingOf, unpacked, firstNames, pictures, icsOf, parseLink, askedOf, linkHash, setSky: (v) => Object.assign(sky, v) };
 window.addEventListener("hashchange", show);
 countFavs();
 show();

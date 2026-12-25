@@ -622,6 +622,10 @@ class Build(unittest.TestCase):
             self.assertIn('href="https://lantern.boreale.dev/fr/?utm_source=atlas&amp;utm_medium=nav" '
                           'referrerpolicy="strict-origin"', page)
             self.assertIn('<p class="sites-title">Données et protocoles ouverts</p>', page)
+            # The guide on sending a game to a console: the explorer's link and the home page's, in the page's language.
+            self.assertIn('"_guide":"https://bridge.lantern.boreale.dev/fr/send/?utm_source=atlas&utm_medium=link"', page)
+            with open(os.path.join(out, "fr/index.html"), encoding="utf-8") as f:
+                self.assertIn('<a href="https://bridge.lantern.boreale.dev/fr/send/?utm_source=atlas&amp;utm_medium=link" referrerpolicy="strict-origin">', f.read())
             self.assertTrue(os.path.isfile(os.path.join(out, "data/platforms/switch/games.json")))
             with open(os.path.join(out, "CNAME"), encoding="utf-8") as f:
                 self.assertEqual(f.read().strip(), "atlas.boreale.dev")
