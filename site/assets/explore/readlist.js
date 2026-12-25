@@ -138,7 +138,7 @@ export async function matchGames(items, { get, refs, names, others }) {
     const to = (await get(`x/q/${h % await shards}.json`))[q];
     return to ? at(to) || { k: to, name: "" } : null;
   };
-  const item = async (ref) => at(ref) || (ref.includes("/") ? { k: ref, name: "" } : await alone(ref).catch(() => null));
+  const item = async (ref) => at(ref) || (ref.includes("/") ? { k: ref, name: (await extra(ref.split("/")[0])).get(ref.slice(ref.indexOf("/") + 1)) || "" } : await alone(ref).catch(() => null));
   async function byLink({ store, id }) {
     if (store === "wikidata") return item(id);
     const games = await file(store), low = id.toLowerCase(), to = Object.hasOwn(games, low) ? games[low] : "";

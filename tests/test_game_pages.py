@@ -79,6 +79,12 @@ class GamePages(unittest.TestCase):
         self.assertEqual(self.read("x/ids/gog.json"), {"schema": 1, "store": "gog", "games": {"amber_lantern": "Q900001"}})
         self.assertEqual(self.read("x/ids/epic.json")["games"], {"frost-harbor": "Q900004"})     # not the game Atlas has not
 
+    def test_a_gog_game_with_no_item_is_found_by_its_number_and_its_word(self):
+        with tempfile.TemporaryDirectory() as out:
+            game_pages.resolver(out, {}, {}, {"gog": {"77": {"name": "Old Stone", "slug": "Old_Stone"}, "78": {"name": "Ash Road"}}})
+            found = json.loads(Path(out, "x", "ids", "gog.json").read_text(encoding="utf-8"))["games"]
+        self.assertEqual(found, {"77": "gog/77", "78": "gog/78", "old_stone": "gog/77"})
+
     def test_the_ids_a_list_brings_find_the_game_of_all_platforms(self):
         self.assertEqual(self.read("x/ids/steam.json"), {"schema": 1, "store": "steam", "games": {"900010": "Q900001"}})    # the others are known by their own id
         self.assertEqual(self.read("x/ids/switch.json")["games"]["0100a1b2c3d4e000"], "Q900001")
