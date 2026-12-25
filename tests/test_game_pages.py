@@ -1,4 +1,5 @@
 import contextlib
+import html
 import io
 import json
 import os
@@ -58,6 +59,22 @@ class GamePages(unittest.TestCase):
         self.assertIn("/g/Q900001/", self.text("sitemap-games.xml"))
         ElementTree.fromstring(self.text("sitemap-games.xml"))
         self.assertEqual(game_pages.errors(self.out), [])
+
+    def test_how_long_it_takes_is_on_the_page_alone(self):
+        self.assertNotIn("data-tf", self.text("g/Q900001/index.html"))
+        self.out += "-timed"
+        site_data.build(self.data, self.out, lambda *made: game_pages.build(self.out, *made[:-1], build_site.ATLAS, landscape.theme(), CATALOGS, folder),
+                        played={"Q900001": [270, 600, 1620, 1234, "amber-lantern"], "steam/900040": [0, 40, 0, 1, ""]})
+        page = self.text("g/Q900001/index.html")
+        self.assertIn('data-tf="270,600,1620,1234,amber-lantern"', page)
+        for said in ("<b>4.5 hr</b>", "<b>10 hr</b>", "<b>27 hr</b>", "1,234 players", 'href="https://www.igdb.com/games/amber-lantern" rel="noreferrer noopener"'):
+            self.assertIn(said, page)
+        few = self.text("g/Q900004/index.html")
+        self.assertIn("<b>40 min</b>", few)
+        self.assertIn(html.escape(CATALOGS["en-US"]["x_tf_few"]), few)
+        self.assertNotIn(html.escape(CATALOGS["en-US"]["x_tf_few"]), page)
+        for name in ("Q900001", "Q900004"):
+            self.assertNotIn("playtime", self.text(f"g/{name}.json"))
 
     def test_a_game_of_one_platform_to_come(self):
         page = self.text("g/Q900004/index.html")

@@ -49,6 +49,7 @@ const INNER = {
   "ks-platform": "<span></span>",
   "ks-genre": "<span></span>",
   "ks-years": "<span></span>",
+  "ks-length": "<span></span>",
   "ks-panel": '<div class="ks-list"></div>',
 };
 

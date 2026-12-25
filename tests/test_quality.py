@@ -92,6 +92,22 @@ class Quality(unittest.TestCase):
         self.assertIn("a sheet without them: 1, such as wii/Q1", found("Q1", [0], steam, wii=to))
         self.assertIn("the data does not: 1, such as Q1.json wii", found("Q1", [0, 1], both, {"platforms": [{"id": "steam"}], "ids": {}}))
 
+    def test_the_times_to_finish(self):
+        def times(*said):
+            sheet = {"name": "Moss", "playtime": list(said)}
+            return [e.split(":")[0] for e in self.errors([["900030", "Moss", 9]], {"900030": sheet}, {"Q900001": {**sheet, "platforms": []}})[0]]
+        self.assertEqual(times(270, 600, 0, 3, "moss"), [])
+        for wrong in ((600, 270, 0, 3, "moss"), (0, 0, 0, 3, "moss"), (270, 0, 0, 0, "moss"), (270, 600, 0, 3), (270, 0, 0, 3, "../moss"), (99999, 0, 0, 3, "")):
+            self.assertEqual(times(*wrong), ["x/u", "x/steam"], wrong)
+
+    def test_no_time_to_finish_in_an_open_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = site_of(tmp, [])
+            put(site, "g/Q900001.json", {"name": "Moss"})
+            self.assertEqual(quality.open_errors(site), [])
+            put(site, "g/Q900001.json", {"name": "Moss", "playtime": [270, 0, 0, 3, ""]})
+            self.assertIn("g/Q900001.json", quality.open_errors(site)[0])
+
     def test_many_sheets_without_a_name_are_said(self):
         errors, warnings = self.errors([], {str(i): {"popular": [1, 0, 0]} for i in range(quality.NAMELESS + 1)})
         self.assertEqual((errors, len(warnings)), ([], 1))

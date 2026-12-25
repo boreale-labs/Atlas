@@ -1,6 +1,7 @@
 // The browse view: the facets, the sort, the pages, the active filters.
 import { closeFilters } from "./controls.js";
 import { LANG, WIDE, active, apply, el, facetBox, filtersBtn, filtersTitle, fold, foot, get, icon, iconOf, labelOf, loadAll, more, num, panel, results, search, sheet, sortBox, t } from "./core.js";
+import { saidLength } from "./length.js";
 import { action, go, nothing, pressed, setStatus } from "./router.js";
 import { renderSaved } from "./show.js";
 import { bars, crit, row, score, trend } from "./tiles.js";
@@ -8,7 +9,7 @@ import { bars, crit, row, score, trend } from "./tiles.js";
 // Browsing: facets.json gives the menus, then the pages of games, best known
 // first, a page at a time. Every filter narrows (a game must have all the
 // values picked); the rows are filtered here, in the browser.
-const FACETS = ["genres", "themes", "modes", "perspectives", "styles", "moods", "gameplay", "content", "access", "series", "developers", "publishers", "tags", "year"];
+const FACETS = ["genres", "themes", "modes", "perspectives", "styles", "moods", "gameplay", "content", "access", "series", "developers", "publishers", "tags", "length", "year"];
 const SORTS = ["popular", "atlas", "trending", "critics", "year", "name"];
 const STEP = 50;
 const FEW = 6;           // the values a facet shows before its "See all"
@@ -93,7 +94,7 @@ function buildFacets(b) {
     values.forEach(([value], i) => {
       const input = el("input", { type: "checkbox", "data-kind": kind, "data-i": String(i) });
       const n = el("small", { class: "n" });
-      const name = labelOf(kind, value);
+      const name = kind === "length" ? `${labelOf(kind, value)} · ${saidLength(value, LANG)}` : labelOf(kind, value);
       const li = el("li", {}, el("label", {}, input, iconOf(kind, value), el("span", { class: "v", text: name }), n));
       options.push({ input, n, li, value, text: fold(`${name} ${value}`) });
       list.append(li);
@@ -122,7 +123,7 @@ function buildFacets(b) {
     const title = el("span", { text: t(`x_${kind}`) });
     const count = el("span", { class: "count", hidden: "" });
     const summary = el("summary", {}, icon(`i-k-${kind}`), title, count);
-    const details = el("details", { class: "facet" }, summary, el("div", { class: "facet-body" }, find, list, see));
+    const details = el("details", { class: "facet" }, summary, el("div", { class: "facet-body" }, find, list, see, kind === "length" ? el("p", { class: "dim", text: t("x_tf_note") }) : null));
     details.open = kind === FACETS[0] && WIDE.matches;
     Object.assign(box, { title, count, details, list });
     b.boxes.set(kind, box);

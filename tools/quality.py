@@ -8,6 +8,8 @@
 - a series has a clean name, and games only, each once, with real days (tools/series.py);
 - a day is a day of the calendar, and no platform lists as just out a game from before it;
 - a game's star in the sky, its sheet and its data name the same platforms, and a game of several platforms has one sheet;
+- how long a game takes (tools/playtime.py) is on its sheet in the order of its kinds, said by someone, and in no file a
+  reader takes for itself (g/<item>.json, s/<item>.json): IGDB's terms;
 - a game has one entry a platform on its sheet, and its pictures' names read back (tech.unpacked()).
 
 A sheet may have no name, where no source has one: past NAMELESS of them a platform's names are missing (a source that
@@ -22,12 +24,14 @@ import sys
 import alike
 import common
 import game_pages
+import playtime
 import sky
 import tech
 from editions import MODERN
 
 NAMELESS = 1500         # sheets without a name: every platform together has some 800
 SHOWN = 8               # examples an error names
+_SLUG = re.compile(r"^[a-z0-9-]*$")
 _PICTURE = re.compile(r"^(?!~)[\w./-]+$")
 
 
@@ -42,6 +46,14 @@ def day_error(day) -> bool:
     if day % 100 == 0:
         return not (19500000 <= day < 21010000 and day // 100 % 100 <= 12)
     return not game_pages.real(day)
+
+
+def time_error(times) -> bool:
+    """Whether a sheet's times to finish are none: [story, with extras, everything, players, IGDB's slug]."""
+    if not isinstance(times, list) or len(times) != 5 or not all(isinstance(n, int) and n >= 0 for n in times[:4]) or not _SLUG.match(str(times[4])):
+        return True
+    said = [n for n in times[:3] if n]
+    return not said or said != sorted(said) or not times[3] or any(n * 60 > most for n, most in zip(times, playtime.LONGEST))
 
 
 def _said(where: str, found: list) -> list:
@@ -95,7 +107,7 @@ def series_errors(folder) -> list:
 
 def platform_errors(folder) -> tuple:
     """(what is wrong in x/<platform>/, its sheets without a name)."""
-    platform, out, nameless = folder.name, [], 0
+    platform, out, times, nameless = folder.name, [], [], 0
     names = [r for f in ("names.json", "more.json") if (folder / f).is_file() for r in _json(folder / f)]
     lists = _json(folder / "lists.json")
     shown = {f"the list {k}": lists.get(k) or [] for k in ("popular", "trending", "upcoming", "recent")}
@@ -111,13 +123,15 @@ def platform_errors(folder) -> tuple:
     days = [(r[0], r[2]) for k in ("upcoming", "recent") for r in lists.get(k) or []]
     out += _said(f"x/{platform}: days that are none, or before the platform", [f"{g} {d}" for g, d in days if day_error(d) or d < game_pages.LAUNCH.get(platform, 0)])
     for f in (folder / "g").glob("*.json"):
-        nameless += sum(not s.get("name") and not s.get("unified") for s in _json(f).values())
-    return out, nameless
+        sheets = _json(f)
+        nameless += sum(not s.get("name") and not s.get("unified") for s in sheets.values())
+        times += [f"{g} {s['playtime']}" for g, s in sheets.items() if "playtime" in s and time_error(s["playtime"])]
+    return out + _said(f"x/{platform}: times to finish that are none", times), nameless
 
 
 def unified_errors(folder) -> tuple:
     """(what is wrong in x/u/, its sheets without a name)."""
-    unclean, twice, days, pictures, nameless = [], [], [], [], 0
+    unclean, twice, days, pictures, times, nameless = [], [], [], [], [], 0
     for f in folder.glob("[0-9]*.json"):
         for item, sheet in _json(f).items():
             name, entries = sheet.get("name"), sheet["platforms"]
@@ -126,12 +140,20 @@ def unified_errors(folder) -> tuple:
                 unclean.append(f"{item} {name!r}")
             if len({e["p"] for e in entries}) < len(entries):
                 twice.append(item)
+            if "playtime" in sheet and time_error(sheet["playtime"]):
+                times.append(f"{item} {sheet['playtime']}")
             days += [f"{item} {e['p']} {e['release']}" for e in entries if day_error(e.get("release"))]
             for e in entries:
                 img = (e.get("tech") or {}).get("img") or {}
                 pictures += [f"{item} {n}" for n in (img.get("h"), img.get("v"), *(img.get("s") or ())) if n and not _PICTURE.match(tech.unpacked(n))]
     return (_said("x/u: names that hold more than a name", unclean) + _said("x/u: games with two entries on a platform", twice)
-            + _said("x/u: days that are none", days) + _said("x/u: pictures whose name does not read back", pictures), nameless)
+            + _said("x/u: days that are none", days) + _said("x/u: times to finish that are none", times)
+            + _said("x/u: pictures whose name does not read back", pictures), nameless)
+
+
+def open_errors(site) -> list:
+    """The files a reader takes that hold a time to finish: it is on the pages alone."""
+    return _said("times to finish in an open file", [f"{k}/{p.name}" for k in ("g", "s") for p in sorted((site / k).glob("*.json")) if '"playtime"' in p.read_text(encoding="utf-8")])
 
 
 def _named(entries: list, sheet: dict) -> set:
@@ -184,5 +206,5 @@ def check(site) -> tuple:
             found, count = platform_errors(lists.parent)
             errors += found
             nameless += count
-    errors += shelves_errors(site) + series_errors(site / "s") + platforms_errors(site)
+    errors += shelves_errors(site) + series_errors(site / "s") + open_errors(site) + platforms_errors(site)
     return errors, [f"{nameless} sheets without a name, past {NAMELESS}: a platform's names are missing"] if nameless > NAMELESS else []

@@ -4,6 +4,7 @@ import { drawHomebrew, homebrewRows } from "./explore/homebrew.js";
 import { saveIcs } from "./explore/ics.js";
 import { ownedOn } from "./explore/library.js";
 import { showEditions } from "./explore/editions.js";
+import { lengthView } from "./explore/length.js";
 import { compareVersions } from "./explore/versions.js";
 import { dressPage } from "./pagedress.js";
 import { pageWords } from "./pagewords.js";
@@ -30,9 +31,15 @@ const root = "../../", { item, name } = document.body.dataset, all = (q) => docu
 useCodes(document.querySelector('link[rel="canonical"]').href, name, item);
 // The versions are compared from the game's data (g/<item>.json), in words the page has not in English either.
 const vs = document.querySelector(".vs:not(.eds)"), eds = document.querySelector(".eds"), facts = (vs || eds) && fetch(`../${item}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-const page = await pageWords(root, undefined, !!(vs || eds)), { tag, folder, words, date, say } = page;
+const tf = document.querySelector("[data-tf]"), page = await pageWords(root, undefined, !!(vs || eds || tf)), { tag, folder, words, date, say } = page;
 dressPage(page, root);
 for (const a of all("[data-sheet]")) a.setAttribute("href", `${root}${folder}explore/#game/${item}`);
+// How long it takes: the drawing, in the place of the lines.
+if (tf && words.x_tf_title) {
+  const drawn = lengthView(tf.dataset.tf.split(",").map((v, i) => (i < 4 ? Number(v) : v)), say, tag);
+  tf.querySelector("h2").textContent = say("x_tf_title");
+  tf.replaceChildren(tf.querySelector("h2"), ...drawn);
+}
 // The homebrew's words are Bivouac's own, in the visitor's language: the page has them in English.
 const hb = folder && document.querySelector("[data-hb]");
 if (hb) fetch("../homebrew.json").then((r) => (r.ok ? r.json() : null)).then((doc) => drawHomebrew(hb, homebrewRows(doc, hb.dataset.hb.split(" ").map((x) => x.split(":")), tag, folder), say), () => {});

@@ -5,6 +5,7 @@ import { namedCover, readCurve, smallSky } from "./land.js";
 import { drawHomebrew, homebrewRows } from "./homebrew.js";
 import { cover, tileOrigins } from "./media.js";
 import { dayOn, gameHref, joinedPlay, storeName, storeOnly } from "./platforms.js";
+import { lengthView } from "./length.js";
 import { fmt1 } from "./stats.js";
 import { trend } from "./tiles.js";
 import { keysOf } from "./favs.js";
@@ -39,6 +40,8 @@ const pooled = (a, n, b, m) => { const x = 2 * (n / (n + 100)), y = m / (m + 30)
 
 // Three figures at most: the critics, the players (the stores' reviews together, else IGDB's rating), the renown.
 // The first two say whose they are and how many reviews they rest on. `all`: the game's platforms, when `es` is one of them.
+export const howLong = (m) => { const drawn = lengthView(m.playtime, t, LANG); return drawn.length ? part("tf", t("x_tf_title"), ...drawn) : null; };
+
 export function figures(es, all = es) {
   const list = [], best = bestKnown(es), store = storeReviews(es, all);
   const press = es.map((e) => e.critics).filter(Boolean).sort((x, y) => y[1] - x[1])[0];

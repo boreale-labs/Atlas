@@ -62,7 +62,7 @@ jobs:
           flag workflows '^\.github/'
           flag schemas '^(tools/|tests/)'
           # What site.yml's push watches
-          flag site '^(site/|tools/(build_site|site_home|news|use_examples|site_data|game_pages|series|paths|nearby|given|tech|quality|alike|sky|common|check_site)\.py$|library/boreale-site$|\.github/workflows/site(-build)?\.yml$)'
+          flag site '^(site/|tools/(build_site|site_home|news|use_examples|site_data|game_pages|series|paths|nearby|given|playtime|tech|quality|alike|sky|common|check_site)\.py$|library/boreale-site$|\.github/workflows/site(-build)?\.yml$)'
           if [ "$full" = true ]; then echo 'matrix=["3.12","3.13"]'; else echo 'matrix=["3.12"]'; fi
           } | tee -a "$GITHUB_OUTPUT"
         shell: bash
@@ -136,7 +136,10 @@ jobs:
         run: |
           git clone --quiet --depth 1 --branch data "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/data"
           tools/side-branches.sh "$RUNNER_TEMP/data"
-          python3 tools/build_site.py build "$RUNNER_TEMP/data"
+          echo '{"schema": 1, "games": [], "series": []}' > "$RUNNER_TEMP/given.json"
+          echo "{}" > "$RUNNER_TEMP/homebrew.json"
+          # (times to finish made up for the test: IGDB is not asked here)
+          python3 tools/build_site.py build "$RUNNER_TEMP/data" "$RUNNER_TEMP/given.json" "$RUNNER_TEMP/homebrew.json" tests/playtime.json
       - run: npx playwright install --with-deps chromium webkit
       - name: The explorer opened, and what its sky costs
         run: |
@@ -198,6 +201,9 @@ jobs:
       contents: read
       pages: read   # asked by the reusable workflow (the site's address)
     uses: ./.github/workflows/site-build.yml
+    secrets:
+      IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+      IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
 
   # The one required check: green when every job above passed or was skipped
   ci-ok:

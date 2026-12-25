@@ -19,12 +19,52 @@ on:
         description: "Keep the built folder for GitHub Pages."
         type: boolean
         default: false
+    secrets:
+      IGDB_CLIENT_ID:
+        required: false
+      IGDB_CLIENT_SECRET:
+        required: false
 
 permissions:
   contents: read
 
 jobs:
+  # How long a game takes to finish (tools/playtime.py), for the pages alone: IGDB lets a site show it to its visitors,
+  # not hand it on as data, so it is in no branch and in no file Atlas offers. Asked once a day, the last answer kept in
+  # the cache. Without the keys (a fork's pull request), or when IGDB does not answer, the site is built with no times.
+  playtime:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      # Which of IGDB's games are Atlas's: what the weekly run read of IGDB and Wikidata.
+      - name: The sources' files
+        continue-on-error: true
+        run: |
+          mkdir "$RUNNER_TEMP/data"
+          git fetch --quiet --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" sources
+          git archive FETCH_HEAD sources/igdb sources/wikidata | tar -x -C "$RUNNER_TEMP/data"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: playtime/
+          key: igdb-playtime-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: igdb-playtime-
+      - name: IGDB, the times to finish
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: python3 tools/playtime.py playtime "$RUNNER_TEMP/data" for-the-site/playtime.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playtime
+          path: for-the-site/
+          retention-days: 1
+
   build:
+    needs: playtime
     permissions:
       contents: read
       pages: read   # asked by the reusable workflow (the site's address)
@@ -33,8 +73,11 @@ jobs:
       ref: ${{ inputs.ref }}
       # The data branch, and the sources' files from their own branch (the sheets read them);
       # then the games' addresses the live site has given, which this one keeps, and Bivouac's homebrew.
+      # The times to finish are the job before's.
+      download_artifact: playtime
+      download_path: for-the-site
       setup: git clone --quiet --depth 1 --branch data "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/data" && tools/side-branches.sh "$RUNNER_TEMP/data" && python3 tools/given.py "$RUNNER_TEMP/given.json" && python3 tools/homebrew.py "$RUNNER_TEMP/homebrew.json"
-      build: python3 tools/build_site.py build "$RUNNER_TEMP/data" "$RUNNER_TEMP/given.json" "$RUNNER_TEMP/homebrew.json"
+      build: python3 tools/build_site.py build "$RUNNER_TEMP/data" "$RUNNER_TEMP/given.json" "$RUNNER_TEMP/homebrew.json" for-the-site/playtime.json
       check: |
         # Their links, catalogs and Content-Security-Policy, then the size.
         python3 tools/check_site.py build

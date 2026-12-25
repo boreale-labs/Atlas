@@ -13,6 +13,8 @@
 
 g/homebrew.json, the homebrew made for a game, is tools/homebrew.py's: a page names its own.
 
+How long a game takes (tools/playtime.py) is on its page, credited to IGDB.com, and never in g/<item>.json.
+
 The PAGES best known games of the sky (tools/sky.py) that have an item get a page, with the week's most read and the
 ones to come; a game that had a page keeps it, whatever becomes of its rank. The other games have their sheet in the explorer, where 404.html sends the address of one with no page.
 
@@ -30,6 +32,7 @@ from urllib.parse import quote
 
 import homebrew
 import platforms
+import playtime
 
 GAME_SCHEMA = 1
 GIVEN_SCHEMA = 1
@@ -101,8 +104,8 @@ def model(platform: str, gid: str, sheet: dict) -> dict:
     """The sheet of one platform's game in the shape of a unified one (site_data.unify)."""
     def named(rows):
         return [[platform, *row] for row in rows or ()]
-    out = {k: sheet[k] for k in ("name", "traits", "wd", "first_release", "links", "also", "shelf", "homebrew", "series") if sheet.get(k)}
-    out["platforms"] = [{"p": platform, "id": gid, **{k: v for k, v in sheet.items() if k not in ("traits", "wd", "similar", "family", "studio", "also", "shelf", "homebrew", "series")}}]
+    out = {k: sheet[k] for k in ("name", "traits", "wd", "first_release", "links", "also", "shelf", "homebrew", "series", "playtime") if sheet.get(k)}
+    out["platforms"] = [{"p": platform, "id": gid, **{k: v for k, v in sheet.items() if k not in ("traits", "wd", "similar", "family", "studio", "also", "shelf", "homebrew", "series", "playtime")}}]
     out["similar"] = named(sheet.get("similar"))
     if sheet.get("family"):
         out["family"] = [sheet["family"][0], named(sheet["family"][1])]
@@ -287,6 +290,14 @@ def said_day(text: str) -> str:
     return f"{MONTHS[int(m) - 1]} {int(d)}, {y}" if d else f"{MONTHS[int(m) - 1]} {y}" if m else y
 
 
+def hours(minutes: int) -> str:
+    """A time to finish in English, as explore/length.js says it: "40 min", "4.5 hr"."""
+    if minutes < 57:
+        return f"{max(5, round(minutes / 5) * 5)} min"
+    n = minutes / 60
+    return f"{rounded(n * 2) / 2:g} hr" if n < 9.75 else f"{rounded(n):,} hr"
+
+
 def compact(n: int) -> str:
     """397864: "398K", as the browsers write it in English, three figures at most."""
     for size, unit in ((1_000_000_000, "B"), (1_000_000, "M"), (1_000, "K")):
@@ -431,6 +442,14 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
         return (f'<section><h2 data-t="{title_key}">{esc(catalog[title_key])}</h2><ul class="gp-near">{first}'
                 + "".join(f'<li><a href="../{g["id"]}/">{esc(g["name"])}</a></li>' for g in found) + "</ul></section>\n") if found or first else ""
 
+    def finish(times):
+        """How long it takes, in English: game.js draws it in its place (explore/length.js)."""
+        said_ = [f'<li>{esc(catalog[key])}: <b>{hours(minutes)}</b></li>' for key, minutes in zip(("x_tf_story", "x_tf_extras", "x_tf_all"), times) if minutes]
+        at = f'<a href="https://www.igdb.com/games/{quote(times[4])}" rel="noreferrer noopener">IGDB.com ↗</a>' if times[4] else '<a href="https://www.igdb.com/" rel="noreferrer noopener">IGDB.com ↗</a>'
+        few = times[3] < playtime.SOLID
+        by = esc(said(f"x_tf_by_{times[3]}" if few else "x_tf_by", catalog, n=f"{times[3]:,}")).replace("{site}", at) + (f' <span>{esc(catalog["x_tf_few"])}</span>' if few else "")
+        return (f'<section class="tf" data-tf="{esc(",".join(map(str, times)))}"><h2>{esc(catalog["x_tf_title"])}</h2><ul>{"".join(said_)}</ul><p class="tf-by">{by}</p></section>\n')
+
     def edition(e):
         """An edition in English: game.js puts the comparison in its place (explore/editions.js)."""
         first, adds = e["on"][0], next((o["adds"] for o in e["on"] if o.get("adds")), [])
@@ -491,14 +510,14 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
             f'<p class="gp-acts"><a class="button primary" data-sheet href="../../explore/#game/{item}" data-t="gp_sheet">{esc(catalog["gp_sheet"])}</a>'
             f'<button type="button" class="button" data-share data-t="x_share" hidden>{esc(catalog["x_share"])}</button>'
             f'{remind}</p>\n{figs}'
-            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}{"".join(version(*r) for r in sheet.get("also") or ())}</ul>{few}</section>\n{which}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}{brews}'
+            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}{"".join(version(*r) for r in sheet.get("also") or ())}</ul>{few}</section>\n{finish(sheet["playtime"]) if sheet.get("playtime") else ""}{which}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}{brews}'
             f'{beside("remake_of", "x_ed_remake_of")}{beside("remakes", "x_ed_remakes")}{linked("in_series", "x_same_series", whole)}{linked("similar", "x_similar")}'
             f'<section><h2 data-t="x_links">{esc(catalog["x_links"])}</h2><ul class="gp-near">{outside}</ul></section>\n'
             f'<section class="gp-use"><h2 data-t="gp_use">{esc(catalog["gp_use"])}</h2><p data-t="gp_use_text">{esc(catalog["gp_use_text"])}</p><dl></dl></section>\n'
             f'</div>\n</main>\n{frame["foot"]}')
 
 
-GAME_STYLES = ("boreale", "landscape", "game", "versions", "homebrew")
+GAME_STYLES = ("boreale", "landscape", "game", "versions", "homebrew", "length")
 
 
 def framed(atlas, theme: str, catalog: dict, root: str = "../../", styles=GAME_STYLES, script: str = "game") -> dict:
@@ -543,7 +562,7 @@ def choose(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, given=()
     known first, then those of `given` (the items that had one); their sheets say so (`page`), for the explorer's share button. Writes x/q/ (see the top)."""
     folder = os.path.join(out_dir, "x", "sky")
     refs = []
-    for n in range(len(os.listdir(folder)) - 1):
+    for n in range(sum(name[:-5].isdigit() for name in os.listdir(folder))):
         with open(os.path.join(folder, f"{n}.json"), encoding="utf-8") as f:
             refs += [row[0] for row in json.load(f)["games"]]
     with open(os.path.join(folder, "places.json"), encoding="utf-8") as f:
@@ -700,7 +719,7 @@ def build(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, paged: di
         print(f"::warning::game_pages: {len(gone)} games that had a page have no sheet in this data, and none now: {', '.join(gone[:20])}")
     for language, catalog in catalogs.items():
         write(os.path.join(out_dir, "g", "i18n", f"{folder(language).rstrip('/') or 'en-US'}.json"),
-              {k: v for k, v in catalog.items() if k in TEXTS or k.startswith(("x_g_", "x_se_"))})
+              {k: v for k, v in catalog.items() if k in TEXTS or k.startswith(("x_g_", "x_se_", "x_tf_"))})
     calendars(out_dir, sheets_of, editions_of, paged, generated, site, atlas.host, name)
     write(os.path.join(out_dir, "sitemap-games.xml"), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + "".join(f"<url><loc>{site}g/{q}/</loc></url>\n" for q in paged) + "</urlset>\n")

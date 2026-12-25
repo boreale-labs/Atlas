@@ -29,7 +29,7 @@ KINDS = {"g": "genres", "t": "themes", "m": "modes", "p": "perspectives", "y": "
 KIND_ICONS = {"genres": "shapes", "themes": "palette", "modes": "users-round", "perspectives": "scan-eye",
               "styles": "paintbrush", "moods": "smile", "gameplay": "joystick", "content": "triangle-alert",
               "access": "ticket", "series": "library", "developers": "building-2", "publishers": "megaphone",
-              "tags": "tag", "year": "calendar"}
+              "tags": "tag", "length": "hourglass", "year": "calendar"}
 # A genre inside others: filtering by the larger one takes the smaller's games too (the facets, not the sheets).
 PARENTS = {"platformer": ("action",), "shooter": ("action",), "shmup": ("action",), "fighting": ("action",),
            "beat_em_up": ("action",), "stealth": ("action",), "action_rpg": ("action", "rpg"), "jrpg": ("rpg",),
