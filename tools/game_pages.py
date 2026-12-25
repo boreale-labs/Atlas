@@ -104,8 +104,8 @@ def model(platform: str, gid: str, sheet: dict) -> dict:
     """The sheet of one platform's game in the shape of a unified one (site_data.unify)."""
     def named(rows):
         return [[platform, *row] for row in rows or ()]
-    out = {k: sheet[k] for k in ("name", "traits", "wd", "first_release", "links", "shelf", "homebrew", "series", "playtime") if sheet.get(k)}
-    out["platforms"] = [{"p": platform, "id": gid, **{k: v for k, v in sheet.items() if k not in ("traits", "wd", "similar", "family", "studio", "shelf", "homebrew", "series", "playtime")}}]
+    out = {k: sheet[k] for k in ("name", "traits", "wd", "first_release", "links", "also", "shelf", "homebrew", "series", "playtime") if sheet.get(k)}
+    out["platforms"] = [{"p": platform, "id": gid, **{k: v for k, v in sheet.items() if k not in ("traits", "wd", "similar", "family", "studio", "also", "shelf", "homebrew", "series", "playtime")}}]
     out["similar"] = named(sheet.get("similar"))
     if sheet.get("family"):
         out["family"] = [sheet["family"][0], named(sheet["family"][1])]
@@ -209,6 +209,7 @@ def game(item: str, sheet: dict, generated: str, site: str, paged, name: dict, b
         "players": crowd and {"score": crowd[0], "reviews": crowd[1], "source": crowd[2]},
         "platforms": [{k: v for k, v in (("id", e["p"]), ("name", name[e["p"]]), ("release", iso(day_on(e)) if day_on(e) else ""),
                                          ("renown", (e.get("popular") or [0])[0]), ("store", store_page(e, links))) if v} | facts(e) for e in entries],
+        "also_on": [{"platform": place, "name": label, **({"id": ref} if ITEM.match(ref) else {})} for place, _, ref, label in sheet.get("also") or ()],
         "ids": {k: v for k, v in ids.items() if v}, "cover": pictures(entries)[0],
         **{k: [{f: v for f, v in row.items() if f != "pic"} for row in rows] for k, rows in (sheet.get("shelf") or {}).items()},
         "homebrew": [{"id": gid, "name": app["name"], "kind": kind, "summary": app.get("summary", ""), "consoles": app["consoles"], "url": app["page"]}
@@ -249,6 +250,10 @@ def json_schema(site: str) -> dict:
                                 "properties": {"local": {"type": "boolean"}, "online": {"type": "boolean"}}},
                 "most_players": {"type": "object", "properties": {"local": {"type": "integer"}, "online": {"type": "integer"}}},
                 "features": words, "subscriptions": {**words, "description": "Those the store's version is in; an empty list is none, a missing one unknown."}}}},
+            "also_on": {"type": "array", "description": "The other platforms it is on, as another version, whose facts are not in this file.", "items": {
+                "type": "object", "required": ["platform", "name"], "properties": {
+                    "platform": {**text, "description": "A platform's id, or a shop's: epic, msstore, eaplay."}, "name": {**text, "description": "The version's own."},
+                    "id": {**text, "description": "The version's own Wikidata item."}}}},
             "ids": {"type": "object", "additionalProperties": words, "description": "The game's ids, by store."},
             "editions": {"type": "array", "description": "The game's editions, each once whatever stores sell it.", "items": {
                 "type": "object", "required": ["name", "label", "on"], "properties": {
@@ -400,6 +405,11 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
                 f'<span data-t="x_store">{esc(catalog["x_store"])}</span> ↗</a>') if p.get("store") else ""
         return f'<li><b>{esc(p["name"])}</b><span>{when(day, generated, catalog)}</span>{shop}</li>'
 
+    def version(place, kind, ref, label):
+        """A platform it is on as another entry (sky.elsewhere()): a link to that one's sheet."""
+        at = f"#game/{ref}" if kind == "u" else f'#{kind}/game/{quote(ref, safe="")}'
+        return f'<li><b>{esc(names().get(place) or dict(platforms.SHOPS)[place])}</b><a data-at="{esc(at)}" href="../../explore/{esc(at)}">{esc(label)}</a></li>'
+
     def told(p):
         """What a store says of its version, in English: game.js puts the comparison in its place (explore/versions.js)."""
         play, most = p.get("multiplayer") or {}, p.get("most_players") or {}
@@ -500,7 +510,7 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
             f'<p class="gp-acts"><a class="button primary" data-sheet href="../../explore/#game/{item}" data-t="gp_sheet">{esc(catalog["gp_sheet"])}</a>'
             f'<button type="button" class="button" data-share data-t="x_share" hidden>{esc(catalog["x_share"])}</button>'
             f'{remind}</p>\n{figs}'
-            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}</ul>{few}</section>\n{finish(sheet["playtime"]) if sheet.get("playtime") else ""}{which}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}{brews}'
+            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}{"".join(version(*r) for r in sheet.get("also") or ())}</ul>{few}</section>\n{finish(sheet["playtime"]) if sheet.get("playtime") else ""}{which}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}{brews}'
             f'{beside("remake_of", "x_ed_remake_of")}{beside("remakes", "x_ed_remakes")}{linked("in_series", "x_same_series", whole)}{linked("similar", "x_similar")}'
             f'<section><h2 data-t="x_links">{esc(catalog["x_links"])}</h2><ul class="gp-near">{outside}</ul></section>\n'
             f'<section class="gp-use"><h2 data-t="gp_use">{esc(catalog["gp_use"])}</h2><p data-t="gp_use_text">{esc(catalog["gp_use_text"])}</p><dl></dl></section>\n'

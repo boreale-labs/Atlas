@@ -111,12 +111,14 @@ export function readNames(page) {
 }
 // The stars of these sheets (a Set of refs), page after page until all are found: `found(i, ref)` for each, `more()` after
 // a page that had some.
+// A game kept as its one platform's ("wii/Q123") is found as well once it has a sheet of all its platforms ("Q123").
+export const bareRef = (ref) => ref.replace(/^[^/]+\/(?=Q\d+$)/, "");
 export async function findRefs(wanted, found, more) {
-  const left = new Set(wanted);
+  const left = new Set([...wanted].map(bareRef));
   for (let page = 0; left.size && page < pageCount(); page++) {
     await readNames(page);
     const before = left.size;
-    for (let i = page * sky.page; i < (page + 1) * sky.page && i < sky.n; i++) if (left.delete(sky.refs[i])) found(i, sky.refs[i]);
+    for (let i = page * sky.page; i < (page + 1) * sky.page && i < sky.n; i++) if (left.delete(bareRef(sky.refs[i]))) found(i, sky.refs[i]);
     if (left.size < before) more();
   }
 }

@@ -5,7 +5,7 @@ import { sorted } from "./browse.js";
 import { ROOT, fold, realDay, shard } from "./core.js";
 import "./favorites.js";
 import { countFavs, decodeShare, encodeShare, favs, listNames } from "./favs.js";
-import { copyDue, joinLibrary, library, libraryFile, libraryTable, ownedOn, setGame } from "./library.js";
+import { copyDue, joinLibrary, library, libraryFile, libraryTable, ownedOn, renameGames, setGame } from "./library.js";
 import { matchGames, readList } from "./readlist.js";
 import { besideOf, firstNames, near, within, worded } from "./search.js";
 import { seriesNamed } from "./seriesfind.js";
@@ -14,7 +14,7 @@ import { show } from "./show.js";
 import { icsOf } from "./ics.js";
 import { askedOf, linkHash, parseLink } from "./storelink.js";
 import { sayingOf } from "./skylooks.js";
-import { besideText, choose, counts, editionAsked, lengthCounts, sky } from "./skydata.js";
+import { bareRef, besideText, choose, counts, editionAsked, lengthCounts, sky } from "./skydata.js";
 import { saidLength, saidTime } from "./length.js";
 import "./router.js";
 import "./tiles.js";
@@ -34,7 +34,7 @@ import "./play.js";
 import "./controls.js";
 
 // The tests (tests/js) read the pure helpers through this, when they ask for it before the script runs.
-if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { nextOf, placed, startedOf, seriesNamed, sideBySide, besideOf, besideText, editionAsked, factsOf, pickVersionBy, picksNow, versionsOf, weigh, favs, listNames, library, setGame, ownedOn, joinLibrary, libraryFile, libraryTable, copyDue, readList, matchGames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, onMyBridge, switchIds, gamesOn, listFrom, shareLink, near, worded, fold, shard, realDay, figures, whereToPlay, choose, counts, lengthCounts, saidTime, saidLength, sayingOf, unpacked, firstNames, pictures, icsOf, parseLink, askedOf, linkHash, setSky: (v) => Object.assign(sky, v) };
+if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { nextOf, placed, startedOf, seriesNamed, sideBySide, besideOf, besideText, editionAsked, factsOf, pickVersionBy, picksNow, versionsOf, weigh, favs, listNames, library, setGame, renameGames, bareRef, ownedOn, joinLibrary, libraryFile, libraryTable, copyDue, readList, matchGames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, onMyBridge, switchIds, gamesOn, listFrom, shareLink, near, worded, fold, shard, realDay, figures, whereToPlay, choose, counts, lengthCounts, saidTime, saidLength, sayingOf, unpacked, firstNames, pictures, icsOf, parseLink, askedOf, linkHash, setSky: (v) => Object.assign(sky, v) };
 window.addEventListener("hashchange", show);
 countFavs();
 show();
