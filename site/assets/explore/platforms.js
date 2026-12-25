@@ -1,5 +1,5 @@
 // The platforms: their names, colours and dates, a game's address, and the small ring of a renown.
-import { S, STORE_NAMES, SVG, el } from "./core.js";
+import { PLATFORMS, S, STORE_NAMES, SVG, el } from "./core.js";
 import { toneOf } from "./media.js";
 
 // A score out of 100 as a ring (a dasharray set by script, as the bars' widths: the CSP allows no style attribute).
@@ -32,10 +32,21 @@ export const storeName = (p) => (p === "steam" ? "Steam" : STORE_NAMES[p] || S._
 // of no family: a heading, not a choice.
 export const FAMILIES = Object.entries(S._families || {}).map(([id, f]) => ({ id, ...f, value: id === "other" ? "" : `family:${id}` }));
 const familyOf = (value) => (value ? FAMILIES.find((f) => f.value === value) : undefined);
-export const membersOf = (value) => { const f = familyOf(value); return f ? f.ids : [value]; };
+// Several platforms asked at once ("my platforms") are one value too: their ids with a point between ("ps5.switch").
+export const membersOf = (value) => { const f = familyOf(value); return f ? f.ids : value.split("."); };
+const LISTED_IDS = new Set([...PLATFORMS, ...FAMILIES.flatMap((f) => f.ids)]);
+export const isPlatform = (id) => LISTED_IDS.has(id);
+// The value that asks for these platforms: none of them for all, one, a family when it is all of its, else the list.
+export function asChoice(ids) {
+  const own = [...new Set(ids.filter(isPlatform))].sort(), whole = own.length > 1 && FAMILIES.find((f) => f.value && f.ids.length === own.length && f.ids.every((p) => own.includes(p)));
+  return whole ? whole.value : own.join(".");
+}
 export const askedAs = (value) => (familyOf(value) ? ["family", familyOf(value).id] : ["platform", value]);
 // Its name where a platform is chosen: Xbox is the family's there, and the Microsoft Store's own line says which games.
-export const choiceName = (value) => { const f = familyOf(value); return f ? f.name : value === "xbox" ? "Microsoft Store (Xbox)" : storeName(value); };
+export const choiceName = (value) => {
+  const f = familyOf(value), several = !f && value.includes(".") ? value.split(".") : null;
+  return !value ? "" : f ? f.name : several ? several.slice(0, 2).map(shortName).join(", ") + (several.length > 2 ? ` + ${several.length - 2}` : "") : value === "xbox" ? "Microsoft Store (Xbox)" : storeName(value);
+};
 
 // The platforms' short names.
 export const SHORT = { switch: "Switch", switch2: "Switch 2", xboxone: "Xbox One", xboxseries: "Xbox Series", steam: "Steam", gog: "GOG", xbox: "Xbox", ps4: "PS4", ps5: "PS5", ps3: "PS3", ps2: "PS2", ps1: "PS1",

@@ -23,6 +23,7 @@ export function route() {
   const parts = decodeURIComponent(q < 0 ? raw : raw.slice(0, q)).split("/"), [first, second = ""] = parts;
   const query = new URLSearchParams(q < 0 ? "" : raw.slice(q + 1)), arg = parts.slice(2).join("/"), real = PLATFORMS.includes(first);
   if (first === "all" && second === "search") return { platform: from || lastReal, view: "searchall", arg, query };
+  if (first === "all" && second === "browse") return { platform: from || lastReal, view: "browseall", arg: "", query };
   if (first === "all" && second === "path") return { platform: from || lastReal, view: "path", arg: "", query };
   if (first === "game" && second) return { platform: from || lastReal, view: "ugame", arg: parts.slice(1).join("/"), query };
   const shared = second === "favorites" && query.has("share");

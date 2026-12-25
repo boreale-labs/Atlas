@@ -45,6 +45,8 @@ read whole by a phone. In parts, so the stars show before their names:
     "length"   playtime.packed(): up to 60 tens of minutes, over it 10 hours and one more each; 255 at most
     "answers"  how many players say so, playtime.SOLID at most}
 
+- x/sky/by/<kind>.json and x/sky/scores.json: what "Browse" sifts and sorts them by (tools/sift.py).
+
 A game's editions, and its entries the links do not tie together, are one star:
 the oldest date, all the platforms, the renown of the best known.
 
@@ -58,9 +60,11 @@ import json
 import os
 import sys
 from collections import Counter
+from pathlib import Path
 
 import platforms
 import playtime
+import sift
 import taxonomy
 from alike import fold, is_game, licence
 from common import earliest
@@ -128,7 +132,7 @@ def elsewhere(group: list, sheets_of: dict) -> list:
 
 
 def stars(sheets_of: dict, editions_of: dict, games, beside=()) -> list:
-    """[{ref, name, pic, date, renown, trend, platforms, genres, length, answers}], the best known first."""
+    """[{ref, name, pic, date, renown, trend, platforms, genres, length, answers, traits, critics, atlas}], the best known first."""
     out = []
     for group in games.all:
         lead = group[0]
@@ -141,6 +145,7 @@ def stars(sheets_of: dict, editions_of: dict, games, beside=()) -> list:
         if not scores and not any(s.get("upcoming") for s in sheets):
             continue                # as in the explorer's lists: a game nothing ranks and that is not to come
         times = next((t for p, gid in lead.home.items() if (t := sheets_of[p][gid].get("playtime"))), None)     # as its sheet says
+        home = [sheets_of[p][gid] for p, gid in lead.home.items()]
         found = {g for s in sheets for g in taxonomy.with_parents((s.get("traits") or {}).get("genres") or ())}
         out.append({
             "ref": lead.ref[1] if lead.ref[0] == "u" else "/".join(lead.ref), "name": lead.name, "beside": (beside or {}).get(lead.ref) or "",
@@ -149,6 +154,8 @@ def stars(sheets_of: dict, editions_of: dict, games, beside=()) -> list:
             "renown": max((s[0] for s in scores), default=0), "trend": max(0, max((s[1] for s in scores), default=0)),
             "length": playtime.packed(playtime.main_time(times)), "answers": min(playtime.SOLID, times[3]) if times and playtime.main_time(times) else 0,
             "coming": {on: day for (p, _), s in zip(mine, sheets) if (day := coming(s)) for on in shops(p, s)},
+            "traits": {kind: {v for s in sheets for v in (s.get("traits") or {}).get(kind) or ()} for kind in sift.KINDS},
+            "critics": int(sift.critics(home) + 0.5), "atlas": sift.score(home),
             "series": {x for x in (lead.series, licence(lead.name)) if len(x) > 3},
             "platforms": tuple(sorted({row[0] for row in elsewhere(group, sheets_of)}.union(*(shops(p, sheets_of[p][gid]) for p, gid in lead.home.items())))), "genres": tuple(g for g in GENRES if g in found)})
     # Those of one renown by their date: the dates then grow in order, and weigh half as much once gzipped.
@@ -166,8 +173,8 @@ def column(kind: str, values) -> str:
 
 def numbered(names: list, values: list) -> tuple:
     """(the combinations there are, as numbers in `names`; the column of each star's): `values`, a star's names each."""
-    sets = {}
-    column_of = [sets.setdefault(tuple(sorted(names.index(v) for v in mine)), len(sets)) for mine in values]
+    sets, at = {}, {name: k for k, name in enumerate(names)}
+    column_of = [sets.setdefault(tuple(sorted(at[v] for v in mine)), len(sets)) for mine in values]
     return [list(x) for x in sets], column("H", column_of)
 
 
@@ -252,6 +259,7 @@ def build(out_dir: str, sheets_of: dict, editions_of: dict, games, generated: st
         return [s["ref"], s["name"], *([s["pic"]] if s["pic"] or s["beside"] else []), *([s["beside"]] if s["beside"] else [])]
     write("sky.json", body(found, generated))
     write("sky/genres.json", genres(found, generated))
+    sift.build(os.path.join(out_dir, "x", "sky"), found, generated, numbered, column)
     for n in range(0, len(found), PAGE):
         write(f"sky/{n // PAGE}.json", {"schema": SKY_SCHEMA, "page": n // PAGE, "games": [
             row(s) for s in found[n:n + PAGE]]})
@@ -297,6 +305,7 @@ def errors(site) -> list:
             after, *said = (timed[k] for k in ("after", "length", "answers"))
             if {len(after), *map(len, said)} != {sky["timed"]} or min(after) < 0 or sum(after) + len(after) > sky["games"] or not all(map(all, said)):
                 out.append(f"x/sky/times.json: its lists are not {sky['timed']} stars' times")
+        out += sift.errors(Path(site, "x", "sky"), sky["games"])
         refs = []
         for n in range(-(-sky["games"] // sky["page"])):
             with open(os.path.join(site, "x", "sky", f"{n}.json"), encoding="utf-8") as f:

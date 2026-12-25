@@ -51,6 +51,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
   - `x/sky.json` and `x/sky/<page>.json` (`tools/sky.py`, whose head describes the format): every game of every platform once, for the sky the explorer opens on ("The sky", below). `x/sky/times.json`: how long their stories take, read at the first length asked for or at "My games", not with the first screen.
     - `sky.json` is the stars, best known first, as columns of numbers: date and its precision, renown, trend, platforms. Some 64 000 games, 175 kB gzipped; `check_site.py` stops past 260 kB gzipped (`BUDGET`).
     - `x/sky/genres.json`: their genres, 155 kB gzipped, read when one is asked for (`columnsFor()` of `skydata.js`), as `times.json` for the lengths. A new column that the first screen does not show goes the same way.
+    - `x/sky/by/<kind>.json` and `x/sky/scores.json` (`tools/sift.py`): the other kinds of filter (themes, modes, moods, studios…) and the critics' and Atlas scores, for Browse over every platform. A file a kind, 11 to 60 kB gzipped, read when the visitor opens that filter or an address asks for it; `check_site.py` stops one past 100 kB (`BUDGET`). 2.3 MB of the site in all.
     - A page holds 5 000 games' sheet, name and picture, in the same order: some 240 kB, 108 kB gzipped.
     - The games with no date (some 2 900) are there with no day: for the search and the list, not the sky.
     - `places.json`: the games of "This week" (the first of each series, then the others, with how much more each is read) and those of "Coming soon", by their star's number, with their sheet, name and picture. Some 70 kB, 28 kB gzipped, so that neither place needs the names pages.
@@ -121,7 +122,9 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `home.js` | The rows under the first page's scene, for all the platforms or the one asked; the confetti, the roulette |
 | `names.js` | How words find a name: as typed, apart, a slip away (`fits()`, `near()`). Stands alone |
 | `search.js` | The search of every name, a game once; the arrows in a list |
-| `browse.js`, `controls.js` | A platform's games with all the filters (facets, sort, pages); the filters as a phone's panel, the "More" menu |
+| `myplatforms.js` | "My platforms": the ones the visitor plays on, kept in the browser, one choice in the platforms' list of every screen |
+| `browse.js`, `controls.js` | The games of a platform, or of all, with all the filters (facets, sort, pages); the filters as a phone's panel, the "More" menu |
+| `skybrowse.js` | What `browse.js` lists over every platform: the sky's games, a kind of filter read when it is needed; how picked values combine (`sift()`); the questions to start from (`IDEAS`) |
 | `sheet.js`, `game.js` | A game's sheet: its bar, its head and its order (`renderSheet()`); one sheet a game, and one platform's side of it |
 | `sheetparts.js` | The sheet's sections: figures, where to play, the rows of games, interest, traits, facts, standing, editions, links |
 | `versions.js` | Which version to pick: the stores' facts side by side, and what the visitor marked. Stands alone, for `game.js` too |
@@ -153,13 +156,16 @@ Tests: `tests/js/explore.test.mjs` runs the pure helpers (jsdom does not run mod
 - The search by name: `#<platform>/search/<words>`, or `#all/search/<words>` for every platform.
 - The way from one game to another: `#all/path?from=<game>&to=<game>`, a game being its Wikidata item or `<platform>/<id>`.
 - A game's sheet: `#<platform>/game/<id>`, or `#game/<Wikidata item>` for a game on several platforms.
-- **Browse**: `#<platform>/browse?genres=…&tags=…&length=…&years=<from>-<to>&sort=critics`. The genre, the length and the years are said as on the first page (`asked.js`), so that what is asked goes from one to the other.
+- **Browse**: `#<platform>/browse?genres=…&tags=…&length=…&years=<from>-<to>&sort=critics`. The genre, the length and the years are said as on the first page (`asked.js`), so that what is asked goes from one to the other. Over every platform it is `#all/browse?…`, with `platform=<id>`, `platform=<id>.<id>` for a few, or `family=<id>`.
 - The figures and the games to play: `#<platform>/stats`, `#<platform>/play`.
 
 Browse works like this:
 
 - The facet sections come from `facets.json`, the games from `browse/<page>.json`, a page at a time (the first one, then the next when the list wants more, 50 games at a time).
-- Every value picked narrows the list: a game must have all of them.
+- Every value picked narrows the list: a game must have all of them. Of the platforms, the lengths and the years, one of those picked is enough (`ANY`), and each of their values is counted as if it were the one picked.
+- Over every platform (`#all/browse`, `skybrowse.js`) a game is one line, whatever its platforms, and all of them are there at once: no pages, exact counts. The kinds are the same; a platform's list goes there with its filters when the platform is let go, or when nothing is left. A game on several platforms leads there from its sheet's traits.
+- With nothing picked, `#all/browse` offers a few questions to start from (`IDEAS`: a key of the texts, an icon, the filters).
+- "My platforms" (`atlas-platforms` in `localStorage`: `{"schema": 1, "on": ["switch", …]}`): said once in the platforms' list, then one press on every screen that has it. The address names the platforms, so that a link shows the same to everyone. A higher `schema` reads as none and is never written over.
 - The counts follow the loaded pages, shown as `≥ n` while some are not in yet.
 - The sorts other than the best known cover what is loaded, until "Load every game".
 - The facets' values are Wikidata's and the stores' words, not translated.

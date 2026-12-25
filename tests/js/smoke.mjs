@@ -9,13 +9,13 @@ import { createRequire } from "node:module";
 const SITE = (process.env.SITE || "http://localhost:8000").replace(/\/$/, "");
 const ORIGIN = new URL(SITE).origin;
 const ROUTES = ["explore/#switch/browse", "explore/#steam/search/portal", "explore/#all/search/portal", "explore/#steam/stats", "explore/#steam/play",
-  "explore/#all/stats", "fr/explore/#switch/browse?genres=puzzle", "fr/explore/#steam/browse?years=2010-2019&sort=year", "explore/#steam/favorites"];
+  "explore/#all/stats", "explore/#all/browse", "fr/explore/#all/browse?platform=steam.switch&modes=coop&sort=atlas", "fr/explore/#switch/browse?genres=puzzle", "fr/explore/#steam/browse?years=2010-2019&sort=year", "explore/#steam/favorites"];
 
 // axe-core, pinned in package.json; the page's CSP refuses a script added to it, so the context ignores the CSP for it.
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 // The pages that axe reads (WCAG 2.2 A and AA: names, contrasts, targets of 24 px at least) on a desktop and a phone.
-const AXE_ROUTES = ["", "status/", "explore/", "explore/#steam/home", "explore/#steam/upcoming", "explore/#switch/browse", "explore/#switch/browse?genres=puzzle&themes=scifi", "explore/#steam/search/portal", "explore/#steam/stats", "explore/#steam/favorites",
+const AXE_ROUTES = ["", "status/", "explore/", "explore/#steam/home", "explore/#steam/upcoming", "explore/#switch/browse", "explore/#switch/browse?genres=puzzle&themes=scifi", "explore/#all/browse", "explore/#all/browse?family=nintendo&modes=coop", "explore/#steam/search/portal", "explore/#steam/stats", "explore/#steam/favorites",
   "explore/#game/Q279446", "explore/#steam/game/620", "explore/#game/Q1", "g/Q279446/", "embed/?Q279446", "open/",
   "explore/#all/trending", "explore/#all/upcoming", "explore/#all/favorites", "explore/#all/play", "explore/#all/path?from=Q279446&to=Q17185964", "s/", "s/Q12393/"];
 
@@ -205,6 +205,44 @@ try {
     await up.waitForURL((url) => url.hash === now);
     await up.locator(".ks-row").first().waitFor();
   }
+  // Every filter over every platform: each value narrows, of the platforms one is enough, and the filters of a platform's
+  // list go along. The numbers told are the games there are.
+  const listOf = () => up.evaluate(() => +document.getElementById("ks-count").textContent.replace(/\D/g, ""));
+  const settled = (n) => up.waitForFunction((k) => +document.getElementById("ks-count").textContent.replace(/\D/g, "") === k, n);
+  const boxOf = (kind, value) => up.locator(`#x-facets li:has(input[data-kind=${kind}])`, { hasText: value }).first();
+  const toldBy = async (li) => +(await li.locator(".n").textContent()).replace(/\D/g, "");
+  await up.goto(`${SITE}/explore/#steam/browse?genres=puzzle&modes=coop`);
+  await up.locator("#x-results .ks-row").first().waitFor();
+  await up.locator("#ks-platform").click();
+  await up.locator(".ks-pick li button").first().click();
+  await up.waitForURL((url) => url.hash === "#all/browse?genres=puzzle&modes=coop");
+  await up.locator("#x-results .ks-row").first().waitFor();
+  await up.waitForFunction(() => /\d/.test(document.getElementById("ks-count").textContent));
+  const allThere = await listOf();
+  await up.locator("#x-facets details:has(.ico use[href$='i-k-platform']) summary").click();
+  const pc = boxOf("platform", "Steam"), told1 = await toldBy(pc);
+  assert.ok(told1 > 0 && told1 <= allThere, "a platform's number is that of its games among those found");
+  await pc.locator("input").check();
+  await settled(told1);
+  const more1 = await toldBy(boxOf("platform", "Nintendo Switch"));
+  await boxOf("platform", "Nintendo Switch").locator("input").check();
+  await up.waitForURL((url) => /platform=(steam\.switch|switch\.steam)/.test(url.hash));
+  await up.waitForFunction((n) => +document.getElementById("ks-count").textContent.replace(/\D/g, "") >= n, told1);
+  const both1 = await listOf();
+  assert.ok(both1 >= Math.max(told1, more1) && both1 <= told1 + more1, "one of the two platforms is enough, a game on both counts once");
+  // "My platforms": said once, one press after, and the address names them.
+  await up.goto(`${SITE}/explore/#all/browse`);
+  await up.locator(".chip.idea").first().waitFor();
+  await up.locator("#ks-platform").click();
+  await up.locator(".ks-own button").first().click();
+  for (const p of ["switch", "steam"]) await up.locator(`.ks-mine input[value=${p}]`).check();
+  await up.locator(".ks-done").click();
+  await up.waitForURL((url) => /^#all\/browse\?platform=(steam\.switch|switch\.steam)$/.test(url.hash));
+  await up.goto(`${SITE}/explore/#all/home`);
+  await up.locator(".ks-row").first().waitFor();
+  await up.locator("#ks-platform").click();
+  await up.locator(".ks-own button").first().click();
+  await up.waitForURL((url) => /^#all\/home\?platform=(steam\.switch|switch\.steam)$/.test(url.hash));
   await up.context().close();
   // On a phone the sky leaves the first screen to the games; nothing is wider than the window.
   for (const [width, height, look] of [[390, 664, "sky"], [320, 568, "sky"], [390, 664, "peaks"], [320, 568, "peaks"], [390, 664, "words"], [320, 568, "words"]]) {
@@ -229,7 +267,7 @@ try {
     const small = await (await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })).newPage();
     watch(small, `band ${look} ${width}`);
     await small.addInitScript((name) => localStorage.setItem("atlas-look", name), look);
-    for (const route of ["#steam/browse", "#steam/search/portal", "#steam/stats", "#steam/play"]) {
+    for (const route of ["#steam/browse", "#all/browse", "#steam/search/portal", "#steam/stats", "#steam/play"]) {
       await small.goto(`${SITE}/fr/explore/?${route.slice(1)}${route}`, { waitUntil: "networkidle" });   // a page of its own, not the one before with another address
       const bar = (await small.locator(".bottombar:visible").boundingBox()).y, content = small.locator(":is(#x-results .ks-row, .fig, .duel-side):visible").first();
       await content.waitFor();

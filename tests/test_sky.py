@@ -12,6 +12,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import alike  # noqa: E402
 import quality  # noqa: E402
+import sift  # noqa: E402
 import sky  # noqa: E402
 import site_data  # noqa: E402
 from test_site import put, sample  # noqa: E402
@@ -162,6 +163,38 @@ class Sky(unittest.TestCase):
         self.assertEqual(sky.places(found, "2026-11-02", {"switch2"})["soon"], [[2, "Port", "Port", "", *sky.day_of("2026-12-04")], [3, "New", "New", ""]])
         self.assertEqual(self.read("x/on/switch.json")["soon"], self.read("x/sky/places.json")["soon"])
         self.assertEqual(self.read("x/on/family-nintendo.json")["week"], self.read("x/sky/places.json")["week"])
+
+    def test_what_they_are_sifted_by(self):
+        def star(on=(), **traits):
+            return {"traits": traits, "platforms": on, "critics": 0, "atlas": 71}
+        found = [star(modes={"coop", "local"}, developers={"Lone"}), star(modes={"coop"}), star(modes={"local"}), star(modes={"coop"})]
+        self.assertEqual(sift.kept(found, "modes"), ["coop", "local"])
+        self.assertEqual(sift.kept(found, "developers"), [])                 # one game's alone is no filter
+        with tempfile.TemporaryDirectory() as folder:
+            sift.build(folder, found, "2026-11-02", sky.numbered, sky.column)
+            self.assertEqual(sorted(os.listdir(os.path.join(folder, "by"))), ["modes.json"])
+            with open(os.path.join(folder, "by", "modes.json"), encoding="utf-8") as f:
+                body = json.load(f)
+            stars = array.array("H", base64.b64decode(body["stars"]))
+            self.assertEqual([[body["values"][v] for v in body["sets"][n]] for n in stars], [["coop", "local"], ["coop"], ["local"], ["coop"]])
+            self.assertEqual(sift.errors(Path(folder), 4), [])
+            self.assertIn("4 stars, not 5", sift.errors(Path(folder), 5)[0])
+            with mock.patch.object(sift, "BUDGET", 10):
+                self.assertIn("more than 10", sift.errors(Path(folder), 4)[0])
+            put(folder, "by/modes.json", {**body, "values": ["local", "coop"], "sets": [[0, 1], [1], [0]]})
+            self.assertIn("not the most common first", sift.errors(Path(folder), 4)[0])
+            put(folder, "by/modes.json", {**body, "values": ["coop", "local", "versus"]})
+            self.assertIn("values no game has", sift.errors(Path(folder), 4)[0])
+
+    def test_the_scores_the_lists_are_sorted_by(self):
+        scores = self.read("x/sky/scores.json")
+        self.assertEqual(scores["schema"], sift.SCHEMA)
+        for name in ("critics", "atlas"):
+            self.assertEqual(len(array.array("B", base64.b64decode(scores[name]))), self.sky["games"])
+        # The critics alone, then with the players, then a game no one judged.
+        self.assertEqual(sift.score([{"popular": [0, 0, 80]}]), 80)
+        self.assertLess(sift.score([{"popular": [0, 0, 80], "igdb_rating": [60, 500]}]), 80)
+        self.assertEqual(sift.score([{"popular": [90, 0, 0]}]), 0)
 
     def test_the_check(self):
         self.assertEqual(sky.errors(self.out), [])

@@ -347,3 +347,47 @@ test("where to play: the platforms a game is on as another entry are links to it
   assert.deepEqual([...box.querySelectorAll(".also a")].map((a) => [a.getAttribute("href"), a.textContent]),
     [["#switch/game/0100", "Nintendo Switch (Moss Deluxe)"], ["#game/Q5", "wii"]]);
 });
+
+test("browse everywhere: every value picked, and one is enough of a platform, a length or a year", () => {
+  const { api } = load();
+  const have = { platform: [[0, 1, 2], [2, 3]], genres: [[0, 2, 3], [1, 2]], length: [[0], [3]] };
+  const kept = (picks, but) => Object.values(api.sift(5, picks, have, but)).flatMap((on, i) => (on ? [i] : []));
+  assert.deepEqual(kept([]), [0, 1, 2, 3, 4], "nothing picked, all of them");
+  assert.deepEqual(kept([["genres", 0], ["genres", 1]]), [2], "two genres are both asked");
+  assert.deepEqual(kept([["platform", 0], ["platform", 1]]), [0, 1, 2, 3], "two platforms are one or the other, a game on both once");
+  assert.deepEqual(kept([["platform", 0], ["platform", 1], ["genres", 0], ["length", 0], ["length", 1]]), [0, 3]);
+  assert.deepEqual(kept([["platform", 0], ["genres", 0]], "platform"), [0, 2, 3], "a kind left out, to count its values");
+});
+
+test("a few platforms are one choice: in the address, each once, what is none passed over", () => {
+  const { api } = load({ platforms: ["switch", "steam", "gog"] });
+  assert.equal(api.asChoice(["switch", "steam", "switch"]).split(".").length, 2);
+  assert.equal(api.asChoice(["steam"]), "steam");
+  assert.equal(api.asChoice([]), "");
+  const on = api.asChoice(["switch", "steam"]), { api: page } = load({ platforms: ["switch", "steam", "gog"] });
+  assert.equal(page.asChoice(["steam", "switch"]), on, "in one order, so that a link is one");
+  assert.ok(api.choiceName(on).length > 5);
+});
+
+test("my platforms: kept in this browser, broken read as none, and a newer format never written over", () => {
+  const { api, window: w } = load();
+  assert.deepEqual(api.myPlatforms(), []);
+  assert.equal(api.myChoice(), "");
+  api.keepPlatforms(["switch", "steam", "switch", "<b>"]);
+  assert.deepEqual(JSON.parse(w.localStorage.getItem("atlas-platforms")), { schema: 1, on: ["switch", "steam"] });
+  for (const kept of ["{", "[]", { schema: 1, on: "switch" }]) assert.deepEqual(load({ storage: { "atlas-platforms": kept } }).api.myPlatforms(), []);
+  const newer = { schema: 2, on: ["switch"], more: 1 }, later = load({ storage: { "atlas-platforms": newer } });
+  assert.deepEqual(later.api.myPlatforms(), []);
+  later.api.keepPlatforms(["steam"]);
+  assert.deepEqual(JSON.parse(later.window.localStorage.getItem("atlas-platforms")), newer);
+});
+
+test("a few platforms' week and releases: each game once, the most risen first, at its first day", () => {
+  const { api } = load();
+  const a = { series: 1, week: [[1, "a", "A", "", 30], [2, "b", "B", "", 90]], soon: [[7, "s", "S", "", 200, 0]] };
+  const b = { series: 1, week: [[3, "c", "C", "", 50], [1, "a", "A", "", 30]], soon: [[7, "s", "S", "", 100, 0], [8, "t", "T", ""]] };
+  const both = api.joinPlaces([a, b]);
+  assert.equal(both.series, 2);
+  assert.deepEqual(both.week.map((r) => r[0]), [3, 1, 2]);
+  assert.deepEqual(both.soon.map((r) => [r[0], r[4]]), [[7, 100], [8, undefined]]);
+});

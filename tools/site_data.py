@@ -52,6 +52,7 @@ import playtime
 import relations
 import series
 import shelf
+import sift
 import sky
 import tech
 import trends
@@ -273,32 +274,8 @@ def picture(platform: str, gid: str, game, link, store: dict, long_ok: bool) -> 
 
 
 def atlas_score(score: list, game) -> int:
-    """The Atlas score of a game on one platform, 0 when no signal backs it: the same weights as `atlasScore()` of
-    explore/, which pools a game's platforms (the list scores a platform's own).
-      critics 35 %  the critics' score, store 30 %  the stores' good reviews pulled toward 70 as if 40 more were read,
-      players 15 %  IGDB's players' rating (20 ratings or more) pulled toward 70 as if 30 more were read,
-      reach 20 %  the square root of the renown back on 100; the weights are worked out over the signals there are,
-      and one of the three quality signals at least is needed."""
-    game = game if isinstance(game, dict) else {}
-    parts = []                                                  # [value, weight]
-    if len(score) > 2 and score[2]:
-        parts.append((score[2], 0.35))
-    n = total = 0
-    for r in (game.get("reviews"), game.get("rating")):
-        if r and r[0]:
-            n += r[0]
-            total += r[0] * r[1]
-    if n:
-        parts.append(((total + 40 * 70) / (n + 40), 0.3 * (n / (n + 100))))
-    rating = game.get("igdb_rating")
-    if rating and rating[1] >= 20:
-        parts.append(((rating[1] * rating[0] + 30 * 70) / (rating[1] + 30), 0.15 * (rating[1] / (rating[1] + 30))))
-    if not parts:
-        return 0
-    if score and score[0] > 0:
-        parts.append((100 * (score[0] / 100) ** 0.5, 0.2))
-    weights = sum(w for _, w in parts)
-    return int(sum(v * w for v, w in parts) / weights + 0.5)
+    """The Atlas score of a game on one platform (sift.score(), which a game's sheet and the sky ask of all its platforms)."""
+    return sift.score([{**(game if isinstance(game, dict) else {}), "popular": score}])
 
 
 def browse(best: list, games: dict, names: dict, tags: dict, spelled: dict = None, pic=None, times=None) -> tuple:

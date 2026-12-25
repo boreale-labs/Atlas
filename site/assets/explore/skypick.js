@@ -4,9 +4,9 @@ import { FAMILIES, choiceName, isPartial, shortName } from "./platforms.js";
 import { LOOKS, lookNow } from "./skylooks.js";
 
 // A list with its title and its cross. The button that asked for it has the focus again when it closes.
-export function pickBox(button, inside) {
+export function pickBox(button, inside, title = button.dataset.none || button.getAttribute("aria-label")) {
   const close = el("button", { type: "button", class: "ks-close", "aria-label": t("x_close") }, icon("i-ui-x"));
-  const dialog = el("dialog", { class: "ks-pick", "aria-label": button.dataset.none }, el("div", { class: "ks-pick-head" }, el("h2", { text: button.dataset.none }), close), ...inside);
+  const dialog = el("dialog", { class: "ks-pick", "aria-label": title }, el("div", { class: "ks-pick-head" }, el("h2", { text: title }), close), ...inside);
   close.addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener("close", () => { dialog.remove(); button.setAttribute("aria-expanded", "false"); button.focus({ preventScroll: true }); });

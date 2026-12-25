@@ -26,7 +26,7 @@ import common
 KINDS = {"g": "genres", "t": "themes", "m": "modes", "p": "perspectives", "y": "styles", "o": "moods",
          "h": "gameplay", "c": "content", "a": "access"}
 # The icon of each kind of facet, for the menus (the notions have their own).
-KIND_ICONS = {"genres": "shapes", "themes": "palette", "modes": "users-round", "perspectives": "scan-eye",
+KIND_ICONS = {"platform": "monitor-smartphone", "genres": "shapes", "themes": "palette", "modes": "users-round", "perspectives": "scan-eye",
               "styles": "paintbrush", "moods": "smile", "gameplay": "joystick", "content": "triangle-alert",
               "access": "ticket", "series": "library", "developers": "building-2", "publishers": "megaphone",
               "tags": "tag", "length": "hourglass", "year": "calendar"}
