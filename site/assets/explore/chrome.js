@@ -1,10 +1,10 @@
 // The page's own furniture: toasts, the thin bar of a phone, the help dialog and the Ctrl+K palette.
-import { browseHref, placeHref } from "./asked.js";
+import { browseHref, choiceIn, placeHref } from "./asked.js";
 import { openFilters, tintOf } from "./controls.js";
 import { $, PLATFORMS, S, WIDE, el, fold, get, results, search, t } from "./core.js";
 import { pick } from "./filterbar.js";
 import { from, go, route } from "./router.js";
-import { gameHref } from "./platforms.js";
+import { choiceName, gameHref } from "./platforms.js";
 import { firstNames } from "./names.js";
 import { moreNames } from "./search.js";
 import { NO_DAY, choose, pageCount, readNames, readStars, sky, yearOfDay } from "./skydata.js";
@@ -36,12 +36,12 @@ export function placeholders(box) {
 const mini = $("x-mini"), miniPlat = $("x-mini-plat"), miniFilters = $("x-mini-filters");
 let headAway = false;
 function syncMini() {
-  const { platform, view } = route(), on = headAway && !WIDE.matches && !results.hidden && ["browse", "search", "searchall"].includes(view);
+  const { platform, view, query } = route(), on = headAway && !WIDE.matches && !results.hidden && ["browse", "browseall", "search", "searchall"].includes(view);
   mini.hidden = !on;
   if (!on) return;
-  mini.style.setProperty("--tint", view === "searchall" ? "#33bbff" : tintOf(platform));
-  miniPlat.querySelector("span").textContent = view === "searchall" ? t("x_search_all") : S._names[platform] || platform;
-  miniFilters.hidden = view !== "browse";
+  mini.style.setProperty("--tint", view.endsWith("all") ? "#33bbff" : tintOf(platform));
+  miniPlat.querySelector("span").textContent = view.endsWith("all") ? choiceName(choiceIn(query)) || t("x_search_all") : S._names[platform] || platform;
+  miniFilters.hidden = !view.startsWith("browse");
   miniFilters.lastElementChild.textContent = $("x-filters-title").textContent;
 }
 export const toTop = (then) => {

@@ -1,5 +1,5 @@
 // The sections of a sheet, each a function that gives its element, or null when the game has nothing to say there.
-import { BROWSABLE, LANG, MAKERS_KINDS, PLATFORMS, S, STORES, STORE_NAMES, chip, countGames, el, get, icon, labelOf, num, realDay, storePage, t, ymd } from "./core.js";
+import { BROWSABLE, LANG, MAKERS_KINDS, NOTION, PLATFORMS, S, STORES, STORE_NAMES, chip, countGames, el, get, icon, labelOf, num, realDay, storePage, t, ymd } from "./core.js";
 import { atlasScore, distribution, languageName, ownLanguage, recipe, techRows } from "./facts.js";
 import { namedCover, readCurve, smallSky } from "./land.js";
 import { drawHomebrew, homebrewRows } from "./homebrew.js";
@@ -206,12 +206,15 @@ export function reading(es) {
   return part("read", t("x_views_title"), curve, rise, where);
 }
 
-// What it is: each trait leads to the platform's games that have it, with how many there are once its menus are in.
+// What it is: each trait leads to the games that have it, with how many there are once its menus are in.
 export function traits(m, home) {
   const kinds = Object.entries(m.traits || {}).filter(([kind]) => BROWSABLE.includes(kind));
   if (!kinds.length) return null;
+  // A notion of a game on several platforms leads to all of theirs; a name (a studio, a series), whose list holds the most
+  // common ones only, to its platform's.
+  const wide = (kind) => (m.platforms || []).length > 1 && !!NOTION[kind];
   const dl = el("dl", { class: "g-traits" }, ...kinds.map(([kind, names]) => el("div", { class: MAKERS_KINDS.has(kind) ? "makers" : "" }, el("dt", { text: t(`x_${kind}`) }), el("dd", {}, ...names.map((n) => {
-    const c = chip(kind, n, `#${home}/browse?${new URLSearchParams([[kind, n]])}`);
+    const c = chip(kind, n, `#${wide(kind) ? "all" : home}/browse?${new URLSearchParams([[kind, n]])}`);
     c.dataset.kind = kind;
     c.dataset.value = n;
     return c;
@@ -219,6 +222,7 @@ export function traits(m, home) {
   const platform = S._names[home] || home;
   get(`x/${home}/facets.json`).then((f) => {
     for (const c of dl.querySelectorAll("a.chip")) {
+      if (wide(c.dataset.kind)) continue;
       const found = ((f.facets || {})[c.dataset.kind] || []).find(([v]) => v === c.dataset.value);
       if (!found) continue;
       const sentence = t("x_trait_count", { n: num(found[1]), platform });

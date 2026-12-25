@@ -1,8 +1,9 @@
 // What is asked of the games (a platform or a family, a genre, a length, years, words) as the explorer's addresses say
 // it, one way for every screen: the sky's places (#all/home?platform=<id>&genre=<key>&length=<key>&years=<from>-<to>)
-// and the lists of a platform (#<platform>/browse?genres=<key>&length=<key>&years=<from>-<to>&…).
+// and the lists of a platform (#<platform>/browse?genres=<key>&length=<key>&years=<from>-<to>&…), or of all of them, of a family
+// or of a few (#all/browse?platform=<id>.<id>&genres=<key>&…).
 import { PLATFORMS } from "./core.js";
-import { askedAs } from "./platforms.js";
+import { asChoice, askedAs } from "./platforms.js";
 import { PLACES } from "./router.js";
 import { dayOfYear, spanOf } from "./skydata.js";
 
@@ -17,13 +18,13 @@ const withQuery = (path, pairs) => { const q = new URLSearchParams(pairs.filter(
 const spanText = (range) => (range ? spanOf(range).join("-") : "");
 export const placeHref = (place, { q = "", platform = "", genre = "", length = "", range = null, share = "", part = "" } = {}) => withQuery(placeAddress(place), [
   ["q", q.trim()], platform ? askedAs(platform) : ["platform", ""], ["genre", genre], ["length", length], ["years", spanText(range)], ["share", share], ["in", part]]);
-export const browseHref = (platform, { genre = "", length = "", range = null, sort = "" } = {}) => withQuery(`#${platform}/browse`, [
-  ["genres", genre], ["length", length], ["years", spanText(range)], ["sort", sort]]);
+export const browseHref = (platform, { genre = "", length = "", range = null, sort = "" } = {}) => withQuery(`#${PLATFORMS.includes(platform) ? platform : "all"}/browse`, [
+  platform && !PLATFORMS.includes(platform) ? askedAs(platform) : ["platform", ""], ["genres", genre], ["length", length], ["years", spanText(range)], ["sort", sort]]);
 // The search of every name has a list a platform, and one of them all, which a family or a shop is a part of.
 export function searchHref(platform, words, { genre = "", length = "", range = null } = {}) {
   const real = PLATFORMS.includes(platform);
   return withQuery(`#${real ? platform : "all"}/search/${encodeURIComponent(words.trim())}`, [platform && !real ? askedAs(platform) : ["platform", ""], ["genre", genre], ["length", length], ["years", spanText(range)]]);
 }
-// The family, the shop or the platform an address asks for after its "?".
+// The family, the shop, the platform or the few of them an address asks for after its "?".
 export const familyIn = (id) => (id && askedAs(`family:${id}`)[0] === "family" ? `family:${id}` : "");
-export const choiceIn = (query) => familyIn(query.get("family")) || query.get("platform") || "";
+export const choiceIn = (query) => familyIn(query.get("family")) || asChoice((query.get("platform") || "").split("."));

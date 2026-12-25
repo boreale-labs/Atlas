@@ -11,7 +11,7 @@ export const DAY_MS = 864e5;
 // `mates`: those that come after the first of their series.
 export const sky = { stars: null, week: null, soon: null, rise: new Map(), mates: new Set(), n: 0, page: 5000, names: [], folded: [], beside: [], aka: [], pics: [], refs: [], today: Math.floor(Date.now() / DAY_MS) };
 
-function column(text, Kind) {
+export function column(text, Kind) {
   const raw = atob(text), bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);     // Uint8Array.from() takes ten times as long
   return new Kind(bytes.buffer);
@@ -96,10 +96,12 @@ export const monthOf = (i) => {
 // The day of a star and how well it is known; where it is to come on the platform asked, though out elsewhere, its day there.
 let ownDays = new Map(), placesOf = null;
 export const dayFor = (i) => ownDays.get(i) || [sky.stars.day[i], sky.stars.precision[i]];
-// `choice`: a platform, a shop or a family, whose own week and own releases these are; "" for all the games.
+// `choice`: a platform, a shop, a family or a few platforms, whose own week and own releases these are; "" for all the games.
 export function readPlaces(choice = "") {
-  const mine = placesOf = choice, file = choice ? `x/on/${choice.replace(":", "-")}.json` : "x/sky/places.json";
-  return Promise.all([get(file), readStars()]).then(([d]) => {
+  const mine = placesOf = choice, several = choice.includes("."), files = choice ? choice.split(".").map((c) => `x/on/${c.replace(":", "-")}.json`) : ["x/sky/places.json"];
+  const read = files.map((file) => get(file).catch((e) => { if (several) return { week: [], soon: [], series: 0 }; throw e; }));     // one of a few may have no game there
+  return Promise.all([...read, readStars()]).then((all) => {
+    const d = several ? joinPlaces(all.slice(0, -1)) : all[0];
     if (mine !== placesOf) return;            // another was asked while this one was read
     for (const [i, ref, name, pic] of d.week.concat(d.soon)) call(i, ref, name, pic);
     ownDays = new Map(d.soon.filter((r) => r.length > 4).map((r) => [r[0], [r[4], r[5]]]));
@@ -108,6 +110,16 @@ export function readPlaces(choice = "") {
     sky.mates = new Set(sky.week.slice(d.series));
     sky.soon = d.soon.map((r) => r[0]).filter((i) => dayFor(i)[0] >= sky.today).sort((x, y) => monthOf(x) - monthOf(y) || x - y);
   });
+}
+
+// The places of a few platforms as one's: each game once, the most risen first (a series' first before its others), a game to
+// come at the first of its days there.
+export function joinPlaces(all) {
+  const once = (rows, better) => { const at = new Map(); for (const r of rows) if (!at.has(r[0]) || better(r, at.get(r[0]))) at.set(r[0], r); return [...at.values()]; };
+  const rising = (part) => once(all.flatMap(part), () => false).sort((a, b) => b[4] - a[4] || a[0] - b[0]);
+  const first = rising((d) => d.week.slice(0, d.series)), have = new Set(first.map((r) => r[0]));
+  const others = rising((d) => d.week.slice(d.series)).filter((r) => !have.has(r[0]));
+  return { series: first.length, week: first.concat(others), soon: once(all.flatMap((d) => d.soon), (a, b) => a.length > 4 && b.length > 4 && a[4] < b[4]) };
 }
 
 // The names, a page at a time: the first is the best known games.

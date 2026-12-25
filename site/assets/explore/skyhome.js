@@ -6,7 +6,7 @@
 // The list and the search work on their own; the scene is asked once the list is drawn. The search and the filters are
 // every screen's (filterbar.js); the first page's rows under the scene are home.js's.
 import { saySeries } from "./seriesfind.js";
-import { browseHref, familyIn, placeAddress, placeHref, searchHref, yearsIn, yearsText } from "./asked.js";
+import { browseHref, choiceIn, placeAddress, placeHref, searchHref, yearsIn, yearsText } from "./asked.js";
 import { $, PLATFORMS, countGames, el, get, keyOf, labelOf, t } from "./core.js";
 import { followLink } from "./calendar.js";
 import { decodeShare, listJoiner } from "./favs.js";
@@ -37,8 +37,8 @@ function keepAddress() {
   if (location.hash !== hash && (hash.includes("?") || location.hash || state.place !== "all")) history.replaceState(history.state, "", hash);
 }
 function readAddress(query) {
-  const s = sky.stars, known = (kind, v) => (!v || (s && !s[kind].includes(v)) ? "" : v);
-  return { share: query.get("share") || "", part: partIn(query), q: query.get("q") || "", platform: familyIn(query.get("family")) || known("platforms", query.get("platform")), genre: known("genres", query.get("genre")), length: lengthIn(query.get("length")), range: yearsIn(query) };
+  const s = sky.stars, on = choiceIn(query), known = (kind, v) => (!v || (s && !s[kind].includes(v)) ? "" : v);
+  return { share: query.get("share") || "", part: partIn(query), q: query.get("q") || "", platform: !s || membersOf(on).some((p) => s.platforms.includes(p)) ? on : "", genre: known("genres", query.get("genre")), length: lengthIn(query.get("length")), range: yearsIn(query) };
 }
 
 /* ---- The list. A row's number is its star's; the loose ones count down from -2 (starrow.js). */
@@ -195,7 +195,7 @@ const bar = {
   get kinds() { return state.place === "soon" ? ["platform", "genre", "length"] : ["platform", "genre", "length", "years"]; },
   wait: 140, state: () => state, typed: (q) => searchNow(q), order: () => found.order, first: () => rows.querySelector("a"),
   set(kind, value) { if (kind === "years") goTo(value); else if (kind === "platform") choosePlatform(value); else { state[kind] = value; ask(); } },
-  fine: () => (isPaged() ? { text: t("x_filters"), href: browseHref(state.platform, state) } : null),
+  fine: () => ({ text: t("x_filters"), href: browseHref(state.platform, state) }),
 };
 const front = {
   says: true, found: () => found, range: () => state.range, asked: () => state, links, rows: () => rows.children.length,

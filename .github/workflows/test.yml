@@ -62,7 +62,7 @@ jobs:
           flag workflows '^\.github/'
           flag schemas '^(tools/|tests/)'
           # What site.yml's push watches
-          flag site '^(site/|tools/(build_site|site_home|news|use_examples|site_data|game_pages|series|paths|nearby|named|given|playtime|tech|quality|alike|sky|common|check_site)\.py$|library/boreale-site$|\.github/workflows/site(-build)?\.yml$)'
+          flag site '^(site/|tools/(build_site|site_home|news|use_examples|site_data|game_pages|series|paths|nearby|named|given|playtime|tech|quality|alike|sift|sky|common|check_site)\.py$|library/boreale-site$|\.github/workflows/site(-build)?\.yml$)'
           if [ "$full" = true ]; then echo 'matrix=["3.12","3.13"]'; else echo 'matrix=["3.12"]'; fi
           } | tee -a "$GITHUB_OUTPUT"
         shell: bash

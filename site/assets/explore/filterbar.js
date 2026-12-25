@@ -14,6 +14,7 @@ import { yearsText } from "./asked.js";
 import { choiceName } from "./platforms.js";
 import { NO_DAY, choose, columnsFor, counts, dayOfYear, readStars, sky, yearOfDay } from "./skydata.js";
 import { lengthName, lengthRows, timesThere } from "./skylength.js";
+import { chooseMine, mineRow, myChoice } from "./myplatforms.js";
 import { familyRows, openPick, pickBox } from "./skypick.js";
 
 const box = $("ks-q"), panelBox = $("ks-panel"), fine = $("ks-fine");
@@ -82,7 +83,7 @@ export async function pick(kind, button) {
   // A place's figures are for all the genres and lengths: with one asked, the platforms go without.
   const bare = kind === "platform" && (state.place === "week" || state.place === "soon") && (state.genre || state.length);
   const line = (value, name, count, on, ico) => {
-    const b = el("button", { type: "button", "aria-pressed": String(on), autofocus: on ? "" : null }, ico || null, el("span", { text: name }), count === null || bare ? null : el("small", { text: num(count) }));
+    const b = el("button", { type: "button", "aria-pressed": String(on), autofocus: on ? "" : null }, ico || null, el("span", { text: name }), count === null || count === undefined || bare ? null : el("small", { text: num(count) }));
     b.addEventListener("click", () => { dialog.close(); mine.set(kind, value); });
     return el("li", {}, b);
   };
@@ -95,9 +96,12 @@ export async function pick(kind, button) {
     }));
   } else if (kind === "platform") {
     if (mine.real) for (const id of games.keys()) if (!PLATFORMS.includes(id)) games.delete(id);
-    const families = familyRows(games, state.platform, line, mine.real);
-    list.append(...(mine.real ? [] : [line("", t("x_search_all"), null, !state.platform)]), ...families.rows);
-    find.addEventListener("input", () => { if (!mine.real) list.firstElementChild.hidden = !!find.value.trim(); families.find(find.value); });
+    const families = familyRows(games, state.platform, line, mine.real), own = myChoice(), placed = state.place === "week" || state.place === "soon";
+    // The visitor's own first: said the first time, one press after.
+    const heads = mine.real ? [] : [line("", t("x_search_all"), null, !state.platform),
+      mineRow(line, own ? games.get(own) ?? (placed ? null : choose({ ...state, platform: own }).order.length) : null, state.platform, () => { dialog.close(); chooseMine(button, panelBox, new Set(sky.stars.platforms), (value) => mine.set("platform", value)); })];
+    list.append(...heads, ...families.rows);
+    find.addEventListener("input", () => { for (const row of heads) row.hidden = !!find.value.trim(); families.find(find.value); });
   } else if (kind === "length") {
     list.append(...lengthRows(state, line));
   } else {

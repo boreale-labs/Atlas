@@ -46,12 +46,11 @@ $("x-save").addEventListener("click", () => {
   keepViews(savedViews().filter((v) => !(v.p === B.platform && v.name === name)).concat({ name, p: B.platform, q }));
   renderSaved();
 });
-$("x-random").addEventListener("click", () => {
+$("x-random").addEventListener("click", async () => {
   if (!(B && V && V.ids.length)) return;
-  const pick = B.rows[V.ids[Math.floor(Math.random() * V.ids.length)]];
-  const others = Array.from({ length: 13 }, () => B.rows[V.ids[Math.floor(Math.random() * V.ids.length)]][1]);
-  const platform = B.platform;
-  roulette(others, pick[1], () => go(`#${platform}/game/${encodeURIComponent(pick[0])}`));
+  const b = B, [one, ...others] = Array.from({ length: 14 }, () => V.ids[Math.floor(Math.random() * V.ids.length)]);
+  try { await b.names([one, ...others]); } catch (e) { setStatus(t("x_error")); return; }
+  roulette(others.map(b.nameOf), b.nameOf(one), () => go(b.hrefOf(one)));
 });
 
 // From a list to a game's sheet, the picture pressed grows into the sheet's (View Transitions, for visitors who have
@@ -96,10 +95,10 @@ export async function render() {
   pathBox.hidden = view !== "path";
   if (!onSky) home.hidden = true;
   tipBox.hidden = true;
-  rtools.hidden = !["browse", "search", "searchall"].includes(view);
+  rtools.hidden = !["browse", "browseall", "search", "searchall"].includes(view);
   try {
     if (onSky) skyView(query, place);
-    else if (view === "browse") await browse(platform, query);
+    else if (view === "browse" || view === "browseall") await browse(view === "browse" ? platform : "all", query);
     else if (view === "ugame") await unified(arg, query);
     else if (view === "game") await game(platform, arg, query);
     else if (view === "stats") await statsView(platform);

@@ -49,6 +49,14 @@
 .active[hidden] { display: none; }
 .chip.on { min-height: 36px; padding: 0 10px 0 13px; border-color: var(--edge); background: var(--hover); }
 .chip.on:hover { border-color: var(--mist); background: var(--hover); }
+.chip.idea { min-height: 40px; padding: 0 14px; border-color: var(--edge); background: none; }
+.chip.idea:hover { background: var(--hover); }
+.chip.idea .ico { color: var(--mist); }
+/* On a phone the questions to start from are one line that slides. */
+@media (max-width: 43.75em) {
+  .active:has(> .idea) { flex-wrap: nowrap; margin-inline: calc(-1 * var(--gutter-l)) calc(-1 * var(--gutter-r)); padding: 2px var(--gutter-r) 2px var(--gutter-l); overflow-x: auto; scrollbar-width: none; }
+  .active > .idea, .active:has(> .idea) > .dim { flex: none; }
+}
 .chip .x { color: var(--mist); font-size: 1.125rem; line-height: 1; }
 .active .clear { display: inline-flex; align-items: center; min-height: 36px; padding: 0 6px; font-size: 0.9375rem; }
 .rbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
@@ -77,7 +85,7 @@
 /* ---- The filters: a column beside the games; on a phone, a sheet that rises from the foot. */
 .xc-side { display: none; }
 .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
-.side-head h2 { margin: 0; font: 600 1.125rem var(--display); }
+.side-head.side-head h2 { margin: 0; font: 600 1.125rem var(--display); }
 .side-head h2:focus { outline: 0; }
 .xc-side :is(.xc-close, .apply) { display: none; }
 .xc-side .xc-note { margin: 14px 0 0; font-size: 0.875rem; }
