@@ -86,7 +86,7 @@ export const fold = (s) => (PLAIN.test(s) ? s : s.normalize("NFD").replace(/[̀-
 // gameplay, content, access) have a
 // name in the page's language and an icon (x_<letter>_<key>, #i-<letter>-<key>); the other
 // values (series, studios, tags) are the sources' own words.
-export const NOTION = { genres: "g", themes: "t", modes: "m", perspectives: "p", styles: "y", moods: "o", gameplay: "h", content: "c", access: "a" };
+export const NOTION = { genres: "g", themes: "t", modes: "m", perspectives: "p", styles: "y", moods: "o", gameplay: "h", content: "c", access: "a", length: "len" };
 export const labelOf = (kind, value) => (NOTION[kind] && S[`x_${NOTION[kind]}_${value}`]) || value;
 export const SVG = "http://www.w3.org/2000/svg";
 export function icon(id) {

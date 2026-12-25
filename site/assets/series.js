@@ -3,6 +3,7 @@
 // next, and the series' sky, in the visitor's language. Nothing is sent.
 import { node } from "./explore/versions.js";
 import { LIB_CHANGED, askToKeep, gameOf, library, setGame } from "./explore/library.js";
+import { fewText, saidTime } from "./explore/length.js";
 import { keysOfSeries, nextOf, placed, startedOf, seriesState } from "./explore/seriesnext.js";
 import { dressPage } from "./pagedress.js";
 import { pageWords } from "./pagewords.js";
@@ -67,13 +68,25 @@ function sky(doc, games) {
   return svg;
 }
 
+// How long its games take ({ key: [minutes, players] }), in the page and in no file of data (tools/series.py).
+const times = JSON.parse((document.getElementById("times") || {}).textContent || "{}");
+// "Length known for 5 of 7 games: about 92 hr in all. 40 hr left to finish.", a bundle's games not counted twice.
+function lengthLine(games) {
+  const one = games.filter((g) => !g.bundle), known = one.filter((g) => times[g.key]), sum = (some) => some.reduce((n, g) => n + times[g.key][0], 0);
+  if (known.length < 2) return "";
+  const left = known.filter((g) => seriesState(g) !== "finished");
+  return [say("x_tf_sum", { k: nf.format(known.length), n: nf.format(one.length), h: saidTime(sum(known), tag) }),
+    left.length && left.length < known.length ? say("x_tf_left", { h: saidTime(sum(left), tag) }) : ""].filter(Boolean).join(" ");
+}
+
 function drawSeries(doc) {
   const names = doc.platforms || {}, dated = doc.games.filter((g) => g.released), before = new Map();
   let byRenown = false;
   const span = dated.length ? [dated[0], dated.at(-1)].map((g) => g.released.slice(0, 4)) : [], years = [...new Set(span)].map(year).join("–");
   const skyBox = node("div", {}), far = node("p", { class: "se-far", role: "status" }), next = node("div", { class: "se-next" }), list = node("ol", { class: "se-list" });
+  const howLong = node("p", { class: "se-long", title: say("x_tf_note") }), credit = Object.keys(times).length ? node("a", { href: "https://www.igdb.com/", rel: "noreferrer noopener", title: say("x_tf_note") }, "IGDB.com ↗") : null;
   const head = node("header", { class: "gp-head se-top" }, skyBox, node("div", { class: "gp-who" }, node("div", {}, node("h1", { class: doc.name.length > 34 ? "long" : null }, doc.name),
-    node("p", {}, [say("x_count", { n: nf.format(doc.games.length) }), years, (doc.developers || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ")), far)));
+    node("p", {}, [say("x_count", { n: nf.format(doc.games.length) }), years, (doc.developers || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ")), far, howLong)));
   const when = (g) => (!g.released ? say("x_no_day") : ahead(g) ? say("x_coming", { date: date(g.released) }) : g.released.slice(0, 4));
   const where = (g) => { const on = Object.keys(g.platforms).map((p) => names[p] || p); return on.slice(0, 3).join(", ") + (on.length > 3 ? ` +${nf.format(on.length - 3)}` : ""); };
 
@@ -97,9 +110,10 @@ function drawSeries(doc) {
   }
   const rows = new Map(doc.games.map((g) => {
     const note = g.remake_of ? say("x_se_remake", { name: g.remake_of.name }) : g.games ? say("x_ed_bundle", { n: nf.format(g.games) }) : g.bundle ? say("x_se_pack") : "";
+    const long = times[g.key] ? [saidTime(times[g.key][0], tag), fewText(times[g.key][1], say)].filter(Boolean).join(" · ") : "";
     const state = node("em", {}), b = ahead(g) ? node("span", { class: "se-star soon", "aria-hidden": "true" }) : star(g);
     const row = node("li", { "data-key": g.key }, b, node("a", { href: sheetOf(g) }, node("span", { class: "se-pic" }, picture(g.cover, g.name, 120, 160)),
-      node("span", { class: "se-what" }, node("b", {}, g.name), node("small", {}, where(g)), note ? node("small", { class: "se-note" }, note) : null, state), node("span", { class: "se-when" }, when(g))));
+      node("span", { class: "se-what" }, node("b", {}, g.name), node("small", {}, where(g)), note ? node("small", { class: "se-note" }, note) : null, state), node("span", { class: "se-when" }, when(g), long ? node("small", {}, long) : null)));
     return [g.key, { row, b, state }];
   }));
 
@@ -114,6 +128,9 @@ function drawSeries(doc) {
     }
     skyBox.replaceChildren(sky(doc, doc.games));
     far.textContent = done ? say("x_se_done", { done: nf.format(done), n: nf.format(doc.games.length) }) : say("x_se_hint");
+    const sum = lengthLine(doc.games);
+    howLong.hidden = !sum;
+    howLong.textContent = sum;
     const { g, kind } = nextOf(doc.games, today);
     if (!g) { next.replaceChildren(node("p", { class: "se-over" }, say("x_se_over"))); next.hidden = kind !== "over"; return; }
     next.hidden = false;
@@ -137,7 +154,7 @@ function drawSeries(doc) {
   document.title = `${doc.name} · Atlas`;
   main.className = "";
   main.replaceChildren(head, node("div", { class: "gp-body" }, next, node("section", {}, node("div", { class: "se-sort", role: "group", "aria-label": say("x_sort") }, ...sorts), list),
-    node("p", { class: "se-end" }, node("a", { href: "../" }, say("x_se_all")), node("a", { href: `https://www.wikidata.org/wiki/${doc.id}`, rel: "noreferrer noopener" }, "Wikidata ↗"))));
+    node("p", { class: "se-end" }, node("a", { href: "../" }, say("x_se_all")), node("a", { href: `https://www.wikidata.org/wiki/${doc.id}`, rel: "noreferrer noopener" }, "Wikidata ↗"), credit)));
 }
 
 // ---- All of them: those the visitor has started, then the best known.

@@ -5,12 +5,12 @@ import { bridges, gamesOn } from "./bridge.js";
 import { openBring, saveCopy } from "./bring.js";
 import { starsButton } from "./calendar.js";
 import { el, get, icon, num, t } from "./core.js";
-import { favHref, listSharer } from "./favs.js";
-import { roulette } from "./home.js";
+import { listSharer } from "./favs.js";
 import { stateIcon, stateName } from "./keeper.js";
 import { STATES, copyDue, copyNow, dayNow, gameOf, keepCopy, library, libraryStamp } from "./library.js";
-import { FIRST_VISIT, from, go } from "./router.js";
+import { FIRST_VISIT, from } from "./router.js";
 import { sky } from "./skydata.js";
+import { leftToFinish, pickButton } from "./skylength.js";
 
 const PARTS = ["", "fav", ...STATES, "server"], SHARED = 60;
 export const partIn = (query) => (PARTS.includes(query.get("in")) ? query.get("in") || "" : "");
@@ -56,10 +56,11 @@ export function markOf(ref, inFull, part) {
   return el("span", { class: `ks-mark${g.s ? ` ${g.s}` : ""}`, title: name }, g.s ? stateIcon(g.s) : icon("i-ui-heart"), el("span", { class: inFull && g.s ? "" : "sr", text: name }));
 }
 
-// The line under the count: how far the visitor is, for a library with states.
-export function lineOfMine(part) {
+// The line under the count: how far the visitor is and how long is left, for a library with states.
+export function lineOfMine(part, among) {
   const all = library().filter((g) => g.s && g.s !== "wanted"), done = all.filter((g) => g.s === "finished").length;
-  return !part && all.length > 1 && done ? [t("x_lib_line", { done: num(done), n: num(all.length) })] : null;
+  const said = [all.length > 1 && done ? t("x_lib_line", { done: num(done), n: num(all.length) }) : "", leftToFinish(among)].filter(Boolean);
+  return !part && said.length ? [said.join(" ")] : null;
 }
 
 // The buttons over the list. `order`: the games asked for, by their star; `loose`: those that are no star.
@@ -69,14 +70,7 @@ export function minesActs({ part, order, among, games }) {
   if (!games.length) return [bring];
   // One to play, among what is asked: owned and not finished, or any where that says nothing.
   const free = order.filter((i) => { const g = gameOf([sky.refs[i]?.includes("/") ? sky.refs[i] : `u/${sky.refs[i]}`]); return part && part !== "playing" ? true : g && (g.s === "owned" || g.s === "playing"); });
-  let pick = "";
-  if (free.length > 2 && part !== "wanted" && part !== "finished") {
-    pick = el("button", { type: "button" }, icon("i-ui-dices"), t("x_lib_pick"));
-    pick.addEventListener("click", () => {
-      const any = () => free[Math.floor(Math.random() * free.length)], one = any(), ref = sky.refs[one];
-      roulette(Array.from({ length: 13 }, () => sky.names[any()]), sky.names[one], () => go(favHref(ref.includes("/") ? ref : `u/${ref}`)));
-    });
-  }
+  const pick = free.length > 2 && part !== "wanted" && part !== "finished" ? pickButton(free) : "";
   return [pick, bring, games.length <= SHARED && part !== "server" ? listSharer(games, {}) : "", starsButton(among) || "",
     part === "fav" ? el("a", { href: `#${from || FIRST_VISIT[0]}/favorites`, text: t("x_mine_manage") }) : ""].filter(Boolean);
 }

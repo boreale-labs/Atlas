@@ -47,7 +47,7 @@ left as it was), and skips the fields it does not know.
 | [GOG's catalog](https://www.gog.com/) (`catalog.gog.com`, `api.gog.com`, no key) | GOG's games: names, releases, reviews, developers, publishers, genres, tags, trending order, what a pack is made of | as published there; data from GOG |
 | [Microsoft Store's catalog](https://www.xbox.com/) (`displaycatalog.mp.microsoft.com`, `catalog.gamepass.com`, no key) | The Xbox and PC games: names, releases, players' ratings, developers, publishers, genres, the Xbox a product is made for or only runs on, what a bundle is made of, the Game Pass, EA Play | as published there; data from Microsoft |
 | [Nlib API](https://api.nlib.cc/ctr/) (3DS, no key; asked as `Atlas/1.0 (+https://atlas.boreale.dev)`, two requests at a time) | The 3DS's titles: names, regions, publishers, product codes, first days on the eShop; their updates', add-ons' and demos' title ids | as published there (no terms stated) |
-| [IGDB](https://www.igdb.com/) (only with its keys) | Themes, keywords, player perspectives, popularity and hype of the Switch's games, the consoles' missing traits and every game's players' rating, for the games Wikidata links to it ([P5794](https://www.wikidata.org/wiki/Property:P5794)) | [IGDB's API terms](https://api-docs.igdb.com/#about); data from IGDB.com |
+| [IGDB](https://www.igdb.com/) (only with its keys) | Themes, keywords, player perspectives, popularity and hype of the Switch's games, the consoles' missing traits, every game's players' rating and, on the site alone, how long a game takes to finish, for the games Wikidata links to it ([P5794](https://www.wikidata.org/wiki/Property:P5794)) | [IGDB's API terms](https://api-docs.igdb.com/#about); data from IGDB.com |
 
 ## Manners with the services
 
@@ -159,6 +159,11 @@ run), and take in their `games.json` what Wikidata does not give them:
 `genres`, `modes`, each trait `["igdb:<kind>:<id>", name]` (`igdb:genre:12`,
 `igdb:company:300`…) where Wikidata's is `[QID, label]`, and `igdb_rating`.
 Steam's and GOG's games keep their stores' traits.
+
+How long the games take to finish (`game_time_to_beats`, some 20 requests) is asked by the site's build and not by
+this one (`tools/playtime.py`, once a day): it is shown on the site, credited to IGDB.com, and is **in none of the
+files Atlas publishes**, because IGDB's terms let a site show its data and not hand it on. A reader that wants the
+times asks IGDB with keys of its own, by the slugs or the ids Atlas gives.
 
 The PS4's and PS5's games are also asked their release dates (`release_dates`),
 all of them every week, some 15 requests: `sources/igdb/releases.json` keeps

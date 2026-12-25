@@ -3,7 +3,7 @@ docs/data-files.md, "A series"):
 
 - s/<item>/index.html: the series' page, its Wikidata item for address, whole without a script, in English;
   site/assets/series.js puts it in the visitor's language and draws it as the explorer does (explore/series.js);
-- s/<item>.json: the same as data (SERIES_SCHEMA; s/schema.json describes it), which the explorer reads too;
+- s/<item>.json: the same as data, but for how long its games take (tools/playtime.py), which the page alone has (SERIES_SCHEMA; s/schema.json describes it), which the explorer reads too;
 - s/index.html and s/index.json: every series, the best known first; s/given.json: the addresses given so far;
 - x/series.json: the library keys of each series' games, for the series the visitor has started;
 - sitemap-series.xml.
@@ -23,6 +23,7 @@ import re
 
 import alike
 import game_pages
+import playtime
 import sky
 from common import earliest
 
@@ -196,7 +197,7 @@ def write(path: str, body) -> None:
 
 def build(out_dir: str, games, one: dict, sheets_of: dict, outside_of: dict, raw: dict, bundles, paged, generated: str, given=()) -> dict:
     """Tells each sheet its series (`series`: [[item, name, how many games]], SHEET at most, the one its row of covers is of
-    first), writes x/series.json, and returns {item: {"one", "games", "makers"}} for pages() and tools/paths.py."""
+    first), writes x/series.json, and returns {item: {"one", "games", "makers", "times"}} for pages() and tools/paths.py."""
     told, out, keys = {}, {}, {}
     for s in gather(games, raw, outside_of, set(given)):
         found = rows(s, sheets_of, outside_of, bundles)
@@ -207,7 +208,7 @@ def build(out_dir: str, games, one: dict, sheets_of: dict, outside_of: dict, raw
             makers.update({d for e in g for p, gid in e.home.items() for d in ((sheets_of[p][gid].get("traits") or {}).get("developers") or ())[:1]})
         if len(found) < FEW and s.item not in given:
             continue
-        out[s.item] = {"one": s, "games": found, "makers": makers}
+        out[s.item] = {"one": s, "games": found, "makers": makers, "times": times_of(found, one, sheets_of)}
         refs = {"/".join(g[0].ref): ["/".join(e.ref) for e in g] for g in s.games.values()}
         keys[s.item] = [" ".join(dict.fromkeys(k for key in (g["key"], *g.get("also", ())) for k in refs[key])) for g in found]
         for g in s.games.values():
@@ -233,8 +234,19 @@ def years_of(line: dict) -> str:
     return "" if not a else str(a) if a == b else f"{a}–{b}"
 
 
-def page(body: dict, frame: dict, catalog: dict) -> str:
-    """s/<item>/index.html of its data: the list alone, which site/assets/series.js draws over."""
+def times_of(games: list, one: dict, sheets_of: dict) -> dict:
+    """{a game's key: [the minutes its story takes, how many players say so]} of the games whose time is known."""
+    out = {}
+    for g in games:
+        kind, _, ref = g["key"].partition("/")
+        times = ((one if kind == "u" else sheets_of[kind]).get(ref) or {}).get("playtime")
+        if playtime.main_time(times):
+            out[g["key"]] = [playtime.main_time(times), times[3]]
+    return out
+
+
+def page(body: dict, frame: dict, catalog: dict, times=None) -> str:
+    """s/<item>/index.html of its data: the list alone, which site/assets/series.js draws over. `times`: times_of()'s."""
     line = line_of(body)
     count = catalog["x_count"].replace("{n}", str(line["games"]))
     about = " ".join(x for x in (f"The {body['name']} series in release order: {line['games']} games{', ' + years_of(line) if years_of(line) else ''}.",
@@ -247,12 +259,13 @@ def page(body: dict, frame: dict, catalog: dict) -> str:
     data = {"@context": "https://schema.org", "@type": "VideoGameSeries", "name": body["name"], "url": body["url"], "sameAs": f"https://www.wikidata.org/wiki/{body['id']}",
             "author": [{"@type": "Organization", "name": d} for d in body.get("developers") or ()], "image": (line.get("covers") or [""])[0]}
     told = json.dumps({k: v for k, v in data.items() if v}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    known_times = f'<script type="application/json" id="times">{json.dumps(times, separators=(",", ":"))}</script>\n' if times else ""
     return (f'{frame["head"]}<title>{esc(body["name"])}: every game in order · Atlas</title>\n<meta name="description" content="{esc(about)}">\n<link rel="canonical" href="{body["url"]}">\n'
             f'<link rel="alternate" type="application/json" href="../{body["id"]}.json">\n<meta property="og:title" content="{esc(body["name"])} · Atlas">'
             f'<meta property="og:description" content="{esc(about)}">{frame["share"]}\n<script type="application/ld+json">{told}</script>\n</head>\n'
             f'<body class="gp" data-series="{body["id"]}">\n{frame["top"]}<main class="se-page" id="series"><header class="se-head"><h1>{esc(body["name"])}</h1>'
             f'<p>{esc(" · ".join(x for x in (count, years_of(line), ", ".join(body.get("developers") or ())) if x))}</p></header>\n'
-            f'<ol class="se-plain">{"".join(map(row, body["games"]))}</ol></main>\n{frame["foot"]}')
+            f'<ol class="se-plain">{"".join(map(row, body["games"]))}</ol></main>\n{known_times}{frame["foot"]}')
 
 
 def index_page(lines: list, frame: dict, catalog: dict, site: str) -> str:
@@ -284,7 +297,7 @@ def pages(out_dir: str, whole: dict, paged, generated: str, site: str, catalog: 
     for item, s in whole.items():
         body = body_of(s["one"], s["games"], s["makers"], generated, site, paged)
         write(os.path.join(out_dir, "s", f"{item}.json"), body)
-        write(os.path.join(out_dir, "s", item, "index.html"), page(body, frame, catalog))
+        write(os.path.join(out_dir, "s", item, "index.html"), page(body, frame, catalog, s["times"]))
         lines.append(line_of(body))
     joined = {q: item for item, s in whole.items() for q in s["one"].others if q not in whole}
     for q, item in joined.items():

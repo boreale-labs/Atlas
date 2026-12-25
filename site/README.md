@@ -10,7 +10,8 @@ git clone --depth 1 -b data https://github.com/boreale-labs/Atlas data   # the d
 tools/side-branches.sh data                # and the branches beside it (tools/branches.conf)
 python3 tools/given.py given.json         # the games' addresses the live site has given, to keep them
 python3 tools/homebrew.py homebrew.json   # the homebrew made for a game, from Bivouac's open list
-python3 tools/build_site.py build data given.json homebrew.json   # the pages, data/, x/, g/ and calendar/ (some 430 MB)
+python3 tools/playtime.py playtime data playtime.json   # how long the games take, from IGDB (its keys; none without them)
+python3 tools/build_site.py build data given.json homebrew.json playtime.json   # the pages, data/, x/, g/ and calendar/ (some 430 MB)
 python3 tools/check_site.py build         # links, catalogs, CSP, the explorer's shards, its size (Pages: 1 GB)
 python3 -m http.server -d build           # then http://localhost:8000/
 SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --skip data --skip x --skip g --skip s --skip embed   # phones to desktop, with axe (Playwright; site.yml's adds the explorer's views)
@@ -47,7 +48,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
   - The pictures' names are packed (`packed()` in `tools/tech.py`, `unpacked()` in `explore/media.js`): a store names them by a hash in hexadecimal, twenty on a sheet, written here in base64url.
   - A game a store sells as several products has one entry on its sheet, the same at each build (`main_entries()`): the best known one that is the game itself. The others lead to it.
   - `tools/quality.py` (run by `check_site.py`) keeps it clean: names without markup, lists of games only, each with its name, days that exist, links from a game to its editions that open.
-  - `x/sky.json` and `x/sky/<page>.json` (`tools/sky.py`, whose head describes the format): every game of every platform once, for the sky the explorer opens on ("The sky", below).
+  - `x/sky.json` and `x/sky/<page>.json` (`tools/sky.py`, whose head describes the format): every game of every platform once, for the sky the explorer opens on ("The sky", below). `x/sky/times.json`: how long their stories take, read at the first length asked for or at "My games", not with the first screen.
     - `sky.json` is the stars, best known first, as columns of numbers: date and its precision, renown, trend, platforms, genres. Some 64 000 games, 1 170 kB, 313 kB gzipped; `check_site.py` stops past 400 kB gzipped (`BUDGET`).
     - A page holds 5 000 games' sheet, name and picture, in the same order: some 240 kB, 108 kB gzipped.
     - The games with no date (some 2 900) are there with no day: for the search and the list, not the sky.
@@ -69,6 +70,12 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
   - `sitemap-games.xml` lists them; `robots.txt` names both sitemaps.
 - **`g/<item>.json`** is the same game as data, and `g/schema.json` its JSON Schema.
 - **The homebrew made for a game** (`tools/homebrew.py`, `explore/homebrew.js`, `homebrew.css`) is on its sheet and on its page. `tools/homebrew-games.json` says by hand which goes with which game, each with its author's words; Bivouac's open list, read before the build, gives the rest. `g/homebrew.json` is both together. Bivouac's address is in `tools/homebrew.py` alone (`BIVOUAC`). When it does not answer, what the live site has is kept.
+- **How long a game takes to finish** (`tools/playtime.py`, `explore/length.js`, `length.css`): its story, its extras and everything, as the players of IGDB say it, drawn as three summits on its sheet and on its page.
+  - **It is on the pages alone**, never in a file Atlas offers (`g/<item>.json`, `s/<item>.json`, the data branch, the releases): IGDB lets a site show its data to visitors with its name beside it, and does not let it be handed on as data. A series' page keeps its games' times in a `<script id="times">` of its own. `quality.open_errors()` refuses a build where one slipped out.
+  - **Nothing is estimated**: a game no player timed has no time, and no list pretends otherwise. Under three answers (`SOLID`), how many there are stands beside the time everywhere, and a draw among the games of a length leaves the game out.
+  - A game only played against others has none (`playtime.endless()`, from the modes of all its platforms): what its players answered is the time of something else.
+  - The story's time files a game under a length (`BANDS`, the same in `length.js`): an evening (3 hours), a weekend (10), a few weeks (25), a month or two (60), a long journey. The first page's "Length" button, `length=` in its address, "Short games for tonight" beside the filters, and the browse view's facet all use it.
+  - The build asks IGDB once a day (job `playtime` of `site-build.yml`, its answer in the workflow's cache). When IGDB does not answer, the last table serves for 30 days, then the site goes without.
 - **A series' pages** (`tools/series.py`, `assets/series.js`, `assets/series.css`; `docs/data-files.md`, "A series", is the contract): `s/<Wikidata item>/`, `s/<item>.json`, the list of them all at `s/`, `sitemap-series.xml`.
   - A series has one address, this one: the explorer has no view of its own for it, and leads here (the sheet, the search, the Ctrl+K box, the first page).
   - Its games are in the order they came out, or the best known first, over the series' sky: a star a game, further right the later it is, lit once the visitor has finished it. The star beside a game in the list is a button: it marks the game as finished in the library of "My games" (`explore/library.js`).
@@ -98,6 +105,8 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `skylooks.js` | The looks of the first page (`LOOKS`): which scene stands over the list, the one chosen, its words; what is asked, as a sentence (`sayingOf()`) |
 | `skypick.js` | The dialog the first page's lists open in; the platforms by family (`familyRows()`) |
 | `skydata.js` | The sky's data: the stars, the names, `choose()` and `counts()`, of a platform or of a family (`family:<id>`), each game once |
+| `length.js` | How long a game takes: the lengths, a time in the visitor's words, the drawing with the summits. Stands alone, for `game.js` and `series.js` too |
+| `skylength.js` | The lengths on the first page: the filter's choices, the time of a row, "Short games for tonight", what is left to finish |
 | `skyplaces.js` | The sky's places: what each says, a game's figure and heading in its list, what it asks the scene to draw |
 | `skytrip.js` | What the scenes over the years share: the clock that draws only while something moves, the travelling (finger, wheel, keys), the line of the years |
 | `peaks.js` | The scene "mountains", loaded on demand: a platform a mountain |

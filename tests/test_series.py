@@ -131,6 +131,18 @@ class Series(unittest.TestCase):
         with open(at("given.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f), {"schema": 1, "series": ["Q10", "Q99"]}, "an address given is kept for the day it is back")
 
+    def test_how_long_they_take_is_on_the_page_alone(self):
+        self.three()
+        self.world.sheets["steam"]["1"]["playtime"] = [270, 600, 1620, 12, "moss"]
+        self.world.sheets["steam"]["2"]["playtime"] = [0, 0, 1620, 2, "moss-2"]        # everything alone is no length
+        whole = self.world.build(self.out)[1]
+        self.assertEqual(whole["Q10"]["times"], {"steam/1": [270, 12]})
+        series.pages(self.out, whole, {}, "2026-12-25", "https://atlas.test/", CATALOG, (), lambda root: FRAME)
+        with open(os.path.join(self.out, "s", "Q10", "index.html"), encoding="utf-8") as f:
+            self.assertIn('<script type="application/json" id="times">{"steam/1":[270,12]}</script>', f.read())
+        with open(os.path.join(self.out, "s", "Q10.json"), encoding="utf-8") as f:
+            self.assertNotIn("270", f.read())
+
     def test_errors_are_seen(self):
         at = self.site()
         with open(at("Q10.json"), encoding="utf-8") as f:
@@ -149,7 +161,7 @@ class Words(unittest.TestCase):
             with open(os.path.join(root, script), encoding="utf-8") as f:
                 said = set(re.findall(r'say\("(\w+)"', f.read()))
             self.assertTrue(said)
-            self.assertEqual({k for k in said if k not in game_pages.TEXTS and not k.startswith(("x_g_", "x_se_"))}, set(), script)
+            self.assertEqual({k for k in said if k not in game_pages.TEXTS and not k.startswith(("x_g_", "x_se_", "x_tf_"))}, set(), script)
 
 
 def notions(*genres):
