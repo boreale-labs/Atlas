@@ -5,6 +5,7 @@ import os
 import sys
 import unittest
 import urllib.error
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import steam  # noqa: E402
@@ -64,6 +65,16 @@ class Steam(unittest.TestCase):
         got = steam.read_items(["900010"], fetch, sleep=waits.append)
         self.assertEqual(list(got), ["900010"])
         self.assertIn(steam.RETRY_WAIT, waits)
+
+    def test_read_items_tells_the_refused_ones(self):
+        def fetch(url):
+            if "900010" in url:
+                raise urllib.error.HTTPError("u", 429, "Too Many Requests", {}, None)
+            return {"response": {"store_items": [item(900011, "Moss Road"), {"appid": 900012, "success": 2}]}}
+        refused = []
+        with mock.patch.object(steam, "BATCH", 1):
+            got = steam.read_items(["900010", "900011", "900012"], fetch, sleep=lambda s: None, refused=refused)
+        self.assertEqual((list(got), refused), (["900011"], ["900010"]))        # 900012 is not on the store: not refused
 
     def test_popular(self):
         known = {"900010": (40, None), "900011": (2, None)}

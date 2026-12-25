@@ -216,6 +216,29 @@ class SameFiles(unittest.TestCase):
             pages = trends.fetch_daily(by_game, start, end, None, sleep=lambda s: None)
         self.assertEqual(trends.from_pages(by_game, json.loads(json.dumps(pages))), asked)
 
+    def test_the_steam_games_of_a_refused_request_stay(self):
+        """The store refuses a request in fifteen, 200 games each: they were gone from the data until the next run."""
+        apps = {"900010": "Amber Lantern", "900011": "Moss Road", "900012": "Frost Harbor"}
+
+        def store(items, refused):
+            def read_items(asked, fetch, refused=None):
+                refused.extend(gone)
+                return {a: {"appid": int(a), "success": 1, "type": 0, "name": items[a]} for a in items if a not in gone}
+            gone = refused
+            return read_items
+        with tempfile.TemporaryDirectory() as tmp:
+            old, new = os.path.join(tmp, "old"), os.path.join(tmp, "new")
+            quiet = [mock.patch.object(collect.common, "fetch", return_value={}), mock.patch.object(collect.steam, "most_played", return_value={}),
+                     mock.patch.object(collect.steam, "tag_names", return_value={}), mock.patch.object(collect.common, "source", return_value={}), mock.patch("sys.stderr")]
+            for q in quiet:
+                q.start()
+                self.addCleanup(q.stop)
+            for out, last, items, refused in ((old, None, apps, []), (new, old, {**apps, "900011": "Moss Road II"}, ["900010", "900099"])):
+                with mock.patch.object(collect.steam, "read_items", store(items, refused)):
+                    collect.collect_steam_store("steam-store", out, last, (out,), datetime.date(2026, 12, 25), [])
+            got = common.read_records(new, "sources/steam-store/apps.json")["games"]
+        self.assertEqual({a: g["name"] for a, g in got.items()}, {"900010": "Amber Lantern", "900011": "Moss Road II", "900012": "Frost Harbor"})
+
     def test_steamspy(self):
         apps = {A: 900010, B: 900020, C: 900030}
         previous = {C: {"app": 900030, "positive": 1, "negative": 1, "owners": 0, "ccu": 0}}
