@@ -1,11 +1,19 @@
 // A game as a tile, a card or a row, what is drawn on them (trend, critics, score, bars), their entrance, the lean
-// toward the pointer and a click on a result.
-import { LANG, NOTION, el, icon, iconOf, labelOf, num, results, t } from "./core.js";
+// toward the pointer and a click on a result. It imports none of the screens, which all draw with it: whichever is
+// loaded first, it is ready before them.
+import { LANG, MOTION, NOTION, el, icon, iconOf, labelOf, num, results, t } from "./core.js";
 import { drawnTile, namedCover } from "./land.js";
 import { STORE_PICTURES, cover, proxied, tileOrigins } from "./media.js";
-import { nameOf } from "./router.js";
-import { TRAIL } from "./sheetnav.js";
-import { setFlying } from "./show.js";
+
+// The list a sheet was opened from (sheetnav.js), and the picture that grows into the sheet's (show.js).
+export const TRAIL = "atlas-trail";
+export let flying = null;
+export const setFlying = (v) => { flying = v; };
+
+export function nameOf(id, name, platform) {
+  return name ? el("span", { class: "name", text: name })
+    : el("span", { class: "name none" }, el("code", { text: id }), el("small", { text: t("x_no_name") }));
+}
 
 // A tile for a game: Steam's header where the id is a Steam app's (a fixed name on the store's server, through
 // wsrv.nl), else a cover drawn by the page. No sheet is fetched for it: a shard of sheets is some 160 kB.
@@ -101,7 +109,6 @@ function stagger(root) {
   for (let i = 0; i < Math.min(items.length, 40); i++) items[i].style.setProperty("--i", String(i));
 }
 
-export const MOTION = window.matchMedia("(prefers-reduced-motion: no-preference)");
 // A figure counts up to its value (the value at once when the visitor asks for less motion).
 export function countUp(root) {
   for (const e of root.querySelectorAll("[data-count]")) {

@@ -1,11 +1,10 @@
 // Which view the address asks for and its drawing: the saved views, show() and render().
 import { B, V, address, browse, restore, setRestore } from "./browse.js";
 import { openBand } from "./band.js";
-import { $, el, results, rtools, sheet, t } from "./core.js";
+import { $, MOTION, el, results, rtools, sheet, t } from "./core.js";
 import { compareView, favoritesView } from "./favorites.js";
 import { game, unified } from "./game.js";
 import { roulette } from "./home.js";
-import { playView } from "./play.js";
 import { openLink } from "./links.js";
 import { pathBox, pathView } from "./path.js";
 import { go, route, setStatus } from "./router.js";
@@ -13,8 +12,10 @@ import { findNames } from "./search.js";
 import { leaveSky, skyView } from "./skyhome.js";
 import { onStage } from "./stage.js";
 import { trail } from "./sheetnav.js";
-import { playBox, statsBox, statsView, tipBox } from "./stats.js";
-import { MOTION, cards, setCards } from "./tiles.js";
+import { cards, flying, setCards, setFlying } from "./tiles.js";
+
+// The figures and the games to play are loaded when they are first opened: their places are here.
+export const statsBox = $("x-stats"), playBox = $("x-play"), tipBox = $("x-tip");
 
 // Saved views: a name for a list's filters and sort, kept in this browser only (nothing leaves it).
 const VIEWS = "atlas-views";
@@ -55,13 +56,11 @@ $("x-random").addEventListener("click", async () => {
 
 // From a list to a game's sheet, the picture pressed grows into the sheet's (View Transitions, for visitors who have
 // not asked for less motion); elsewhere the page changes as ever.
-export let flying = null;
-export const setFlying = (v) => { flying = v; };
 export async function show() {
   const { view } = route(), toSheet = view === "game" || view === "ugame";
-  if (!flying || !toSheet || !document.startViewTransition || !MOTION.matches) { flying = null; return render(); }
+  if (!flying || !toSheet || !document.startViewTransition || !MOTION.matches) { setFlying(null); return render(); }
   const pic = flying;
-  flying = null;
+  setFlying(null);
   const move = document.startViewTransition(async () => {
     await render();
     pic.style.removeProperty("view-transition-name");
@@ -85,13 +84,13 @@ export async function render() {
   if (onSheet) onStage(null);
   const asked = onSheet || onSky ? null : openBand({ view, platform, query, arg });
   for (const a of document.querySelectorAll(".top a[href*='#all/']")) {
-    if (a.getAttribute("href").endsWith(`#all/${view}`)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if (a.getAttribute("href").endsWith(`#all/${view.replace(/all$/, "")}`)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
   if (view === "compare") sheet.classList.remove("g-sheet");
   const tr = trail();
   setRestore(tr && tr.hash === location.hash && !["game", "ugame", "compare", "favorites"].includes(view) ? tr : null);
-  statsBox.hidden = view !== "stats";
-  playBox.hidden = view !== "play";
+  statsBox.hidden = !view.startsWith("stats");
+  playBox.hidden = view !== "playall";
   pathBox.hidden = view !== "path";
   if (!onSky) home.hidden = true;
   tipBox.hidden = true;
@@ -101,8 +100,8 @@ export async function render() {
     else if (view === "browse" || view === "browseall") await browse(view === "browse" ? platform : "all", query);
     else if (view === "ugame") await unified(arg, query);
     else if (view === "game") await game(platform, arg, query);
-    else if (view === "stats") await statsView(platform);
-    else if (view === "play") await playView(platform);
+    else if (view === "stats" || view === "statsall") await (await import("./stats.js")).statsView(view === "stats" ? platform : "", query);
+    else if (view === "playall") await (await import("./play.js")).playView(query);
     else if (view === "path") await pathView(query);
     else if (view === "favorites") await favoritesView(query);
     else if (view === "compare") await compareView(query);

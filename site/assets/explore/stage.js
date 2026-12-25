@@ -7,13 +7,13 @@
 //   says       the words' look says what is asked there, as a sentence; else its title stands alone
 //   relook()   another look was chosen: the texts that go with it
 // and for the first page, whose scene is travelled through: moved(range), platform(p), links(), rows().
-import { $, el, icon, t } from "./core.js";
+import { $, MOTION, el, icon, t } from "./core.js";
 import { pick } from "./filterbar.js";
 import { LOOKS, allIn, keepLook, lookNow } from "./skylooks.js";
 import { lookRows, openPick, pickBox } from "./skypick.js";
 import { namesFor, sky } from "./skydata.js";
 import { aboutOf, coverOf, hrefOf, nameAt } from "./starrow.js";
-import { MOTION, depart, plainClick } from "./tiles.js";
+import { depart, plainClick } from "./tiles.js";
 import { go } from "./router.js";
 
 const ground = $("ks-stage"), peekBox = $("ks-peek"), pause = $("ks-pause"), findBox = $("ks-panel");

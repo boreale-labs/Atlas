@@ -44,6 +44,8 @@ export const rtools = $("x-rtools"), filtersTitle = $("x-filters-title"), apply 
 export const scrim = $("x-scrim"), menu = $("x-menu");
 // The filters stand in a column from 900px; below, they rise from the bottom of the screen on a button's press.
 export const WIDE = window.matchMedia("(min-width: 56.25em)");
+// Whether the visitor has not asked for less motion.
+export const MOTION = window.matchMedia("(prefers-reduced-motion: no-preference)");
 const cache = new Map();
 
 export const t = (key, values) => {
@@ -62,6 +64,7 @@ export const el = (tag, attrs, ...children) => {
 };
 const nf = new Intl.NumberFormat(LANG);
 export const num = (n) => nf.format(n);
+export const fmt1 = new Intl.NumberFormat(LANG, { maximumFractionDigits: 1 });
 export const countGames = (n) => (n === 1 ? t("x_count_one") : t("x_count", { n: num(n) }));
 // Stores park a game without a date far in the future (9998-12-31, 9999-12-31): that is no date.
 export const realDay = (n) => (n && n < 90000000 ? n : 0);

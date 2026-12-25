@@ -46,7 +46,7 @@ const SUMMIT = [[-1, 0], [-0.74, 0.2], [-0.58, 0.31], [-0.4, 0.55], [-0.28, 0.64
 const LIT_FACE = [[0, 1], [0.14, 0.84], [0.26, 0.72], [0.4, 0.48], [0.62, 0.3], [0.74, 0.17], [1, 0], [0.3, 0], [0.18, 0.13], [0.24, 0.26], [0.06, 0.4], [0.13, 0.53], [-0.02, 0.67], [0.05, 0.8]];
 const SNOW = [[-0.13, 0.86], [0, 1], [0.14, 0.84], [0.26, 0.72], [0.17, 0.74], [0.1, 0.67], [0.05, 0.8], [-0.04, 0.75]];
 const TF_GROUND = 86;       // where they stand, of a drawing 100 high
-function summits(peaks) {
+export function summits(peaks) {
   const svg = document.createElementNS(SVG_NS, "svg"), wide = 300 / peaks.length;
   const path = (cls, d) => { const e = document.createElementNS(SVG_NS, "path"); e.setAttribute("class", cls); e.setAttribute("d", d); svg.append(e); };
   const aside = (b, k) => (b > 0 && b < 1 ? 0.07 * Math.sin(b * 31 + k * 2.3) : 0);
@@ -56,7 +56,7 @@ function summits(peaks) {
   svg.setAttribute("aria-hidden", "true");
   path("tf-far", `M0 ${TF_GROUND}V66L22 58L40 63L74 47L96 57L128 51L150 60L186 44L214 56L240 50L268 59L300 48V${TF_GROUND}Z`);
   // The highest first: the lower ones stand before it.
-  for (const one of peaks.map((high, k) => ({ x: wide * (k + 0.5), high, k, half: Math.min(78, 34 + high * 0.8) })).sort((a, b) => b.high - a.high)) {
+  for (const one of peaks.map((high, k) => ({ x: wide * (k + 0.5), high, k, half: Math.min(78, 34 + high * 0.8) * Math.min(1, 3 / peaks.length) })).sort((a, b) => b.high - a.high)) {
     path("tf-peak", line(SUMMIT, one));
     path("tf-lit", line(LIT_FACE, one));
     path("tf-snow", line(SNOW, one));

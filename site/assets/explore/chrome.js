@@ -1,7 +1,7 @@
 // The page's own furniture: toasts, the thin bar of a phone, the help dialog and the Ctrl+K palette.
-import { browseHref, choiceIn, placeHref } from "./asked.js";
+import { browseHref, choiceIn, placeHref, skyHref } from "./asked.js";
 import { openFilters, tintOf } from "./controls.js";
-import { $, PLATFORMS, S, WIDE, el, fold, get, results, search, t } from "./core.js";
+import { $, MOTION, PLATFORMS, S, WIDE, el, fold, get, results, search, t } from "./core.js";
 import { pick } from "./filterbar.js";
 import { from, go, route } from "./router.js";
 import { choiceName, gameHref } from "./platforms.js";
@@ -9,7 +9,6 @@ import { firstNames } from "./names.js";
 import { moreNames } from "./search.js";
 import { NO_DAY, choose, pageCount, readNames, readStars, sky, yearOfDay } from "./skydata.js";
 import { readSeries, seriesHref, seriesNamed } from "./seriesfind.js";
-import { MOTION } from "./tiles.js";
 
 // A line at the foot of the window that says what was done and, where it can be, takes it back (5 s; one at a time).
 let toastTimer = 0;
@@ -117,7 +116,7 @@ export async function openPalette() {
       for (const [place, key] of [["all", "x_place_all"], ["week", "x_place_week"], ["soon", "x_upcoming"], ["mine", "x_place_mine"]]) rows.push([t(key), () => go(placeHref(place))]);
       if (PLATFORMS.includes(here)) rows.push([`${t("x_browse")} · ${S._names[here] || here}`, () => go(browseHref(here))]);
       rows.push([t("x_pa_title"), () => go("#all/path")], [t("x_se_all"), () => { location.href = seriesHref(""); }]);
-      for (const own of ["stats", "play"]) rows.push([t(`x_${own}`), () => go(`#${here}/${own}`)]);
+      for (const own of ["stats", "play"]) rows.push([t(`x_${own}`), () => go(skyHref(own, PLATFORMS.includes(here) ? { platform: here } : {}))]);
       for (const pl of PLATFORMS) rows.push([S._names[pl] || pl, () => go(placeHref("all", { platform: pl }))]);
       const shown = rows.filter(([label]) => !q || fold(label).includes(q)).slice(0, q ? 6 : 10);
       let now = [];

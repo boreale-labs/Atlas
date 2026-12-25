@@ -23,7 +23,7 @@ export function closeFilters(focus) {
 for (const e of [$("x-filters-close"), apply, scrim]) e.addEventListener("click", () => closeFilters());
 WIDE.addEventListener("change", (e) => { if (e.matches) closeFilters(false); });
 document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
-menu.addEventListener("click", (e) => { if (e.target.closest(".menu-list button")) menu.open = false; });
+menu.addEventListener("click", (e) => { if (e.target.closest(".menu-list :is(button, a)")) menu.open = false; });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (menu.open) { menu.open = false; menu.querySelector("summary").focus(); }

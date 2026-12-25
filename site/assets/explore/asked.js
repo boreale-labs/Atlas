@@ -25,6 +25,12 @@ export function searchHref(platform, words, { genre = "", length = "", range = n
   const real = PLATFORMS.includes(platform);
   return withQuery(`#${real ? platform : "all"}/search/${encodeURIComponent(words.trim())}`, [platform && !real ? askedAs(platform) : ["platform", ""], ["genre", genre], ["length", length], ["years", spanText(range)]]);
 }
+// The screens over every platform that have all the filters (#all/browse, #all/stats, #all/play), with the same words after
+// their "?". The figures of one platform and nothing else are that platform's own (#<platform>/stats).
+export function skyHref(view, params) {
+  const query = new URLSearchParams(params), text = query.toString(), only = query.get("platform");
+  return view === "stats" && query.size === 1 && PLATFORMS.includes(only) ? `#${only}/stats` : `#all/${view}${text ? `?${text}` : ""}`;
+}
 // The family, the shop, the platform or the few of them an address asks for after its "?".
 export const familyIn = (id) => (id && askedAs(`family:${id}`)[0] === "family" ? `family:${id}` : "");
 export const choiceIn = (query) => familyIn(query.get("family")) || asChoice((query.get("platform") || "").split("."));

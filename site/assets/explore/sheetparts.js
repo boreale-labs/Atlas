@@ -1,12 +1,11 @@
 // The sections of a sheet, each a function that gives its element, or null when the game has nothing to say there.
-import { BROWSABLE, LANG, MAKERS_KINDS, NOTION, PLATFORMS, S, STORES, STORE_NAMES, chip, countGames, el, get, icon, labelOf, num, realDay, storePage, t, ymd } from "./core.js";
+import { BROWSABLE, LANG, MAKERS_KINDS, NOTION, PLATFORMS, S, STORES, STORE_NAMES, chip, countGames, el, fmt1, get, icon, labelOf, num, realDay, storePage, t, ymd } from "./core.js";
 import { atlasScore, distribution, languageName, ownLanguage, recipe, techRows } from "./facts.js";
 import { namedCover, readCurve, smallSky } from "./land.js";
 import { drawHomebrew, homebrewRows } from "./homebrew.js";
 import { cover, tileOrigins } from "./media.js";
 import { dayOn, gameHref, joinedPlay, storeName, storeOnly } from "./platforms.js";
 import { lengthView } from "./length.js";
-import { fmt1 } from "./stats.js";
 import { trend } from "./tiles.js";
 import { keysOf } from "./favs.js";
 import { gameOf, library, ownedOn } from "./library.js";

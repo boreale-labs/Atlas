@@ -16,8 +16,8 @@ import { dayOn, gameHref } from "./platforms.js";
 import { from, setStatus } from "./router.js";
 import { about, editions, figures, homebrew, howLong, inside, kin, outside, part, reading, seriesRow, sheetFacts, similarRow, standing, studioRow, traits, versions, whereToPlay } from "./sheetparts.js";
 import { keepScroll, pager, setKeepScroll } from "./sheetnav.js";
-import { render, setFlying } from "./show.js";
-import { bars, countUp } from "./tiles.js";
+import { render } from "./show.js";
+import { bars, countUp, setFlying } from "./tiles.js";
 
 // The way back of a page drawn on the sheet's place (the comparison): a round button in the
 // corner (the label says where it goes, when it is not the list).

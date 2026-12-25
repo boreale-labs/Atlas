@@ -17,13 +17,15 @@ export let from = "";               // the platform last shown, which a sheet of
 export const setFrom = (v) => { from = v; if (v) lastReal = v; };
 // The sky's places by their address (`#all/<view>`): the favourites, and a list of them someone shared, are one.
 export const PLACES = { home: "all", trending: "week", upcoming: "soon", favorites: "mine" };
-const LISTS = ["browse", "search", "game", "stats", "favorites", "compare", "play"];
+const LISTS = ["browse", "search", "game", "stats", "favorites", "compare"];
 export function route() {
   const raw = location.hash.slice(1), q = raw.indexOf("?");
   const parts = decodeURIComponent(q < 0 ? raw : raw.slice(0, q)).split("/"), [first, second = ""] = parts;
   const query = new URLSearchParams(q < 0 ? "" : raw.slice(q + 1)), arg = parts.slice(2).join("/"), real = PLATFORMS.includes(first);
   if (first === "all" && second === "search") return { platform: from || lastReal, view: "searchall", arg, query };
-  if (first === "all" && second === "browse") return { platform: from || lastReal, view: "browseall", arg: "", query };
+  // The games to play are of any choice of games: a platform's address of before is that choice.
+  if (real && second === "play") query.set("platform", first);
+  if ((first === "all" && ["browse", "stats"].includes(second)) || second === "play") return { platform: from || lastReal, view: `${second}all`, arg: "", query };
   if (first === "all" && second === "path") return { platform: from || lastReal, view: "path", arg: "", query };
   if (first === "game" && second) return { platform: from || lastReal, view: "ugame", arg: parts.slice(1).join("/"), query };
   const shared = second === "favorites" && query.has("share");
@@ -63,8 +65,3 @@ export function nothing(actions) {
   empty.hidden = false;
 }
 export const action = (text, href) => el("a", { class: "chip", href, text });
-
-export function nameOf(id, name, platform) {
-  return name ? el("span", { class: "name", text: name })
-    : el("span", { class: "name none" }, el("code", { text: id }), el("small", { text: t("x_no_name") }));
-}

@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 
 const SITE = (process.env.SITE || "http://localhost:8000").replace(/\/$/, "");
 const ORIGIN = new URL(SITE).origin;
-const ROUTES = ["explore/#switch/browse", "explore/#steam/search/portal", "explore/#all/search/portal", "explore/#steam/stats", "explore/#steam/play",
+const ROUTES = ["explore/#switch/browse", "explore/#steam/search/portal", "explore/#all/search/portal", "explore/#steam/stats", "explore/#steam/play", "explore/#all/play", "fr/explore/#all/play?family=nintendo&genres=puzzle", "fr/explore/#all/stats?family=nintendo&years=1990-2009",
   "explore/#all/stats", "explore/#all/browse", "fr/explore/#all/browse?platform=steam.switch&modes=coop&sort=atlas", "fr/explore/#switch/browse?genres=puzzle", "fr/explore/#steam/browse?years=2010-2019&sort=year", "explore/#steam/favorites"];
 
 // axe-core, pinned in package.json; the page's CSP refuses a script added to it, so the context ignores the CSP for it.
@@ -17,7 +17,7 @@ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 // The pages that axe reads (WCAG 2.2 A and AA: names, contrasts, targets of 24 px at least) on a desktop and a phone.
 const AXE_ROUTES = ["", "status/", "explore/", "explore/#steam/home", "explore/#steam/upcoming", "explore/#switch/browse", "explore/#switch/browse?genres=puzzle&themes=scifi", "explore/#all/browse", "explore/#all/browse?family=nintendo&modes=coop", "explore/#steam/search/portal", "explore/#steam/stats", "explore/#steam/favorites",
   "explore/#game/Q279446", "explore/#steam/game/620", "explore/#game/Q1", "g/Q279446/", "embed/?Q279446", "open/",
-  "explore/#all/trending", "explore/#all/upcoming", "explore/#all/favorites", "explore/#all/play", "explore/#all/path?from=Q279446&to=Q17185964", "s/", "s/Q12393/"];
+  "explore/#all/trending", "explore/#all/upcoming", "explore/#all/favorites", "explore/#all/play", "explore/#all/stats", "quiz/", "explore/#all/path?from=Q279446&to=Q17185964", "s/", "s/Q12393/"];
 
 const problems = [];
 const watch = (page, label) => {
@@ -170,7 +170,7 @@ try {
     const family = up.locator("[aria-controls=ks-fam-pc]");       // open when one of its platforms is the one asked
     if (await family.getAttribute("aria-expanded") === "false") await family.click();
     await up.locator("#ks-fam-pc button", { hasText: "Steam" }).first().click();
-    await up.waitForURL((url) => url.hash === `#steam/${view}`);
+    await up.waitForURL((url) => (view === "stats" ? url.hash === "#steam/stats" : /^#all\/play\?platform=steam&quiz=[\w-]+$/.test(url.hash)));
   }
   await up.locator("#ks-q").fill("portal");
   await up.waitForURL((url) => url.hash === "#steam/search/portal");
@@ -267,9 +267,9 @@ try {
     const small = await (await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })).newPage();
     watch(small, `band ${look} ${width}`);
     await small.addInitScript((name) => localStorage.setItem("atlas-look", name), look);
-    for (const route of ["#steam/browse", "#all/browse", "#steam/search/portal", "#steam/stats", "#steam/play"]) {
+    for (const route of ["#steam/browse", "#all/browse", "#steam/search/portal", "#steam/stats", "#all/stats", "#steam/play"]) {
       await small.goto(`${SITE}/fr/explore/?${route.slice(1)}${route}`, { waitUntil: "networkidle" });   // a page of its own, not the one before with another address
-      const bar = (await small.locator(".bottombar:visible").boundingBox()).y, content = small.locator(":is(#x-results .ks-row, .fig, .duel-side):visible").first();
+      const bar = (await small.locator(".bottombar:visible").boundingBox()).y, content = small.locator(":is(#x-results .ks-row, .fig, .quiz header):visible").first();
       await content.waitFor();
       assert.ok((await content.boundingBox()).y < bar, `${route}: something of it on the first screen of ${width}x${height}, ${look}`);
       assert.equal(await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${route} is no wider than ${width}, ${look}`);
@@ -348,6 +348,42 @@ try {
   await phone.locator(".g-who h1", { hasText: "on the map" }).waitFor();
   assert.ok(await phone.locator(".g-back").isVisible(), "a game that is not there has its way back");
   await phone.context().close();
+
+  // The quiz of the day, played to its end, then its link opened by someone else: the same games and the score to beat, and
+  // the audience's count is told of neither.
+  const player = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] })).newPage(), quiz = player.locator(".quiz");
+  watch(player, "the quiz");
+  await player.goto(`${SITE}/explore/#all/play`, { waitUntil: "networkidle" });
+  await quiz.locator("input").fill("portal 2");
+  await quiz.locator("li[role=option]").first().waitFor();
+  await player.keyboard.press("Enter");
+  await quiz.locator(".q-tried li, .told").first().waitFor();
+  await player.reload({ waitUntil: "networkidle" });
+  assert.ok(await quiz.locator(".q-tried li, .q-peaks b").count(), "what was tried is still there");
+  for (let game = 0; game < 5; game++) {
+    for (let clue = 0; clue < 6 && !await quiz.locator(".told").count(); clue++) {
+      const before = await quiz.locator(".clues li").count();
+      await quiz.locator(".q-ask > button.compare").click();
+      await player.waitForFunction((n) => document.querySelector(".told") || document.querySelectorAll(".quiz .clues li").length > n, before);
+    }
+    await quiz.locator(".told .primary").click();
+    await player.waitForFunction(() => !document.querySelector(".quiz .told"));
+  }
+  assert.equal(await quiz.locator(".q-list li").count(), 5, "the five games are named at the end");
+  await quiz.locator(".primary").click();
+  await quiz.locator(".q-said:not(:empty)").waitFor();
+  const sent = (await player.evaluate(() => navigator.clipboard.readText())).split("\n").pop(), code = sent.split("#")[1];
+  assert.match(sent, /\/quiz\/#[\w-]{10,90}$/);
+  const friend = await (await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "fr-FR" })).newPage();
+  watch(friend, "a quiz sent");
+  await friend.goto(sent);
+  await friend.waitForURL((url) => url.pathname.endsWith("/fr/explore/") && url.hash === `#all/play?quiz=${code}`);
+  await friend.locator(".q-dared").waitFor();
+  assert.equal(await friend.evaluate(() => window.atlasSeen("event", { url: location.href, referrer: `${location.origin}/quiz/${location.hash}` }).url.includes("quiz=")), false, "the count is not told the quiz");
+  await friend.goto(`${SITE}/explore/#all/play?quiz=AgAA`, { waitUntil: "networkidle" });
+  await friend.locator(".quiz input").waitFor();
+  await player.context().close();
+  await friend.context().close();
 
   // A game's own page, on a small phone: its data beside it, in the visitor's language, and the way to its sheet. A store's
   // link opens the same game, from `open/` and pasted in the explorer; a game on one platform only has its address too.

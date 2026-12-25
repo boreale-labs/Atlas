@@ -7,9 +7,8 @@
 //   typed(words)        the search changed; `wait`: how long after the last key (ms)
 //   order()             the games found, whose decades the years' list counts
 //   first()             the first game of the list, where the arrow down goes
-//   real                only the platforms that have lists of their own, no family (the figures, the games to play)
 //   fine()              { text, href } or { text, press }: the button to all the other filters; null for none
-import { $, PLATFORMS, el, get, icon, iconOf, labelOf, num, t } from "./core.js";
+import { $, el, get, icon, iconOf, labelOf, num, t } from "./core.js";
 import { yearsText } from "./asked.js";
 import { choiceName } from "./platforms.js";
 import { NO_DAY, choose, columnsFor, counts, dayOfYear, readStars, sky, yearOfDay } from "./skydata.js";
@@ -95,10 +94,9 @@ export async function pick(kind, button) {
       return line(range, yearsText(range), n, now === yearsText(range));
     }));
   } else if (kind === "platform") {
-    if (mine.real) for (const id of games.keys()) if (!PLATFORMS.includes(id)) games.delete(id);
-    const families = familyRows(games, state.platform, line, mine.real), own = myChoice(), placed = state.place === "week" || state.place === "soon";
+    const families = familyRows(games, state.platform, line), own = myChoice(), placed = state.place === "week" || state.place === "soon";
     // The visitor's own first: said the first time, one press after.
-    const heads = mine.real ? [] : [line("", t("x_search_all"), null, !state.platform),
+    const heads = [line("", t("x_search_all"), null, !state.platform),
       mineRow(line, own ? games.get(own) ?? (placed ? null : choose({ ...state, platform: own }).order.length) : null, state.platform, () => { dialog.close(); chooseMine(button, panelBox, new Set(sky.stars.platforms), (value) => mine.set("platform", value)); })];
     list.append(...heads, ...families.rows);
     find.addEventListener("input", () => { for (const row of heads) row.hidden = !!find.value.trim(); families.find(find.value); });

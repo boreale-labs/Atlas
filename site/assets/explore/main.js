@@ -29,11 +29,9 @@ import "./sheetnav.js";
 import "./chrome.js";
 import "./sheet.js";
 import { figures, whereToPlay } from "./sheetparts.js";
-import "./stats.js";
 import { sideBySide } from "./editions.js";
 import { factsOf, pickVersionBy, picksNow, versionsOf, weigh } from "./versions.js";
 import "./game.js";
-import "./play.js";
 import "./controls.js";
 
 // The tests (tests/js) read the pure helpers through this, when they ask for it before the script runs.

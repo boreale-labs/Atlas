@@ -1,9 +1,9 @@
 // The browse view: the facets, the sort, the pages, the active filters. Of one platform, whose files it reads here, or of
 // all of them, of a family or of a few (skybrowse.js).
-import { choiceIn, yearsIn } from "./asked.js";
+import { choiceIn, skyHref, yearsIn } from "./asked.js";
 import { sayBand } from "./band.js";
 import { closeFilters } from "./controls.js";
-import { LANG, NOTION, WIDE, active, apply, el, facetBox, filtersTitle, fold, foot, get, icon, iconOf, labelOf, loadAll, more, num, panel, results, sheet, sortBox, t } from "./core.js";
+import { $, LANG, NOTION, WIDE, active, apply, el, facetBox, filtersTitle, fold, foot, get, icon, iconOf, labelOf, loadAll, more, num, panel, results, sheet, sortBox, t } from "./core.js";
 import { saidLength } from "./length.js";
 import { asChoice, askedAs, choiceName } from "./platforms.js";
 import { action, go, nothing, route, setStatus } from "./router.js";
@@ -43,7 +43,7 @@ export function leaveBrowse() {
 
 // The values picked, above the list: each one a link to the same view without it. Not the ones the bar's buttons say (one
 // genre, one length, the years).
-function drawActive(b, v) {
+export function drawActive(b, v, view = "browse") {
   const items = [], said = ["platform", ...["genres", "length"].filter((kind) => v.found.filter(([k]) => k === kind).length === 1)];
   for (const [kind, n] of v.found) {
     if (said.includes(kind)) continue;
@@ -52,11 +52,11 @@ function drawActive(b, v) {
     const rest = params.getAll(kind).filter((x) => x !== value);
     params.delete(kind);
     for (const x of rest) params.append(kind, x);
-    items.push(el("a", { class: "chip on", href: hashOf(b.platform, params), "aria-label": t("x_remove_filter", { name }) },
+    items.push(el("a", { class: "chip on", href: hashOf(b.platform, params, view), "aria-label": t("x_remove_filter", { name }) },
       iconOf(kind, value), el("span", { text: name }), el("span", { class: "x", "aria-hidden": "true", text: "×" })));
   }
-  if (v.found.length + (v.span ? 1 : 0) > 1 || v.unknown) items.push(el("a", { class: "clear", href: hashOf(b.platform, new URLSearchParams(v.how !== "popular" ? [["sort", v.how]] : [])), text: t("x_clear") }));
-  if (b.sky && !items.length && !v.found.some(([k]) => k !== "platform") && !v.span) items.push(...ideas(b, v));
+  if (v.found.length + (v.span ? 1 : 0) > 1 || v.unknown) items.push(el("a", { class: "clear", href: hashOf(b.platform, new URLSearchParams(v.how !== "popular" ? [["sort", v.how]] : []), view), text: t("x_clear") }));
+  if (view === "browse" && b.sky && !items.length && !v.found.some(([k]) => k !== "platform") && !v.span) items.push(...ideas(b, v));
   active.replaceChildren(...items);
   active.hidden = !items.length;
 }
@@ -232,10 +232,23 @@ function besides(b, v) {
   return out;
 }
 
-const hashOf = (platform, params) => {
+const hashOf = (platform, params, view = "browse") => {
   const q = params.toString();
-  return `#${platform}/browse${q ? `?${q}` : ""}`;
+  return platform === "all" ? skyHref(view, params) : `#${platform}/browse${q ? `?${q}` : ""}`;
 };
+
+// The sky's games an address asks for, for the screens beside the list (the figures, the games to play): the same filters, read the same way.
+export async function askSky(query) {
+  const b = await skySource();
+  await b.ready(["platform", ...FACETS.filter((k) => query.has(k) && b.has(k))], "");
+  return { b, v: compute(b, query) };
+}
+// The other screens over the same games, in the "More" menu.
+function sayOthers(b, v) {
+  const params = new URLSearchParams(b.sky ? v.query : [askedAs(b.platform), ...v.query]);
+  params.delete("sort");
+  for (const view of ["stats", "play"]) $(`x-to-${view}`).href = skyHref(view, params);
+}
 
 // The menus follow the address: boxes ticked, counts of what is left, values with no game left dimmed.
 function syncFacets(b, v) {
@@ -275,6 +288,7 @@ function draw(b) {
   syncFacets(b, V);
   renderSaved();
   drawActive(b, V);
+  sayOthers(b, V);
   if (V.unknown) {
     // A value the data does not know (an old link, a typo): nothing matches, and no page would change that.
     more.hidden = true;

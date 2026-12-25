@@ -3,11 +3,10 @@
 // known of the answers stand on the shore; on a phone the list right under it has them.
 //
 // It is elements, not a drawing: nothing runs between two answers. What changes moves once, by a transform.
-import { $, el, t } from "./core.js";
+import { $, MOTION, el, t } from "./core.js";
 import { namesFor, sky, spanOf } from "./skydata.js";
 import { sayingOf } from "./skylooks.js";
 import { FIRST, LAST, between } from "./skytrip.js";
-import { MOTION } from "./tiles.js";
 
 const LABELS = { genre: "x_genres", platform: "x_platform", length: "x_length", years: "x_year" };
 const CARD = 122, GAP = 18, FOOT_WIDE = 158, SOFT = "cubic-bezier(0.2, 0.8, 0.2, 1)";
