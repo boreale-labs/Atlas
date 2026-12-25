@@ -138,17 +138,17 @@ try {
   }
   assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from the 2010s on Steam.");
   assert.match(up.url(), /#all\/home\?platform=steam&genre=puzzle&years=2010-2019$/, "the address says the same");
-  // The sentence says the length too, and it goes with the visitor to the platform's own list, with all the filters.
-  await up.goto(`${SITE}/explore/#all/home?platform=steam&genre=puzzle&length=evening&years=2010-2019`);
-  await up.waitForFunction(() => document.querySelector(".ks-words").textContent === "I'm looking for a puzzle game from the 2010s on Steam, to finish in one evening.");
+  // The sentence says the length too, and it goes with the visitor to the platform's own list, with all the filters. Among the few games whose time tests/playtime.json has.
+  await up.goto(`${SITE}/explore/#all/home?platform=steam&genre=puzzle&length=evening&years=2000-2009`);
+  await up.waitForFunction(() => document.querySelector(".ks-words").textContent === "I'm looking for a puzzle game from the 2000s on Steam, to finish in one evening.");
   await up.locator("#ks-fine").click();
   await up.waitForURL(/#steam\/browse\?/);
   await up.locator("#x-results .ks-row").first().waitFor();
-  assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from the 2010s on Steam, to finish in one evening.");
+  assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from the 2000s on Steam, to finish in one evening.");
   await up.locator(".ks-word[data-none=Length]").click();
   await up.locator(".ks-pick li button").first().click();
   await up.waitForURL((url) => url.hash.startsWith("#steam/browse?") && !url.hash.includes("length"));
-  assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from the 2010s on Steam.");
+  assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from the 2000s on Steam.");
   await up.locator(".ks-places [data-place=all]").click();
   await up.goto(`${SITE}/explore/#all/home?platform=steam&genre=puzzle&years=2010-2019`);
   await up.locator(".ks-card").first().waitFor();
