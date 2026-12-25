@@ -73,8 +73,8 @@ UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "lay
             "layers", "orbit", "move-horizontal", "hourglass", "moon"]
 MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
 # The pages, by their path under each language's folder.
-PAGES = {"": "home", "explore/": "explore", "files/": "files", "news/": "news", "status/": "status", "open/": "open"}
-SCRIPTS = {"explore": "explore/main", "open": "open"}      # the pages with a module of their own
+PAGES = {"": "home", "explore/": "explore", "files/": "files", "news/": "news", "status/": "status", "open/": "open", "quiz/": "quiz"}
+SCRIPTS = {"explore": "explore/main", "open": "open", "quiz": "quiz"}      # the pages with a module of their own
 # A file made every day; the others every week (late past 2 and 9 days).
 # The sources collected every day (in part: wikidata's pages, wikipedia's
 # daily views; tools/collect.py); the others every week. The status page
@@ -535,9 +535,9 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "feed_link": f'<link rel="alternate" type="application/atom+xml" title="{html.escape(catalog["title_news"], quote=True)}" '
                      f'href="{root}{folder(language)}news/feed.xml">',
         # The explorer's own: its styles and its modules.
-        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "versions", "homebrew", "length", "sky", "screens", "library", "path")) if page == "explore" else "",
+        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "versions", "homebrew", "length", "sky", "screens", "library", "path", "quiz")) if page == "explore" else "",
         "scripts": f'<script type="module" src="{root}assets/{SCRIPTS[page]}.js"></script>' if page in SCRIPTS else "",
-        "audience": ATLAS.audience(root),
+        "audience": ATLAS.audience(root, before_send="atlasSeen"),      # assets/site.js
         "hero": hero(page, catalog, root, language),
         **(home_values(language, catalog, root, summary, drawn or {}) if page == "home" else {}),
         "file_rows": file_rows(language, catalog, index) if page == "files" else "",

@@ -11,8 +11,8 @@ import { namedCover } from "./land.js";
 import { cover, tileOrigins } from "./media.js";
 import { roundBack } from "./sheet.js";
 import { gameHref, miniRing } from "./platforms.js";
-import { favImage } from "./play.js";
-import { go, nameOf, route, setStatus } from "./router.js";
+import { go, route, setStatus } from "./router.js";
+import { nameOf } from "./tiles.js";
 
 // The favourites' own page: their lists, the file, the picture, the comparison. A list to look at is a place of the sky
 // (skyhome.js, `#all/favorites`), where a shared one opens too.
@@ -60,7 +60,7 @@ export async function favoritesView(query) {
   const picked = new Set(), boxes = [], inCompare = new Set(compared().map((c) => c.k));
   const shareBtn = listSharer(list, { class: "compare" });
   const imageBtn = el("button", { type: "button", class: "compare", text: t("x_fav_image") });
-  imageBtn.addEventListener("click", () => favImage(list, imageBtn));
+  imageBtn.addEventListener("click", async () => (await import("./favimage.js")).favImage(list, imageBtn));
   const compare = el("button", { type: "button", class: "compare", disabled: "", text: t("x_compare_pick") });
   const sync = () => {
     compare.disabled = picked.size < 2;

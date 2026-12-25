@@ -15,12 +15,12 @@ export function pickBox(button, inside, title = button.dataset.none || button.ge
 
 // The platforms by family, a line each: its name asks for all its games, its chevron shows its platforms and shops, each
 // a choice too. The family of what is chosen is open. `games`: Map(value, how many), the ones with none left out;
-// `line(value, name, count, on)` makes a choice; `real`: a family is none, only its platforms are. `find(words)` keeps
+// `line(value, name, count, on)` makes a choice. `find(words)` keeps
 // what has them, the platforms found in sight.
-export function familyRows(games, chosen, line, real) {
+export function familyRows(games, chosen, line) {
   const made = [];
-  for (const { id, name, ids, value: whole } of FAMILIES) {
-    const value = real ? "" : whole, mine = ids.filter((p) => games.get(p));
+  for (const { id, name, ids, value } of FAMILIES) {
+    const mine = ids.filter((p) => games.get(p));
     if (!mine.length) continue;
     const open = el("button", { type: "button", class: "ks-open", "aria-controls": `ks-fam-${id}`, "aria-label": t("x_fam_open", { name }) }, icon("i-ui-chevron-down"));
     const inside = el("ul", { id: `ks-fam-${id}` }, ...mine.map((p) => {

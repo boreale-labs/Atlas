@@ -2,6 +2,7 @@
 import { $, el, num, sheet, status, t } from "./core.js";
 import { calm } from "./home.js";
 import { go } from "./router.js";
+import { TRAIL } from "./tiles.js";
 
 export let keepScroll = null;       // the scroll to come back to after the sheet is drawn again (its platforms' links)
 export const setKeepScroll = (v) => { keepScroll = v; };
@@ -9,7 +10,6 @@ export const setKeepScroll = (v) => { keepScroll = v; };
 // Where a sheet was opened from (kept for the tab): the list's address, how far it was scrolled, how many rows it
 // showed and its games in order. The sheet steps to the one before and after (arrows too), and the list comes
 // back as it was.
-export const TRAIL = "atlas-trail";
 export const trail = () => { try { return JSON.parse(sessionStorage.getItem(TRAIL) || "null"); } catch (e) { return null; } };
 let pagerNow = null;
 export function pager(es) {

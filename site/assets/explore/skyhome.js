@@ -7,7 +7,7 @@
 // every screen's (filterbar.js); the first page's rows under the scene are home.js's.
 import { saySeries } from "./seriesfind.js";
 import { browseHref, choiceIn, placeAddress, placeHref, searchHref, yearsIn, yearsText } from "./asked.js";
-import { $, PLATFORMS, countGames, el, get, keyOf, labelOf, t } from "./core.js";
+import { $, MOTION, PLATFORMS, countGames, el, get, keyOf, labelOf, t } from "./core.js";
 import { followLink } from "./calendar.js";
 import { decodeShare, listJoiner } from "./favs.js";
 import { closePick, sayBar, useBar } from "./filterbar.js";
@@ -21,7 +21,7 @@ import { allIn, lineIn } from "./skylooks.js";
 import { climb, climbedTo, countIn, figureIn, groupIn, lookOf, noteIn, titleIn } from "./skyplaces.js";
 import { NARROW, goYears, light, onStage, openScene, peek, point, redraw, saysAsked } from "./stage.js";
 import { aboutOf, coverOf, hrefOf, nameAt, refOf, setLoose } from "./starrow.js";
-import { MOTION, depart, line, plainClick } from "./tiles.js";
+import { depart, line, plainClick } from "./tiles.js";
 import { go, setFrom } from "./router.js";
 
 const rows = $("ks-rows"), moreRows = $("ks-more"), listBox = $("ks-panel").querySelector(".ks-list");

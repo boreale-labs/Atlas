@@ -74,8 +74,9 @@
 .menu { position: relative; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu-list { position: absolute; z-index: 20; inset-inline-end: 0; top: calc(100% + 6px); display: grid; min-width: 15rem; padding: 8px; border: 1px solid var(--edge); border-radius: 20px; background: var(--surface); box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.55); }
-.menu-list button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--text); font: 500 0.9375rem var(--body); text-align: start; cursor: pointer; }
-.menu-list button:hover { background: var(--hover); }
+.menu-list :is(button, a) { min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--text); font: 500 0.9375rem var(--body); text-align: start; cursor: pointer; }
+.menu-list a { display: flex; align-items: center; text-decoration: none; }
+.menu-list :is(button, a):hover { background: var(--hover); }
 .menu-list button[hidden] { display: none; }
 .foot { margin: 0; font-size: 0.875rem; }
 .foot:empty { display: none; }
@@ -217,32 +218,24 @@ table.compare .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .timeline-years { display: flex; gap: 14px; margin: 0; padding: 4px 2px 12px; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
 .timeline-years > .yr { flex: none; width: 190px; scroll-snap-align: start; }
 .timeline-years h4 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 10px; padding-top: 10px; border-top: 1px solid var(--edge); font: 600 1.25rem var(--display); }
-.timeline-years h4 small { color: var(--mist); font: 400 0.875rem var(--body); }
+.timeline-years h4 :is(small, a) { color: var(--mist); font: 400 0.875rem var(--body); }
+.timeline-years h4 a:hover { color: var(--text); }
 .timeline-years .yr > ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .bubbles { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 8px 0; }
 .bubble { display: grid; place-content: center; justify-items: center; gap: 2px; box-sizing: border-box; width: var(--d); height: var(--d); padding: 8px; border: 1px solid hsl(var(--h) 60% 55% / 0.5); border-radius: 50%; background: radial-gradient(circle at 30% 25%, hsl(var(--h) 60% 46% / 0.55), hsl(var(--h) 55% 28% / 0.45)), var(--abyss); color: var(--snow); text-align: center; text-decoration: none; }
 .bubble .bn { font-size: 0.875rem; line-height: 1.15; overflow-wrap: anywhere; }
 .bubble small { font-size: 0.875rem; opacity: 0.85; }
-
-/* ---- Play: the duel, two covers face to face, and the quiz of the day. */
-#x-play { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 48px 64px; align-items: start; }
-.duel-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; max-width: 520px; margin: 16px 0; }
-.duel-side { display: block; padding: 0; border: 0; border-radius: 16px; background: none; color: var(--text); font: inherit; text-align: center; cursor: pointer; }
-.duel-side .g-cov { width: 100%; aspect-ratio: 2 / 3; object-fit: contain; background-color: var(--surface); border-radius: 16px; }
-.duel-side:hover .g-cov { outline: 2px solid var(--accent); outline-offset: 4px; }
-.duel-side .name { display: -webkit-box; margin-top: 14px; overflow: hidden; line-height: 1.3; min-height: 2.6em; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.duel-vs { margin-bottom: 3em; color: var(--mist); font: 600 1.125rem var(--display); }
-.duel-rank { margin-top: 28px; }
-.duel-rank h4 { margin-bottom: 8px; font: 600 1.125rem var(--display); }
-.duel-rank ol { margin-bottom: 14px; padding: 0; list-style: none; }
-.duel-rank li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--edge); }
-.clues { margin: 16px 0; padding: 0; list-style: none; }
-.clues li { padding: 12px 0; border-bottom: 1px solid var(--edge); }
-.quiz-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
-.quiz-form input { flex: 1 1 14rem; min-width: 0; min-height: 50px; padding: 0 20px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: inherit; font: 400 1.0625rem var(--body); }
-.quiz-form .compare { min-height: 50px; border-color: transparent; background: var(--action); color: var(--action-text); }
-.quiz-form .compare:hover:not(:disabled) { background: var(--action); }
-.quiz-result { margin: 16px 0; font-weight: 600; }
+/* What set each decade apart: a card each, over the years. */
+.st-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; }
+.eras { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+.eras a { display: grid; grid-template-rows: auto auto 1fr; gap: 2px; height: 100%; box-sizing: border-box; padding: 16px 14px; border: 1px solid var(--edge); border-radius: 18px; background: var(--surface); color: var(--text); text-decoration: none; }
+.eras a:hover { background: var(--hover); }
+.eras h4 { margin: 0; font: 600 1.25rem var(--display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.eras small { color: var(--mist); font-size: 0.875rem; }
+.eras ul { display: grid; align-content: start; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.eras li li { display: grid; grid-template-columns: 1.125rem minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 0.9375rem; line-height: 1.3; }
+.eras .ico { width: 1.125rem; height: 1.125rem; color: var(--mist); }
+.eras li b { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 @media (prefers-color-scheme: light) { .ridge { --ridge: #8fb3dc; --crest: #1c5e94; } }
 @media (prefers-reduced-motion: no-preference) {
@@ -252,9 +245,9 @@ table.compare .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .seen .r-land, .seen .r-crest { animation: r-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; transform-origin: 50% 100%; transform-box: view-box; }
   @keyframes r-rise { from { transform: scaleY(0.05); } }
   .xc-side.open { animation: ks-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); --from: 60px; }
-  .ks-wall .g-cov, .duel-side .g-cov { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .ks-wall .g-cov { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .bubble { transition: transform 0.2s; }
-  :is(.ks-wall, .duel-side):hover .g-cov { transform: translateY(-4px); }
+  .ks-wall:hover .g-cov { transform: translateY(-4px); }
   .bubble:hover { transform: scale(1.05); }
 }
 @media (forced-colors: active) { .r-land { fill: CanvasText; } .hb-bar i { background: CanvasText; } .hb-bar { border: 1px solid CanvasText; } }

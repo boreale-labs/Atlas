@@ -6,7 +6,7 @@ import { $, PLATFORMS, el, get, icon, num, results, sheet, t, ymd } from "./core
 import { favHref, picOf, recents } from "./favs.js";
 import { library } from "./library.js";
 import { isPartial, shortName, storeName } from "./platforms.js";
-import { placeHref } from "./asked.js";
+import { placeHref, skyHref } from "./asked.js";
 import { FIRST_VISIT, setStatus } from "./router.js";
 import { bars, card, score } from "./tiles.js";
 
@@ -87,7 +87,7 @@ export async function homeView(platform) {
   // The pages that are no list, a door each: the filters, the figures, the duel and the quiz.
   const doors = el("ul", { class: "doors" }, ...[["browse", "compass", ["x_genres", "x_themes", "x_tags"]], ["stats", "mountain", ["x_st_timeline", "x_st_map"]], ["play", "gamepad-2", ["x_duel", "x_quiz"]],
     ["path", "orbit", ["x_pa_lead"]], ["series", "layers", ["x_se_order"]]]
-    .map(([view, ico, says]) => el("li", {}, el("a", { href: view === "series" ? seriesHref("") : `#${view === "path" ? "all" : platform}/${view}` }, icon(`i-ui-${ico}`),
+    .map(([view, ico, says]) => el("li", {}, el("a", { href: view === "series" ? seriesHref("") : view === "path" ? "#all/path" : everywhere || view !== "browse" ? skyHref(view, everywhere ? {} : { platform }) : `#${platform}/browse` }, icon(`i-ui-${ico}`),
       el("span", {}, el("b", { text: t(view === "path" ? "x_pa_title" : `x_${view}`) }), el("small", { text: says.map((k) => t(k)).join(" · ") }))))));
   // The visitor's games, a heart's or wanted, that come out soon (the coming-soon list of the platform being looked at).
   const mine = new Set(library().filter((g) => g.fav || g.s === "wanted").map((g) => g.k));

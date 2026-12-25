@@ -132,13 +132,15 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `bridge.js`, `bridgelist.js` | The game on the visitor's own Bridge: the address and the list it keeps, the link, the section; the page of the Bridge that sends the list |
 | `land.js` | What is drawn when there is no picture, and the sky: the landscape, the cover with the game's name, the releases as stars, the interest curve |
 | `facts.js`, `media.js`, `platforms.js`, `sheetnav.js` | What a sheet says (technical facts, trailer, distribution, score); its pictures and their colour, the screenshots' viewer; its platforms' dates and stores; its pager and back to top |
-| `stats.js` | A platform's figures |
+| `stats.js`, `skystats.js` | The figures, of a platform's file or of the sky's games with what is asked, loaded on demand; the second works them out, with no drawing |
 | `links.js`, `storelink.js` | A store's link pasted in the search opens its game; which game an address or an id is |
 | `calendar.js`, `ics.js` | The buttons that put a release in a calendar, or follow a platform's; the iCalendar file they save |
 | `library.js` | The visitor's own games, in one document of the browser: hearts, lists, states, platforms, and when to speak of a copy. Stands alone, for `game.js` too |
 | `readlist.js`, `bring.js` | A list brought in: what a file or a pasted text says, which games of Atlas those are; the dialog that shows it, and the copies saved |
 | `keeper.js`, `mygames.js` | The button on a sheet that says what a game is to the visitor; the parts of their place in the sky |
-| `favs.js`, `favorites.js`, `play.js` | The heart, sharing and comparing; the favourites view with its lists; the duel and the quiz |
+| `favs.js`, `favorites.js`, `favimage.js` | The heart, sharing and comparing; the favourites view with its lists; its picture, made on demand |
+| `play.js`, `quiz.js`, `quizcode.js` | The games to play, loaded on demand: the duel; the quiz, its clues and what is kept of it; its link and the day's games, with no drawing. The last stands alone |
+| `gamepick.js` | The field that finds a game by its name, for the path and the quiz |
 | `chrome.js` | Toasts, the phone's thin bar, the help dialog, the Ctrl+K palette |
 | `path.js`, `pathfind.js` | From one game to another: the two pickers and the way drawn; the way itself, worked out over `x/paths.json`, with no drawing |
 | `seriesfind.js`, `seriesnext.js` | A series found by its name; what a series is to the visitor (finished, next, where its stars stand). The second stands alone, for `series.js` too |
@@ -157,7 +159,7 @@ Tests: `tests/js/explore.test.mjs` runs the pure helpers (jsdom does not run mod
 - The way from one game to another: `#all/path?from=<game>&to=<game>`, a game being its Wikidata item or `<platform>/<id>`.
 - A game's sheet: `#<platform>/game/<id>`, or `#game/<Wikidata item>` for a game on several platforms.
 - **Browse**: `#<platform>/browse?genres=…&tags=…&length=…&years=<from>-<to>&sort=critics`. The genre, the length and the years are said as on the first page (`asked.js`), so that what is asked goes from one to the other. Over every platform it is `#all/browse?…`, with `platform=<id>`, `platform=<id>.<id>` for a few, or `family=<id>`.
-- The figures and the games to play: `#<platform>/stats`, `#<platform>/play`.
+- The figures and the games to play: `#all/stats?…` and `#all/play?…`, with the same filters as `#all/browse?…` after them (`skyHref()`). One platform and nothing else is `#<platform>/stats`, the platform's own file. `#<platform>/play` is read as `#all/play?platform=<platform>`, and written so. `quiz=<code>` is a quiz ("Play", below).
 
 Browse works like this:
 
@@ -239,7 +241,7 @@ Under the sky are the platforms, then three doors: Browse, Stats and Play. With 
 - **Where the explorer opens** (`explore/` `FIRST_VISIT`, `homeRows()`; `site_data.py` `all_lists()`):
   - An empty address opens the first page of **all the platforms** (`#all/home`), always, whatever was visited before. `x/all/lists.json` is written by the build when there are two platforms or more: the popular, trending, coming-soon and just-out lists of every platform in one. A game on several platforms appears once, on the better ranked platform's row, today's big platforms winning a tie. A row has its platform in front, and `explore/` puts it on the row as `row.p`.
   - No platform is kept in the browser any more: `atlas-platform` was, and is removed on the first visit after this change. That line of `explore/` goes after 2026-12-31.
-  - The other views (Browse, Stats, Play…) need a platform. From `#all/…` they show the one last looked at (`lastReal`, else the first of `FIRST_VISIT` the data has: Steam, Switch, PS5, Xbox, GOG).
+  - The lists of one platform need one. From `#all/…` they show the one last looked at (`lastReal`, else the first of `FIRST_VISIT` the data has: Steam, Switch, PS5, Xbox, GOG).
   - `check_site.py` checks that every row of `x/all/lists.json` has a platform with a folder and is there once.
 
 ### Lists and rows
@@ -291,7 +293,7 @@ Under the sky are the platforms, then three doors: Browse, Stats and Play. With 
 ### Controls and lists
 
 - **The filters** (`explore/` `filterbar.js`, `buildFacets()`, `browseUi()`; `screens.css`):
-  - The head's buttons (platform, genre, length, years) open a list each in a dialog, a phone's from the bottom. The platforms are by family (`FAMILIES` in `tools/platforms.py`: PC, Nintendo, PlayStation, Xbox, Sega…), each with its game count and a box to find one. A family's name leads to all its games (`#all/home?family=<id>`), its platforms open under its chevron; in Stats and Play only the platforms with a folder are there. Epic Games, the Microsoft Store on the PC and EA Play's games of the PC (`SHOPS`) have no folder: they lead to the first page, filtered.
+  - The head's buttons (platform, genre, length, years) open a list each in a dialog, a phone's from the bottom. The platforms are by family (`FAMILIES` in `tools/platforms.py`: PC, Nintendo, PlayStation, Xbox, Sega…), each with its game count and a box to find one. A family's name leads to all its games (`#all/home?family=<id>`), its platforms open under its chevron. Epic Games, the Microsoft Store on the PC and EA Play's games of the PC (`SHOPS`) have no folder: they lead to the first page, filtered.
   - A store whose list is not whole (`PARTIAL` in `tools/platforms.py`: Ubisoft Connect, Battle.net) says so: under its name in that dialog (`x_partial_short`) and at the head of its own first page (`x_partial`).
   - In Browse, the other **filters stand in a column** beside the games, sticky from 900px. A facet is a folded section (the first, Genres, is open) with the count of what is picked, its first 6 values, and a "See all n" with a box to find one when it has more than 8.
   - Under 900px the column is a panel rising from the bottom, opened by a "Filters · n" button and closed by its X, the scrim, Escape or "Show n games".
@@ -409,6 +411,11 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - Drawn in one hue, Boréale's ice, one measure a chart: headline numbers that count up, columns with a tooltip and a table under them (`<details>`), horizontal bars that link to the browse view filtered, cards.
   - A sheet says where its game stands on its best known platform (`x_rank`, from the quantiles; `x_vs_above`/`x_vs_below`, against the critics' average), asked after the sheet is drawn.
   - 22 texts (`x_stats`, `x_st_*`, `x_rank`, `x_vs_*`): machine-translated, not proofread.
+- **Figures of all the games** (`#all/stats?…`; `skystats.js`): the same page over the sky's games, with every filter Browse has.
+  - Nothing is made for it at the build: the browser counts over what Browse reads. A part is drawn, and its files read, when the visitor comes near it.
+  - Every bar leads to its games in Browse, with what was asked; "Figures of these games" and "Play with these games" in Browse's "More" menu lead back.
+  - *What set each decade apart* (`eras()`): the genres that had a larger share of a decade's games than of all the years', a game in twenty at least, for decades of 40 games or more. Not shown when a genre or years are asked.
+  - The sky's files name the 300 most common studios and publishers only: one is listed when it has more games than the last of those has in all, so that no larger one can be missing.
 - **Timeline and map on the stats page** (`explore/` `statsView()`; `tools/site_data.py` `stats()`; `explorer.css`, "The stats page: a timeline"):
   - `x/<platform>/stats.json` gains `by_year`: for each of the latest 30 years, its 3 best known games, `[id, name, renown, picture]`. About 3 kB.
   - It is drawn as a track to scroll sideways, a column a year, newest first (`x_st_timeline`).
@@ -494,11 +501,15 @@ What the visitor owns, plays, has finished or wants, in this browser only (`libr
 
 ### Play
 
-**Play** (`explore/` `playView()`, `duelBox()`, `quizBox()`, `favImage()`; `#<platform>/play`, `#x-play`):
+**Play** (`#all/play?…`, `#x-play`; `play.js`, `quiz.js`, `quiz.css`) is over the sky's games, with every filter Browse has.
 
-- The *Duel* shows two of a platform's 200 best known games and keeps the choice (`atlas-duel`: per game its name, wins and duels, 200 games at most, this browser only). It builds a ranking of the ten best by win rate.
-- The *Daily quiz* draws one game a day from the date and the platform, the same for everyone, no server. It shows a clue (genres, year, studio, publisher, first letter), and another after each wrong answer (5 at most; the 200 names are offered by a `datalist`). It keeps the result and the streak in `atlas-quiz`, and opens the sheet of the answer.
-- New texts `x_play`, `x_duel*`, `x_quiz*`, `x_clue_*`: machine-translated, not proofread.
+- **The quiz** is five games, each to find from its clues: genres, year, platforms, studio, then the shape of its name, with other notions where one is not known (`cluesOf()`). Its cover is blurred, less at each clue. A game found at its first clue is worth 5 points, at its last 1. A wrong answer brings the next clue, and says what the two games share and which came out later (`hintsOf()`). The answer is picked with the path's field, among all the names.
+  - With nothing asked it is **the day's**, the same for everyone: of the 400 best known games, those the day gives the lowest numbers (`dayRefs()`), so that a game which joins or leaves them changes nothing for the others. The day is UTC's. With filters, five of the games asked for, at random.
+  - **A quiz is whole in its link** (`quizcode.js` describes the code: its schema, its day, its games, the sender's points). No account, no server: what follows the `#` is sent to no one, and the audience's count is not told. The link leads to `quiz/` (`quiz.html`, `assets/quiz.js`), a page in each language so that a message shows the quiz's title, which goes on to Play. The one who opens it has the score to beat, and is told at the end who did better.
+  - A code of another schema, or cut short, reads as none: another quiz is there, and the page says so. A game Atlas no longer has is left out of both scores.
+  - `atlas-quiz` in `localStorage`: `{"schema": 1, "streak", "last", "today": {"d", "code"}, "done": {"<code>": {"p", "k", "g"}}}`: the days in a row, the points of the 40 latest quizzes and where each was left. A higher `schema` reads as none and is never written over.
+- **The duel** shows two of the 200 best known games asked for and keeps the choice (`atlas-duel`: per game its name, wins and duels, 200 games at most, this browser only). It builds a ranking of the ten best by win rate.
+- Texts `x_play`, `x_duel*`, `x_quiz*`, `x_q_*`, `x_clue_*`, `quiz_*`: machine-translated, not proofread.
 
 ## Pictures
 
@@ -554,6 +565,7 @@ The names come from `tech.py`'s `img`. The explorer (`explore/`) draws:
   - YouTube sees the visitor's address, and that the video plays from atlas.boreale.dev, at that moment. The note under the button says so, and boreale.dev's privacy notice (`privacy_atlas`) has to say it before this is live (maintainer's decision of 2026-11-13). See "Not tried yet".
 - **The audience**, counted by Umami Cloud (<https://cloud.umami.is>):
   - `assets/umami.js` (boreale-site's copy) is its tracker, served with the site. It sends each page seen to `gateway.umami.is`, without cookie, and only from the site's own address (`SITE_URL`'s, not a local copy).
+  - What a visitor made is taken out of the address before it is counted (`atlasSeen()` in `assets/site.js`, Umami's `data-before-send`): the code of a quiz, with its score, and a shared list.
   - Its site in Umami (boreale-site's `UMAMI_WEBSITE`) is Boréale's, shared with the other projects' sites. Umami's *Hostname* filter tells them apart.
   - The footer links to boreale.dev's privacy and legal notice, which says what it counts.
 

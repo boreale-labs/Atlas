@@ -4,6 +4,14 @@
 // (chrome.js, boreale.js, lang.js).
 'use strict';
 
+// What the audience's count is told of a page (umami.js calls it before it
+// sends one): its address without what a visitor made, a quiz to send with
+// its score or a list to share, which stays between them.
+window.atlasSeen = function (kind, sent) {
+  const bare = (url) => url && url.replace(/(\/quiz\/)#.*$/, "$1").replace(/([?&])(?:quiz|share)=[^&#]*&?/g, "$1").replace(/[?&]+$/, "");
+  return Object.assign({}, sent, { url: bare(sent.url), referrer: bare(sent.referrer) });
+};
+
 // The project page's files: one made longer ago than its rhythm allows
 // (data-age, in days: 2 for a daily file, 9 for a weekly one) is marked
 // late. The site is built again after each run, so this only shows when the

@@ -4,19 +4,18 @@
 import { leaveBrowse } from "./browse.js";
 import { $, el, get, icon, labelOf, results, sheet, t, ROOT } from "./core.js";
 import { readSheet, wholeSheet } from "./game.js";
-import { namedCover, svgEl } from "./land.js";
-import { cover, tileOrigins } from "./media.js";
+import { svgEl } from "./land.js";
+import { gameCover, pickField, splitRef, yearAt } from "./gamepick.js";
 import { findWay, pathGraph, sameWay, wear } from "./pathfind.js";
 import { gameHref } from "./platforms.js";
 import { setStatus } from "./router.js";
-import { NO_DAY, bareRef, choose, findRefs, pageCount, readNames, readStars, sky, yearOfDay } from "./skydata.js";
+import { bareRef, findRefs, readNames, readStars, sky } from "./skydata.js";
 
 export const pathBox = $("x-path");
 const WELL_KNOWN = 260;      // the games "two at random" are of
 const pathHash = (a, b) => `#all/path?${new URLSearchParams([["from", a], ["to", b]].filter(([, v]) => v))}`;
 // The page with a game's sheet for a start (`key`: its key in the library, favs.js).
 export const pathFrom = (key) => pathHash(key.replace(/^u\//, ""), "");
-const splitRef = (ref) => { const at = ref.indexOf("/"); return at < 0 ? ["u", ref] : [ref.slice(0, at), ref.slice(at + 1)]; };
 const skyRef = (kind, ref) => (kind === "u" ? ref : `${kind}/${ref}`);
 
 let graphRead = null, worn = new Map(), shownPair = "", lastWay = null, watcher = null;
@@ -44,59 +43,12 @@ async function gameAt(ref, graph) {
   if (by.size) await findRefs(by.keys(), (i, r) => { if (i < graph.games) hops.push([i, by.get(r) ?? by.get(bareRef(r))]); }, () => {});
   return { ...(seen || { ref, star: -1, name: m.name || id, pic: "", year: "" }), hops };
 }
-const yearAt = (i) => (sky.stars.day[i] === NO_DAY ? "" : String(yearOfDay(sky.stars.day[i])));
 
 const NOTION_KINDS = { g: "genres", t: "themes", h: "gameplay", y: "styles", o: "moods", m: "modes", p: "perspectives", c: "content", a: "access" };
 const reasonOf = (by) => (by.kind === "s" ? (by.id ? el("a", { href: `${ROOT}s/${by.id}/`, text: t("x_pa_series", { name: by.name }) }) : t("x_pa_series", { name: by.name }))
   : by.kind === "d" ? t("x_pa_studio", { name: by.name })
     : t("x_pa_like", { list: by.what.slice(0, 2).map((x) => labelOf(NOTION_KINDS[x[0]], x.slice(2))).join(", ") }));
 
-// ---- A game's field: what is typed gives the games of that name, the best known first.
-function pickField(label, game, picked) {
-  const id = `pa-${label}`, input = el("input", { type: "search", id, role: "combobox", "aria-expanded": "false", "aria-controls": `${id}-list`, "aria-autocomplete": "list", placeholder: t("x_pa_pick"), autocomplete: "off", spellcheck: "false", enterkeyhint: "search" });
-  const list = el("ul", { id: `${id}-list`, role: "listbox", "aria-label": t(label), hidden: "" }), face = el("span", { class: "pa-face", "aria-hidden": "true" });
-  const box = el("div", { class: "pa-pick" }, el("label", { for: id, text: t(label) }), face, input, list);
-  let at = -1, run = 0;
-  const rest = () => { input.value = game ? game.name : ""; face.replaceChildren(game ? pathCover(game) : ""); close(); };
-  const close = () => { list.hidden = true; at = -1; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
-  const mark = () => [...list.children].forEach((li, i) => { li.setAttribute("aria-selected", String(i === at)); if (i === at) { li.scrollIntoView({ block: "nearest" }); input.setAttribute("aria-activedescendant", li.id); } });
-  const take = (i) => { run++; game = { ref: sky.refs[i], name: sky.names[i], pic: sky.pics[i], star: i }; rest(); picked(game.ref); };
-  const fill = async () => {
-    const q = input.value.trim(), mine = ++run;
-    if (q.length < 2) { close(); return; }
-    await readStars();
-    for (let page = 0, n = 0; n < 7 && page < pageCount() && mine === run; page++) {
-      await readNames(page);
-      const order = choose({ q }).order.slice(0, 7);
-      if (mine !== run || order.length === n) continue;
-      n = order.length;
-      list.replaceChildren(...order.map((i, k) => {
-        const li = el("li", { role: "option", id: `${id}-${k}`, "aria-selected": "false", "data-star": String(i) }, pathCover({ ref: sky.refs[i], name: sky.names[i], pic: sky.pics[i] }), el("span", { text: sky.names[i] }), el("small", { text: yearAt(i) }));
-        li.addEventListener("pointerdown", (e) => e.preventDefault());
-        li.addEventListener("click", () => take(i));
-        return li;
-      }));
-      list.hidden = false;
-      input.setAttribute("aria-expanded", "true");
-      at = Math.min(Math.max(at, 0), n - 1);
-      mark();
-    }
-    if (mine === run && !choose({ q }).order.length) close();
-  };
-  input.addEventListener("input", () => { at = 0; fill().catch(() => close()); });
-  input.addEventListener("focus", () => input.select());
-  input.addEventListener("blur", () => { run++; rest(); });
-  input.addEventListener("keydown", (e) => {
-    const n = list.children.length;
-    if (list.hidden) return;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : n - 1)) % n; mark(); }
-    else if (e.key === "Enter" && list.children[at]) { e.preventDefault(); take(Number(list.children[at].dataset.star)); }
-    else if (e.key === "Escape") { e.preventDefault(); rest(); }
-  });
-  rest();
-  return box;
-}
-const pathCover = (g) => { const [kind, id] = splitRef(g.ref); return cover(tileOrigins(kind, id, g.pic), () => namedCover(id, g.name || id)); };
 
 // ---- The way, drawn: a line behind the covers, measured from where they stand.
 function drawWay(way, ends) {
@@ -104,7 +56,7 @@ function drawWay(way, ends) {
   way.forEach(({ g, by }, i) => {
     const [kind, id] = splitRef(g.ref);
     list.append(el("li", { class: i % 2 ? "low" : "" }, by ? el("p", { class: "pa-why" }, reasonOf(by)) : null,
-      el("a", { href: gameHref(kind, id), class: i && i < way.length - 1 ? "" : "end" }, pathCover(g), el("span", {}, el("b", { text: g.name }), g.year ? el("small", { text: g.year }) : null))));
+      el("a", { href: gameHref(kind, id), class: i && i < way.length - 1 ? "" : "end" }, gameCover(g), el("span", {}, el("b", { text: g.name }), g.year ? el("small", { text: g.year }) : null))));
   });
   const line = svgEl("svg", { class: "pa-line", "aria-hidden": "true" }), stage = el("div", { class: "pa-stage" }, line, list);
   const draw = () => {
@@ -157,7 +109,7 @@ export async function pathView(query) {
   const same = from === to || (a && b && a.ref === b.ref), drawn = a && b && !same;
   if (drawn) tools.unshift(["orbit", "x_pa_other", () => show()]);
   pathBox.replaceChildren(el("p", { class: "pa-lead", text: t("x_pa_lead") }),
-    el("div", { class: "pa-ends" }, pickField("x_pa_from", a, (r) => move(r, to)), swap, pickField("x_pa_to", b, (r) => move(from, r))), said, stage, el("div", { class: "pa-tools" }, ...tools.map(press)));
+    el("div", { class: "pa-ends" }, pickField("x_pa_from", a, ({ ref }) => move(ref, to)), swap, pickField("x_pa_to", b, ({ ref }) => move(from, ref))), said, stage, el("div", { class: "pa-tools" }, ...tools.map(press)));
   setStatus("");
   if (!a || !b) said.textContent = t("x_not_found");
   else if (same) said.textContent = t("x_pa_same");
