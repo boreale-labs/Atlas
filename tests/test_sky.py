@@ -76,6 +76,8 @@ class Sky(unittest.TestCase):
         self.assertEqual(sky.shops("steam", {"links": {"epic": "amber-lantern"}}), {"steam", "epic"})
         self.assertEqual(sky.shops("xbox", {"devices": ["pc"]}), {"msstore"})
         self.assertEqual(sky.shops("xbox", {"devices": ["pc", "xbox"]}), {"msstore", "xbox"})
+        self.assertEqual(sky.shops("xbox", {"devices": ["pc", "xbox"], "eaplay": ["console", "pc"]}), {"msstore", "xbox", "eaplay"})
+        self.assertEqual(sky.shops("xbox", {"devices": ["xbox"], "eaplay": ["console"]}), {"xbox"})      # EA Play (PC): the PC's games
         self.assertEqual(sky.shops("xbox", {}), {"xbox"})                                # data from before `devices`
 
     def test_a_family_counts_a_game_once(self):

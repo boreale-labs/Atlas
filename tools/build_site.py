@@ -520,6 +520,7 @@ def strings(catalog: dict, language: str, summary: dict) -> str:
     body["_platforms"] = {k: summary[k]["shards"] for k in summary}
     body["_all"] = len(summary) > 1       # x/all/lists.json: the first page of all the platforms
     body["_names"] = platform_names(catalog)
+    body["_partial"] = sorted(platforms.PARTIAL & set(summary))
     body["_families"] = {family: {"name": title, "ids": ids} for family, title, ids in families(catalog)}
     return json.dumps(body, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 

@@ -43,7 +43,7 @@ curl -s https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/pop
 
 Not every platform has every file, and the largest ones (Steam, GOG, `links.json`) are on another branch: [addresses and fields](docs/data-files.md). Each file has a JSON Schema. Every Monday's files are also kept as [a release](https://github.com/boreale-labs/Atlas/releases/latest), with attestations.
 
-**Platforms**: Nintendo Switch, Steam, GOG, Xbox and Microsoft Store, 3DS, Switch 2, Xbox One, Xbox Series X|S, PS4, PS5, and older machines from the NES to the Dreamcast (`platforms.json`).
+**Platforms**: Nintendo Switch, Steam, GOG, Xbox and Microsoft Store (with the Game Pass and EA Play), Ubisoft Connect and Battle.net (partial lists), 3DS, Switch 2, Xbox One, Xbox Series X|S, PS4, PS5, and older machines from the NES to the Dreamcast (`platforms.json`).
 
 ## How it is built
 

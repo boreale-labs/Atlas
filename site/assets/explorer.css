@@ -726,6 +726,7 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 .stage-dot::before { content: ""; position: absolute; inset: 11px; border-radius: 50%; border: 1px solid var(--snow); }
 .stage-dot[aria-current="true"]::before { background: var(--snow); }
 .stage-dot:focus-visible { outline: 2px solid var(--snow); outline-offset: 3px; }
+.partial { margin: 0 0 14px; max-width: 72ch; }
 .today { margin: 0 0 14px; padding: 12px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--night-line)); background: color-mix(in srgb, var(--gold) 12%, var(--night)); font-weight: 600; }
 /* The first of a ranking in cards is drawn large. */
 @media (min-width: 640px) {

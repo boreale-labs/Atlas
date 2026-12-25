@@ -21,7 +21,7 @@ LEAST = 3                     # fewer reviews make no average
 MACHINES = {
     "switch": {"Q19610114"}, "ps4": {"Q5014725"}, "ps5": {"Q63184502"}, "switch2": {"Q122761124"},
     "xboxone": {"Q13361286"}, "xboxseries": {"Q98973368"}, "xbox": {"Q13361286", "Q98973368"},
-    "steam": {"Q1406"}, "gog": {"Q1406"},      # Windows
+    "steam": {"Q1406"}, "gog": {"Q1406"}, "ubisoft": {"Q1406"}, "battlenet": {"Q1406"},      # Windows
 }
 SOURCE = "wikidata/critics.json"
 QUERY = """

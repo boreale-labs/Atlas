@@ -130,7 +130,7 @@ def machines_of(src, name="playstation", machines=None):
     out = {}
     for pid, (item, prefix) in machines.items():
         named = releases(dates, item)
-        slug = registry[pid]["igdb"]
+        slug = registry[pid].get("igdb")
         days = {g: d[slug] for g, d in igdb_days.items() if slug in d} | named
         mine = {}
         for game, g in found.items():

@@ -14,19 +14,21 @@ is kept and said (common.publish_source).
     (every store's ids), retro (P400), retro-<kind> and retro-dates (P577), playstation (the
     PS4's and PS5's games, P400), playstation-<kind> (their series,
     developers, publishers, genres, modes) and playstation-dates (P577), the same for the
-    Switch 2, Xbox One and Xbox Series X|S (consoles…), 3ds
+    Switch 2, Xbox One and Xbox Series X|S (consoles…) and for Ubisoft Connect and
+    Battle.net (pcstores…), 3ds
     (the 3DS's games' Japanese labels, English aliases, dates and GameTDB
     codes, for tools/n3ds.py's match);
   - daily: switch-pages (the best known Switch games' pages in LANGS).
 - titledb (weekly): blawar/titledb's US, GB and JP lists, by titledb's key.
 - steam-store (weekly): apps.json (GetItems, by app id), tags.json,
-  most-played.json.
+  most-played.json, accounts.json (the account the pages of Ubisoft's and
+  Blizzard's games ask for, tools/pcstores.py).
 - steamspy (weekly): apps.json, its owners and players by app id.
 - steam-achievements (weekly): apps.json, how many players have each achievement of the best known Steam games,
   as [count, mean percent, rare count] by app id.
 - gog (weekly): catalog/US.json, the catalog's products by product id in its
   trending order; contents.json, what each pack is made of.
-- msstore (weekly): products.json, gamepass.json and contents.json (what its bundles are made of).
+- msstore (weekly): products.json, gamepass.json, eaplay.json and contents.json (what its bundles are made of).
 - igdb (weekly, with its keys): games.json and popularity.json, IGDB's records
   of the Switch's games; others.json, of every other platform's games
   Wikidata links to IGDB (tools/igdb.py); visits (daily): visits.json, how much more each game is
@@ -61,6 +63,7 @@ import igdb
 import pageviews
 import links
 import n3ds
+import pcstores
 import playstation
 import retro
 import steam
@@ -108,6 +111,10 @@ def wikidata_weekly():
     for kind in playstation.KINDS:
         out.append((f"{consoles.NAME}-{kind}", lambda kind=kind: common.sparql(consoles.query(kind))))
     out.append((f"{consoles.NAME}-dates", lambda: common.sparql(consoles.DATES)))
+    out.append((pcstores.NAME, lambda: pcstores.rows(pcstores.GAMES)))
+    for kind in playstation.KINDS:
+        out.append((f"{pcstores.NAME}-{kind}", lambda kind=kind: pcstores.rows(pcstores.query(kind))))
+    out.append((f"{pcstores.NAME}-dates", lambda: pcstores.rows(pcstores.DATES)))
     out.append(("3ds", lambda: common.sparql(n3ds.EXTRA)))
     out += wdfacts.queries()
     return out
@@ -280,6 +287,36 @@ def collect_steam_store(what, out_dir, previous_dir, fresh, today, report):
     common.publish_source(out_dir, f"{base}/most-played.json", payload(
         "steam-store", today, store + ": ISteamChartsService/GetMostPlayedGames", terms, items=played),
         previous_dir, report)
+    last = (common.source(f"{base}/accounts.json", previous_dir) or {}).get("games") or {} if previous_dir else {}
+    common.publish_source(out_dir, f"{base}/accounts.json", payload(
+        "steam-store", today, "Steam's store (store.steampowered.com): appdetails, the account a game asks for", terms,
+        games=steam_accounts(items, last, today.toordinal() // 7, fetch)), previous_dir, report)
+
+
+STEAM_PAGE = "https://store.steampowered.com/api/appdetails?appids={}&filters=basic&l=english"
+ACCOUNTS_EVERY = 4        # weeks between two readings of a game's page
+
+
+def steam_accounts(apps, last, turn, fetch):
+    """{app: the account its page on Steam asks for, "" for none} of the games tools/pcstores.py reads them of: a request
+    a game. It hardly ever changes: `last` (the last run's answers) stands, a quarter of them asked again each week
+    (`turn`), as it does for a game Steam does not answer for."""
+    answers = {}
+    for app in pcstores.asked(apps):
+        if app in last and (zlib.crc32(app.encode()) + turn) % ACCOUNTS_EVERY:
+            answers[app] = last[app]
+            continue
+        try:
+            body = ((fetch(STEAM_PAGE.format(app)) or {}).get(app) or {}).get("data")
+        except (urllib.error.URLError, OSError, ValueError, AttributeError) as e:
+            print(f"steam-store: {app}'s page: {e}", file=sys.stderr)
+            body = None
+        if isinstance(body, dict):
+            answers[app] = str(body.get("ext_user_account_notice") or "")[:200]
+        elif app in last:
+            answers[app] = last[app]
+    print(f"steam-store: the account asked for by {sum(map(bool, answers.values()))} games of {len(answers)} read", file=sys.stderr)
+    return answers
 
 
 def keep_answers(answers, last, apps):
@@ -477,9 +514,13 @@ def collect_msstore(what, out_dir, previous_dir, fresh, today, report):
     rows = common.bindings(common.source(f"{common.SOURCES}/wikidata/xbox.json", *fresh).get("rows") or [])
     known = build.games(rows, ident=xbox.big_id)
     gamepass = xbox.read_gamepass(fetch)
-    found = xbox.read_products(set(known) | set(gamepass), "US", fetch)
+    eaplay = xbox.read_gamepass(fetch, xbox.EAPLAY_LISTS, "EA Play")
+    found = xbox.read_products({*known, *gamepass, *eaplay}, "US", fetch)
     common.publish_source(out_dir, f"{base}/gamepass.json", payload(
         "msstore", today, "Game Pass's lists (catalog.gamepass.com: console, PC)", terms, games=gamepass),
+        previous_dir, report)
+    common.publish_source(out_dir, f"{base}/eaplay.json", payload(
+        "msstore", today, "EA Play's lists (catalog.gamepass.com: console, PC)", terms, games=eaplay),
         previous_dir, report)
     common.publish_source(out_dir, f"{base}/products.json", payload(
         "msstore", today, store, terms, country="US",
@@ -572,7 +613,8 @@ def monthly_wanted(fresh, previous_dir):
     src = lambda name: common.source(f"{common.SOURCES}/{name}", *fresh, previous_dir)   # noqa: E731
     wanted = []
     for known in (build.views_known(src), steam.views_known(src), gog.views_known(src), xbox.views_known(src),
-                  retro_.views_known(src), playstation.views_known(src), consoles.views_known(src)):
+                  retro_.views_known(src), playstation.views_known(src), consoles.views_known(src),
+                  pcstores.views_known(src)):
         for article in build.best_articles(known):
             if article not in wanted:
                 wanted.append(article)

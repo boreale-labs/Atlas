@@ -13,11 +13,12 @@
     those it only runs on through their compatibility (compatible), whether it runs on a PC, an Xbox or
     both (devices), as the store says;
   - platforms/xbox/gamepass.json: the games in the Game Pass, ["console", "pc"];
+  - platforms/xbox/eaplay.json: those in EA Play, the same way;
   - platforms/xbox/upcoming.json and platforms/xbox/similar.json;
   - platforms/xbox/relations.json: the bundles that are an edition of a game or several games (tools/relations.py).
 
 The games are those Wikidata gives a Microsoft Store id (some 6,500) and the
-Game Pass's (its public lists, console and PC); the Microsoft Store's
+Game Pass's and EA Play's (their public lists, console and PC); the Microsoft Store's
 catalog (displaycatalog.mp.microsoft.com, no key) says which are games and
 gives the rest, 200 a request.
 
@@ -44,6 +45,8 @@ LAUNCH = 20131122       # the Xbox One's: a date before is another machine's
 PRODUCTS = ("https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={ids}&market={country}"
             "&languages=en-us&fieldsTemplate=details")
 GAMEPASS = "https://catalog.gamepass.com/sigls/v2?id={list}&language=en-us&market=US"
+# EA Play's lists are served beside the Game Pass's: the games of EA's own subscription, on the console and on the PC.
+EAPLAY_LISTS = {"console": "b8900d09-a491-44cc-916e-32b5acae621b", "pc": "1d33fbb9-b895-4732-a8ca-a55c8b99fa2c"}
 GAMEPASS_LISTS = {"console": "f6f1f99f-9b49-4ccd-b3bf-4d9767a77f5e", "pc": "fdd9e2a7-0fee-49f6-ad69-4354098401ff"}
 # The generations as the store names them, by Atlas' folder (tools/consoles.py). An Xbox 360's or first Xbox's game
 # is one of ConsoleGen8 too, since it runs there: its package's family says what it is.
@@ -157,19 +160,19 @@ def generations(product):
     return sorted(made), sorted(runs - made)
 
 
-def devices(product, gamepass=()):
+def devices(product, lists=()):
     """["pc", "xbox"], or the one of them the product runs on: what its packages ask for, the Xbox it is made for, the
-    Game Pass's list it is in. Empty when the store says none (a phone's game, one not out yet)."""
+    lists of the Game Pass or EA Play it is in ("console", "pc"). Empty when the store says none (a phone's game, one not out yet)."""
     asked = set((product.get("Properties") or {}).get("Platforms") or ())
     out = {name for name, wanted in DEVICES.items() if asked & wanted}
-    if any(generations(product)) or "console" in gamepass:
+    if any(generations(product)) or "console" in lists:
         out.add("xbox")
-    if "pc" in gamepass:
+    if "pc" in lists:
         out.add("pc")
     return sorted(out)
 
 
-def entry(product, qid=None, gamepass=()):
+def entry(product, qid=None, gamepass=(), eaplay=()):
     local = (product.get("LocalizedProperties") or [{}])[0]
     out = {"name": (local.get("ProductTitle") or "")[:200]}
     if qid:
@@ -180,12 +183,14 @@ def entry(product, qid=None, gamepass=()):
     if is_older(product):
         out.pop("release", None)        # the day it began to run on the Xbox One is no release
     made, runs = generations(product)
-    out.update({k: v for k, v in (("consoles", made), ("compatible", runs), ("devices", devices(product, gamepass))) if v})
+    out.update({k: v for k, v in (("consoles", made), ("compatible", runs), ("devices", devices(product, {*gamepass, *eaplay}))) if v})
     r = rating(product)
     if r:
         out["rating"] = r
     if gamepass:
         out["gamepass"] = sorted(gamepass)
+    if eaplay:
+        out["eaplay"] = sorted(eaplay)
 
     def named(kind, name):
         name = (name or "").strip()
@@ -198,14 +203,14 @@ def entry(product, qid=None, gamepass=()):
     return out
 
 
-def read_gamepass(fetch):
-    """{bigId: ["console", "pc"]} of the Game Pass's public lists."""
+def read_gamepass(fetch, lists=None, called="Game Pass"):
+    """{bigId: ["console", "pc"]} of the Game Pass's public lists (or of `lists`, EAPLAY_LISTS)."""
     out = {}
-    for name, sigl in GAMEPASS_LISTS.items():
+    for name, sigl in (lists or GAMEPASS_LISTS).items():
         try:
             body = fetch(GAMEPASS.format(list=sigl)) or []
         except (urllib.error.URLError, OSError, ValueError) as e:
-            print(f"xbox: Game Pass {name}: {e}", file=sys.stderr)
+            print(f"xbox: {called} {name}: {e}", file=sys.stderr)
             continue
         for row in body:
             pid = big_id((row or {}).get("id"))
@@ -246,7 +251,9 @@ def known_of(src):
 
 
 def store_games(src, rows, known):
-    """{bigId: games.json entry} of the products collected that are games."""
+    """(the Game Pass's lists, {bigId: games.json entry} of the products collected that are games). EA Play's product
+    of a game for the PC is not a second entry of it: the console's says `eaplay: ["console", "pc"]` (tools/eaplay.py)."""
+    import eaplay
     qids = {}
     for b in rows:
         pid = big_id(b["tid"]["value"])
@@ -254,8 +261,13 @@ def store_games(src, rows, known):
             qids[pid] = b["item"]["value"].rsplit("/", 1)[-1]
     gamepass = src("msstore/gamepass.json").get("games") or {}
     found = src("msstore/products.json").get("games") or {}
-    return gamepass, {pid: entry(p, qids.get(pid), gamepass.get(pid, ())) for pid, p in found.items()
-                      if p.get("ProductKind") == "Game" and (pid in known or pid in gamepass)}
+    lists = src("msstore/eaplay.json").get("games") or {}
+    pairs = eaplay.twins(found, lists, {*known, *gamepass})
+    where = {pid: set(names) for pid, names in lists.items() if pid not in pairs}
+    for pid, twin in pairs.items():
+        where.setdefault(twin, set()).update(lists[pid])
+    return gamepass, {pid: entry(p, qids.get(pid), gamepass.get(pid, ()), where.get(pid, ())) for pid, p in found.items()
+                      if p.get("ProductKind") == "Game" and pid not in pairs and (pid in known or pid in gamepass or pid in lists)}
 
 
 def views_known(src):
@@ -270,8 +282,8 @@ def catalog(src, out_dir, previous_dir, today):
     rows, known = known_of(src)
     gamepass, games = store_games(src, rows, known)
     print(f"xbox: IGDB's traits or rating for {igdb.complete(games, igdb.others(src))} games", file=sys.stderr)
-    print(f"xbox: {len(games)} games, {sum(1 for g in games.values() if 'gamepass' in g)} in the Game Pass",
-          file=sys.stderr)
+    print(f"xbox: {len(games)} games, {sum(1 for g in games.values() if 'gamepass' in g)} in the Game Pass, "
+          f"{sum(1 for g in games.values() if 'eaplay' in g)} in EA Play", file=sys.stderr)
     scores = critics.of(critics.read(src, XBOX), {pid: g["qid"] for pid, g in games.items() if g.get("qid")})
     print(f"xbox: {critics.attach(games, scores)} games with critics' scores", file=sys.stderr)
     starts, end = build.months(today)
@@ -287,10 +299,13 @@ def catalog(src, out_dir, previous_dir, today):
         return {"platform": XBOX, "generated": today.isoformat(), **extra, "schema": common.SCHEMA, "source": source,
                 "games": entries}
     common.publish(out_dir, f"platforms/{XBOX}/games.json", payload(
-        "Microsoft Store's catalog (displaycatalog), Game Pass lists, Wikidata (P5885, P444)", dict(sorted(games.items()))),
+        "Microsoft Store's catalog (displaycatalog), Game Pass and EA Play lists, Wikidata (P5885, P444)", dict(sorted(games.items()))),
         previous_dir, report)
     common.publish(out_dir, f"platforms/{XBOX}/gamepass.json", payload(
         "Game Pass's lists (console, PC)", {pid: gamepass[pid] for pid in sorted(gamepass) if pid in games}),
+        previous_dir, report)
+    common.publish(out_dir, f"platforms/{XBOX}/eaplay.json", payload(
+        "EA Play's lists (console, PC)", {pid: g["eaplay"] for pid, g in sorted(games.items()) if "eaplay" in g}),
         previous_dir, report)
     common.publish(out_dir, f"platforms/{XBOX}/popular.json", payload(
         "Wikidata (P5885, sitelinks, P444 with P7887), Wikimedia pageviews (en.wikipedia), the store's ratings, "

@@ -5,7 +5,8 @@ when Aurore runs there.
 
 The ids are Aurore's where the two meet (switch, 3ds, psv, ps4, ios,
 android), a store's name for a store (steam, gog, xbox: the Microsoft
-Store's games, Xbox and PC), and a machine's short name for the others
+Store's games, Xbox and PC; ubisoft and battlenet, by
+Wikidata item, tools/pcstores.py), and a machine's short name for the others
 (the retro ones, a folder a machine, from Wikidata's P400). Each has its
 kind: store, console (a machine with a folder of its own but no store's
 data: the 3DS, whose eShop closed, from Nlib API and Wikidata; the PS4 and
@@ -29,7 +30,11 @@ STORES = [
     ("steam", "Steam", "Q337535", "win", None, "store"),
     ("gog", "GOG", None, "win", None, "store"),
     ("xbox", "Xbox and Microsoft Store", None, None, None, "store"),
+    ("ubisoft", "Ubisoft Connect", "Q94582474", None, None, "store"),
+    ("battlenet", "Battle.net", "Q725130", None, None, "store"),
 ]
+# The stores whose list is known not to be whole: nobody publishes theirs, and Atlas does not ask them (tools/pcstores.py).
+PARTIAL = {"ubisoft", "battlenet"}
 # Machines with files of their own but no store's data: the 3DS (tools/n3ds.py), the
 # PS4 and the PS5 (tools/playstation.py: Wikidata alone, nothing of the PlayStation Store), the
 # Switch 2 and the two last Xbox (tools/consoles.py), whose games `switch` (title ids) and `xbox`
@@ -85,13 +90,14 @@ RETRO = [
     ("dos", "MS-DOS", "Q47604", None, None),
 ]
 # Shops that are no folder: what the explorer (tools/sky.py) knows of them comes from elsewhere. Epic's games are
-# links.json's; the Microsoft Store's that run on a PC are platforms/xbox/'s, by their `devices`.
-SHOPS = [("epic", "Epic Games"), ("msstore", "Microsoft Store (PC)")]
+# links.json's; the Microsoft Store's that run on a PC are platforms/xbox/'s, by their `devices`, and EA Play's (a
+# subscription, its games of the PC) by their `eaplay`.
+SHOPS = [("epic", "Epic Games"), ("msstore", "Microsoft Store (PC)"), ("eaplay", "EA Play (PC)")]
 # The families, as (id, name, platforms and shops): a name that starts with x_ is a key of the site's catalogs, the
 # others are brands. The last holds the machines of no family: a
 # heading, not a choice.
 FAMILIES = [
-    ("pc", "PC", ["steam", "epic", "gog", "msstore", "dos"]),
+    ("pc", "PC", ["steam", "epic", "gog", "msstore", "eaplay", "ubisoft", "battlenet", "dos"]),
     ("nintendo", "Nintendo", ["switch2", "switch", "3ds", "nds", "gba", "gbc", "gb", "wiiu", "wii", "gamecube", "n64", "snes", "nes", "fds"]),
     ("playstation", "PlayStation", ["ps5", "ps4", "ps3", "ps2", "ps1", "psv", "psp"]),
     ("xbox", "Xbox", ["xboxseries", "xboxone", "xbox", "xbox360", "xbox-og"]),
@@ -117,6 +123,8 @@ def registry(today=None):
     for pid, name, qid, igdb, aurore, kind in STORES + CONSOLES + [r + ("retro",) for r in RETRO]:
         entries[pid] = {k: v for k, v in (("name", name), ("qid", qid), ("igdb", igdb), ("aurore", aurore),
                                           ("kind", kind), ("family", family.get(pid))) if v}
+        if pid in PARTIAL:
+            entries[pid]["partial"] = True
     return {"schema": common.SCHEMA, "generated": (today or datetime.date.today()).isoformat(),
             "source": "Atlas (Wikidata items, IGDB platforms, Aurore's ids)", "platforms": entries}
 
