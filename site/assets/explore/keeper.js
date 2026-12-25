@@ -1,5 +1,6 @@
 // A game's place in the visitor's library, on its sheet: one button that says it (wanted, owned, being played, finished)
 // and the dialog where it is chosen, with the platforms the game is owned on.
+import { keptNote } from "./bridge.js";
 import { el, icon, t } from "./core.js";
 import { keysOf, picRefOf, sheetKey, whileThere } from "./favs.js";
 import { STATES, askToKeep, gameOf, setGame } from "./library.js";
@@ -53,7 +54,7 @@ export function keeper(m, es) {
       }, p)))] : [];
       const out = s ? el("button", { type: "button", class: "lib-out", text: t("x_lib_remove") }) : null;
       if (out) out.addEventListener("click", () => { set({ s: null, on: null }); box.close(); });
-      body.replaceChildren(el("div", { class: "lib-states" }, ...states), ...where, ...[el("p", { class: "dim", text: t("x_fav_note") }), out].filter(Boolean));
+      body.replaceChildren(el("div", { class: "lib-states" }, ...states), ...where, ...[el("p", { class: "dim", text: keptNote() }), out].filter(Boolean));
       if (focus) body.querySelector(`[data-key="${focus}"]`)?.focus();
     };
     show("");

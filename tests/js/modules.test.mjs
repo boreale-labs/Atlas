@@ -53,3 +53,15 @@ test("the releases: the week asked, the platforms and the genre, how many each p
   const per = perPlace(all, [["family:pc", ["steam", "gog"]], ["steam.switch", ["steam", "switch"]]]);
   assert.deepEqual([...per].sort(), [["family:pc", 1], ["gog", 1], ["steam", 1], ["steam.switch", 2], ["switch", 2]]);
 });
+
+test("my devices: only the Bridge's page that was opened is heard, and only what it may say", async () => {
+  const { devicesMessage } = await import(pathToFileURL(`${DIR}devices.js`).href);
+  const page = {}, state = "n5Yw0Kq2Zr8Tb1Lx7cVd3f", url = "https://bridge.example.org", now = { url, page, state };
+  const data = { schema: 1, lantern: "site-list", state, step: "kept", token: null, past: [], list: null };
+  const read = (more = {}, event = {}) => devicesMessage({ origin: url, source: page, data: { ...data, ...more }, ...event }, now);
+  assert.deepEqual(read(), { step: "kept", token: null, past: [], list: null });
+  assert.deepEqual(read({ token: "b", past: ["a", 5], list: { schema: 9 }, later: 1 }), { step: "kept", token: "b", past: ["a"], list: { schema: 9 } });
+  assert.deepEqual(read({ step: "done", token: "c" }), { step: "done", token: "c" });
+  for (const more of [{ schema: 2 }, { lantern: "titles" }, { state: "x" }, { step: "keep" }, { token: 5 }, { token: "" }, { list: [] }, { list: "x" }, { step: "done", token: null }]) assert.equal(read(more), null, JSON.stringify(more));
+  for (const event of [{ origin: "https://other.example.org" }, { source: {} }, { source: null }, { data: null }]) assert.equal(read({}, event), null, JSON.stringify(event));
+});

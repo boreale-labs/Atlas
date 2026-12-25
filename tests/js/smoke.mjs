@@ -617,6 +617,77 @@ try {
     await own.context().close();
   }
 
+  // The same games on two devices, by the visitor's own Bridge (its page made up here, docs/site-lists.md of lantern-bridge):
+  // nothing goes there before the press; both changed the list, and end with the same one; a page closed says so.
+  const shelf = { list: null, version: 0 }, answers = { value: true };
+  const device = async (viewport, games) => {
+    const own = await (await browser.newContext({ viewport, bypassCSP: true, reducedMotion: "reduce" })).newPage(), asked = [];
+    watch(own, `devices ${viewport.width}`);
+    own.on("request", (r) => asked.push(r.url()));
+    await own.context().route("https://bridge.example.org/**", (route) => {
+      const url = new URL(route.request().url()), q = url.searchParams;
+      if (url.pathname === "/keep") { shelf.list = route.request().postDataJSON(); return route.fulfill({ body: `v${++shelf.version}` }); }
+      const past = Array.from({ length: Math.max(0, shelf.version - 1) }, (_, i) => `v${shelf.version - 1 - i}`);
+      const talk = { schema: 1, lantern: "site-list", state: q.get("state") }, to = JSON.stringify(q.get("origin"));
+      return route.fulfill({ contentType: "text/html", body: !answers.value || url.pathname !== "/account/site-list/open" ? "<script>close();</script>" : `<script>
+        addEventListener("message", async ({ data }) => {
+          if (data.step !== "keep" || data.token !== ${JSON.stringify(shelf.version ? `v${shelf.version}` : null)}) return;
+          const token = await (await fetch("/keep", { method: "POST", body: JSON.stringify(data.list) })).text();
+          opener.postMessage({ ...${JSON.stringify(talk)}, step: "done", token }, ${to}); close();
+        });
+        opener.postMessage(${JSON.stringify({ ...talk, step: "kept", token: shelf.version ? `v${shelf.version}` : null, past, list: shelf.list })}, ${to});
+      </script>` });
+    });
+    await own.goto(`${SITE}/explore/#all/favorites`, { waitUntil: "networkidle" });
+    if (games.length) await own.evaluate((list) => localStorage.setItem("atlas-library", JSON.stringify({ schema: 1, games: list, lists: [], copy: { n: 0 } })), games);
+    await own.reload({ waitUntil: "networkidle" });
+    const button = own.locator("#ks-acts button").filter({ hasText: /my devices/i }), said = own.locator(".lib-devices .said");
+    const mine = () => own.evaluate(() => Object.fromEntries(JSON.parse(localStorage.getItem("atlas-library")).games.map((g) => [g.k, g.s])));
+    const share = async () => { await button.click(); await own.locator(".lib-devices .go").click(); await own.locator(".toast").waitFor(); await own.locator(".lib-box").waitFor({ state: "detached" }); };
+    const change = (edit) => own.evaluate(`(() => { const doc = JSON.parse(localStorage.getItem("atlas-library")); doc.games = (${edit})(doc.games); localStorage.setItem("atlas-library", JSON.stringify(doc)); })()`).then(() => own.reload({ waitUntil: "networkidle" }));
+    const clean = async (what) => {
+      await own.locator(".lib-devices .go").waitFor();
+      await own.evaluate(AXE);
+      assert.deepEqual(await own.evaluate((tags) => window.axe.run(".lib-box", { runOnly: tags }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes[0].target}`)), AXE_TAGS), [], `axe ${viewport.width}px ${what}`);
+      assert.ok(await own.evaluate(() => { const b = document.querySelector(".lib-body"); return b.scrollWidth <= b.clientWidth; }), `${what}: no wider than ${viewport.width}`);
+    };
+    await button.click();
+    await clean("the Bridge's address, asked");
+    await own.locator(".lib-devices input").fill("bridge.example.org");
+    await own.keyboard.press("Enter");
+    await clean("the Bridge, never shared with");
+    assert.ok(!asked.some((u) => u.includes("bridge.example.org")), "nothing is asked of the Bridge before the press");
+    return { own, share, mine, change, clean, said, button };
+  };
+  const steam = (id, s) => ({ k: `steam/${id}`, name: `Game ${id}`, s, on: ["steam"] });
+  const desk = await device({ width: 1280, height: 900 }, [steam(620, "owned"), steam(400, "owned")]);
+  answers.value = false;
+  await desk.own.locator(".lib-devices .go").click();
+  await desk.own.waitForFunction(() => /closed/.test(document.querySelector(".lib-devices .said").textContent));
+  assert.equal(shelf.version, 0, "a page closed keeps nothing");
+  answers.value = true;
+  await desk.own.keyboard.press("Escape");
+  await desk.share();
+  assert.deepEqual(shelf.list.games.map((g) => [g.key, g.status]), [["steam/620", "owned"], ["steam/400", "owned"]]);
+  const pocket = await device({ width: 320, height: 640 }, []);
+  await pocket.own.keyboard.press("Escape");
+  await pocket.share();
+  assert.deepEqual(await pocket.mine(), { "steam/620": "owned", "steam/400": "owned" }, "a device without a game takes them all");
+  await pocket.change('(games) => games.filter((g) => g.k !== "steam/400")');
+  await desk.change('(games) => games.map((g) => (g.k === "steam/620" ? { ...g, s: "finished" } : g))');
+  await pocket.button.click();
+  await pocket.clean("the Bridge, changes since");
+  await pocket.own.keyboard.press("Escape");
+  await pocket.share();
+  await desk.share();
+  assert.deepEqual(await desk.mine(), { "steam/620": "finished" }, "a game taken off on the phone goes from here, what was changed here stays");
+  await pocket.share();
+  assert.deepEqual(await pocket.mine(), { "steam/620": "finished" });
+  await pocket.own.locator(".toast button").click();
+  assert.deepEqual(await pocket.mine(), { "steam/620": "owned" }, "undone");
+  assert.ok(!pocket.own.url().includes("bridge"), "the Bridge is in no address");
+  for (const d of [desk, pocket]) await d.own.context().close();
+
   await page.locator("#x-results li.fav-item button, #x-results li.fav-item .remove").first().click();
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("atlas-library")).games.length), 0, "the favourite is removed");
 } finally {

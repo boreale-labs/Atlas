@@ -1,4 +1,5 @@
 // The favourites view: the lists, the share link, the image, the comparison.
+import { keptNote } from "./bridge.js";
 import { openBring } from "./bring.js";
 import { leaveBrowse } from "./browse.js";
 import { toast } from "./chrome.js";
@@ -94,7 +95,7 @@ export async function favoritesView(query) {
     return el("li", { class: "fav-item" }, box, el("a", { href: favHref(f.k) }, cover(tileOrigins(kind, ref, picOf(f)), () => namedCover(ref, f.name || ref)), nameOf(ref, f.name)), move, drop);
   });
   sync();
-  results.replaceChildren(tabs, el("li", { class: "fav-bar" }, el("span", { class: "dim", text: t("x_fav_note") }), el("span", { class: "fav-actions" }, delList(), bring, shareBtn, imageBtn, compare)), ...items);
+  results.replaceChildren(tabs, el("li", { class: "fav-bar" }, el("span", { class: "dim", text: keptNote() }), el("span", { class: "fav-actions" }, delList(), bring, shareBtn, imageBtn, compare)), ...items);
   setStatus(`${t("x_favorites")} · ${num(list.length)}`);
 }
 
