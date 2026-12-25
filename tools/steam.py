@@ -96,10 +96,11 @@ def request(apps, country="US"):
     return ITEMS.format(urllib.parse.quote(json.dumps(body, separators=(",", ":"))))
 
 
-def read_items(apps, fetch, country="US", sleep=time.sleep):
+def read_items(apps, fetch, country="US", sleep=time.sleep, refused=None):
     """{app id: GetItems' item} of the apps it knows. A request that fails
     is asked once more after the others (the store refuses a burst for a
-    minute or so), then left out."""
+    minute or so), then left out: its apps are added to `refused`, for the
+    caller to know them from the ones the store does not have."""
     apps = sorted(apps, key=int)
     out, failed = {}, []
     for again in (False, True):
@@ -120,6 +121,8 @@ def read_items(apps, fetch, country="US", sleep=time.sleep):
             sleep(PAUSE)
         if not failed:
             break
+    if refused is not None:
+        refused.extend(app for i in failed for app in apps[i:i + BATCH])
     print(f"steam: {len(out)} of {len(apps)} apps known to the store ({len(failed)} requests failed)", file=sys.stderr)
     return out
 

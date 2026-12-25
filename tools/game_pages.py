@@ -596,7 +596,7 @@ def build(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, paged: di
     gone = [q for q in given if q not in paged]
     write(os.path.join(out_dir, "g", "given.json"), {"schema": GIVEN_SCHEMA, "games": sorted({*paged, *gone}, key=lambda q: int(q[1:]))})
     if gone:
-        print(f"::warning::game_pages: {len(gone)} games that had a page are in no source any more: {', '.join(gone[:20])}")
+        print(f"::warning::game_pages: {len(gone)} games that had a page have no sheet in this data, and none now: {', '.join(gone[:20])}")
     for language, catalog in catalogs.items():
         write(os.path.join(out_dir, "g", "i18n", f"{folder(language).rstrip('/') or 'en-US'}.json"),
               {k: v for k, v in catalog.items() if k in TEXTS or k.startswith("x_g_")})
