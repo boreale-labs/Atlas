@@ -581,7 +581,7 @@
   "x_quiz_tie": "平手：各 {n} 分。",
   "x_quiz_new": "換一個測驗",
   "x_quiz_today": "今日測驗",
-  "x_quiz_private": "連結裡只有這些遊戲和你的得分。不會向 Atlas 傳送任何內容。",
+  "x_quiz_private": "連結裡只有這些遊戲和你的得分。兩者都不會傳送給 Atlas。",
   "x_quiz_bad": "無法讀取這個測驗連結。換一個測驗試試。",
   "x_clue_genres": "類型",
   "x_clue_year": "發售",

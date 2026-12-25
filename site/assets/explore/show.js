@@ -49,6 +49,7 @@ $("x-save").addEventListener("click", () => {
 });
 $("x-random").addEventListener("click", async () => {
   if (!(B && V && V.ids.length)) return;
+  window.borealeCount?.("random", "browse");
   const b = B, [one, ...others] = Array.from({ length: 14 }, () => V.ids[Math.floor(Math.random() * V.ids.length)]);
   try { await b.names([one, ...others]); } catch (e) { setStatus(t("x_error")); return; }
   roulette(others.map(b.nameOf), b.nameOf(one), () => go(b.hrefOf(one)));
@@ -96,6 +97,8 @@ export async function render() {
   if (!onSky) home.hidden = true;
   tipBox.hidden = true;
   rtools.hidden = !["browse", "browseall", "search", "searchall"].includes(view);
+  // Each screen counts as a page: an address that changes after its "#" is not seen by the tracker (atlasSeen(), site.js).
+  window.umami?.track();
   try {
     if (onSky) skyView(query, place);
     else if (view === "browse" || view === "browseall") await browse(view === "browse" ? platform : "all", query);
@@ -131,6 +134,7 @@ function syncLayout() {
 }
 layout.addEventListener("click", () => {
   setCards(!cards);
+  window.borealeCount?.("layout", cards ? "cards" : "list");
   try { localStorage.setItem("atlas-cards", cards ? "1" : "0"); } catch (e) { /* not kept */ }
   syncLayout();
   show();

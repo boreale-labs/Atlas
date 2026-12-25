@@ -15,6 +15,7 @@ export function releaseButton(m, es) {
   const days = es.map(dayOn).filter(Boolean).map(isoOf).filter((d) => d >= nowDay()).sort();
   if (!days.length || es.some((e) => dayOn(e) && isoOf(dayOn(e)) < nowDay())) return null;
   const b = el("button", { type: "button", class: "fab", title: t("x_ics"), "aria-label": t("x_ics") }, icon("i-ui-calendar"));
+  b.dataset.audience = "calendar:game";
   b.addEventListener("click", () => saveIcs(m.name || m.id, [{ day: days[0], key: m.qid || m.id, name: m.name || m.id,
     url: m.page && m.qid ? addressOf("u", m.qid) : location.href }]));
   return b;
@@ -25,7 +26,7 @@ export function releaseButton(m, es) {
 const FEEDS = new Set(["steam", "gog", "xbox", "xboxone", "xboxseries", "ps4", "ps5", "switch", "switch2"]);
 export function followLink(platform) {
   const url = absolute(`${ROOT}calendar/${FEEDS.has(platform) ? platform : "all"}.ics`);
-  return el("a", { href: url.replace(/^https:/, "webcal:") }, icon("i-ui-calendar"), t("x_ics_follow"));
+  return el("a", { "data-audience": `calendar:${FEEDS.has(platform) ? platform : "all"}`, href: url.replace(/^https:/, "webcal:") }, icon("i-ui-calendar"), t("x_ics_follow"));
 }
 
 // Under the visitor's stars (`among`: their places in the sky's columns), when the day some of them come out is known.

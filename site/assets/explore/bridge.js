@@ -74,7 +74,7 @@ export function addressForm(old, done) {
   const wrong = el("p", { id: "g-bridge-wrong", class: "wrong", role: "alert" });
   const button = (key, press) => { const b = el("button", { type: "button", class: "quiet", text: t(key) }); b.addEventListener("click", press); return b; };
   const others = () => bridges().filter((b) => !old || b.url !== old.url);
-  const form = el("form", { novalidate: "" }, el("label", { for: "g-bridge-url", text: t("x_bridge_address") }), input, wrong,
+  const form = el("form", { novalidate: "", "data-audience": "private" }, el("label", { for: "g-bridge-url", text: t("x_bridge_address") }), input, wrong,
     el("p", { id: "g-bridge-help", class: "dim", text: `${t("x_bridge_kept")} ${t("x_bridge_old")}` }),
     el("div", { class: "acts" }, el("button", { type: "submit", class: "go", text: t("x_bridge_save") }),
       old ? button("x_bridge_cancel", done) : null, old ? button("x_bridge_forget", () => { keepBridges(others()); done(); }) : null));

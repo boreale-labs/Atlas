@@ -581,7 +581,7 @@
   "x_quiz_tie": "Unentschieden: je {n}.",
   "x_quiz_new": "Noch ein Quiz",
   "x_quiz_today": "Quiz des Tages",
-  "x_quiz_private": "Der Link enthält die Spiele und Ihr Ergebnis. An Atlas wird nichts gesendet.",
+  "x_quiz_private": "Der Link enthält die Spiele und Ihr Ergebnis. Beides wird nicht an Atlas gesendet.",
   "x_quiz_bad": "Dieser Quiz-Link ist nicht lesbar. Hier ist ein anderes Quiz.",
   "x_clue_genres": "Genres",
   "x_clue_year": "Erschienen",

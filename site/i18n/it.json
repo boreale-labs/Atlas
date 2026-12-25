@@ -581,7 +581,7 @@
   "x_quiz_tie": "Pareggio: {n} a testa.",
   "x_quiz_new": "Un altro quiz",
   "x_quiz_today": "Il quiz di oggi",
-  "x_quiz_private": "Il link contiene i giochi e il tuo punteggio. Ad Atlas non viene inviato nulla.",
+  "x_quiz_private": "Il link contiene i giochi e il tuo punteggio. Né gli uni né l'altro vengono inviati ad Atlas.",
   "x_quiz_bad": "Questo link del quiz non è leggibile. Ecco un altro quiz.",
   "x_clue_genres": "Generi",
   "x_clue_year": "Uscita",

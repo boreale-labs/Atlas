@@ -119,7 +119,7 @@ export function heart(m, es) {
 
 // The sheet's address, shared: the system's sheet where there is one (a phone), else copied; the button says so.
 export function share(m) {
-  const b = el("button", { type: "button", class: "share fab", "aria-label": t("x_share"), title: t("x_share") }, icon("i-ui-share-2"));
+  const b = el("button", { type: "button", class: "share fab", "data-audience": "share:game", "aria-label": t("x_share"), title: t("x_share") }, icon("i-ui-share-2"));
   let timer = 0;
   // A game with a page of its own (tools/game_pages.py) is shared by it: chats and social sites show its picture.
   const link = m.page && /^Q\d+$/.test(m.qid || "") ? new URL(`${ROOT}g/${m.qid}/`, location.href).href : "";

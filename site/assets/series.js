@@ -163,7 +163,7 @@ const fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCa
 function drawIndex(index, theirs) {
   const lines = index.series, folded = lines.map((l) => fold(l.name)), mine = node("section", { class: "se-mine", hidden: "" }), list = node("ul", { class: "se-cards" });
   const none = node("p", { class: "se-dim", role: "status" }), more = node("button", { type: "button", class: "button" }, say("x_more"));
-  const field = node("input", { type: "search", placeholder: say("x_se_find"), "aria-label": say("x_se_find"), autocomplete: "off", spellcheck: "false", enterkeyhint: "search" });
+  const field = node("input", { type: "search", "data-audience": "search", placeholder: say("x_se_find"), "aria-label": say("x_se_find"), autocomplete: "off", spellcheck: "false", enterkeyhint: "search" });
   const card = (l, done) => node("li", {}, node("a", { href: `${l.id}/` }, node("span", { class: "se-fan", "aria-hidden": "true" }, ...((l.covers || []).length ? l.covers.slice(0, 3).map((c) => picture(c, l.name, 120, 160)) : [plate(l.name)])),
     node("b", {}, l.name), node("small", {}, done ? say("x_se_done", { done: nf.format(done), n: nf.format(l.games) }) : [say("x_count", { n: nf.format(l.games) }), l.from ? [...new Set([l.from, l.to])].join("–") : ""].filter(Boolean).join(" · ")),
     done ? node("span", { class: "se-bar", "aria-hidden": "true" }, bar(done / l.games)) : null));
@@ -178,6 +178,7 @@ function drawIndex(index, theirs) {
     list.replaceChildren();
     shown = 0;
     none.textContent = found.length ? "" : say("x_se_none");
+    field.dataset.audienceFound = found.length;
     grow();
   };
   field.addEventListener("input", find);

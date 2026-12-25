@@ -59,6 +59,7 @@ function duelBox(pool, asked) {
     do { a = pool[Math.floor(Math.random() * pool.length)]; b = pool[Math.floor(Math.random() * pool.length)]; id = [a, b].sort().join("|"); } while (a === b || (id === last && pool.length > 2));
     last = id;
     const vote = (win, lose) => {
+      window.borealeCount?.("duel");        // that one was played, not who won
       const all = readRanks();
       for (const [i, won] of [[win, 1], [lose, 0]]) { const k = keyOfStar(i), v = all[k] || { w: 0, n: 0 }; all[k] = { ...v, name: nameAt(i), w: v.w + won, n: v.n + 1 }; }
       // Kept small: only the most played.

@@ -84,7 +84,11 @@ export async function pick(kind, button) {
   const bare = kind === "platform" && (state.place === "week" || state.place === "soon") && (state.genre || state.length);
   const line = (value, name, count, on, ico) => {
     const b = el("button", { type: "button", "aria-pressed": String(on), autofocus: on ? "" : null }, ico || null, el("span", { text: name }), count === null || count === undefined || bare ? null : el("small", { text: num(count) }));
-    b.addEventListener("click", () => { dialog.close(); mine.set(kind, value); });
+    b.addEventListener("click", () => {
+      window.borealeCount?.("filter", `${kind}=${kind === "years" && value ? yearOfDay(value[0]) : value || "all"}`);
+      dialog.close();
+      mine.set(kind, value);
+    });
     return el("li", {}, b);
   };
   if (kind === "years") {

@@ -110,6 +110,7 @@ function under() {
 
 /* ---- What is asked: the count, the words under it, the three buttons. */
 function sayCount(n) {
+  $("ks-q").dataset.audienceFound = n;     // for boreale-site's umami.js: a search that found nothing
   const title = $("ks-count");
   climb(n, started && MOTION.matches && atSky, (v) => { title.textContent = v ? countIn(state.place, v) : t(state.place === "mine" ? "x_place_mine" : "x_nothing"); });
 }

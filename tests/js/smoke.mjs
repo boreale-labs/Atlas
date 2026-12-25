@@ -399,7 +399,7 @@ try {
   await friend.locator(".q-dared").waitFor();
   const counted = await friend.evaluate(() => window.borealeSeen("event", { url: location.href, referrer: `${location.origin}/quiz/${location.hash}` }));
   assert.deepEqual([counted.url, counted.referrer], ["/fr/explore/#all/play", "/quiz/"], "the count is told the screen, not the quiz");
-  for (const [hash, screen] of [["#all/home?q=lamp", "#all/home"], ["#switch/browse?genres=lamp", "#switch/browse"], ["#game/Q1", "#game"], ["#xbox-og/stats", "#xbox-og/stats"], ["#all/releases?week=2026-11-02&platform=switch", "#all/releases"], ["#lamp", ""], ["", ""]]) {
+  for (const [hash, screen] of [["#all/home?q=lamp", "#all/home"], ["#switch/browse?genres=lamp", "#switch/browse"], ["#game/Q1?from=x", "#game/Q1"], ["#switch/game/0100ABCD00010000", "#switch/game/0100ABCD00010000"], ["#all/search/lamp", "#all/search"], ["#xbox-og/stats", "#xbox-og/stats"], ["#all/releases?week=2026-11-02&platform=switch", "#all/releases"], ["#lamp", ""], ["", ""]]) {
     await friend.evaluate((to) => history.replaceState(history.state, "", to || location.pathname), hash);
     assert.equal(await friend.evaluate(() => window.atlasSeen("event", { url: "/fr/explore/", referrer: "" }).url), `/fr/explore/${screen}`, `the count of ${hash}`);
   }

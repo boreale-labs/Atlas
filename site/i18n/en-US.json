@@ -581,7 +581,7 @@
   "x_quiz_tie": "A tie: {n} each.",
   "x_quiz_new": "Another quiz",
   "x_quiz_today": "Today's quiz",
-  "x_quiz_private": "The link holds the games and your score. Nothing is sent to Atlas.",
+  "x_quiz_private": "The link holds the games and your score. Neither is sent to Atlas.",
   "x_quiz_bad": "This quiz link cannot be read. Here is another quiz.",
   "x_clue_genres": "Genres",
   "x_clue_year": "Released",

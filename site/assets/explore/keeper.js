@@ -14,7 +14,7 @@ export const stateName = (s) => t(`x_lib_${s}`);
 // again when it closes.
 export function libraryBox(button, title, ...inside) {
   const close = el("button", { type: "button", class: "ks-close", "aria-label": t("x_close") }, icon("i-ui-x"));
-  const box = el("dialog", { class: "lib-box", "aria-label": title }, el("div", { class: "lib-head" }, el("h2", { text: title }), close), ...inside);
+  const box = el("dialog", { class: "lib-box", "data-audience": "private", "aria-label": title }, el("div", { class: "lib-head" }, el("h2", { text: title }), close), ...inside);
   close.addEventListener("click", () => box.close());
   box.addEventListener("click", (e) => { if (e.target === box) box.close(); });
   // Another view behind it (the way back, on a phone): it goes with the one it was about.

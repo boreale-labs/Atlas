@@ -59,6 +59,7 @@ export function trailerPlayer(id) {
   const box = el("figure", { class: "trailer" });
   const play = el("button", { type: "button", class: "trailer-play" }, el("span", { "aria-hidden": "true", text: "▶" }), el("span", { text: t("x_trailer_play") }));
   play.addEventListener("click", () => {
+    window.borealeCount?.("watch", "trailer");
     const frame = el("iframe", { class: "trailer-frame", title: t("x_trailer"), loading: "lazy", referrerpolicy: "strict-origin", allowfullscreen: "",
       allow: "autoplay; encrypted-media; picture-in-picture; fullscreen", sandbox: "allow-scripts allow-same-origin allow-presentation",
       src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1` });

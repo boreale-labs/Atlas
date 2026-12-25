@@ -121,6 +121,7 @@ export async function findNames(state) {
   if (stale()) return;
   drawHits(state);
   const n = hits.list.length;
+  search.dataset.audienceFound = n;       // for boreale-site's umami.js: a search that found nothing
   sayBand(n ? countGames(n) : t("x_nothing"), 0, hits.stars);
   setStatus(close ? t("x_near", { n: num(n) }) : "");
   if (!n) nothing(nothingLeft(state));

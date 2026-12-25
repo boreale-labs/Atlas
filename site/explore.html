@@ -26,7 +26,7 @@
       <div class="ks-find" role="search">
         <div class="ks-field">
           <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-search"></use></svg>
-          <input id="ks-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="{{x_sky_search}}" aria-label="{{x_sky_search}}">
+          <input id="ks-q" type="search" data-audience="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="{{x_sky_search}}" aria-label="{{x_sky_search}}">
         </div>
         <div class="ks-pills">
           <button type="button" id="ks-platform" data-none="{{x_platform}}" aria-haspopup="dialog" aria-expanded="false"><span>{{x_platform}}</span></button>
@@ -68,7 +68,7 @@
         <div class="rbar">
           <p class="status" id="x-status" tabindex="-1">{{x_loading}}</p>
           <div class="rtools" id="x-rtools" hidden>
-            <label class="sortbox b-only" hidden><span>{{x_sort}}</span><select id="x-sort" aria-label="{{x_sort}}">
+            <label class="sortbox b-only" hidden><span>{{x_sort}}</span><select id="x-sort" name="sort" data-audience="filter" aria-label="{{x_sort}}">
                 <option value="popular">{{x_score}}</option>
                 <option value="atlas">{{x_atlas_score}}</option>
                 <option value="trending">{{x_trend}}</option>
