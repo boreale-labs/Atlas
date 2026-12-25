@@ -78,6 +78,6 @@ export function platformSheet(platform, id, g) {
   return { name: g.name, id, qid: g.qid, page: g.page, unified: g.unified ? g.qid : "", wd: g.wd, platforms: [entry], traits: g.traits,
     similar: (g.similar || []).map(([o, name, s, pic, shared]) => [platform, o, name, s, pic, shared]),
     studio: (g.studio || []).map((r) => [platform, ...r]), first_release: g.first_release,
-    editions: g.editions ? g.editions.map((r) => [platform, ...r]) : null,
+    shelf: g.shelf,
     family: g.family ? [g.family[0], g.family[1].map((r) => [platform, ...r])] : null, links: g.links };
 }

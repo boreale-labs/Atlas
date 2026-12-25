@@ -1,6 +1,6 @@
 // The sky's games (tools/sky.py describes the files): the stars' columns, the names by page, and which games the visitor
 // asks for. No drawing here: the first page of the explorer (skyhome.js) and its scenes (sky.js…) read the same model.
-import { fold, get } from "./core.js";
+import { fold, get, num, t } from "./core.js";
 import { FAMILIES, membersOf } from "./platforms.js";
 import { near } from "./search.js";
 
@@ -8,7 +8,7 @@ export const NO_DAY = -32768;
 export const DAY_MS = 864e5;
 // `week` and `soon`: the stars of these two places, in their order; `rise`: how much more the week's are read, in %;
 // `mates`: those that come after the first of their series.
-export const sky = { stars: null, week: null, soon: null, rise: new Map(), mates: new Set(), n: 0, page: 5000, names: [], folded: [], pics: [], refs: [], today: Math.floor(Date.now() / DAY_MS) };
+export const sky = { stars: null, week: null, soon: null, rise: new Map(), mates: new Set(), n: 0, page: 5000, names: [], folded: [], beside: [], pics: [], refs: [], today: Math.floor(Date.now() / DAY_MS) };
 
 function column(text, Kind) {
   const raw = atob(text), bytes = new Uint8Array(raw.length);
@@ -46,7 +46,20 @@ export function readStars() {
   return starsRead;
 }
 
-const call = (i, ref, name, pic) => { sky.refs[i] = ref; sky.names[i] = name; sky.pics[i] = pic || ""; sky.folded[i] = fold(name); };
+const call = (i, ref, name, pic, beside) => { sky.refs[i] = ref; sky.names[i] = name; sky.pics[i] = pic || ""; sky.folded[i] = fold(name); if (beside) sky.beside[i] = beside; };
+
+// Whether words name an edition of a game: each starts a word of the two names, and one at least a word of the edition's own.
+const wordsOf = (text) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+export function editionAsked(words, name, label) {
+  const own = wordsOf(fold(label)), game = wordsOf(name), asked = wordsOf(words), starts = (all, w) => all.some((x) => x.startsWith(w));
+  return asked.some((w) => starts(own, w) && !starts(game, w)) && asked.every((w) => starts(own, w) || starts(game, w));
+}
+// What a row says beside its game (`beside`: its editions' own names, or how many games a bundle has): the edition the words
+// asked name, else how many there are. `name`: the game's, folded.
+export function besideText(beside, words = "", name = "") {
+  if (!beside || !beside.length) return beside > 0 ? t("x_ed_bundle", { n: num(beside) }) : "";
+  return (words.trim() && beside.find((l) => editionAsked(fold(words.trim()), name, l))) || (beside.length === 1 ? t("x_ed_one") : t("x_ed_n", { n: num(beside.length) }));
+}
 
 // The games of the week and the ones to come, with their names: one small file. The ones to come go month by month, the
 // best known first; a date known to its year alone comes after that year's months.
@@ -71,8 +84,8 @@ const pages = new Map();
 export function readNames(page) {
   if (!pages.has(page)) {
     const p = get(`x/sky/${page}.json`).then((d) => {
-      d.games.forEach(([ref, name, pic], k) => {
-        call(page * sky.page + k, ref, name, pic);
+      d.games.forEach(([ref, name, pic, beside], k) => {
+        call(page * sky.page + k, ref, name, pic, beside);
       });
       if (!sky.stars) sky.n = Math.max(sky.n, (page + 1) * sky.page - sky.page + d.games.length);
     });
@@ -116,8 +129,9 @@ export function choose({ q = "", platform = "", genre = "", among = null }, clos
       const name = sky.folded[i];
       if (name === undefined) continue;
       const at = name.indexOf(words);
-      if (at < 0 && !(close && near(words, name))) continue;
-      rank.push([i, (s ? s.renown[i] : 100 - i / 50) + (name === words ? 72 : at === 0 ? 12 : at > 0 && name[at - 1] !== " " ? -25 : 0)]);
+      const edition = at < 0 && Array.isArray(sky.beside[i]) && sky.beside[i].some((l) => editionAsked(words, name, l));
+      if (at < 0 && !edition && !(close && near(words, name))) continue;
+      rank.push([i, (s ? s.renown[i] : 100 - i / 50) + (name === words ? 72 : at === 0 ? 12 : (at > 0 && name[at - 1] !== " ") || at < 0 ? -25 : 0)]);
     } else order.push(i);
     match[i] = 1;
   }

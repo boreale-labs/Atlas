@@ -52,11 +52,14 @@ OS = {"windows": "Windows", "mac": "macOS", "linux": "Linux"}
 # The texts of the versions compared (explore/versions.js).
 VERSIONS = tuple(f"x_vs_{k}" for k in ("title", "hint", "texts", "voices", "couch", "online", "handheld", "sub", "full", "part", "none", "same", "silent",
                                        "critics", "yes", "no", "unknown", "of", "few"))
+# Those of the editions (explore/editions.js) and of what the game goes with.
+EDITIONS = ("x_editions", "x_ed_which", "x_ed_hint", "x_ed_whole", "x_ed_nothing", "x_ed_all_things", "x_ed_bundles", "x_ed_bundle", "x_ed_inside", "x_ed_remake_of", "x_ed_remakes")
+ADDS = 6                # things an edition adds the page names without its script
 # The texts game.js reads, beside the genres' (x_g_…): keys of the site's catalogs.
 TEXTS = ("x_search", "find_hint", "x_critics", "x_players_rating", "x_score", "x_review_count", "x_where", "x_no_day", "x_coming", "x_first_out", "x_store",
          "x_open_store", "x_same_series", "x_similar", "x_share", "x_link_copied", "x_links", "x_official_site", "x_ics", "use_copy", "use_copied",
          "gp_sheet", "gp_use", "gp_use_text", "gp_link", "gp_card", "gp_data", "preview_badge", "footer_trademarks", "chrome_legal", "gp_sky",
-         "x_f_cloud", "x_f_crossplay", "x_f_achievements", *VERSIONS)
+         "x_f_cloud", "x_f_crossplay", "x_f_achievements", *VERSIONS, *EDITIONS)
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -93,8 +96,8 @@ def model(platform: str, gid: str, sheet: dict) -> dict:
     """The sheet of one platform's game in the shape of a unified one (site_data.unify)."""
     def named(rows):
         return [[platform, *row] for row in rows or ()]
-    out = {k: sheet[k] for k in ("name", "traits", "wd", "first_release", "links") if sheet.get(k)}
-    out["platforms"] = [{"p": platform, "id": gid, **{k: v for k, v in sheet.items() if k not in ("traits", "wd", "similar", "family", "studio", "editions")}}]
+    out = {k: sheet[k] for k in ("name", "traits", "wd", "first_release", "links", "shelf") if sheet.get(k)}
+    out["platforms"] = [{"p": platform, "id": gid, **{k: v for k, v in sheet.items() if k not in ("traits", "wd", "similar", "family", "studio", "shelf")}}]
     out["similar"] = named(sheet.get("similar"))
     if sheet.get("family"):
         out["family"] = [sheet["family"][0], named(sheet["family"][1])]
@@ -199,6 +202,7 @@ def game(item: str, sheet: dict, generated: str, site: str, paged, name: dict) -
         "platforms": [{k: v for k, v in (("id", e["p"]), ("name", name[e["p"]]), ("release", iso(day_on(e)) if day_on(e) else ""),
                                          ("renown", (e.get("popular") or [0])[0]), ("store", store_page(e, links))) if v} | facts(e) for e in entries],
         "ids": {k: v for k, v in ids.items() if v}, "cover": pictures(entries)[0],
+        **{k: [{f: v for f, v in row.items() if f != "pic"} for row in rows] for k, rows in (sheet.get("shelf") or {}).items()},
         "in_series": near(paged((sheet.get("family") or ["", []])[1])), "similar": near(paged(sheet.get("similar") or [])),
         "terms": "https://github.com/boreale-labs/Atlas/blob/main/docs/data-files.md"}
     return {k: v for k, v in body.items() if v}
@@ -210,6 +214,10 @@ def json_schema(site: str) -> dict:
     words, text = {"type": "array", "items": {"type": "string"}}, {"type": "string"}
     score = {"type": "object", "required": ["score", "reviews", "source"],
              "properties": {"score": {"type": "integer", "minimum": 0, "maximum": 100}, "reviews": {"type": "integer"}, "source": text}}
+    rated = {"type": "object", "required": ["score", "reviews"], "description": "This store's own reviews, in % of positive ones.",
+             "properties": {"score": {"type": "integer", "minimum": 0, "maximum": 100}, "reviews": {"type": "integer"}}}
+    sold = {"type": "array", "items": {"type": "object", "required": ["name"], "description": "`id` is its Wikidata item, or its id on `platform`.",
+                                       "properties": {"name": text, "id": text, "platform": text, "year": {"type": "integer"}}}}
     near = {"type": "array", "items": {"type": "object", "required": ["id", "name"], "properties": {"id": text, "name": text}}}
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": f"{site}g/schema.json", "title": "A game of Atlas (g/<Wikidata item>.json)",
@@ -223,8 +231,7 @@ def json_schema(site: str) -> dict:
             "critics": score, "players": {**score, "description": "The stores' reviews together, in % of positive ones, or IGDB's ratings."},
             "platforms": {"type": "array", "items": {"type": "object", "required": ["id", "name"], "properties": {
                 "id": text, "name": text, "release": day, "renown": {"type": "integer"}, "store": text,
-                "players": {"type": "object", "required": ["score", "reviews"], "description": "This store's own reviews, in % of positive ones.",
-                            "properties": {"score": {"type": "integer", "minimum": 0, "maximum": 100}, "reviews": {"type": "integer"}}},
+                "players": rated,
                 "languages": {**words, "description": "On screen (BCP 47)."}, "voices": words,
                 "systems": {**words, "description": "windows, mac, linux, xbox."}, "steam_deck": {"enum": list(DECK.values())},
                 "multiplayer": {"type": "object", "description": "Several on one screen, online: false is what the store does not list, a missing one is unknown.",
@@ -232,6 +239,20 @@ def json_schema(site: str) -> dict:
                 "most_players": {"type": "object", "properties": {"local": {"type": "integer"}, "online": {"type": "integer"}}},
                 "features": words, "subscriptions": {**words, "description": "Those the store's version is in; an empty list is none, a missing one unknown."}}}},
             "ids": {"type": "object", "additionalProperties": words, "description": "The game's ids, by store."},
+            "editions": {"type": "array", "description": "The game's editions, each once whatever stores sell it.", "items": {
+                "type": "object", "required": ["name", "label", "on"], "properties": {
+                    "name": text, "label": {**text, "description": "The name without the game's."},
+                    "main": {"type": "boolean", "description": "True: the game itself, sold as this one."},
+                    "id": {**text, "description": "Its own Wikidata item."},
+                    "on": {"type": "array", "items": {"type": "object", "required": ["platform", "id"], "properties": {
+                        "platform": text, "id": text, "release": day, "players": rated, "store": text,
+                        "adds": {**words, "description": "What the store says it has besides the game: empty, nothing; missing, not known."}}}}}}},
+            "bundles": {"type": "array", "description": "The products of several games it is sold in.", "items": {
+                "type": "object", "required": ["name", "platform", "id"],
+                "properties": {"name": text, "platform": text, "id": text, "games": {"type": "integer"}}}},
+            "contains": {**sold, "description": "The games in it, when it is a bundle."},
+            "remake_of": {**sold, "description": "The game it was made anew from (Wikidata)."},
+            "remakes": {**sold, "description": "The games made anew from it (Wikidata)."},
             "cover": text, "in_series": near, "similar": near, "terms": text}}
 
 
@@ -375,6 +396,28 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict) -> str:
         return (f'<section><h2 data-t="{title_key}">{esc(catalog[title_key])}</h2><ul class="gp-near">'
                 + "".join(f'<li><a href="../{g["id"]}/">{esc(g["name"])}</a></li>' for g in found) + "</ul></section>\n") if found else ""
 
+    def edition(e):
+        """An edition in English: game.js puts the comparison in its place (explore/editions.js)."""
+        first, adds = e["on"][0], next((o["adds"] for o in e["on"] if o.get("adds")), [])
+        where = ", ".join(name_of.get(o["platform"], o["platform"]) for o in e["on"]) + (f", {first['release'][:4]}" if first.get("release") else "")
+        rest = f" and {len(adds) - ADDS} more" if len(adds) > ADDS else ""
+        return f'<li><b>{esc(e["label"])}</b> {esc(where)}{esc(": " + ", ".join(adds[:ADDS]) + rest) if adds else ""}</li>'
+
+    def beside(key, title_key):
+        """What the game goes with, each a link to the explorer, whose address game.js puts in the visitor's language."""
+        found = body.get(key) or []
+
+        def one(g):
+            more = (f' <small data-t="x_ed_bundle" data-n="{g["games"]}">{esc(said("x_ed_bundle", catalog, n=g["games"]))}</small>' if g.get("games")
+                    else f' <small>{g["year"]}</small>' if g.get("year") else "")
+            if not g.get("id"):
+                return f'<li><span>{esc(g["name"])}</span></li>'
+            at = f'#{g["platform"]}/game/{quote(g["id"], safe="")}' if g.get("platform") else f'#game/{g["id"]}'
+            return f'<li><a data-at="{esc(at)}" href="../../explore/{esc(at)}">{esc(g["name"])}{more}</a></li>'
+        return (f'<section><h2 data-t="{title_key}">{esc(catalog[title_key])}</h2><ul class="gp-near">{"".join(map(one, found))}</ul></section>\n') if found else ""
+    name_of, sold_as = names(), body.get("editions") or []
+    editions = (f'<section class="vs eds"><h2 data-t="x_editions">{esc(catalog["x_editions"])}</h2><ul>{"".join(map(edition, sold_as))}</ul></section>\n') if sold_as else ""
+
     wd, more = sheet.get("wd") or {}, []
     if re.match(r"^https?://", wd.get("web") or ""):
         more.append((wd["web"], f'<span data-t="x_official_site">{esc(catalog["x_official_site"])}</span>'))
@@ -411,8 +454,8 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict) -> str:
             f'<p class="gp-acts"><a class="button primary" data-sheet href="../../explore/#game/{item}" data-t="gp_sheet">{esc(catalog["gp_sheet"])}</a>'
             f'<button type="button" class="button" data-share data-t="x_share" hidden>{esc(catalog["x_share"])}</button>'
             f'{remind}</p>\n{figs}'
-            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}</ul>{few}</section>\n{which}'
-            f'{linked("in_series", "x_same_series")}{linked("similar", "x_similar")}'
+            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}</ul>{few}</section>\n{which}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}'
+            f'{beside("remake_of", "x_ed_remake_of")}{beside("remakes", "x_ed_remakes")}{linked("in_series", "x_same_series")}{linked("similar", "x_similar")}'
             f'<section><h2 data-t="x_links">{esc(catalog["x_links"])}</h2><ul class="gp-near">{outside}</ul></section>\n'
             f'<section class="gp-use"><h2 data-t="gp_use">{esc(catalog["gp_use"])}</h2><p data-t="gp_use_text">{esc(catalog["gp_use_text"])}</p><dl></dl></section>\n'
             f'</div>\n</main>\n{frame["foot"]}')

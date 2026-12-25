@@ -2,7 +2,7 @@
 // of the search box.
 import { leaveBrowse } from "./browse.js";
 import { timer } from "./controls.js";
-import { $, PLATFORMS, S, el, fold, get, num, results, search, searchBox, sheet, t } from "./core.js";
+import { $, PLATFORMS, S, countGames, el, fold, get, num, results, search, searchBox, sheet, t } from "./core.js";
 import { favHref, recents } from "./favs.js";
 import { action, from, go, nothing, pressed, route, setStatus } from "./router.js";
 import { bars, cards, row, score } from "./tiles.js";
@@ -32,11 +32,34 @@ export function near(q, name) {
   });
 }
 
+// Whether each word of `q` starts a word of a name, whatever stands between them: "moss gold" is "Moss: Gold Edition".
+export function worded(q, name) {
+  const cut = (text) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean), words = cut(q), its = words.length > 1 ? cut(fold(name)) : [];
+  return words.length > 1 && words.every((w) => its.some((x) => x.startsWith(w)));
+}
+
 // The names a platform keeps apart (x/<platform>/more.json, Steam's least known games): asked for only when the others gave
 // few games, being as many as they are. [] on a platform that has none.
 const FEW_FOUND = 12;
 export async function moreNames(platform) {
   try { return (await get(`x/${platform}/lists.json`)).more ? await get(`x/${platform}/more.json`) : []; } catch (e) { return []; }
+}
+
+// What a list says of the games found (`ids`) by a platform's names, [id, name, renown, own]: `own` is an edition's part of
+// its name, or how many games a bundle has. (id, name found, its own) => the game's name and the line under it: the edition
+// it was found by, else how many it has.
+export function besideOf(names, ids) {
+  const of = new Map();
+  for (const [id, name, , own] of names) {
+    if (!ids.has(id)) continue;
+    const g = of.get(id) || of.set(id, { name: "", editions: new Set() }).get(id);
+    if (typeof own === "string") g.editions.add(own); else if (!g.name) g.name = name;
+  }
+  return (id, name, own) => {
+    const g = of.get(id), n = g ? g.editions.size : 0;
+    if (typeof own === "string") return g && g.name ? { name: g.name, note: own } : { name, note: "" };
+    return { name, note: own > 0 ? t("x_ed_bundle", { n: num(own) }) : n ? (n === 1 ? t("x_ed_one") : t("x_ed_n", { n: num(n) })) : "" };
+  };
 }
 
 export async function find(platform, words) {
@@ -53,9 +76,9 @@ export async function find(platform, words) {
   let names = await get(`x/${platform}/names.json`);
   // A game once, under the first name that matches (an edition's name opens its game: the rows share its id).
   const found = [], once = new Set();
-  const scan = (some) => {
-    for (const [id, name, s] of some) {
-      if (fold(name).includes(q) && !once.has(id)) { once.add(id); found.push([id, name, s]); }
+  const scan = (some, has = (name) => fold(name).includes(q)) => {
+    for (const r of some) {
+      if (has(r[1]) && !once.has(r[0])) { once.add(r[0]); found.push(r); }
       if (found.length >= 200) break;
     }
   };
@@ -65,18 +88,20 @@ export async function find(platform, words) {
     scan(more);
     names = names.concat(more);
   }
-  // Nothing has the words as typed: the names that are a slip away from them.
+  // Nothing has the words as typed: the names that have them all apart, else those that are a slip away from them.
+  if (!found.length) scan(names, (name) => worded(q, name));
   let close = false;
   if (!found.length && q.length > 3) {
-    for (const [id, name, s] of names) {
-      if (near(q, name) && !once.has(id)) { once.add(id); found.push([id, name, s]); }
+    for (const r of names) {
+      if (near(q, r[1]) && !once.has(r[0])) { once.add(r[0]); found.push(r); }
       if (found.length >= 60) break;
     }
     close = found.length > 0;
   }
-  results.replaceChildren(...found.map(([id, name, s]) => row(platform, id, name, [score(s)])));
+  const said = besideOf(names, once);
+  results.replaceChildren(...found.map(([id, name, s, own]) => row(platform, id, said(id, name, own).name, [score(s)], "", said(id, name, own).note)));
   bars(results);
-  setStatus(found.length ? (close ? t("x_near", { n: num(found.length) }) : t("x_count", { n: num(found.length) })) : "");
+  setStatus(found.length ? (close ? t("x_near", { n: num(found.length) }) : countGames(found.length)) : "");
   if (!found.length) nothing([action(t("x_empty_all"), `#all/search/${encodeURIComponent(words.trim())}`), action(t("x_empty_browse"), `#${platform}/browse`)]);
 }
 
@@ -91,14 +116,19 @@ export async function findAll(words) {
   setStatus(t("x_loading"));
   const lists = await Promise.all(PLATFORMS.map((p) => get(`x/${p}/names.json`).then((names) => [p, names], () => [p, []])));
   const found = [];
-  const scan = ([p, names]) => { for (const [id, name, s] of names) if (fold(name).includes(q)) found.push([p, id, name, s]); };
+  const scan = ([p, names]) => { for (const r of names) if (fold(r[1]).includes(q)) found.push([p, ...r]); };
   lists.forEach(scan);
   if (found.length < FEW_FOUND) (await Promise.all(PLATFORMS.map(async (p) => [p, await moreNames(p)]))).forEach(scan);
+  if (!found.length) for (const [p, names] of lists) for (const r of names) if (worded(q, r[1])) found.push([p, ...r]);
   found.sort((a, b) => (b[3] - a[3]) || a[2].localeCompare(b[2]));
   const once = new Set(), shown = found.filter(([p, id]) => !once.has(`${p}/${id}`) && once.add(`${p}/${id}`)).slice(0, 200);
-  results.replaceChildren(...shown.map(([p, id, name, s]) => row(p, id, name, [el("span", { class: "badge", text: S._names[p] || p }), score(s)])));
+  const said = new Map(lists.map(([p, names]) => [p, besideOf(names, new Set(shown.filter((r) => r[0] === p).map((r) => r[1])))]));
+  results.replaceChildren(...shown.map(([p, id, name, s, own]) => {
+    const { name: game, note } = said.get(p)(id, name, own);
+    return row(p, id, game, [el("span", { class: "badge", text: S._names[p] || p }), score(s)], "", note);
+  }));
   bars(results);
-  setStatus(found.length ? t("x_count", { n: num(found.length) }) : "");
+  setStatus(found.length ? countGames(shown.length < 200 ? shown.length : found.length) : "");
   if (!found.length) nothing([action(t("x_empty_browse"), `#${from || PLATFORMS[0]}/browse`)]);
 }
 
