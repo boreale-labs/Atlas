@@ -37,6 +37,16 @@ test("library: fields it does not know stay; a game without heart nor state leav
   assert.deepEqual(doc.games, []);
 });
 
+test("library: a game that came to other platforms takes its key of today, joined to what was kept there", () => {
+  const { api, window } = load({ storage: { "atlas-library": { schema: 1, copy: { n: 3 }, games: [{ k: "wii/Q1", name: "A", fav: 1, at: 5 }, { k: "nes/Q2", name: "B", s: "finished" }, { k: "u/Q2", name: "B", fav: 1 }] } } });
+  api.renameGames(new Map([["wii/Q1", "u/Q1"], ["nes/Q2", "u/Q2"]]));
+  const doc = kept(window);
+  assert.deepEqual(doc.games.map(({ k, s, fav }) => [k, s, fav]).sort(), [["u/Q1", undefined, 1], ["u/Q2", "finished", 1]]);
+  assert.equal(doc.copy.n, 3, "nothing for a copy to catch up with");
+  assert.equal(api.bareRef("wii/Q1"), "Q1");
+  assert.equal(api.bareRef("steam/620"), "steam/620");
+});
+
 test("library: owned platforms are those of a game that is had, not of one wanted", () => {
   const { api } = load({ storage: { "atlas-library": { schema: 1, games: [{ k: "u/Q1", s: "finished", on: ["steam"] }, { k: "u/Q2", s: "wanted", on: ["gog"] }] } } });
   assert.deepEqual(api.ownedOn(["u/Q1"]), ["steam"]);

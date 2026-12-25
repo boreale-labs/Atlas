@@ -9,7 +9,7 @@ import { cover, tileOrigins } from "./media.js";
 import { findWay, pathGraph, sameWay, wear } from "./pathfind.js";
 import { gameHref } from "./platforms.js";
 import { pressed, setStatus } from "./router.js";
-import { NO_DAY, choose, findRefs, pageCount, readNames, readStars, sky, yearOfDay } from "./skydata.js";
+import { NO_DAY, bareRef, choose, findRefs, pageCount, readNames, readStars, sky, yearOfDay } from "./skydata.js";
 
 export const pathBox = $("x-path");
 const WELL_KNOWN = 260;      // the games "two at random" are of
@@ -41,7 +41,7 @@ async function gameAt(ref, graph) {
     ...(m.similar || []).filter((r) => (r[5] || []).length).map((r) => [r, { kind: "n", what: r[5] }])];
   const by = new Map(rows.map(([[k, o], why]) => [skyRef(k, o), why])), hops = [];
   by.delete(ref);
-  if (by.size) await findRefs(by.keys(), (i, r) => { if (i < graph.games) hops.push([i, by.get(r)]); }, () => {});
+  if (by.size) await findRefs(by.keys(), (i, r) => { if (i < graph.games) hops.push([i, by.get(r) ?? by.get(bareRef(r))]); }, () => {});
   return { ...(seen || { ref, star: -1, name: m.name || id, pic: "", year: "" }), hops };
 }
 const yearAt = (i) => (sky.stars.day[i] === NO_DAY ? "" : String(yearOfDay(sky.stars.day[i])));

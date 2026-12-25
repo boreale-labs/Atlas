@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import quality  # noqa: E402
+import sky  # noqa: E402
 
 
 def put(site, path, body):
@@ -67,6 +68,29 @@ class Quality(unittest.TestCase):
         found = "\n".join(self.errors([], whole={"Q900001": {"name": "Moss", "platforms": [entry, entry]}})[0])
         self.assertIn("two entries", found)
         self.assertIn("read back", found)
+
+    def test_the_sky_the_sheet_and_the_data_name_the_same_platforms(self):
+        def found(ref, on, whole, data=None, wii=None):
+            with tempfile.TemporaryDirectory() as tmp:
+                site = site_of(tmp, [], {}, whole)
+                put(site, "x/wii/lists.json", {})
+                put(site, "x/wii/g/0.json", wii or {})
+                put(site, "x/sky/0.json", {"games": [[ref, "Moss"]]})
+                put(site, "x/sky.json", {"games": 1, "page": 5000, "platforms": ["steam", "wii", "epic"], "sets": {"platforms": [on]},
+                                         "stars": {"platforms": sky.column("H", [0])}})
+                if data:
+                    put(site, f"g/{ref}.json", data)
+                return "\n".join(quality.platforms_errors(site))
+        both = {"Q1": {"name": "Moss", "platforms": [{"p": "steam", "id": "1"}, {"p": "wii", "id": "Q1"}]}}
+        steam = {"Q1": {"name": "Moss", "platforms": [{"p": "steam", "id": "1"}]}}
+        to = {"Q1": {"unified": True, "qid": "Q1"}}
+        self.assertEqual(found("Q1", [0, 1], both, wii=to), "")
+        self.assertEqual(found("Q1", [0, 1], {"Q1": {**steam["Q1"], "also": [["wii", "wii", "Q2", "Moss"]]}}), "")
+        self.assertEqual(found("Q1", [0, 2], {"Q1": {**steam["Q1"], "links": {"epic": ["moss"]}}}), "")
+        self.assertIn("same platforms: 1, such as Q1 wii", found("Q1", [0, 1], steam))
+        self.assertIn("a sheet for one of them: 1, such as Q1 wii", found("Q1", [0], steam, wii={"Q1": {"name": "Moss"}}))
+        self.assertIn("a sheet without them: 1, such as wii/Q1", found("Q1", [0], steam, wii=to))
+        self.assertIn("the data does not: 1, such as Q1.json wii", found("Q1", [0, 1], both, {"platforms": [{"id": "steam"}], "ids": {}}))
 
     def test_the_times_to_finish(self):
         def times(*said):

@@ -104,6 +104,12 @@ export function joinLibrary(list, more) {
   return { games, added, changed };
 }
 
+// The keys some games have today (a Map, old key to new): those that came to other platforms since they were kept.
+export function renameGames(moved) {
+  const old = library().filter((g) => moved.has(g.k));
+  if (old.length) keepLibrary(joinLibrary(library().filter((g) => !moved.has(g.k)), old.map((g) => ({ ...g, k: moved.get(g.k) }))).games, 0);
+}
+
 // The library as a file, to keep or to read elsewhere (docs/data-files.md, "A visitor's library").
 export function libraryFile(address) {
   return { schema: 1, format: "atlas-library", day: new Date().toISOString().slice(0, 10), ...(listsKept().length ? { lists: listsKept() } : {}),

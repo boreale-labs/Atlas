@@ -90,6 +90,7 @@
 .gp-where li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 52px; border-top: 1px solid var(--line); }
 .gp-where li:last-child { border-bottom: 1px solid var(--line); }
 .gp-where span { color: var(--muted); }
+.gp-where li > a:not(.shop) { grid-column: 2 / -1; }
 .gp .few { margin-top: 12px; color: var(--muted); font-size: 0.9375rem; }
 .gp-where .shop { grid-column: 3; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .gp-where .shop:hover { text-decoration: underline; }
@@ -121,7 +122,7 @@
   .gp-figs b { font-size: 2.125rem; }
   .gp-where li { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0; }
   .gp-where li > b { grid-column: 1; }
-  .gp-where li > span { grid-column: 1; }
+  .gp-where li > span, .gp-where li > a:not(.shop) { grid-column: 1; }
   .gp-where .shop { grid-area: 1 / 2 / span 2; }
   .gp-use dl div { grid-template-columns: minmax(0, 1fr); padding-top: 12px; }
 }

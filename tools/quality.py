@@ -7,6 +7,7 @@
   that opens;
 - a series has a clean name, and games only, each once, with real days (tools/series.py);
 - a day is a day of the calendar, and no platform lists as just out a game from before it;
+- a game's star in the sky, its sheet and its data name the same platforms, and a game of several platforms has one sheet;
 - how long a game takes (tools/playtime.py) is on its sheet in the order of its kinds, said by someone, and in no file a
   reader takes for itself (g/<item>.json, s/<item>.json): IGDB's terms;
 - a game has one entry a platform on its sheet, and its pictures' names read back (tech.unpacked()).
@@ -14,13 +15,17 @@
 A sheet may have no name, where no source has one: past NAMELESS of them a platform's names are missing (a source that
 failed, a file the collection no longer writes), and the run says so without failing, the site being as good as its data.
 """
+import array
+import base64
 import json
 import re
+import sys
 
 import alike
 import common
 import game_pages
 import playtime
+import sky
 import tech
 from editions import MODERN
 
@@ -151,6 +156,48 @@ def open_errors(site) -> list:
     return _said("times to finish in an open file", [f"{k}/{p.name}" for k in ("g", "s") for p in sorted((site / k).glob("*.json")) if '"playtime"' in p.read_text(encoding="utf-8")])
 
 
+def _named(entries: list, sheet: dict) -> set:
+    """Every platform and shop a sheet names its game on: its entries', its links', and its other versions'."""
+    return {row[0] for row in sheet.get("also") or ()}.union(*(sky.shops(e["p"], {**e, "links": sheet.get("links")}) for e in entries))
+
+
+def platforms_errors(site) -> list:
+    """Where the sky's stars, the sheets and the games' data (g/) disagree on the platforms of a game."""
+    if not (site / "x" / "sky.json").is_file():
+        return []
+    whole = {i: s for f in (site / "x" / "u").glob("[0-9]*.json") for i, s in _json(f).items()}
+    named, first, apart, lost = {i: _named(s["platforms"], s) for i, s in whole.items()}, {}, [], []
+    for lists in sorted(site.glob("x/*/lists.json")):
+        p = lists.parent.name
+        for f in (lists.parent / "g").glob("*.json"):
+            for gid, s in _json(f).items():
+                if s.get("unified"):
+                    if not any(e["p"] == p for e in whole[s["qid"]]["platforms"]):
+                        lost.append(f"{p}/{gid} {s['qid']}")
+                    continue
+                named[f"{p}/{gid}"] = _named([{**s, "p": p}], s)
+                item = game_pages.item_of(p, gid, s)
+                if item and not s.get("edition_of") and (item in whole or first.setdefault(item, p) != p):
+                    apart.append(f"{item} {p}")
+    stars = _json(site / "x" / "sky.json")
+    sets = array.array("H", base64.b64decode(stars["stars"]["platforms"]))
+    if sys.byteorder == "big":
+        sets.byteswap()
+    refs = [r[0] for n in range((stars["games"] + stars["page"] - 1) // stars["page"]) for r in _json(site / "x" / "sky" / f"{n}.json")["games"]]
+    shown = [{stars["platforms"][k] for k in stars["sets"]["platforms"][n]} for n in sets]
+    missing = [f"{ref} {'+'.join(sorted(on ^ named.get(ref, set())))}" for ref, on in zip(refs, shown) if on != named.get(ref)]
+    data = []
+    for ref, on in zip(refs, shown):
+        path = site / "g" / f"{ref.rpartition('/')[2]}.json"
+        if path.is_file():
+            body = _json(path)
+            told = {p["id"] for p in body["platforms"]} | {o["platform"] for o in body.get("also_on") or ()} | ({"epic"} & body["ids"].keys())
+            # (the Microsoft Store's PC and EA Play are facts of its `xbox` entry there)
+            data += [f"{path.name} {'+'.join(sorted(gone))}"] if (gone := on - told - ({"msstore", "eaplay"} if "xbox" in told else set())) else []
+    return (_said("x: games of several platforms with a sheet for one of them", apart) + _said("x/u: platforms that lead to a sheet without them", lost)
+            + _said("x/sky: games whose sheet does not name the same platforms", missing) + _said("g: platforms the sky names and the data does not", data))
+
+
 def check(site) -> tuple:
     """(errors, warnings) of a built site (a Path) with a data copy."""
     errors, nameless = unified_errors(site / "x" / "u")
@@ -159,5 +206,5 @@ def check(site) -> tuple:
             found, count = platform_errors(lists.parent)
             errors += found
             nameless += count
-    errors += shelves_errors(site) + series_errors(site / "s") + open_errors(site)
+    errors += shelves_errors(site) + series_errors(site / "s") + open_errors(site) + platforms_errors(site)
     return errors, [f"{nameless} sheets without a name, past {NAMELESS}: a platform's names are missing"] if nameless > NAMELESS else []
