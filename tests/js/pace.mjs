@@ -12,7 +12,7 @@ const SITE = (process.env.SITE || "http://localhost:8000").replace(/\/$/, ""), E
 // Chromium's processor is slowed, for a phone some years old; WebKit has no such switch.
 const SLOWER = ENGINE === "chromium" ? 6 : 1;
 const BUDGET = {
-  "first screen, KB gzipped": 850,
+  "first screen, KB gzipped": 760,
   "scene in memory, MB": 12,
   "script in a frame, ms (median)": SLOWER > 1 ? 6 : 4,
   "longest wait while loading, ms": 350,        // Chromium alone says it

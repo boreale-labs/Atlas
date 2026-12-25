@@ -75,12 +75,12 @@ export const joinedPlay = (es) => {
 };
 
 // Where a game is, for its line in a list: the platforms asked first ("" for none asked), all of them up to three, two
-// and how many more past that; of a family, up to four of its own. The Microsoft Store's Xbox is not said beside the
+// and how many more past that (`most`: four and three, in a list with the room); of a family, up to four of its own. The Microsoft Store's Xbox is not said beside the
 // console the game is on, unless it is what is asked.
-export function namedOn(all, choice) {
+export function namedOn(all, choice, most = 3) {
   const asked = choice ? membersOf(choice) : [];
   const said = asked.length !== 1 && all.some((p) => p === "xboxone" || p === "xboxseries") ? all.filter((p) => p !== "xbox") : all;
   const mine = said.filter((p) => asked.includes(p)), on = [...mine, ...said.filter((p) => !asked.includes(p))].map(shortName);
-  const n = Math.max(on.length > 3 ? 2 : 3, Math.min(4, mine.length));
+  const n = Math.max(on.length > most ? most - 1 : most, Math.min(4, mine.length));
   return { named: on.slice(0, n), more: Math.max(0, on.length - n) };
 }

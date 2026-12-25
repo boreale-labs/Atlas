@@ -68,7 +68,10 @@ class Sky(unittest.TestCase):
         self.assertEqual(day[:3], [sky.NO_DAY, sky.NO_DAY, (sky.datetime.date(1986, 1, 1) - sky.EPOCH).days])
         self.assertEqual(self.column("precision", "B"), [0, 0, 2, 0])
         self.assertEqual(day[3], (sky.datetime.date(2026, 12, 4) - sky.EPOCH).days)      # still to come
-        sets = self.sky["sets"]
+        genres = self.read("x/sky/genres.json")      # a file of their own: the first screen shows none
+        self.assertEqual((genres["schema"], genres["generated"]), (sky.SKY_SCHEMA, "2026-11-02"))
+        sets = {**self.sky["sets"], "genres": genres["sets"]}
+        self.sky["stars"]["genres"] = genres["stars"]
 
         def named(kind, star):
             return {self.sky[kind][n] for n in sets[kind][self.column(kind, "H")[star]]}

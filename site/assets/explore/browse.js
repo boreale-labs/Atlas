@@ -4,7 +4,7 @@ import { sayBand } from "./band.js";
 import { closeFilters } from "./controls.js";
 import { LANG, WIDE, active, apply, el, facetBox, filtersTitle, fold, foot, get, icon, iconOf, labelOf, loadAll, more, num, panel, results, sheet, sortBox, t } from "./core.js";
 import { saidLength } from "./length.js";
-import { action, go, nothing, setStatus } from "./router.js";
+import { action, go, nothing, route, setStatus } from "./router.js";
 import { renderSaved } from "./show.js";
 import { bars, figureOf, row } from "./tiles.js";
 
@@ -301,7 +301,7 @@ async function guarded(work) {
 
 facetBox.addEventListener("change", (e) => { if (B && e.target.matches("input[type=checkbox]")) go(address()); });
 sortBox.addEventListener("change", () => { if (B) go(address()); });
-more.addEventListener("click", () => guarded(async () => {
+more.addEventListener("click", () => route().view === "browse" && guarded(async () => {
   const mine = ++run;
   limit += STEP;
   if (!(await fill(B, mine))) return;

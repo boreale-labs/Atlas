@@ -28,6 +28,7 @@ import playtime
 import sky
 import tech
 from editions import MODERN
+from named import errors as names_errors
 
 NAMELESS = 1500         # sheets without a name: every platform together has some 800
 SHOWN = 8               # examples an error names
@@ -186,7 +187,8 @@ def platforms_errors(site) -> list:
     refs = [r[0] for n in range((stars["games"] + stars["page"] - 1) // stars["page"]) for r in _json(site / "x" / "sky" / f"{n}.json")["games"]]
     shown = [{stars["platforms"][k] for k in stars["sets"]["platforms"][n]} for n in sets]
     missing = [f"{ref} {'+'.join(sorted(on ^ named.get(ref, set())))}" for ref, on in zip(refs, shown) if on != named.get(ref)]
-    data = []
+    whole_search = site / "x" / "all" / "names.json"
+    data = names_errors(_json(whole_search), refs) if whole_search.is_file() else []
     for ref, on in zip(refs, shown):
         path = site / "g" / f"{ref.rpartition('/')[2]}.json"
         if path.is_file():

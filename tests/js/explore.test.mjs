@@ -165,6 +165,30 @@ test("the sky: the search, the platform and the genre, and how many each has", (
   assert.deepEqual(api.counts("platforms", { among }), [["steam", 3], ["switch", 2]]);
 });
 
+test("a name is found however its signs, its accents and its figures are typed", () => {
+  const { api } = load(ELSEWHERE), names = ["Owl’s Creed II", "Moss & Fern", "Pokémon X", "Watch_Moss", "???", "がんばれ フクロウ", "Vii"];
+  assert.deepEqual(names.map(api.keyOf), ["owls creed 2", "moss and fern", "pokemon x", "watch moss", "???", "がんばれ フクロウ", "7"]);
+  api.setSky({ stars: null, names, folded: names.map(api.keyOf), aka: Object.assign([], { 3: ["Moss Watch Zero"] }), n: names.length });
+  const order = (q) => api.choose({ q }).order;
+  assert.deepEqual(order("owl's creed 2"), [0]);
+  assert.deepEqual(order("OWLS CREED II"), [0]);
+  assert.deepEqual(order("moss and"), [1]);
+  assert.deepEqual(order("???"), [4], "a name that is all signs");
+  assert.deepEqual(order("がんばれ"), [5]);
+  assert.deepEqual(order("watch zero"), [3], "by its other name");
+  assert.deepEqual(order("creed owls"), [0], "the words apart");
+  assert.equal(api.fits("moss", "fern"), null);
+  assert.ok(api.fits("moss", "moss") > api.fits("moss", "moss road") && api.fits("moss", "moss road") > api.fits("moss", "old moss") && api.fits("moss", "old moss") > api.fits("os", "moss"));
+});
+
+test("the sky: the genres are read when one is asked, and none is known before", () => {
+  const { api } = load(ELSEWHERE), stars = { platforms: ["steam"], genres: ["puzzle"], sets: { platforms: [[0]] }, platformsOf: [0, 0], renown: [2, 1] };
+  api.setSky({ stars, names: ["a", "b"], folded: ["a", "b"], n: 2 });
+  assert.deepEqual(api.choose({}).order, [0, 1]);
+  assert.deepEqual(api.choose({ genre: "puzzle" }).order, []);
+  assert.deepEqual(api.counts("platforms", {}), [["steam", 2]], "the platforms are counted without them");
+});
+
 test("the sky: a family is all its platforms' games, each once", () => {
   const { api } = load({ ...ELSEWHERE, families: { pc: { name: "PC", ids: ["steam", "gog", "msstore"] }, nintendo: { name: "Nintendo", ids: ["switch", "nes"] }, other: { name: "Others", ids: ["arcade"] } } });
   const stars = { platforms: ["steam", "gog", "switch", "arcade"], genres: ["puzzle", "racing"], sets: { platforms: [[0, 1], [1, 2], [2], [3]], genres: [[0], [1]] },

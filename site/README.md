@@ -49,7 +49,8 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
   - A game a store sells as several products has one entry on its sheet, the same at each build (`main_entries()`): the best known one that is the game itself. The others lead to it.
   - `tools/quality.py` (run by `check_site.py`) keeps it clean: names without markup, lists of games only, each with its name, days that exist, links from a game to its editions that open, the same platforms on a game's star, its sheet and its data.
   - `x/sky.json` and `x/sky/<page>.json` (`tools/sky.py`, whose head describes the format): every game of every platform once, for the sky the explorer opens on ("The sky", below). `x/sky/times.json`: how long their stories take, read at the first length asked for or at "My games", not with the first screen.
-    - `sky.json` is the stars, best known first, as columns of numbers: date and its precision, renown, trend, platforms, genres. Some 64 000 games, 1 170 kB, 313 kB gzipped; `check_site.py` stops past 400 kB gzipped (`BUDGET`).
+    - `sky.json` is the stars, best known first, as columns of numbers: date and its precision, renown, trend, platforms. Some 64 000 games, 175 kB gzipped; `check_site.py` stops past 260 kB gzipped (`BUDGET`).
+    - `x/sky/genres.json`: their genres, 155 kB gzipped, read when one is asked for (`columnsFor()` of `skydata.js`), as `times.json` for the lengths. A new column that the first screen does not show goes the same way.
     - A page holds 5 000 games' sheet, name and picture, in the same order: some 240 kB, 108 kB gzipped.
     - The games with no date (some 2 900) are there with no day: for the search and the list, not the sky.
     - `places.json`: the games of "This week" (the first of each series, then the others, with how much more each is read) and those of "Coming soon", by their star's number, with their sheet, name and picture. Some 70 kB, 28 kB gzipped, so that neither place needs the names pages.
@@ -118,7 +119,8 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `words.js` | The scene "a sentence", loaded on demand: the filters said in words, the answers on the shore |
 | `sky.js`, `skygl.js`, `skymarks.js` | The scene "sky", loaded on demand: the stars, the aurora, the names; its two WebGL drawings; the trails, the constellation and the glints over them |
 | `home.js` | The rows under the first page's scene, for all the platforms or the one asked; the confetti, the roulette |
-| `search.js` | `near()`, `find()`, `findAll()`, the two searches by name, the arrows in a list |
+| `names.js` | How words find a name: as typed, apart, a slip away (`fits()`, `near()`). Stands alone |
+| `search.js` | The search of every name, a game once; the arrows in a list |
 | `browse.js`, `controls.js` | A platform's games with all the filters (facets, sort, pages); the filters as a phone's panel, the "More" menu |
 | `sheet.js`, `game.js` | A game's sheet: its bar, its head and its order (`renderSheet()`); one sheet a game, and one platform's side of it |
 | `sheetparts.js` | The sheet's sections: figures, where to play, the rows of games, interest, traits, facts, standing, editions, links |
@@ -167,7 +169,7 @@ Browse works like this:
 The first page, Browse, the search, Stats, Play, the path between two games, the favourites and the comparison have the same head: the scene of the look chosen, the four places, the search, the filters, and what the screen shows lit in the scene. On the first page the scene takes the whole height; on the others it is a band (`x-band` on `body`, `screens.css`) with the screen's title in the place of the count. A game's sheet has its own head.
 
 - **A screen** gives three things: its line in `SCREENS` (`band.js`: a title, the filters it has, whether the sentence says what is asked), its view in `show.js`, and its count (`sayBand()`) once its list is drawn. The scene, the search, the filters, the bar at the foot of a phone and the looks come with it.
-- **A filter** changes the screen it is on: another platform in Stats stays in Stats. What a screen cannot ask leads to the one that can: a genre in the search opens the first page with it. A family, or a shop with no folder, does the same.
+- **A filter** changes the screen it is on: another platform in Stats stays in Stats. What a screen cannot ask leads to the one that can: a family in Browse opens the first page with it. The search has all of them.
 - **From the first page to all the filters**: a platform asked, the "Filters" button opens Browse with what is asked already.
 - **The scene in a band** has no names nor years on it (`quiet()`), does not travel, and is read last, once the list is there; never when the visitor saves data. The sentence is there whole: its words are the filters.
 - **On a phone** the band is its title over 40 px of scene, so that a game is on the first screen (the smoke test holds it, for the three looks).
@@ -271,8 +273,13 @@ Under the sky are the platforms, then three doors: Browse, Stats and Play. With 
   - In a list, the arrows move from one game to the next (up and down by line, left and right too in cards). Up from the first goes back to the search.
   - A list being read shows grey **placeholders** after 150 ms.
   - A search or a Browse that finds nothing shows a box with the next step: clear filters, search every platform, browse with filters.
-- **Search over every platform** (`#all/search/<words>`, "All platforms" in the platforms' list) asks every platform's names list (`x/<platform>/names.json`, about 5 MB for the 45, only when asked). It lists the best known matches first, 200 at most, each with its platform. A game on several platforms appears once for each.
-- The search, on a platform and in the sky, finds an edition by its name and opens its game (`names.json` rows point at the game). The game's name stays first; the line under it says the edition it was found by, else how many it has (`besideOf()`, `besideText()`), and of a bundle how many games. When no name has the words as typed, those that have them all apart are listed ("moss gold", `worded()`).
+- **The search of every name** (`#all/search/<words>`, or `#<platform>/search/<words>` for one; `search.js`) is where a platform's screens and the project page's search lead, and the first page under its own list. A game has one line: its cover, its year, all its platforms, as on the first page.
+  - It reads the sky's names (`x/sky/<page>.json`, already there after the first page) and `x/all/names.json` (`tools/named.py`), which has what the sky leaves out: some 14 000 games nothing ranks, and the other names a game goes by on a platform. Some 370 kB gzipped, in place of the 2.3 MB of every platform's `names.json`.
+  - When it finds few games, it also asks for the names a platform keeps apart (Steam's `more.json`), without those that are already listed.
+  - It has the first page's filters, said the same way in its address (`?genre=&length=&years=`, and `family=` or a shop's `platform=` after `#all`), and their lists count the games the words find. A game that is no star has no genre nor length: none is listed when one is asked.
+  - `x/all/names.json` has its own `schema`; `tools/quality.py` refuses a game twice in it, or one the sky has.
+- **How words find a name** (`names.js`, `keyOf()` of `core.js`), the same in the sky, the search and Ctrl+K over all the platforms: accents, case and signs do not count, "&" is "and", "VII" is "7". The very name comes first, then the names that start with the words, then those that have them, then those that have them apart ("moss gold", `worded()`). With none, the names a letter or two away.
+- An edition is found by its name and opens its game. The line under the game says the edition or the other name it was found by, else how many editions it has (`besideText()`), and of a bundle how many games.
 - **Ctrl+K** (`explore/` `openPalette()`): opens a box to jump to a view, a platform or a game: of the platform being looked at (`names.json`), or of all of them from their page, each game once with its year (the sky's names, `x/sky/<page>.json`, a page at a time until there are enough). 6 at most, the best known first. Arrows and Enter; Escape closes.
 
 ### Controls and lists

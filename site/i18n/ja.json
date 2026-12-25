@@ -490,6 +490,7 @@
   "x_value": "値",
   "x_empty_hint": "フィルターを減らすか、別の表記をお試しください。",
   "x_empty_all": "すべてのプラットフォームで検索",
+  "x_search_full": "すべてのタイトル名から検索",
   "x_empty_browse": "フィルターで探す",
   "x_trailer": "トレーラー",
   "x_trailer_play": "トレーラーを再生",

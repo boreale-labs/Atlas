@@ -6,17 +6,17 @@
 // The list and the search work on their own; the scene is asked once the list is drawn. The search and the filters are
 // every screen's (filterbar.js); the first page's rows under the scene are home.js's.
 import { saySeries } from "./seriesfind.js";
-import { browseHref, placeAddress, placeHref, yearsIn, yearsText } from "./asked.js";
-import { $, PLATFORMS, countGames, el, fold, get, labelOf, t } from "./core.js";
+import { browseHref, familyIn, placeAddress, placeHref, searchHref, yearsIn, yearsText } from "./asked.js";
+import { $, PLATFORMS, countGames, el, get, keyOf, labelOf, t } from "./core.js";
 import { followLink } from "./calendar.js";
 import { decodeShare, listJoiner } from "./favs.js";
 import { closePick, sayBar, useBar } from "./filterbar.js";
 import { homeView } from "./home.js";
-import { askedAs, choiceName, membersOf, storeName } from "./platforms.js";
+import { choiceName, membersOf, storeName } from "./platforms.js";
 import { LIB_CHANGED, library } from "./library.js";
 import { drawCopy, drawParts, gamesIn, lineOfMine, markOf, mineStamp, minesActs, partIn, starsOf } from "./mygames.js";
-import { choose, namesFor, pageCount, readNames, readPlaces, readStars, sky, spanOf } from "./skydata.js";
-import { TONIGHT, drawTonight, lengthActs, lengthIn, lengthName, timeFigure, timesFor, withTimes } from "./skylength.js";
+import { choose, columnsFor, namesFor, readEvery, readNames, readPlaces, readStars, sky, spanOf } from "./skydata.js";
+import { TONIGHT, drawTonight, lengthActs, lengthIn, lengthName, timeFigure, withTimes } from "./skylength.js";
 import { allIn, lineIn } from "./skylooks.js";
 import { climb, climbedTo, countIn, figureIn, groupIn, lookOf, noteIn, titleIn } from "./skyplaces.js";
 import { NARROW, goYears, light, onStage, openScene, peek, point, redraw, saysAsked } from "./stage.js";
@@ -36,7 +36,6 @@ function keepAddress() {
   const hash = placeHref(state.place, state);
   if (location.hash !== hash && (hash.includes("?") || location.hash || state.place !== "all")) history.replaceState(history.state, "", hash);
 }
-const familyIn = (id) => (id && askedAs(`family:${id}`)[0] === "family" ? `family:${id}` : "");
 function readAddress(query) {
   const s = sky.stars, known = (kind, v) => (!v || (s && !s[kind].includes(v)) ? "" : v);
   return { share: query.get("share") || "", part: partIn(query), q: query.get("q") || "", platform: familyIn(query.get("family")) || known("platforms", query.get("platform")), genre: known("genres", query.get("genre")), length: lengthIn(query.get("length")), range: yearsIn(query) };
@@ -52,7 +51,7 @@ function itemsOf(list, start) {
 }
 // The loose ones follow, while nothing is asked that only a star can answer.
 const looseRows = () => (state.genre || state.length || state.range ? [] : state.loose.map((f, k) => [f, -2 - k])
-  .filter(([f]) => (!state.platform || membersOf(state.platform).includes(f.k.split("/")[0])) && fold(f.name || f.k).includes(fold(state.q.trim()))).map(([, i]) => i));
+  .filter(([f]) => (!state.platform || membersOf(state.platform).includes(f.k.split("/")[0])) && keyOf(f.name || f.k).includes(keyOf(state.q))).map(([, i]) => i));
 // A look that says the years itself (skylooks.js) counts the games in them.
 const countNow = () => (saysAsked() ? inYears().length + looseRows().length : howMany());
 const howMany = () => found.order.length + looseRows().length;
@@ -78,9 +77,11 @@ async function drawRows(again) {
   $("ks-none").hidden = near.length > 0;
   $("ks-none").textContent = t(state.place === "mine" && !library().length ? "x_mine_empty" : "x_empty_hint");
   const all = $("ks-all"), paged = isPaged();
-  all.hidden = !paged && !(words && state.place !== "all");
+  all.hidden = !paged && !words;
   // What a place does not have, the whole sky may.
   if (words && state.place !== "all") { all.href = placeHref("all", { q: words }); all.textContent = `${allIn()} · “${words}”`; return; }
+  // Nor does the sky have every name: the games nothing ranks are in the whole search.
+  if (words) { all.href = searchHref(state.platform, words, state); all.textContent = t("x_search_full"); return; }
   if (paged) { all.href = browseHref(state.platform, state); all.textContent = `${t("x_empty_browse")} · ${storeName(state.platform)}`; }
 }
 moreRows.addEventListener("click", async () => {
@@ -149,17 +150,16 @@ function ask({ refit = true, tell = true } = {}) {
 }
 
 /* ---- The search: the names there are answer at once, the others are read at the first letter. */
-let every = null;
-const readEvery = () => { every = every || Promise.all(Array.from({ length: pageCount() }, (_, p) => readNames(p))).catch((e) => { every = null; throw e; }); return every; };
+let allRead = false;
 async function searchNow(q, keep) {
   if (q === state.q) return;
   state.q = q;
   if (q.trim() && !keep) state.range = null;
   ask();
-  if (!q.trim() || every === true || state.place !== "all") return;
+  if (!q.trim() || allRead || state.place !== "all") return;
   const panelBox = $("ks-panel");
   panelBox.setAttribute("aria-busy", "true");
-  try { await readStars(); await readEvery(); every = true; } catch (e) { $("ks-note").textContent = t("x_error"); }
+  try { await readEvery(); allRead = true; } catch (e) { $("ks-note").textContent = t("x_error"); }
   panelBox.removeAttribute("aria-busy");
   if (state.q === q && atSky) ask();
 }
@@ -215,7 +215,7 @@ let gathering = 0, keptThen = "";
 async function gather() {
   const run = ++gathering;
   Object.assign(state, { among: null, loose: [], games: [] });
-  await timesFor(state);
+  await columnsFor(state);
   setLoose([]);
   if (state.place === "all") return run === gathering;
   if (state.place !== "mine") {
