@@ -581,7 +581,7 @@
   "x_quiz_tie": "Égalité : {n} partout.",
   "x_quiz_new": "Un autre quiz",
   "x_quiz_today": "Le quiz du jour",
-  "x_quiz_private": "Le lien contient les jeux et votre score. Rien n'est envoyé à Atlas.",
+  "x_quiz_private": "Le lien contient les jeux et votre score. Ni les uns ni l'autre ne sont envoyés à Atlas.",
   "x_quiz_bad": "Ce lien de quiz est illisible. Voici un autre quiz.",
   "x_clue_genres": "Genres",
   "x_clue_year": "Sortie",

@@ -68,6 +68,7 @@ function done(b, text) {
   setTimeout(() => { b.textContent = was; b.disabled = false; }, 1800);
 }
 for (const b of all(".gp-copy")) {
+  b.dataset.audience = "copy:id";
   b.addEventListener("click", async () => {
     const code = b.previousElementSibling;
     try { await navigator.clipboard.writeText(code.textContent); done(b, say("use_copied", null, "Copied")); }
@@ -76,6 +77,7 @@ for (const b of all(".gp-copy")) {
 }
 const address = document.querySelector('link[rel="canonical"]').href;
 for (const b of all("[data-share]")) {
+  b.dataset.audience = "share:game";
   b.hidden = false;
   b.addEventListener("click", async () => {
     try {
@@ -85,6 +87,7 @@ for (const b of all("[data-share]")) {
   });
 }
 for (const b of all("[data-ics]")) {
+  b.dataset.audience = "calendar:game";
   b.hidden = b.dataset.ics < today;
   b.addEventListener("click", () => saveIcs(name, [{ day: b.dataset.ics, key: item, name, url: address }]));
 }

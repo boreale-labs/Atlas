@@ -439,7 +439,7 @@ def hero(page: str, catalog: dict, root: str, language: str) -> str:
     field = html.escape(catalog["find_label"], quote=True)
     return (f'<section class="hero">\n    <h1>{catalog["hero_title"]}</h1>\n    <p class="lede">{catalog["hero_lede"]}</p>\n'
             f'    <div class="actions">\n      <form class="finder" role="search" action="{base}explore/">'
-            f'<input type="search" name="q" aria-label="{field}" placeholder="{html.escape(catalog["find_hint"], quote=True)}" '
+            f'<input type="search" name="q" data-audience="search" aria-label="{field}" placeholder="{html.escape(catalog["find_hint"], quote=True)}" '
             f'autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">'
             f'<button class="button primary" type="submit">{catalog["x_search"]}</button></form>\n'
             f'      <small>{catalog["hero_note"]} <a href="{base}status/#early-preview">{catalog["preview_title"]}</a></small>\n    </div>\n  </section>\n'

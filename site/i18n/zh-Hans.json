@@ -581,7 +581,7 @@
   "x_quiz_tie": "平局：各 {n} 分。",
   "x_quiz_new": "换一个测验",
   "x_quiz_today": "今日测验",
-  "x_quiz_private": "链接里只有这些游戏和你的得分。不会向 Atlas 发送任何内容。",
+  "x_quiz_private": "链接里只有这些游戏和你的得分。两者都不会发送给 Atlas。",
   "x_quiz_bad": "无法读取这个测验链接。换一个测验试试。",
   "x_clue_genres": "类型",
   "x_clue_year": "发售",

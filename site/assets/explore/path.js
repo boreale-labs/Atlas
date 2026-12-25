@@ -85,7 +85,7 @@ export async function pathView(query) {
   if (location.hash !== here && location.hash !== pathHash(from, to)) return;
   const [a, b] = ends, pair = `${from} ${to}`, move = (x, y) => { location.hash = pathHash(x, y); };
   if (pair !== shownPair) { worn = new Map(); shownPair = pair; lastWay = null; }
-  const tools = [["dices", "x_pa_random", () => { const x = any(""); move(x, any(x)); }]];
+  const tools = [["dices", "x_pa_random", () => { window.borealeCount?.("path", "random"); const x = any(""); move(x, any(x)); }]];
   const press = ([ico, key, act]) => { const x = el("button", { type: "button", class: "chip" }, icon(`i-ui-${ico}`), el("span", { text: t(key) })); x.addEventListener("click", act); return x; };
   const swap = el("button", { type: "button", class: "fab pa-swap", "aria-label": t("x_pa_swap"), title: t("x_pa_swap") }, icon("i-ui-move-horizontal"));
   swap.addEventListener("click", () => move(to, from));
@@ -107,9 +107,9 @@ export async function pathView(query) {
     stage.replaceChildren(drawWay(steps, ends));
   };
   const same = from === to || (a && b && a.ref === b.ref), drawn = a && b && !same;
-  if (drawn) tools.unshift(["orbit", "x_pa_other", () => show()]);
+  if (drawn) tools.unshift(["orbit", "x_pa_other", () => { window.borealeCount?.("path", "another way"); show(); }]);
   pathBox.replaceChildren(el("p", { class: "pa-lead", text: t("x_pa_lead") }),
-    el("div", { class: "pa-ends" }, pickField("x_pa_from", a, ({ ref }) => move(ref, to)), swap, pickField("x_pa_to", b, ({ ref }) => move(from, ref))), said, stage, el("div", { class: "pa-tools" }, ...tools.map(press)));
+    el("div", { class: "pa-ends" }, pickField("x_pa_from", a, ({ ref }) => { window.borealeCount?.("path", "from"); move(ref, to); }), swap, pickField("x_pa_to", b, ({ ref }) => { window.borealeCount?.("path", "to"); move(from, ref); })), said, stage, el("div", { class: "pa-tools" }, ...tools.map(press)));
   setStatus("");
   if (!a || !b) said.textContent = t("x_not_found");
   else if (same) said.textContent = t("x_pa_same");

@@ -581,7 +581,7 @@
   "x_quiz_tie": "Gelijkspel: elk {n}.",
   "x_quiz_new": "Nog een quiz",
   "x_quiz_today": "De quiz van vandaag",
-  "x_quiz_private": "De link bevat de games en je score. Er wordt niets naar Atlas gestuurd.",
+  "x_quiz_private": "De link bevat de games en je score. Geen van beide wordt naar Atlas gestuurd.",
   "x_quiz_bad": "Deze quizlink is niet leesbaar. Hier is een andere quiz.",
   "x_clue_genres": "Genres",
   "x_clue_year": "Uitgekomen",

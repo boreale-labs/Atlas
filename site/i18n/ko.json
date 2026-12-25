@@ -581,7 +581,7 @@
   "x_quiz_tie": "동점: 둘 다 {n}점",
   "x_quiz_new": "다른 퀴즈",
   "x_quiz_today": "오늘의 퀴즈",
-  "x_quiz_private": "링크에는 게임과 점수만 담겨 있습니다. Atlas로는 아무것도 전송되지 않습니다.",
+  "x_quiz_private": "링크에는 게임과 점수만 담겨 있습니다. 둘 다 Atlas로 전송되지 않습니다.",
   "x_quiz_bad": "이 퀴즈 링크를 읽을 수 없습니다. 다른 퀴즈를 준비했습니다.",
   "x_clue_genres": "장르",
   "x_clue_year": "출시",

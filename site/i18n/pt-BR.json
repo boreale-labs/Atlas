@@ -581,7 +581,7 @@
   "x_quiz_tie": "Empate: {n} para cada um.",
   "x_quiz_new": "Outro quiz",
   "x_quiz_today": "O quiz de hoje",
-  "x_quiz_private": "O link contém os jogos e sua pontuação. Nada é enviado ao Atlas.",
+  "x_quiz_private": "O link contém os jogos e sua pontuação. Nem uns nem outra são enviados ao Atlas.",
   "x_quiz_bad": "Não foi possível ler este link de quiz. Aqui está outro quiz.",
   "x_clue_genres": "Gêneros",
   "x_clue_year": "Lançamento",

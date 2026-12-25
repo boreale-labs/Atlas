@@ -119,6 +119,7 @@ export async function compareView(query) {
   const back = roundBack(`#${route().platform}/favorites`, t("x_favorites"));
   sheet.hidden = false;
   sheet.classList.remove("with-backdrop");
+  if (got.length > 1) window.borealeCount?.("compare", got.length);
   if (got.length < 2) {
     sheet.replaceChildren(back, el("p", { text: t("x_not_found") }));
     setStatus("");

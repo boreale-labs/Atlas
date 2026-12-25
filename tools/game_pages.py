@@ -535,7 +535,7 @@ def framed(atlas, theme: str, catalog: dict, root: str = "../../", styles=GAME_S
             '<meta property="og:type" content="website"><meta property="og:site_name" content="Atlas">\n')
     field = esc(catalog["find_hint"])
     top = (f'<div class="gp-top"><a class="brand" data-home href="{root}"><img src="{root}assets/marks/atlas.svg" alt="" width="30" height="30">Atlas</a>'
-           f'<form class="gp-find" role="search"><input type="search" name="q" data-hint placeholder="{field}" aria-label="{field}" autocomplete="off" spellcheck="false" enterkeyhint="search">'
+           f'<form class="gp-find" role="search"><input type="search" name="q" data-audience="search" data-hint placeholder="{field}" aria-label="{field}" autocomplete="off" spellcheck="false" enterkeyhint="search">'
            f'<button type="submit" data-t="x_search">{esc(catalog["x_search"])}</button></form></div>\n')
     foot = (f'<footer class="gp-foot"><p>© {year} JigSawFr · <a data-in="status/#early-preview" href="{root}status/#early-preview" data-t="preview_badge">{esc(catalog["preview_badge"])}</a> · '
             f'<a href="https://boreale.dev/legal/?utm_source=atlas&amp;utm_medium=footer" referrerpolicy="strict-origin" data-t="chrome_legal">{esc(catalog["chrome_legal"])}</a></p>'

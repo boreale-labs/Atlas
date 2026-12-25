@@ -100,6 +100,9 @@ async function runQuiz(box, quiz) {
   const sheetOf = (n) => { if (!sheets.has(n)) { const [kind, id] = splitRef(refs[n]); sheets.set(n, quiz.stars.has(refs[n]) ? (kind === "u" ? wholeSheet(id) : readSheet(kind, id)) : Promise.resolve(null)); } return sheets.get(n); };
   const said = el("p", { class: "q-said", role: "status" }), stage = el("div", { class: "q-stage" }), land = el("div", { class: "tf q-land" });
   const title = !day ? t("x_quiz_own") : day === today ? t("x_quiz") : `${t("x_quiz")} · ${ymd(Number(new Date(day * 864e5).toISOString().slice(0, 10).replace(/-/g, "")))}`;
+  // Counted by its steps: begun, ended with its score out of ten, shared. Never its code, nor what was guessed.
+  const sort = quiz.points ? "sent" : !day ? "own" : day === today ? "day" : "past", step = (what) => window.borealeCount?.("quiz", `${sort} ${what}`);
+  const begin = () => { if (!play.p.length && play.k === 1 && !play.g.length) step("begun"); };
   const save = () => { delete st.done[own]; st.done[own] = play; if (day === today) st.today = { d: day, code: own }; keep(); };
   let shown = -1, turn = "";          // the game just settled, whose answer is on screen until the visitor goes on
 
@@ -115,6 +118,7 @@ async function runQuiz(box, quiz) {
   };
   const settle = (points) => { shown = play.p.length; play.p.push(points); play.k = 1; play.g = []; if (play.p.length === refs.length) ended(); save(); };
   const ended = () => {
+    if (max()) step(`ended ${Math.round(10 * total(play.p) / max())}`);
     if (day === today && st.last !== today) { st.streak = st.last === today - 1 ? st.streak + 1 : 1; st.last = today; }
     if (total(play.p) >= 0.8 * max() && max()) confetti();
   };
@@ -141,12 +145,14 @@ async function runQuiz(box, quiz) {
     const i = quiz.stars.get(refs[n]), m = await sheetOf(n), clues = cluesOf(m, i), k = Math.min(play.k, clues.length);
     if (n + 1 < refs.length) sheetOf(n + 1).catch(() => {});
     const missed = async (row) => {
+      begin();
       if (row) play.g.push(row);
       if (k >= clues.length) { settle(0); said.textContent = t("x_quiz_lost"); } else { play.k = k + 1; save(); said.textContent = row ? t("x_quiz_wrong") : ""; }
       await draw(true);
     };
     const guess = async (game) => {
       if (play.p.length !== n || play.g.some(([name]) => name === game.name)) return;
+      begin();
       if (game.star === i || squash(game.name) === squash(nameAt(i))) { settle(pointsAt(k)); said.textContent = ""; await draw(true); return; }
       const hints = await hintsOf(game, i, m).catch(() => []);
       if (play.p.length === n && play.k === k) await missed([game.name, hints]);
@@ -170,6 +176,7 @@ async function runQuiz(box, quiz) {
     const link = () => new URL(`../quiz/#${encodeQuiz({ day, refs: there.map(([ref]) => ref), points: there.map(([, n]) => play.p[n]) })}`, location.href).href;
     const send = button(t("x_quiz_share"), async () => {
       const text = `Atlas · ${title}\n${skyline(there.map(([, n]) => play.p[n]))}\n${t("x_quiz_dare", out)}`, url = link();
+      step("shared");
       try {
         if (navigator.share) { await navigator.share({ title: `Atlas · ${title}`, text, url }); return; }
         await navigator.clipboard.writeText(`${text}\n${url}`);

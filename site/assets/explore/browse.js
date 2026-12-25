@@ -385,7 +385,12 @@ async function guarded(work) {
   try { await work(); } catch (e) { setStatus(t("x_error")); }
 }
 
-facetBox.addEventListener("change", (e) => { if (B && e.target.matches("input[type=checkbox]")) go(address()); });
+facetBox.addEventListener("change", (e) => {
+  if (!B || !e.target.matches("input[type=checkbox]")) return;
+  const { kind, i } = e.target.dataset, one = B.boxes.get(kind)?.options?.[i];
+  if (one) window.borealeCount?.("filter", `${kind}=${one.value}${e.target.checked ? "" : " off"}`);
+  go(address());
+});
 sortBox.addEventListener("change", () => { if (B) go(address()); });
 more.addEventListener("click", () => route().view.startsWith("browse") && guarded(async () => {
   const mine = ++run;

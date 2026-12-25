@@ -6,11 +6,12 @@
 
 // What the audience's count is told of the explorer beyond its address, which
 // boreale-site's filter has cut before the "#" (borealeSeen(), umami.js): the
-// screen shown, `#all/stats` or `#switch/game`, by names of ours alone. Never
-// what follows them: a search, filters, a game, a quiz's code, a shared list.
+// screen shown, `#all/stats`, and on a game's sheet the game by its public id,
+// `#game/Q42` or `#switch/game/0100...`. Never what follows them: a search, a
+// quiz's code, a shared list. show.js calls for a count at each screen.
 window.atlasSeen = function (kind, sent) {
-  const screen = /^#(?:(game)\/|([a-z0-9-]{2,16}\/(?:home|trending|upcoming|favorites|browse|search|game|stats|compare|play|path|releases))(?:[/?]|$))/.exec(location.hash);
-  if (!screen || sent.name || !/\/explore\/(\?|$)/.test(sent.url)) return sent;
+  const screen = /^#(?:((?:[a-z0-9-]{2,16}\/)?game\/[\w.-]{1,40})|([a-z0-9-]{2,16}\/(?:home|trending|upcoming|favorites|browse|search|stats|compare|play|path|releases)))(?:[/?]|$)/.exec(location.hash);
+  if (!screen || !/\/explore\/(\?|$)/.test(sent.url)) return sent;
   return Object.assign({}, sent, { url: `${sent.url}#${screen[1] || screen[2]}` });
 };
 
@@ -126,6 +127,7 @@ function tabbed(list, tabs, panels, first, shown) {
     button.textContent = copy;
     const code = pre.querySelector("code") || pre;
     button.addEventListener("click", async () => {
+      window.borealeCount?.("copy", pre.closest("[id]")?.id);
       try {
         await navigator.clipboard.writeText(code.textContent);
       } catch (e) {   // no clipboard API (an old browser, an insecure page): select the text instead
