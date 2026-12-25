@@ -181,3 +181,51 @@ test("the sentence: written for each language, its words in their case and their
     for (const [key, text] of Object.entries(c)) if (/^x_say_(g|on|in)(_|$)/.test(key)) assert.match(text, /^[^[\]]*\[[^[\]]+\][^[\]]*$/, `${lang}: ${key}`);
   }
 });
+
+test("a Bridge's address: https only, its origin, nothing with a name and a password in it", () => {
+  const { api } = load();
+  for (const typed of ["https://bridge.example.org", " bridge.example.org ", "HTTPS://Bridge.example.org/account?x=1#y"]) assert.deepEqual(api.bridgeAddress(typed), { url: "https://bridge.example.org" }, typed);
+  assert.deepEqual(api.bridgeAddress("192.0.2.7:8465"), { url: "https://192.0.2.7:8465" });
+  assert.deepEqual(api.bridgeAddress("bridge.lan:8465/account"), { url: "https://bridge.lan:8465" });
+  assert.deepEqual(api.bridgeAddress("http://bridge.lan"), { bad: "x_bridge_http" });
+  for (const typed of ["", "   ", "my bridge", "javascript:alert(1)", "javascript://x/%0Aalert(1)", "data:text/html,x", "https://me:secret@bridge.example.org", "https://bridge.example.org@evil.example.net", "ftp://bridge.example.org"]) assert.deepEqual(api.bridgeAddress(typed), { bad: "x_bridge_bad" }, typed);
+});
+
+test("the Bridges kept: absent, broken and newer read as none, what is not an address is passed over, and a newer format is never written over", () => {
+  const kept = (doc) => load({ storage: { "atlas-bridges": doc } });
+  const one = { url: "https://bridge.example.org" };
+  assert.deepEqual(load().api.bridges(), []);
+  for (const doc of ["{not json", [one], { bridges: [one] }, { schema: 1 }, { schema: 2, bridges: [one] }]) assert.deepEqual(kept(doc).api.bridges(), [], JSON.stringify(doc));
+  assert.deepEqual(kept({ schema: 1, bridges: [one, null, { url: 5 }, { url: "http://x.example.org" }, { url: "https://x.example.org/path" }, { url: "javascript:alert(1)" }] }).api.bridges(), [one]);
+
+  const newer = kept({ schema: 2, bridges: "another shape" });
+  newer.api.keepBridges([one]);
+  assert.deepEqual(newer.api.bridges(), [one], "it holds for this visit");
+  assert.deepEqual(JSON.parse(newer.window.localStorage.getItem("atlas-bridges")), { schema: 2, bridges: "another shape" });
+
+  const more = kept({ schema: 1, bridges: [{ ...one, name: "Home" }], later: true });
+  assert.deepEqual(more.api.bridges(), [{ ...one, name: "Home" }], "an unknown field stays");
+  more.api.keepBridges([]);
+  assert.deepEqual(JSON.parse(more.window.localStorage.getItem("atlas-bridges")), { schema: 1, bridges: [], later: true });
+  const { api, window } = kept({ schema: 1, bridges: [one] });
+  api.keepBridges([]);
+  assert.equal(window.localStorage.getItem("atlas-bridges"), null, "forgotten, nothing is left");
+});
+
+test("the link to a Bridge: the game's Switch ids of the right form, its own first, once each, eight at most", () => {
+  const { api } = load();
+  const own = "0100ABCD00020000", other = "0100ABCD000A0000";
+  assert.deepEqual(api.switchIds([{ p: "steam", id: "620" }]), []);
+  assert.deepEqual(api.switchIds([{ p: "switch2", id: "Q900001" }]), []);
+  assert.deepEqual(api.switchIds([{ p: "steam", id: "620" }, { p: "switch", id: own, regions: [other, own, "0100ABCD00020800", "0100ABCD00021000", "0100abcd00020000", "x&y=1"] }]), [own, other]);
+  assert.equal(api.switchIds([{ p: "switch", id: own, regions: Array.from({ length: 12 }, (_, i) => `0100ABCD0${i.toString(16).toUpperCase()}000000`) }]).length, 8);
+  assert.equal(api.bridgeLink("https://bridge.example.org", [own, other]), `https://bridge.example.org/.well-known/lantern-title?platform=switch&title_id=${own},${other}`);
+});
+
+test("every language says on which Bridge the game opens", () => {
+  const dir = new URL("../../site/i18n/", import.meta.url);
+  for (const f of readdirSync(dir)) {
+    const c = JSON.parse(readFileSync(new URL(f, dir), "utf8"));
+    assert.equal(c.x_bridge_opens.split("{host}").length, 2, f);
+  }
+});
