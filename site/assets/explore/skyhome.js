@@ -20,7 +20,7 @@ import { MOTION, depart, plainClick } from "./tiles.js";
 import { PLACES, go } from "./router.js";
 
 const stage = $("ks-stage"), box = $("ks-q"), rows = $("ks-rows"), moreRows = $("ks-more"), panelBox = $("ks-panel"), peekBox = $("ks-peek"), pause = $("ks-pause");
-const NARROW = window.matchMedia("(max-width: 899px)");
+const NARROW = window.matchMedia("(max-width: 56.1875em)");
 // `among`: the place's own games (null: all of them); `loose`: the visitor's that are no star, by the key they are kept with.
 const state = { place: "all", share: "", part: "", q: "", platform: "", genre: "", range: null, among: null, loose: [], games: [] };
 let found = { order: [], match: null }, scene = null, opening = null, rowsAsked = 0, started = false, atSky = false, listTop = 0, drawing = 0;

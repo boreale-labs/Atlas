@@ -119,7 +119,7 @@ h1, h2, h3 { hyphens: auto; }
 .ways p { color: var(--muted); }
 .ways pre, .ways .code { margin-top: 10px; }
 .ways .code pre { margin-top: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-@media (max-width: 760px) { .ways { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 47.5em) { .ways { grid-template-columns: minmax(0, 1fr); } }
 .rows dd small { display: block; margin-top: 2px; font-size: 0.9375rem; }
 .rows dt a { color: inherit; text-decoration-color: var(--muted); }
 
@@ -144,7 +144,7 @@ h1, h2, h3 { hyphens: auto; }
 .files-fold > summary code { justify-self: start; padding: 0; background: none; font-weight: 600; }
 .files-fold > summary > span { color: var(--muted); }
 .files-fold[open] { padding-bottom: 28px; }
-@media (max-width: 760px) {
+@media (max-width: 47.5em) {
   /* A file a block: its name, what it holds, then when and how much. */
   .files { min-width: 0; }
   .files :is(colgroup, thead) { display: none; }
@@ -167,7 +167,7 @@ h1, h2, h3 { hyphens: auto; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 24px 32px; }
 .stats dt { color: var(--muted); }
 .stats dd { font: 600 1.25rem/1.4 var(--display); letter-spacing: -0.02em; }
-@media (max-width: 520px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 32.5em) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .status { font-size: 1rem; font-variant-numeric: tabular-nums; }
 .status th[scope="row"] { white-space: nowrap; }
 .status td { white-space: nowrap; }
@@ -195,7 +195,7 @@ time.late, .late-tag { color: var(--warn); }
 
 /* ---- What's new: a platform, then what changed there. */
 .news-platform { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 6fr); gap: 16px 32px; padding-top: 28px; border-top: 1px solid var(--line); }
-@media (max-width: 900px) { .news-platform { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 56.25em) { .news-platform { grid-template-columns: minmax(0, 1fr); } }
 .news-platform h2 { font-size: 1.5rem; line-height: 1.3; letter-spacing: -0.03em; }
 .news-platform h3 { font-size: 1.125rem; line-height: 1.8; }
 .news-platform ul + h3 { margin-top: 28px; }
@@ -209,7 +209,7 @@ time.late, .late-tag { color: var(--warn); }
 @media (max-width: 56.25em) {
   .constellation { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 600px) {
+@media (max-width: 37.5em) {
   .finder .button { padding-inline: 20px; }
   .families ul { margin-top: 0; }
   .tabs { gap: 5px; }
@@ -228,7 +228,7 @@ time.late, .late-tag { color: var(--warn); }
   .rows dt a:hover { text-decoration-color: currentcolor; }
 }
 /* The Japanese title breaks between phrases: its longest one must hold on the narrowest phone. */
-@media (max-width: 379px) { :lang(ja) .hero h1 { font-size: 1.7rem; } }
+@media (max-width: 23.6875em) { :lang(ja) .hero h1 { font-size: 1.7rem; } }
 
 /* A name of one sign (Chinese) is still wide enough for a finger. */
 .footer-cols a { min-width: 24px; }

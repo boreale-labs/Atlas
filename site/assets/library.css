@@ -18,12 +18,12 @@
 .ks-parts [aria-pressed="true"]:hover { background: var(--action); }
 .ks-parts [aria-pressed="true"] small { color: inherit; }
 .ks-acts .ico { width: 18px; height: 18px; }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .ks-parts:not([hidden]) + .ks-acts { flex-wrap: nowrap; margin: 0 -10px; padding: 2px 18px 10px; overflow-x: auto; scrollbar-width: none; }
   .ks-parts:not([hidden]) + .ks-acts > * { flex: none; }
 }
 /* A mouse has no finger to slide them: they fold, without their icons. */
-@media (hover: hover) and (min-width: 900px) {
+@media (hover: hover) and (min-width: 56.25em) {
   .ks-parts { flex-wrap: wrap; margin: 0; padding: 6px 8px 4px; }
   .ks-parts button { min-height: 40px; padding: 0 12px; }
   .ks-parts .ico { display: none; }
@@ -95,7 +95,7 @@
 .lib-how a { width: fit-content; padding: 4px 0; color: var(--said); }
 .lib-copy { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--edge); }
 
-@media (min-width: 700px) {
+@media (min-width: 43.75em) {
   .lib-box { inset: 0; width: min(540px, 100vw - 48px); height: fit-content; max-height: min(780px, 100dvh - 48px); margin: auto; border-width: 1px; border-radius: 26px; }
   .lib-head { padding: 18px 16px 8px 28px; }
   .lib-body { padding: 6px 28px 28px; }

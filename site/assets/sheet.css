@@ -217,14 +217,14 @@ body.x-game { padding-bottom: 0; }
 .g-lines a:hover > span { text-decoration: underline; }
 .g-lines :is(small, code) { padding: 0; flex: 0 1 auto; max-width: 50%; overflow: hidden; border: 0; background: none; color: var(--muted); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
 
-@media (min-width: 600px) {
+@media (min-width: 37.5em) {
   .g-tools { position: static; display: flex; gap: 8px; padding: 0; border: 0; background: none; box-shadow: none; }
   .g-tools .fab { display: grid; justify-content: center; width: 44px; padding: 0; border: 1px solid var(--edge); border-radius: 999px; }
   .g-tools .fab::after { content: none; }
   .g-tools .cmp .n:not(:empty) { display: grid; }
   .g-bar .g-dots { display: none; }
 }
-@media (min-width: 760px) {
+@media (min-width: 47.5em) {
   .g-sheet { --g-side: max(32px, calc((100% - 1160px) / 2)); }
   .g-bar { height: 68px; margin-bottom: -68px; padding-inline: 28px; }
   .g-bar .pager:not(:empty) { display: flex; width: auto; gap: 2px; padding: 0 4px; font-size: 0.875rem; }
@@ -247,7 +247,7 @@ body.x-game { padding-bottom: 0; }
   .g-sky { height: 212px; }
   .g-sheet .g-sec { margin-top: 44px; }
 }
-@media (min-width: 1000px) {
+@media (min-width: 62.5em) {
   .g-cols { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 60px; align-items: start; }
   .g-main, .g-side { display: block; }
   .g-sheet .g-main > :first-child, .g-sheet .g-side > :first-child { margin-top: 0; }

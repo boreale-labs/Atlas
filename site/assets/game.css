@@ -107,7 +107,7 @@
 .gp-foot { padding: 28px max(var(--gutter-l), calc(50% - 380px)) calc(36px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9375rem; }
 .gp-foot p + p { margin-top: 8px; }
 .gp-foot a { color: inherit; }
-@media (max-width: 560px) {
+@media (max-width: 35em) {
   .gp-top { min-height: 64px; }
   .gp-find { flex-basis: 240px; }
   .gp-find button { padding: 0 12px; }
