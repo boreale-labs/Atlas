@@ -1,6 +1,7 @@
 // The dialog the first page's lists open in (a platform, a genre, years, a look): skyhome.js fills it.
 import { S, el, fold, icon, t } from "./core.js";
 import { FAMILIES, choiceName, isPartial, shortName } from "./platforms.js";
+import { LOOKS, lookNow } from "./skylooks.js";
 
 // A list with its title and its cross. The button that asked for it has the focus again when it closes.
 export function pickBox(button, inside) {
@@ -49,6 +50,13 @@ export function familyRows(games, chosen, line) {
     }
   } };
 }
+
+// The looks, each with what it is in a few words; `set(name)` takes one.
+export const lookRows = (set) => Object.entries(LOOKS).map(([name, l]) => {
+  const b = el("button", { type: "button", "aria-pressed": String(name === lookNow()) }, icon(`i-ui-${l.icon}`), el("span", { text: t(`x_look_${name}`) }, el("small", { text: t(l.short) })));
+  b.addEventListener("click", () => set(name));
+  return el("li", {}, b);
+});
 
 // Under its button on a wide screen, over it for the looks (`above`), as wide as the panel when the button is in it;
 // from the foot of a phone (sky.css).

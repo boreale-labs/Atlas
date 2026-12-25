@@ -175,6 +175,26 @@ test("the sky: a family is all its platforms' games, each once", () => {
   assert.deepEqual(api.counts("genres", { platform: "family:pc" }), [["racing", 2], ["puzzle", 1]]);
 });
 
+test("the sky: how long a game takes, chosen with the rest, and how many games each length has", () => {
+  const { api } = load(), names = ["Moss", "Moss Road", "Amber", "Owl", "Fern"];
+  const stars = { platforms: ["steam", "switch"], genres: [], sets: { platforms: [[0], [1]], genres: [[]] }, platformsOf: [0, 1, 0, 0, 1], genresOf: [0, 0, 0, 0, 0], renown: [90, 80, 70, 60, 50],
+    lengths: [18, 19, 0, 18, 75], answers: [5, 1, 0, 2, 3] };       // 3 hr, 3 hr 10, none, 3 hr, 25 hr
+  api.setSky({ stars, names, folded: names.map(api.fold), n: 5 });
+  assert.deepEqual(api.choose({ length: "evening" }).order, [0, 3]);
+  assert.deepEqual(api.choose({ length: "weeks", platform: "switch" }).order, [4]);
+  assert.deepEqual(api.choose({ length: "evening", q: "moss" }).order, [0]);
+  assert.deepEqual(api.lengthCounts({ length: "evening" }), [["evening", 2], ["weekend", 1], ["weeks", 1]], "a length's counts are not of itself, and a game without a time is in none");
+  assert.deepEqual(api.lengthCounts({ platform: "steam" }), [["evening", 2]]);
+  assert.deepEqual(api.counts("platforms", { length: "evening" }), [["steam", 2]]);
+});
+
+test("a time is said as players would, in every language", () => {
+  const { api } = load();
+  assert.deepEqual([12, 57, 100, 270, 584, 585, 2280].map((m) => api.saidTime(m, "en-US").replace("\u00a0", " ")), ["10 min", "1 hr", "1.5 hr", "4.5 hr", "9.5 hr", "10 hr", "38 hr"]);
+  assert.deepEqual(["evening", "weekend", "long"].map((k) => api.saidLength(k, "en-US").replace("\u00a0", " ")), ["≤ 3 hr", "3–10 hr", "> 60 hr"]);
+  assert.match(api.saidTime(270, "fr"), /^4,5\sh$/);
+});
+
 test("the sentence: written for each language, its words in their case and their order", () => {
   const dir = new URL("../../site/i18n/", import.meta.url), catalogs = Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => [f.slice(0, -5), JSON.parse(readFileSync(new URL(f, dir), "utf8"))]));
   const say = (lang, asked) => load({ texts: catalogs[lang] }).api.sayingOf(asked).map((p) => (p.kind ? `[${p.text}]` : p.text)).join("");

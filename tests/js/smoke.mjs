@@ -85,6 +85,16 @@ try {
   await up.locator(".ks-places [data-place=mine]").click();
   await up.locator("#ks-none").waitFor();
   assert.equal(await up.locator(".ks-row").count(), 0, "no star of one's own yet, and it says how to have one");
+  // Short games for tonight: one press, the address follows, each row says its time, and a game's sheet draws it.
+  await up.goto(`${SITE}/explore/#all/home`, { waitUntil: "networkidle" });
+  await up.locator("#ks-tonight", { hasText: "Short games for tonight" }).click();
+  await up.waitForURL(/#all\/home\?length=evening$/);
+  await up.locator("#ks-length.on").waitFor();
+  assert.ok(await up.locator(".ks-row").count() > 0, "there are short games");
+  assert.equal(await up.locator(".ks-row:not(:has(.ks-n.time))").count(), 0, "each says how long it takes");
+  await up.goto(`${SITE}/explore/#game/Q279446`);
+  assert.equal(await up.locator(".tf .tf-land dd").count(), 3);
+  assert.equal(await up.locator(".tf-by a[href^='https://www.igdb.com/games/']").count(), 1, "IGDB.com is credited, with a link");
   // Another look over the same games: chosen by its button, it keeps what is asked, and is there again at the next visit.
   await up.goto(`${SITE}/explore/#all/home?genre=puzzle`, { waitUntil: "networkidle" });
   await up.locator(".ks-stage.live").waitFor();
@@ -116,7 +126,7 @@ try {
   await up.locator(".ks-pick-look li:nth-child(3) button").click();
   await up.locator(".ks-stage.live[data-look=words] .ks-words").waitFor();
   assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from any year on any platform.");
-  assert.equal(await up.locator(".ks-pills").isVisible(), false, "the sentence stands for the filters' buttons");
+  assert.deepEqual(await Promise.all(["platform", "genre", "years", "length"].map((k) => up.locator(`#ks-${k}`).isVisible())), [false, false, false, true], "the sentence stands for the filters' buttons, but the length's");
   for (const [kind, name] of [["Platform", /Steam/], ["Year", /2010/]]) {
     await up.locator(`.ks-word[data-none=${kind}]`).click();
     if (kind === "Platform") await up.locator("[aria-controls=ks-fam-pc]").click();

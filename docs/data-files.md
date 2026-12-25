@@ -611,7 +611,8 @@ games, read the files above.
   with its `id`, `name`, `games`: how many, and `url`), `in_series` (the games
   next to it there), `similar` and `terms`. A
   field that is not known is not there. As in the other files, a field that
-  changes meaning bumps `schema`: treat a newer one as absent.
+  changes meaning bumps `schema`: treat a newer one as absent. How long a game takes to finish
+  is on its page and not here: IGDB's terms let a site show it, not hand it on ([sources.md](sources.md#igdb)).
 - **A platform** also has what its own store says of its version, to compare
   one with another: `players` (`score`, `reviews`), `languages` and `voices`
   (BCP 47), `systems` (`windows`, `mac`, `linux`, `xbox`), `steam_deck`

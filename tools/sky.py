@@ -10,7 +10,8 @@ read whole by a phone. Three parts, so the stars show before their names:
                 an Xbox; and `eaplay`, EA Play's games of the PC); genres: the genres' keys (tools/taxonomy.py)
     sets        {"platforms": [[numbers], …], "genres": [[numbers], …]}: the
                 combinations there are, as numbers in the two lists above
-    stars       {column: base64 of its values, one a game, little-endian}:
+    stars       {column: base64 of its values, one a game, little-endian}; `length` and `answers` only when IGDB's
+                times are there (tools/playtime.py):
       day        int16   days since `epoch`; NO_DAY (-32768): no date, so no
                          place in the sky, only in the search and the list
       precision  uint8   0 to the day, 1 to the month, 2 to the year (`day` is
@@ -19,6 +20,9 @@ read whole by a phone. Three parts, so the stars show before their names:
       trend      uint8   its rise this week in %, 255 at most, 0 for none
       platforms  uint16  its number in sets.platforms
       genres     uint16  its number in sets.genres
+      length     uint8   how long its story takes (playtime.packed): 0 not known, up to 60 tens of minutes, over it
+                         10 hours and one more each; 255 at most
+      answers    uint8   how many players say so, MANY at most
 - x/sky/<page>.json: {"schema", "page", "games": [[ref, name, picture, beside], …]}, in
   the stars' order, PAGE a page. `beside`, where there is something: the names of its editions without its own
   (["Deluxe Edition"], for the search), or how many games it has, when it is a bundle. `ref` is "Q123" for a game with one sheet for
@@ -46,6 +50,7 @@ import os
 import sys
 from collections import Counter
 
+import playtime
 import taxonomy
 from alike import is_game, licence
 from common import earliest
@@ -57,8 +62,10 @@ NO_DAY = -32768
 FIRST_YEAR, LAST_YEAR = 1950, 2050      # a date out of these is a mistake or a store's "no date"
 GENRES = [key for letter, key, *_ in taxonomy.CONCEPTS if letter == "g"]
 BUDGET = 400_000        # bytes, gzipped
+LENGTHS = ("length", "answers")
 RISE = 10               # %: under it a game is read as much as ever
 WEEK = 300              # games
+MANY = 5                # players past which how many they are is not told apart
 
 
 def day_of(text: str) -> tuple:
@@ -94,7 +101,7 @@ def shops(platform: str, sheet: dict) -> set:
 
 
 def stars(sheets_of: dict, editions_of: dict, games, beside=()) -> list:
-    """[{ref, name, pic, date, renown, trend, platforms, genres}], the best known first."""
+    """[{ref, name, pic, date, renown, trend, platforms, genres, length, answers}], the best known first."""
     out = []
     for group in games.all:
         lead = group[0]
@@ -106,12 +113,14 @@ def stars(sheets_of: dict, editions_of: dict, games, beside=()) -> list:
         scores = [s["popular"] for s in sheets if s.get("popular")]
         if not scores and not any(s.get("upcoming") for s in sheets):
             continue                # as in the explorer's lists: a game nothing ranks and that is not to come
+        times = next((t for p, gid in lead.home.items() if (t := sheets_of[p][gid].get("playtime"))), None)     # as its sheet says
         found = {g for s in sheets for g in taxonomy.with_parents((s.get("traits") or {}).get("genres") or ())}
         out.append({
             "ref": lead.ref[1] if lead.ref[0] == "u" else "/".join(lead.ref), "name": lead.name, "beside": (beside or {}).get(lead.ref) or "",
             "pic": "" if lead.ref[0] == "steam" else lead.pic,
             "date": earliest([d for s in sheets for d in said(s)]),
             "renown": max((s[0] for s in scores), default=0), "trend": max(0, max((s[1] for s in scores), default=0)),
+            "length": playtime.packed(playtime.main_time(times)), "answers": min(MANY, times[3]) if times and playtime.main_time(times) else 0,
             "series": {x for x in (lead.series, licence(lead.name)) if len(x) > 3},
             "platforms": tuple(sorted(set().union(*(shops(p, s) for (p, _), s in zip(mine, sheets))))), "genres": tuple(g for g in GENRES if g in found)})
     # Those of one renown by their date: the dates then grow in order, and weigh half as much once gzipped.
@@ -145,6 +154,8 @@ def body(found: list, generated: str) -> dict:
         "renown": column("B", [s["renown"] for s in found]), "trend": column("B", [min(255, s["trend"]) for s in found]),
         "platforms": column("H", [number("platforms", s["platforms"]) for s in found]),
         "genres": column("H", [number("genres", s["genres"]) for s in found])}
+    if any(s["length"] for s in found):
+        columns.update({k: column("B", [s[k] for s in found]) for k in LENGTHS})
     return {"schema": SKY_SCHEMA, "generated": generated, "games": len(found), "page": PAGE, "epoch": EPOCH.isoformat(),
             "platforms": platforms, "genres": GENRES, "sets": {k: [list(x) for x in v] for k, v in sets.items()}, "stars": columns}
 
@@ -207,7 +218,8 @@ def errors(site) -> list:
         weight = len(gzip.compress(raw, 6))
         if weight > BUDGET:
             out.append(f"x/sky.json: {weight} bytes gzipped, more than {BUDGET}")
-        for name, kind in (("day", "h"), ("precision", "B"), ("renown", "B"), ("trend", "B"), ("platforms", "H"), ("genres", "H")):
+        for name, kind in (("day", "h"), ("precision", "B"), ("renown", "B"), ("trend", "B"), ("platforms", "H"), ("genres", "H"),
+                           *((name, "B") for name in LENGTHS if name in sky["stars"])):
             values = array.array(kind, base64.b64decode(sky["stars"][name]))
             if sys.byteorder == "big":
                 values.byteswap()

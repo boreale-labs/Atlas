@@ -44,7 +44,7 @@ body:not(.x-sky) .ks-home { display: none; }
    so their buttons are not there; without the scene ("bare") they are back. */
 [data-look="words"].ks-stage.live { cursor: auto; }
 [data-look="words"] .ks-zoom button:not(#ks-look) { display: none; }
-.ks-home:has([data-look="words"]:not(.bare)) .ks-pills { display: none; }
+.ks-home:has([data-look="words"]:not(.bare)) .ks-pills button:not(#ks-length, #ks-tonight) { display: none; }     /* its sentence has the others */
 .ks-words { text-wrap: balance; word-break: auto-phrase; }
 :lang(ko) .ks-words { word-break: keep-all; }
 [data-look="words"] .ks-say .ks-words { max-width: none; margin: 0; font: 600 2.5rem/1.28 var(--display); letter-spacing: -0.02em; color: var(--text); }
@@ -97,12 +97,11 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
 .ks-field .ico { color: var(--muted); }
 .ks-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: 400 1.0625rem var(--body); -webkit-appearance: none; appearance: none; }
 .ks-field input::placeholder { color: var(--muted); opacity: 1; }
-.ks-pills { display: flex; gap: 8px; margin-top: 10px; }
-.ks-pills button { flex: 0 1 auto; display: flex; align-items: center; gap: 9px; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: var(--text); font: 500 0.9375rem var(--body); cursor: pointer; }
+.ks-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ks-pills button { flex: 0 1 auto; display: flex; align-items: center; max-width: 100%; min-width: 0; height: 44px; padding: 0 13px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: var(--text); font: 500 0.9375rem var(--body); cursor: pointer; }
 .ks-pills button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ks-pills button::after { content: ""; flex: none; width: 7px; height: 7px; margin-top: -4px; border: solid; border-width: 0 1.7px 1.7px 0; rotate: 45deg; }
 .ks-pills button[hidden] { display: none; }
-.ks-pills button.on::after { display: none; }
+.ks-pills .ico { flex: none; width: 18px; height: 18px; margin-inline-end: 8px; }
 .ks-pills button.on { border-color: transparent; background: var(--action); color: var(--action-text); }
 .ks-list { flex: 1; min-height: 0; padding: 0 10px 14px; overflow-y: auto; scrollbar-width: thin; }
 .ks-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 8px 8px 6px; }
@@ -120,9 +119,12 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
 .ks-t .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
 .ks-t small { display: block; overflow: hidden; font-size: 0.875rem; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 .ks-n { flex: none; font: 600 1rem var(--display); font-variant-numeric: tabular-nums; }
+.ks-n.time { font: 500 0.9375rem/1.25 var(--body); text-align: end; }
+.ks-n.time small { display: block; color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
 .ks-n.up { display: flex; align-items: center; gap: 3px; color: var(--aurora); }
 .ks-n.up .ico { width: 15px; height: 15px; }
 .ks-n.when { font: 500 0.875rem var(--body); color: var(--muted); }
+.ks-source { padding: 10px 12px 6px; color: var(--muted); font-size: 0.875rem; line-height: 1.4; }
 .ks-group h3 { padding: 16px 8px 6px; font: 600 0.9375rem var(--display); color: var(--muted); }
 .ks-group:first-child h3 { padding-top: 4px; }
 .ks-group h3::first-letter { text-transform: uppercase; }
@@ -206,7 +208,8 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
   .ks-panel { position: static; width: auto; border: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; }
   .ks-find { padding: 8px var(--gutter-r) 6px var(--gutter-l); }
   .ks-field { height: 48px; }
-  .ks-pills { margin-top: 8px; }
+  .ks-pills { flex-wrap: nowrap; gap: 6px; margin: 8px calc(-1 * var(--gutter-r)) 0 calc(-1 * var(--gutter-l)); padding: 2px var(--gutter-r) 2px var(--gutter-l); overflow-x: auto; scrollbar-width: none; }
+  .ks-pills button { flex: none; max-width: 70vw; padding: 0 13px; }
   .ks-list { padding: 0 calc(var(--gutter-r) - 8px) 4px calc(var(--gutter-l) - 8px); overflow: visible; }
   .ks-head { padding-block: 4px 2px; }
   .ks-row { min-height: 64px; padding-block: 4px; }
@@ -243,4 +246,4 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
 @media (forced-colors: active) {
   .ks-pills button.on, .ks-pick li [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
 }
-@media (max-width: 23.125em) { .ks-pills { gap: 6px; } .ks-pills button { padding: 0 13px; } .ks-pills button::after { display: none; } }
+

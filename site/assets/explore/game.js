@@ -86,6 +86,6 @@ export function platformSheet(platform, id, g) {
   return { name: g.name, id, qid: g.qid, page: g.page, unified: g.unified ? g.qid : "", homebrew: g.homebrew, wd: g.wd, platforms: [entry], traits: g.traits,
     similar: (g.similar || []).map(([o, name, s, pic, shared]) => [platform, o, name, s, pic, shared]),
     studio: (g.studio || []).map((r) => [platform, ...r]), first_release: g.first_release,
-    shelf: g.shelf, series: g.series,
+    shelf: g.shelf, series: g.series, playtime: g.playtime,
     family: g.family ? [g.family[0], g.family[1].map((r) => [platform, ...r])] : null, links: g.links };
 }
