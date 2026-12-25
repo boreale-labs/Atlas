@@ -282,7 +282,42 @@ try {
     assert.equal(await home.locator(".bridge b").textContent(), "bridge.example.org", "the address is kept, and said");
     assert.equal(await home.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `no wider than ${width}`);
     assert.ok(!home.url().includes("bridge") && !asked.some((u) => u.includes("bridge.example.org")), "it is in no address and no request");
-    await home.locator(".bridge .quiet").click();
+
+    // The list of its games: a page of the Bridge, made up here, sends it to this window; one that is closed says nothing.
+    const has = [ids.id, "0100ABCD00020000"], sends = { value: false };
+    await home.context().route("https://bridge.example.org/**", (route) => {
+      const q = new URL(route.request().url()).searchParams;
+      const message = { schema: 1, lantern: "titles", state: q.get("state"), platform: q.get("platform"), title_ids: has, complete: true };
+      return route.fulfill({ contentType: "text/html", body: `<script>${sends.value ? `opener.postMessage({}, "*"); opener.postMessage(${JSON.stringify(message)}, ${JSON.stringify(q.get("origin"))});` : ""} close();</script>` });
+    });
+    const list = home.locator(".bridge [data-list]"), said = home.locator(".bridge .said");
+    assert.equal(await home.locator(".bridge .here").count(), 0, "nothing is said of a server that sent no list");
+    await list.click();
+    await home.waitForFunction(() => document.querySelector(".bridge .said").textContent !== "");
+    await home.waitForFunction(() => document.querySelector(".bridge .said").textContent === "");
+    assert.equal(await home.locator(".bridge .here").count(), 0, "a page closed without a word changes nothing");
+    sends.value = true;
+    await list.click();
+    await home.locator(".bridge .here").waitFor();
+    assert.deepEqual((await home.evaluate(() => JSON.parse(localStorage.getItem("atlas-bridges")))).bridges[0].games.ids, has);
+    assert.ok(await list.evaluate((b) => b === document.activeElement), "the focus stays on the list's button");
+    assert.equal(await said.textContent(), "");
+    await home.evaluate(AXE);
+    assert.deepEqual(await clean(), [], `axe ${width}px a game that is there`);
+    assert.equal(await home.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `the list, no wider than ${width}`);
+    await home.reload({ waitUntil: "networkidle" });
+    assert.ok(await home.locator(".bridge .here").isVisible(), "it is remembered");
+    assert.ok(!home.url().includes("bridge") && !asked.some((u) => u.includes("bridge.example.org")), "still in no address and no request of the site");
+    await home.locator(".bridge .list .quiet").last().click();
+    assert.equal(await home.locator(".bridge .here").count(), 0);
+    assert.deepEqual(await home.evaluate(() => JSON.parse(localStorage.getItem("atlas-bridges"))), { schema: 1, bridges: [{ url: "https://bridge.example.org" }] }, "the list is erased, the address stays");
+    await list.click();
+    await home.locator(".bridge .here").waitFor();
+    await home.locator(".bridge .card > p .quiet").click();
+    await home.locator(".bridge input").fill("https://other.example.org");
+    await home.keyboard.press("Enter");
+    assert.equal(await home.locator(".bridge .here").count(), 0, "another server's address does not take the list along");
+    await home.locator(".bridge .card > p .quiet").click();
     await home.locator(".bridge .acts .quiet").last().click();
     assert.equal(await home.evaluate(() => localStorage.getItem("atlas-bridges")), null, "forgotten");
     await home.locator(".bridge summary").waitFor();
