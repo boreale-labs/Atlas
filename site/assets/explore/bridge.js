@@ -1,9 +1,9 @@
 // The game on the visitor's own Bridge (a Lantern server): a plain link to the page the server keeps for it (Lantern spec
-// § 24.1), where they sign in and ask for the game or wish for it. The address is typed here by the visitor, never taken
+// § 24.1), where they sign in, send it to a console, ask for it or wish for it. The address is typed here by the visitor, never taken
 // from a link or a file; it stays in this browser, is sent nowhere and is not in Atlas's own address. So does the list of the
 // games on it, which its own page sends once the visitor says yes there (bridgelist.js).
 import { askList, switchId } from "./bridgelist.js";
-import { el, icon, num, t, ymd } from "./core.js";
+import { S, el, icon, num, t, ymd } from "./core.js";
 import { part } from "./sheetparts.js";
 
 const KEY = "atlas-bridges", SCHEMA = 1, IDS = 8;
@@ -121,7 +121,9 @@ export function onMyBridge(es) {
     const listed = (url) => { draw(); const x = [...box.querySelectorAll("[data-list]")].find((y) => y.dataset.list === url); if (x && box.isConnected) x.focus(); };
     box.className = list.length ? "g-bridge" : "";
     if (!list.length) {
-      box.replaceChildren(el("details", { class: "g-more g-bridge-ask" }, el("summary", { text: t("x_bridge_ask") }), el("p", { class: "dim", text: t("x_bridge_what") }), addressForm(null, again)));
+      box.replaceChildren(el("details", { class: "g-more g-bridge-ask" }, el("summary", { text: t("x_bridge_ask") }), el("p", { class: "dim" }, `${t("x_bridge_what")} `,
+        // To the guide, on one of our own sites: it may know the visitor comes from Atlas, and nothing of the game.
+        el("a", { href: S._guide, target: "_blank", rel: "noopener", referrerpolicy: "strict-origin", text: t("x_bridge_how") })), addressForm(null, again)));
       return;
     }
     const title = el("h2", { text: t("x_bridge_title") });

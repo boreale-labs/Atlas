@@ -520,12 +520,18 @@ def icon_sprite() -> str:
     return "".join(f'<symbol id="{name}" viewBox="0 0 24 24">{drawing(icon)}</symbol>' for name, icon in symbols)
 
 
+def send_guide(language: str) -> str:
+    """The Bridge's page on sending a game from here to a console, in the language: its folders are named like Atlas's."""
+    return f"https://bridge.lantern.boreale.dev/{folder(language)}send/"
+
+
 def strings(catalog: dict, language: str, summary: dict) -> str:
     """The explorer's texts and settings, as JSON in the page (data, not a script)."""
     body = {k: v for k, v in catalog.items() if k.startswith("x_")}
     body["_platforms"] = {k: summary[k]["shards"] for k in summary}
     body["_all"] = len(summary) > 1       # x/all/lists.json: the first page of all the platforms
     body["_folder"] = folder(language)    # Bivouac's pages are in the same folders (explore/homebrew.js)
+    body["_guide"] = html.unescape(ATLAS.utm(send_guide(language), "link"))      # the link of explore/bridge.js
     body["_names"] = platform_names(catalog)
     body["_partial"] = sorted(platforms.PARTIAL & set(summary))
     body["_families"] = {family: {"name": title, "ids": ids} for family, title, ids in families(catalog)}
@@ -566,6 +572,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         **(home_values(language, catalog, root, summary, drawn or {}) if page == "home" else {}),
         "file_rows": file_rows(language, catalog, index) if page == "files" else "",
         "use_examples": use_examples.panels(catalog) if page == "home" else "",
+        "send_guide": send_guide(language) if page == "home" else "",
         "ideas": landscape.rows((catalog[f"idea_{k}"], f'<code>{f}</code> {catalog[f"idea_{k}_text"]}') for k, f in IDEAS) if page == "home" else "",
         "platform_picker": platform_picker(language, catalog, summary, drawn or {}) if page == "explore" else "",
         "strings": strings(catalog, language, summary) if page == "explore" else "",
