@@ -66,6 +66,21 @@ class Steam(unittest.TestCase):
         self.assertEqual(list(got), ["900010"])
         self.assertIn(steam.RETRY_WAIT, waits)
 
+    def test_read_items_asks_until_the_store_answers(self):
+        refusals, waits, refused = {"900010": 1, "900011": 2, "900012": 3}, [], []
+
+        def fetch(url):
+            app = next(a for a in refusals if a in url)
+            if refusals[app]:
+                refusals[app] -= 1
+                raise urllib.error.HTTPError("u", 429, "Too Many Requests", {}, None)
+            return {"response": {"store_items": [item(int(app), "Amber Lantern")]}}
+        with mock.patch.object(steam, "BATCH", 1):
+            got = steam.read_items(list(refusals), fetch, sleep=waits.append, refused=refused)
+        self.assertEqual((sorted(got), refused), (["900010", "900011", "900012"], []))
+        self.assertEqual(waits.count(steam.RETRY_WAIT), 3)
+        self.assertGreater(waits[-1], steam.PAUSE)      # ever slower
+
     def test_read_items_tells_the_refused_ones(self):
         def fetch(url):
             if "900010" in url:
