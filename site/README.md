@@ -107,7 +107,10 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `stats.js` | A platform's figures |
 | `links.js`, `storelink.js` | A store's link pasted in the search opens its game; which game an address or an id is |
 | `calendar.js`, `ics.js` | The buttons that put a release in a calendar, or follow a platform's; the iCalendar file they save |
-| `favs.js`, `favorites.js`, `play.js` | What the browser keeps, the heart, sharing and comparing; the favourites view; the duel and the quiz |
+| `library.js` | The visitor's own games, in one document of the browser: hearts, lists, states, platforms, and when to speak of a copy. Stands alone, for `game.js` too |
+| `readlist.js`, `bring.js` | A list brought in: what a file or a pasted text says, which games of Atlas those are; the dialog that shows it, and the copies saved |
+| `keeper.js`, `mygames.js` | The button on a sheet that says what a game is to the visitor; the parts of their place in the sky |
+| `favs.js`, `favorites.js`, `play.js` | The heart, sharing and comparing; the favourites view with its lists; the duel and the quiz |
 | `chrome.js` | Toasts, the phone's thin bar, the help dialog, the Ctrl+K palette |
 | `main.js` | The entry: loads every module, then `show()`; registers the service worker |
 
@@ -144,7 +147,7 @@ The first page of all the platforms (`#all/home`, or no address) opens on a sky 
   - `#all/home`, the whole sky.
   - `#all/trending`, **This week**: a trail under each game that rises, longer the more it is read. The list has the first of each series, then the others of those series.
   - `#all/upcoming`, **Coming soon**: the sky from today to a year ahead, the most awaited with a glint; the list by month, each game with the days left. Many games dated the same day (a quarter's last) are spread over the weeks before it in the drawing only.
-  - `#all/favorites`, **My stars**: the favorites joined in order of release, whatever list they are in. One the sky does not have is in the list. `?share=<code>` shows a list someone shared, with a button that adds it to one's own.
+  - `#all/favorites`, **My games**: the visitor's library (see "My games" below), up to 60 of them joined in order of release. `?in=<part>` shows a part of it: `fav`, `playing`, `owned`, `wanted`, `finished`, or `server`, the list the visitor's Bridge sent. A game the sky does not have is in the list. `?share=<code>` shows a list someone shared, with a button that adds it to one's own.
   - A search in a place looks among its games, and offers the same words in the whole sky.
 - **What it costs**: a frame is drawn only while something moves; the aurora drifts some 15 times a second and stops with the pause button, off the screen, in a hidden tab, with reduced motion, and on a device that cannot keep up (which also gets fewer pixels, until the sky is opened again). Left alone for 20 seconds (`REST` in `sky.js`) it slows down and stands still; a finger, a scroll or a key starts it again. A game's drawn landscape rests after half a minute as well. Without WebGL the 2 500 best known are drawn as dots.
 - **Its budget** (`tests/js/pace.mjs`, in `test.yml`'s `smoke` job, Chromium slowed six times and WebKit): what the first screen loads, what the scene keeps in memory, the script's work in a frame, the longest wait while loading, and no drawing at all when the sky is left alone, scrolled away or under a game's sheet. A change that goes over it fails the check; raise a figure only on purpose. Another scene is held to the same.
@@ -174,13 +177,12 @@ Under the sky are the platforms, then three doors: Browse, Stats and Play. On ea
 - Coming soon is grouped by month, each game with how far away it is (`Intl.RelativeTimeFormat`).
 - **More rows and close names** (`explore/` `homeView()`, `near()`, `favoritesView()`; `tools/site_data.py` `by_release()`):
   - "Just out": `lists.json` `recent`, the games out in the last 60 days, the page showing the last 14.
-  - "Your favorites, coming soon": the favorites found in the coming-soon list.
+  - "My games, coming soon": the favorites and the wanted games found in the coming-soon list.
   - "On this day", asked after the page is up: `x/<platform>/days.json`, the 4 best known games released that day of the year before this year (Steam 69 kB, 28 kB gzipped).
   - A search with no match offers the names a slip away: every word within 1 or 2 letters of a word of the name (`x_near`).
-- **Seen recently, help, export** (`explore/` `noteRecent()`, `suggest()`, the `?` dialog, `favoritesView()`):
+- **Seen recently, help** (`explore/` `noteRecent()`, `suggest()`, the `?` dialog):
   - The last 12 sheets opened are kept in this browser (`atlas-recent`) and offered under the search box when it is focused and empty (`x_recent`).
   - `?` opens a dialog of the keys (`x_help_*`).
-  - The favorites can be exported as a JSON file (`x_fav_export`; it carries `schema: 1`).
   - The screenshots' places shimmer until the pictures come.
   - From a list to a sheet, the picture pressed flies into the sheet's (View Transitions, `view-transition-name: game-pic`, only where the browser has them and motion is not reduced).
 - **Since your last visit** (`atlas-visit`): per platform, the trending and just-out ids of the last day seen. The row holds those that are new since, so it is empty on a first visit.
@@ -402,21 +404,31 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
 - **On the comparison, the page's heading folds** to its eyebrow and a short title (`x-on-sheet` on `body`), its tabs hidden: the round arrow (`roundBack()`) goes back.
 - **Help and folds**: Browse's facet menus fold under one "Filters" summary that counts the values picked. They are open on a wide screen and folded on a phone at first.
 
+### My games
+
+What the visitor owns, plays, has finished or wants, in this browser only (`library.js`; the document and the file are described in `docs/data-files.md`, "A visitor's library"). No account, nothing sent, and the page says so.
+
+- **On a sheet** (`keeper.js`): one button under the title opens the four states and the platforms the game is owned on. Those platforms are marked "yours" in "Which version?" (`versions.js`), on the sheet and on the game's page.
+- **Bringing a list** (`readlist.js`, `bring.js`): a file chosen, or dropped anywhere on the place, or a pasted text. It is read in the page. A copy saved here, what Steam (`dynamicstore/userdata`) and GOG (`user/data/games`) say of the account signed in there, an export of Pulka or of PlayGuard, any CSV or JSON with a column of names, or lines of links, numbers and names.
+  - The numbers go through `x/ids/<store>.json`, so a list of thousands asks for a file a store. The names are compared whole, without marks or signs; a game found by its name alone is shown to be checked before it is added, and what Atlas has not is listed.
+  - A list joins the library and never undoes it: a state only moves forward (wanted, owned, playing, finished).
+  - The two store pages are not documented by the stores. If one changes its answer, `ofJson()` is where it is read.
+- **A copy**: a browser may erase what a site keeps, and Safari does after seven days of use without a visit. The place offers to save a file when many changes are in none (8 on Safari, 25 elsewhere), not on the day a list was brought, and not for a fortnight after "Later". `navigator.storage.persist()` is asked where it asks the visitor nothing.
+- **On my server** is the list of `bridgelist.js`, shown as a part and never copied into the library.
+- Texts `x_lib_*`, `x_mine_*`: machine-translated, not proofread.
+
 ### Favorites, compare and shared lists
 
-- **Favorites** (`localStorage`, `atlas-favs`, 60 at most, `<platform>/<id>` or `u/<Wikidata item>` and a name; this browser only, nothing sent): a heart on a sheet adds or removes the game. `#<platform>/favorites` lists them.
+- **Favorites**: a heart on a sheet adds or removes the game; it is a mark of the library, below. `#<platform>/favorites` lists them.
 - **Lists and the comparison** (`explore/` `favoritesView()`, `compareView()`):
-  - The favorites page has tabs: the first list, and up to 12 of the visitor's own (`atlas-lists`: names of 24 letters at most, this browser only).
+  - The favorites page has tabs: the first list, and up to 12 of the visitor's own (names of 24 letters at most, this browser only).
   - A favorite carries the name of its list (`l`, none for the first). A menu on each row moves it. Deleting a list sends its games back to the first.
-  - Export writes `list` on each game (same `schema: 1`, a field added). Import reads it and makes the lists it names.
   - Two or three games ticked open `#<platform>/compare?g=…`: a table, a game a column, the highest of each figure starred. In the comparison the cell with the highest figure, and the latest release, is tinted as well as starred (`td.win`).
   - New texts: `x_list_new`, `x_list_name`, `x_list_move`, `x_list_delete`. Machine-translated, not proofread.
 - **Compare** (`localStorage`, `atlas-compare`, three at most, `<platform>/<id>` or `u/<Wikidata item>` and a name; this browser only): a compare button on a sheet (`comparer()`, `.cmp.fab`, the Lucide `git-compare-arrows` icon) adds or takes off the game, and shows how many are picked. From two, its message opens `#<platform>/compare?g=…`. The favorites page ticks the same games, and its boxes change that list. Texts `x_cmp_add`, `x_cmp_remove`, `x_cmp_added`, `x_cmp_removed`, `x_cmp_full`: machine-translated, not proofread.
-- **Favorites: import, export, share as image**:
-  - The favorites can be exported as a JSON file (`x_fav_export`; it carries `schema: 1`).
-  - The favorites page imports a file saved by Export (`x_fav_import`). A `schema` higher than 1, or no `schema`, is refused. Keys and platforms it does not know are skipped.
+- **Favorites: share as image**:
   - "Share as image": a canvas of 1080 x 1350 with the five latest favorites. Covers are read through wsrv.nl's CORS header where the store has one, else a colour from the name. It is handed to the system's share sheet where it takes files, else downloaded as a PNG. Nothing leaves the page.
-  - Texts `x_fav_import`, `x_fav_imported`, `x_fav_import_bad`, `x_fav_image*`: machine-translated, not proofread.
+  - Texts `x_fav_imported`, `x_fav_image*`: machine-translated, not proofread.
 - **Shared lists** (`explore/` `listSharer()`, `skyView()`): "Share the list" puts the current list in the address (`#all/favorites?share=<base64url of [[key, name], …]>`, 60 games at most; nothing is sent anywhere). Whoever opens it sees the games in the sky and can add them to their own favorites. An address shared as `#<platform>/favorites?share=…` goes there. A code that is not a list shows nothing. Texts `x_since`, `x_fav_share`, `x_fav_shared`, `x_fav_shared_add`: machine-translated, not proofread.
 - **Favorite out today** (`atlas-confetti`): see "A first page that stands out".
 - **Interface feedback** (`explore/` `toast()`, `placeholders()`, the `.skip` link; `explorer.css`, "Interface"):

@@ -2,6 +2,7 @@
 // language, the search, the share, copy and calendar buttons.
 import { drawHomebrew, homebrewRows } from "./explore/homebrew.js";
 import { saveIcs } from "./explore/ics.js";
+import { ownedOn } from "./explore/library.js";
 import { parseLink } from "./explore/storelink.js";
 import { compareVersions } from "./explore/versions.js";
 import { pageWords } from "./pagewords.js";
@@ -44,7 +45,7 @@ if (hb) fetch("../homebrew.json").then((r) => (r.ok ? r.json() : null)).then((do
 const data = await facts;
 if (data && data.schema === 1 && words.x_vs_hint) {
   const plain = vs.querySelector("ul"), press = data.critics && data.critics.source !== "Metacritic";
-  if (compareVersions(vs, data.platforms, { say, tag, press })) plain.remove();
+  if (compareVersions(vs, data.platforms, { say, tag, press, owned: () => ownedOn([`u/${item}`, ...Object.entries(data.ids).flatMap(([p, ids]) => ids.map((id) => `${p}/${id}`))]) })) plain.remove();
 }
 // A day that was to come when the page was made may be out by now: the date alone is always right.
 const today = new Date().toISOString().slice(0, 10);

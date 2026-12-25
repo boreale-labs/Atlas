@@ -7,7 +7,8 @@
 - calendar/all.ics and calendar/<platform>.ics: the releases to come, to subscribe to in a calendar;
 - g/given.json: {schema, games: [items]}, every address given so far (tools/given.py reads the live site's before a build);
 - x/q/<shard>.json: {item: "<platform>/<id>"} of the games on one platform, so that #game/<item> opens any game;
-- x/ids/<store>.json: {schema, games: {a store's id: item}}, for a store's link pasted in the search or given to open/;
+- x/ids/<store>.json: {schema, games: {a store's id: item}}, for a store's link pasted in the search or given to open/,
+  and for the lists a visitor brings (explore/readlist.js);
 - sitemap-games.xml: the pages' addresses.
 
 g/homebrew.json, the homebrew made for a game, is tools/homebrew.py's: a page names its own.
@@ -39,6 +40,7 @@ ITEM = re.compile(r"^Q\d+$")
 QUIET = 60              # days a release stays in a calendar once it is out
 EVENTS, OUT = 300, 60  # releases to come a calendar holds, and just out ones: the best known
 CROWD = 24              # more games than this "out" on one day to come: a store's way to write "this quarter"
+KEYED = ("gog", "steam", "xbox", "switch")          # the platforms whose sheets are named by the store's id
 RESOLVED = ("gog", "epic", "ps", "ps_product")      # the stores whose ids are not the explorer's own
 # The day each platform came out: a date before it is the game's, not the platform's (explore/platforms.js, LAUNCH).
 LAUNCH = {"steam": 20030912, "gog": 20080714, "xbox": 20131122, "ps4": 20131115, "ps5": 20201112, "ps3": 20061111, "ps2": 20000304,
@@ -54,7 +56,7 @@ SHORT = {"switch": "Switch", "switch2": "Switch 2", "xboxone": "Xbox One", "xbox
 OS = {"windows": "Windows", "mac": "macOS", "linux": "Linux"}
 # The texts of the versions compared (explore/versions.js).
 VERSIONS = tuple(f"x_vs_{k}" for k in ("title", "hint", "texts", "voices", "couch", "online", "handheld", "sub", "full", "part", "none", "same", "silent",
-                                       "critics", "yes", "no", "unknown", "of", "few"))
+                                       "critics", "yes", "no", "unknown", "of", "few", "mine"))
 # The texts game.js reads, beside the genres' (x_g_…): keys of the site's catalogs.
 TEXTS = ("x_search", "find_hint", "x_critics", "x_players_rating", "x_score", "x_review_count", "x_where", "x_no_day", "x_coming", "x_first_out", "x_store",
          "x_open_store", "x_same_series", "x_similar", "x_share", "x_link_copied", "x_links", "x_official_site", "x_ics", "use_copy", "use_copied",
@@ -517,7 +519,15 @@ def choose(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, given=()
 
 def resolver(out_dir: str, links: dict, one: dict, sheets_of: dict, switch2=None) -> None:
     """x/ids/<store>.json (see the top): the ids of the stores the explorer does not key its games by. `switch2`: that
-    platform's games.json, whose title ids are not its keys either."""
+    platform's games.json, whose title ids are not its keys either. And, for KEYED, the platforms whose ids are its own:
+    which of them have a sheet of all their platforms, so that a list of thousands is read without their sheets."""
+    several = {p: {gid.lower(): s["qid"] for gid, s in (sheets_of.get(p) or {}).items() if s.get("unified")} for p in KEYED}
+    # A Switch game's title ids in the other regions are its too.
+    regions = [(q, e) for q, sheet in one.items() for e in sheet["platforms"] if e["p"] == "switch"]
+    regions += [(f"switch/{gid}", s) for gid, s in (sheets_of.get("switch") or {}).items() if not s.get("unified")]
+    for ref, entry in regions:
+        for title in entry.get("regions") or ():
+            several["switch"].setdefault(title.lower(), ref)
     here = set(one) | {item_of(p, g, s) for p, sheets in sheets_of.items() for g, s in sheets.items()}
     for store in RESOLVED:
         found = {i.lower(): q for q, ids in ((links or {}).get("games") or {}).items() if q in here for i in ids.get(store) or ()}
@@ -525,7 +535,10 @@ def resolver(out_dir: str, links: dict, one: dict, sheets_of: dict, switch2=None
             for gid, sheet in (sheets_of.get("gog") or {}).items():
                 if sheet.get("slug"):
                     found.setdefault(sheet["slug"].lower(), item_of("gog", gid, sheet) or f"gog/{gid}")
+            found.update(several["gog"])
         write(os.path.join(out_dir, "x", "ids", f"{store}.json"), {"schema": IDS_SCHEMA, "store": store, "games": dict(sorted(found.items()))})
+    for store in KEYED[1:]:
+        write(os.path.join(out_dir, "x", "ids", f"{store}.json"), {"schema": IDS_SCHEMA, "store": store, "games": dict(sorted(several[store].items()))})
     found = {i.lower(): q for q, g in (switch2 or {}).items() if q in here for i in g.get("title_ids") or ()}
     write(os.path.join(out_dir, "x", "ids", "switch2.json"), {"schema": IDS_SCHEMA, "store": "switch2", "games": dict(sorted(found.items()))})
 

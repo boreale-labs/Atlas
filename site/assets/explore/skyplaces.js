@@ -19,6 +19,7 @@ export function groupIn(place, i) {
 // The figure at the end of a game's row: its renown, how much more it is read, or how long until it is out.
 let away = null;
 export function figureIn(place, i) {
+  if (place === "mine") return null;                        // its state is said before (mygames.js)
   if (place === "week") return el("span", { class: "ks-n up", title: t("x_trend") }, icon("i-ui-arrow-up"), `${num(sky.rise.get(i) || 0)} %`);
   if (place !== "soon") return el("span", { class: "ks-n", title: t("x_score") }, num(sky.stars.renown[i]));
   if (sky.stars.precision[i]) return null;
@@ -31,6 +32,23 @@ export function figureIn(place, i) {
 export function lookOf(place, order) {
   if (place === "week") return { near: true, trails: new Map(order.slice(0, 60).map((i) => [i, sky.rise.get(i) || 0])) };
   if (place === "soon") return { near: true, span: [sky.today - 14, sky.today + 390], tall: true, bright: [...order].sort((a, b) => a - b).slice(0, 14) };
-  if (place === "mine") return { near: true, path: order.filter((i) => sky.stars.day[i] !== NO_DAY).sort((a, b) => sky.stars.at[a] - sky.stars.at[b]) };
+  // (past some sixty the lines are a tangle: the stars alone)
+  if (place === "mine") return order.length > 60 ? { near: true } : { near: true, path: order.filter((i) => sky.stars.day[i] !== NO_DAY).sort((a, b) => sky.stars.at[a] - sky.stars.at[b]) };
   return {};
+}
+
+// The count goes from the last one to this one in little more than half a second; at once when `moving` is false.
+let counting = 0, climbed = 0;
+export const climbedTo = (n) => { climbed = n; };
+export function climb(n, moving, say) {
+  const from = climbed, start = performance.now();
+  cancelAnimationFrame(counting);
+  climbed = n;
+  if (!moving || from === n || !n) { say(n); return; }
+  const step = (now) => {
+    const p = Math.min(1, (now - start) / 600);
+    say(p < 1 ? Math.max(2, Math.round(from + (n - from) * (1 - (1 - p) ** 3))) : n);
+    if (p < 1) counting = requestAnimationFrame(step);
+  };
+  counting = requestAnimationFrame(step);
 }
