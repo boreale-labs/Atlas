@@ -6,6 +6,7 @@ import { compareView, favoritesView } from "./favorites.js";
 import { game, unified } from "./game.js";
 import { homeView, list, roulette } from "./home.js";
 import { playView } from "./play.js";
+import { openLink } from "./links.js";
 import { from, go, pressed, route, setStatus } from "./router.js";
 import { find, findAll } from "./search.js";
 import { leaveSky, skyView } from "./skyhome.js";
@@ -69,9 +70,10 @@ export async function show() {
   move.finished.finally(() => { const t2 = sheet.querySelector("[style*='game-pic']"); if (t2) t2.style.removeProperty("view-transition-name"); });
 }
 
-const heading = document.querySelector(".hero-inner h1") || el("h1"), siteTitle = heading.textContent;
+const heading = document.querySelector(".hero-inner h1") || el("h1"), siteTitle = heading.textContent, tabTitle = document.title;
 export async function render() {
   const { platform, view, place, arg, query } = route(), home = $("x-home");
+  document.title = tabTitle;      // a sheet puts its game's name there (sheet.js)
   // On a sheet the page's own heading folds to a line: the sheet is what is read.
   document.body.classList.toggle("x-on-sheet", view === "game" || view === "ugame" || view === "compare");
   // A game's sheet is the whole page: the header and the controls leave it to the game (sheet.css).
@@ -124,6 +126,7 @@ export async function render() {
     else if (view === "play") await playView(platform);
     else if (view === "favorites") await favoritesView(query);
     else if (view === "compare") await compareView(query);
+    else if ((view === "searchall" || view === "search") && await openLink(arg)) return;
     else if (view === "searchall") { if (search.value !== arg) search.value = arg; await findAll(arg); }
     else if (view === "search") { if (search.value !== arg) search.value = arg; await find(platform, arg); }
     else await list(platform, view);

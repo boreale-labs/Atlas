@@ -114,7 +114,10 @@ def place(points: list, names: list, width: int, height: int) -> list:
         wide = len(name) * 8.6 + 4
         best = None
         for tx, ty, anchor, left in ((x + 17, y + 5, "start", x + 17), (x, y - 19, "middle", x - wide / 2),
-                                     (x, y + 30, "middle", x - wide / 2), (x - 17, y + 5, "end", x - 17 - wide)):
+                                     (x, y + 30, "middle", x - wide / 2), (x - 17, y + 5, "end", x - 17 - wide),
+                                     # A long name by an edge: over or under its star, on the side that has room.
+                                     (x + 11, y - 19, "end", x + 11 - wide), (x + 11, y + 30, "end", x + 11 - wide),
+                                     (x - 11, y - 19, "start", x - 11), (x - 11, y + 30, "start", x - 11)):
             box = (left, ty - 14, left + wide, ty + 5)
             cost = sum(over(box, d) for j, d in enumerate(dots) if j != i) + sum(over(box, t) for t in taken)
             cost += 1000 * (max(0, 6 - box[0]) + max(0, box[2] - width + 6) + max(0, 6 - box[1]) + max(0, box[3] - height + 40))

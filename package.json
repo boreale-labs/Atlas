@@ -4,7 +4,7 @@
   "license": "AGPL-3.0-only",
   "description": "Checks of the site's JavaScript (site/assets); the site itself has no build step and nothing to install.",
   "scripts": {
-    "check": "for f in site/assets/explore/*.js site/assets/site.js site/assets/sw.js; do node --check \"$f\" || exit 1; done",
+    "check": "for f in site/assets/explore/*.js site/assets/*.js; do node --check \"$f\" || exit 1; done",
     "lint": "eslint site/assets tests/js eslint.config.mjs",
     "test": "node --test \"tests/js/*.test.mjs\"",
     "smoke": "node tests/js/smoke.mjs",

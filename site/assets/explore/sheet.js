@@ -3,6 +3,7 @@ import { onMyBridge } from "./bridge.js";
 import { lastBrowse } from "./browse.js";
 import { openPalette } from "./chrome.js";
 import { LANG, PLATFORMS, S, el, icon, labelOf, realDay, sheet, t, ymd } from "./core.js";
+import { releaseButton } from "./calendar.js";
 import { trailerPlayer } from "./facts.js";
 import { comparer, heart, noteRecent, share } from "./favs.js";
 import { calm } from "./home.js";
@@ -32,7 +33,9 @@ function when(m, es) {
   const first = String(m.first_release || ""), parts = first.split("-"), day = Number((first.replace(/-/g, "") + "0101").slice(0, 8));
   if (parts[0] && (!out.length || day < Math.min(...out))) {
     const style = [{ year: "numeric" }, { year: "numeric", month: "long" }, { dateStyle: "medium" }][parts.length - 1];
-    const anywhere = t("x_first_out", { date: new Intl.DateTimeFormat(LANG, { ...style, timeZone: "UTC" }).format(new Date(`${first}${"-01".repeat(3 - parts.length)}T00:00:00Z`)) });
+    // A year or a month alone is to come when it is a later one than this one.
+    const ahead = first > new Date().toISOString().slice(0, first.length);
+    const anywhere = t(ahead ? "x_coming" : "x_first_out", { date: new Intl.DateTimeFormat(LANG, { ...style, timeZone: "UTC" }).format(new Date(`${first}${"-01".repeat(3 - parts.length)}T00:00:00Z`)) });
     return es.length === 1 && dayOn(es[0]) ? `${dayText(dayOn(es[0]))} · ${anywhere}` : anywhere;
   }
   if (out.length) return dayText(Math.min(...out));
@@ -43,7 +46,7 @@ function when(m, es) {
 function tools(m, es) {
   const find = el("button", { type: "button", class: "fab", title: t("x_search"), "aria-label": t("x_search") }, icon("i-ui-search"));
   find.addEventListener("click", openPalette);
-  const box = el("div", { class: "g-tools", id: "x-tools" }, ...[find, comparer(m, es), share(m)].filter(Boolean));
+  const box = el("div", { class: "g-tools", id: "x-tools" }, ...[find, comparer(m, es), releaseButton(m, es), share(m)].filter(Boolean));
   const more = el("button", { type: "button", class: "fab g-dots", "aria-expanded": "false", "aria-controls": "x-tools", "aria-label": t("x_more_options"), title: t("x_more_options") }, icon("i-ui-ellipsis"));
   const open = (on) => { box.classList.toggle("open", on); more.setAttribute("aria-expanded", String(on)); };
   more.addEventListener("click", () => open(!box.classList.contains("open")));
@@ -86,6 +89,7 @@ export function renderSheet(m, backHref, views) {
   sheet.style.setProperty("--h", String(hueOf(key)));
   sheet.style.setProperty("--c", "0.8");
   noteRecent(m, es);
+  document.title = `${name} · Atlas`;
 
   const shown = pictures(es);
   const bar = el("div", { class: "g-bar" }, backLink(backHref), pager(es), el("p", { class: "g-title", "aria-hidden": "true", text: name }), ...tools(m, es), heart(m, es));

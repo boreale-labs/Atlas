@@ -50,7 +50,7 @@ Not every platform has every file, and the largest ones (Steam, GOG, `links.json
 - `tools/collect.py` asks each source once; the other scripts of [`tools/`](tools/) build the platforms' files from what was collected, without any request. Python 3.12, standard library only.
 - [Sources](docs/sources.md): mostly Wikidata and Wikipedia's page views, completed by the stores. IGDB's and Steam's keys are optional and add detail.
 - GitHub Actions run it and publish to the `data` branch, served by jsDelivr. A file with less than 70 % of the previous run's games is not published.
-- [`site/`](site/README.md) is the explorer, static pages that read the same files.
+- [`site/`](site/README.md) is the explorer, static pages that read the same files. The best known games each have [a page, their data as JSON, a card to embed and an address by store id](docs/data-files.md#one-game).
 
 ```sh
 python3 tools/collect.py wikidata weekly out/ last/   # one source

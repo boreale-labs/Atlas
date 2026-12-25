@@ -1,0 +1,138 @@
+import json
+import os
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from xml.etree import ElementTree
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+sys.path.insert(0, os.path.dirname(__file__))
+import build_site  # noqa: E402
+import game_pages  # noqa: E402
+import site_data  # noqa: E402
+from boreale_site import folder, landscape  # noqa: E402
+from test_site import put, sample  # noqa: E402
+
+CATALOGS = build_site.boreale.catalogs(build_site.SITE / "i18n")
+
+
+class GamePages(unittest.TestCase):
+    """The pages of the made-up games of test_site.sample()."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data, self.out = os.path.join(self.tmp.name, "data"), os.path.join(self.tmp.name, "out")
+        sample(self.data)
+        put(self.data, "platforms/steam/upcoming.json", {"schema": 1, "games": {
+            "900040": [20261204, "Frost Harbor, <Deluxe>"], **{f"9100{n:02d}": [20261231, f"Later {n}"] for n in range(30)}}})
+        put(self.data, "links.json", {"schema": 1, "games": {
+            "Q900001": {"switch": ["0100A1B2C3D4E000"], "steam": ["900010"], "gog": ["Amber_Lantern"]}, "Q900004": {"steam": ["900040"], "epic": ["frost-harbor"]},
+            "Q900099": {"epic": ["not-in-atlas"]}}})
+        site_data.build(self.data, self.out, lambda *made: game_pages.build(self.out, *made, build_site.ATLAS, landscape.theme(), CATALOGS, folder))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def text(self, path):
+        return Path(self.out, path).read_text(encoding="utf-8")
+
+    def read(self, path):
+        return json.loads(self.text(path))
+
+    def test_a_page_and_its_data(self):
+        body, page = self.read("g/Q900001.json"), self.text("g/Q900001/index.html")
+        self.assertEqual((body["schema"], body["id"], body["name"]), (1, "Q900001", "Amber Lantern"))
+        self.assertEqual(body["ids"], {"wikidata": ["Q900001"], "steam": ["900010"], "switch": ["0100A1B2C3D4E000"], "gog": ["Amber_Lantern"]})
+        self.assertEqual([p["id"] for p in body["platforms"]], ["steam", "switch"])
+        self.assertNotIn("released", body)              # no source says: not there, and said on the page
+        self.assertIn('data-t="x_no_day"', page)
+        self.assertIn('<link rel="canonical" href="https://atlas.boreale.dev/g/Q900001/">', page)
+        self.assertIn('href="../../explore/#game/Q900001"', page)
+        about = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page).group(1))
+        self.assertEqual((about["@type"], about["name"]), ("VideoGame", "Amber Lantern"))
+        self.assertNotIn("aggregateRating", about)      # the critics are others', not Atlas's own
+        self.assertIn("/g/Q900001/", self.text("sitemap-games.xml"))
+        ElementTree.fromstring(self.text("sitemap-games.xml"))
+        self.assertEqual(game_pages.errors(self.out), [])
+
+    def test_a_game_of_one_platform_to_come(self):
+        page = self.text("g/Q900004/index.html")
+        self.assertIn("<h1>Frost Harbor, &lt;Deluxe&gt;</h1>", page)
+        self.assertNotIn("<Deluxe>", page)
+        self.assertIn('data-ics="2026-12-04"', page)
+        self.assertIn("Coming Dec 4, 2026", page)
+        self.assertIn("application/ld+json", page)
+        shards = self.read("x/q/meta.json")["shards"]
+        self.assertEqual(self.read(f"x/q/{site_data.shard('Q900004', shards)}.json")["Q900004"], "steam/900040")
+
+    def test_the_sheets_know_which_games_have_a_page(self):
+        lists = self.read("x/steam/lists.json")
+        sheet = self.read(f"x/steam/g/{site_data.shard('900040', lists['shards'])}.json")["900040"]
+        self.assertEqual(sheet["page"], 1)
+        self.assertNotIn("page", self.read(f"x/steam/g/{site_data.shard('900020', lists['shards'])}.json")["900020"])     # no item: no address
+
+    def test_the_ids_of_the_other_stores(self):
+        self.assertEqual(self.read("x/ids/gog.json"), {"schema": 1, "store": "gog", "games": {"amber_lantern": "Q900001"}})
+        self.assertEqual(self.read("x/ids/epic.json")["games"], {"frost-harbor": "Q900004"})     # not the game Atlas has not
+
+    def test_the_calendars(self):
+        steam = self.text("calendar/steam.ics")
+        self.assertIn("SUMMARY:Frost Harbor\\, <Deluxe>\r\n", Path(self.out, "calendar/steam.ics").read_bytes().decode())
+        self.assertIn("DTSTART;VALUE=DATE:20261204", steam)
+        self.assertIn("DTEND;VALUE=DATE:20261205", steam)
+        self.assertIn("UID:Q900004-steam.atlas.boreale.dev", steam)
+        self.assertNotIn("Later", steam)                # thirty games on a quarter's last day: no real date
+        self.assertIn("UID:Q900004.atlas.boreale.dev", self.text("calendar/all.ics"))
+        self.assertTrue(os.path.exists(os.path.join(self.out, "calendar", "switch.ics")))
+
+    def test_errors_are_seen(self):
+        os.remove(os.path.join(self.out, "g", "Q900004.json"))
+        put(self.out, "g/Q900001.json", {**self.read("g/Q900001.json"), "id": "Q5"})
+        found = "\n".join(game_pages.errors(self.out))
+        self.assertIn("1 games with a page or data", found)
+        self.assertIn("g/Q900001.json: not the game it says", found)
+
+    def test_every_text_is_in_the_catalogs(self):
+        for language, catalog in CATALOGS.items():
+            self.assertEqual([k for k in game_pages.TEXTS if not catalog.get(k)], [], language)
+        self.assertEqual(self.read("g/i18n/fr.json")["gp_sheet"], CATALOGS["fr"]["gp_sheet"])
+
+
+class Parts(unittest.TestCase):
+    def test_the_players_as_the_sheet_says_them(self):
+        name = game_pages.names()
+        self.assertEqual(game_pages.players([{"p": "steam", "reviews": [300, 90]}, {"p": "gog", "rating": [100, 70]}], name), (85, 400, "Steam, GOG"))
+        self.assertEqual(game_pages.players([{"p": "ps5", "igdb_rating": [80, 40]}], name), (80, 40, "IGDB"))
+        self.assertIsNone(game_pages.players([{"p": "ps5", "igdb_rating": [80, 19]}], name))
+        self.assertEqual(game_pages.players([{"p": "switch", "steam": {"positive": 90, "negative": 10}, "igdb_rating": [60, 30]}], name)[0], 80)
+
+    def test_days(self):
+        self.assertEqual(game_pages.day_on({"p": "switch", "release": 19910101}), 0)     # before the Switch: the game's own
+        self.assertEqual(game_pages.day_on({"p": "xbox", "release": 99981231}), 0)
+        self.assertEqual(game_pages.day_on({"p": "steam", "upcoming": 20270300}), 0)
+        self.assertEqual([game_pages.said_day(d) for d in ("2011-04-18", "2011-04", "2011")], ["Apr 18, 2011", "Apr 2011", "2011"])
+        self.assertEqual([game_pages.compact(n) for n in (52, 3040, 397864, 999942, 12_300_000)], ["52", "3.04K", "398K", "1M", "12.3M"])
+
+    def test_the_launch_days_are_the_explorers(self):
+        text = (build_site.SITE / "assets" / "explore" / "platforms.js").read_text(encoding="utf-8")
+        listed = re.search(r"const LAUNCH = \{(.*?)\}", text, re.S).group(1)
+        self.assertEqual({k.strip('"'): int(v) for k, v in re.findall(r'("[\w-]+"|\w+): (\d{8})', listed)}, game_pages.LAUNCH)
+
+    def test_a_constellation_has_five_stars_at_most(self):
+        rows = [(f"{y}-01-01", "steam") for y in range(2000, 2012)]
+        svg = game_pages.constellation("Q1", rows, "x")
+        self.assertEqual(svg.count('class="h"'), 5)
+        self.assertEqual(svg, game_pages.constellation("Q1", rows, "x"))        # the same at each build
+        self.assertNotIn("<text", game_pages.constellation("Q1", [], "x"))
+
+    def test_long_lines_are_cut_between_letters(self):
+        line = "SUMMARY:" + "星のカンタービレ" * 12
+        cut = game_pages.folded(line)
+        self.assertTrue(all(len(x.encode()) <= 75 for x in cut.split("\r\n")))
+        self.assertEqual(cut.replace("\r\n ", ""), line)
+        self.assertEqual(game_pages.calendar("A", [("2026-02-28", "Q1", "B", "", "https://example.org/")], "2026-01-01", "h").count("20260301"), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

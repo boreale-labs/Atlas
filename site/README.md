@@ -8,10 +8,10 @@
 git submodule update --init               # library/boreale-site, what Boréale's sites share
 git clone --depth 1 -b data https://github.com/boreale-labs/Atlas data   # the data branch
 tools/side-branches.sh data                # and the branches beside it (tools/branches.conf)
-python3 tools/build_site.py build data    # the pages, data/ and x/ (some 80 MB)
+python3 tools/build_site.py build data    # the pages, data/, x/, g/ and calendar/ (some 460 MB)
 python3 tools/check_site.py build         # links, catalogs, CSP, the explorer's shards, its size (Pages: 1 GB)
 python3 -m http.server -d build           # then http://localhost:8000/
-SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --skip data --skip x   # phones to desktop, with axe (Playwright; site.yml's adds the explorer's views)
+SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --skip data --skip x --skip g --skip embed   # phones to desktop, with axe (Playwright; site.yml's adds the explorer's views)
 SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (WCAG 2.2 A and AA, targets of 24 px) on the pages, wide and on a phone
 SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a budget (`-- webkit` for Safari's engine, `-- chromium peaks` for the mountains, `words` for the sentence)
 ```
@@ -47,7 +47,24 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
     - A page holds 5 000 games' sheet, name and picture, in the same order: some 240 kB, 108 kB gzipped.
     - The games with no date (some 2 900) are there with no day: for the search and the list, not the sky.
     - `places.json`: the games of "This week" (the first of each series, then the others, with how much more each is read) and those of "Coming soon", by their star's number, with their sheet, name and picture. Some 70 kB, 28 kB gzipped, so that neither place needs the names pages.
+  - `x/q/<shard>.json` with `x/q/meta.json`: which platform's sheet a Wikidata item has, for the games on one platform only, so that `#game/<item>` opens any game.
+  - `x/ids/{gog,epic,ps,ps_product}.json`: a game by its store's id, for the stores whose address does not hold the id the data has.
 - A sheet costs one small file. The explorer reads nothing else from anywhere.
+
+### The games' pages
+
+`tools/game_pages.py` writes what a game has outside the explorer; `docs/data-files.md` ("One game") is the contract for those who read it.
+
+- **`g/<Wikidata item>/`**, one page a game, for the `PAGES` best known and every game of "This week" and "Coming soon". `choose()` picks them and marks their sheets `page: 1`, which is how the explorer knows that a game has one.
+  - Its sky is the game's own constellation: a star a year it came out, the platforms of that year on it. Three labels at most on a phone.
+  - It is written once, in English, and `assets/game.js` puts the visitor's language in it from `g/i18n/<language>.json` (the platforms, the traits, the dates and the figures too): fifteen pages a game would not fit GitHub Pages' 1 GB. Without script it reads in English.
+  - Its head holds the preview's picture and schema.org's `VideoGame`. No `aggregateRating`: the figures are other sites', and search engines ask that a rating be the page's own.
+  - `sitemap-games.xml` lists them; `robots.txt` names both sitemaps.
+- **`g/<item>.json`** is the same game as data, and `g/schema.json` its JSON Schema.
+- **`embed/`** (`site/embed.html`, `embed.css`, `embed.js`) is a game's card for other sites, the only page that may be framed. It reads `g/<item>.json`, follows the reader's light or dark, and sends no visit.
+- **`open/`** (`site/open.html`, `open.js`) opens a game from its store's address or id. The reading of an address is `explore/storelink.js`, which the explorer's search uses too: a store's link pasted there opens the game.
+- **`calendar/all.ics`** and **`calendar/<platform>.ics`** are the releases to come, for a calendar application to follow. A day with over `CROWD` games on one platform is a store's placeholder and is left out; a day known to the month or the year only has no event.
+- **`lost.js`** is on the 404 page: an address in `g/` with no page (a game less known, or the share pages of before, `g/<platform>/<id>/`) goes to the game in the explorer.
 
 ## The explorer
 
@@ -79,6 +96,8 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `land.js` | What is drawn when there is no picture, and the sky: the landscape, the cover with the game's name, the releases as stars, the interest curve |
 | `facts.js`, `media.js`, `platforms.js`, `sheetnav.js` | What a sheet says (technical facts, trailer, distribution, score); its pictures and their colour, the screenshots' viewer; its platforms' dates and stores; its pager and back to top |
 | `stats.js` | A platform's figures |
+| `links.js`, `storelink.js` | A store's link pasted in the search opens its game; which game an address or an id is |
+| `calendar.js`, `ics.js` | The buttons that put a release in a calendar, or follow a platform's; the iCalendar file they save |
 | `favs.js`, `favorites.js`, `play.js` | What the browser keeps, the heart, sharing and comparing; the favourites view; the duel and the quiz |
 | `chrome.js` | Toasts, the phone's thin bar, the help dialog, the Ctrl+K palette |
 | `main.js` | The entry: loads every module, then `show()`; registers the service worker |
@@ -326,7 +345,7 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - Its renown line is the best of its platforms. The mean of them was pulled down by a platform where it is little known.
   - "Release" and the year under the title skip a date from before the platform existed.
 - **One sheet a game, 2026-11-11** (`explore/` `game()`, `renderSheet()`):
-  - A game on several platforms has one sheet, `#game/<Wikidata item>`. The address of one of its platforms' (`#switch/game/<id>`, a list's row, a share page) goes to it (replaced).
+  - A game on several platforms has one sheet, `#game/<Wikidata item>`. The address of one of its platforms' (`#switch/game/<id>`, a list's row) goes to it (replaced).
   - No page of a platform alone is reachable: `?alone` is gone.
   - What was only on those pages is on the sheet: the technical sheet (where it runs, Steam Deck, players, features, accessibility, ages, languages and voices of all the platforms together), the Steam figures, where the game stands among its best platform's games, and the traits' counts.
   - What stays a platform's own is on its line of "Where to play": reviews, release, Game Pass, Steam Deck, store.
@@ -342,7 +361,7 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
     - reach, 20 % (square root of the best renown, back on 100).
   - The sheet shows the table. It is worked out in the browser from the sheet's own figures, so a list cannot sort on it yet.
   - New texts: `x_atlas_score`, `x_atlas_help`, `x_atlas_how`, `x_atlas_note`, `x_sig_store`, `x_sig_reach`, `x_signal`, `x_value`, `x_weight`, `x_score_avg`, `x_global_sheet`. Machine-translated, not proofread.
-- **Share and cards**: a round button beside the heart (`share()`, `x_share`, `x_link_copied`, the Lucide `share-2` icon) opens the system's sheet where there is one, and else copies the address.
+- **Share and cards**: a round button beside the heart (`share()`, `x_share`, `x_link_copied`, the Lucide `share-2` icon) opens the system's sheet where there is one, and else copies the address. The address is the game's page (`g/<Wikidata item>/`) when it has one: a link to it shows its cover and its name wherever it is pasted.
 - **Sheet compare and favorites** (see "Favorites, compare and shared lists" below): a heart on a sheet keeps the game in favorites; a compare button sits among the round ones.
 - **More on a sheet** (`explore/` `pager()`, `heart()`, `favoritesView()`, `compareView()`; `tools/site_data.py` `families()`):
   - The build adds `family` to the sheet of a game whose series has other named games (`[series, [[id, name, release, picture], …]]`, on a sheet of several platforms with the row's kind in front: the 12 out nearest to it, the game itself among them). None for a "series" of more than 30 games: on Steam those are publishers' and stores' labels.

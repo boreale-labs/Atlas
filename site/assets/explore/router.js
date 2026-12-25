@@ -5,7 +5,6 @@ import { cards } from "./tiles.js";
 
 // The address, read and written.
 // An empty address opens the first page of all the platforms: no platform is kept between visits.
-export const SHARE_LIST = 60;   // the best known games that have a page for a shared link (site_data.py)
 const HOME_KEY = "atlas-platform";
 // The key an earlier version kept the last platform in is taken away once, for the visitors who still have it (this
 // line goes after 2026-12-31: plans/atlas/suivi.md of the workbench).
