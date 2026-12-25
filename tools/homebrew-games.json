@@ -13,7 +13,7 @@
   {"kind": "tool", "games": {"Q105688771": "Pokémon Legends: Arceus"}, "quote": "Legends Arceus", "source": "https://github.com/zaksabeast/CaptureSight/blob/3ea02dbdc48f6d2ca61c28991f4bf2aa73bb4578/README.md?plain=1#L35"}
  ],
  "devilutionx": [
-  {"kind": "engine", "games": {"Q220960": "Diablo", "gog/1826514265": "Hellfire"}, "quote": "DevilutionX is a port of Diablo and Hellfire", "source": "https://github.com/diasurgical/DevilutionX/blob/9c2c9388771be059df9e2ffd4c8fae636cd26199/README.md?plain=1#L19"}
+  {"kind": "engine", "games": {"Q220960": "Diablo"}, "quote": "DevilutionX is a port of Diablo and Hellfire", "source": "https://github.com/diasurgical/DevilutionX/blob/9c2c9388771be059df9e2ffd4c8fae636cd26199/README.md?plain=1#L19"}
  ],
  "doukutsu-rs": [
   {"kind": "engine", "games": {"Q1051853": "Cave Story", "Q101076778": "Cave Story+"}, "quote": "original freeware, Cave Story+, and Nintendo Switch data files", "source": "https://github.com/doukutsu-rs/doukutsu-rs/blob/3a0f571449af1861bebfafabf01fe53c327aa98a/README.md?plain=1#L5"}

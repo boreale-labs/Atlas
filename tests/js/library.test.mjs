@@ -110,6 +110,13 @@ test("finding the games: by number, by link, then by name, to be checked", async
   assert.equal(asked.filter((p) => p === "x/ids/steam.json").length, 1, "each file is asked for once");
 });
 
+test("a GOG game with no Wikidata item, found by its number, keeps its name", async () => {
+  const { api } = load();
+  const get = async () => ({ schema: 1, games: { 1234567890: "gog/1234567890" } });
+  const out = await api.matchGames([{ name: "", link: { store: "gog", id: "1234567890" }, on: [], state: "" }], { refs: [], names: [], get, others: async () => [["1234567890", "Old Stone"]] });
+  assert.deepEqual(out.found.map((g) => [g.k, g.name]), [["gog/1234567890", "Old Stone"]]);
+});
+
 test("a copy is spoken of when many changes are in no file, sooner on Safari, and not before the day put off to", () => {
   const { api } = load(), day = Math.floor(Date.now() / 864e5);
   assert.equal(api.copyDue({ n: 7 }, true), false);
