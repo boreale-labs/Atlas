@@ -75,7 +75,7 @@ export async function readSheet(platform, id, lists) {
 export function platformSheet(platform, id, g) {
   const entry = { p: platform, id };
   for (const k of ["release", "upcoming", "popular", "reviews", "rating", "critics", "igdb_rating", "igdb_cover", "igdb_art", "views", "rise", "reach", "steam", "gamepass", "eaplay", "devices", "tech", "edition_of", "slug", "regions"]) if (g[k]) entry[k] = g[k];
-  return { name: g.name, id, qid: g.qid, page: g.page, unified: g.unified ? g.qid : "", wd: g.wd, platforms: [entry], traits: g.traits,
+  return { name: g.name, id, qid: g.qid, page: g.page, unified: g.unified ? g.qid : "", homebrew: g.homebrew, wd: g.wd, platforms: [entry], traits: g.traits,
     similar: (g.similar || []).map(([o, name, s, pic, shared]) => [platform, o, name, s, pic, shared]),
     studio: (g.studio || []).map((r) => [platform, ...r]), first_release: g.first_release,
     editions: g.editions ? g.editions.map((r) => [platform, ...r]) : null,
