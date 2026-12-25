@@ -820,15 +820,16 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 /* The bar at the foot of a phone. */
 .bottombar { display: none; }
 @media (max-width: 43.75em) {
+  /* Larger texts asked for in the browser: the words grow as long as the longest one stays whole. */
   .bottombar { position: fixed; inset-inline: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom, 0px); background: color-mix(in srgb, var(--abyss) 92%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--night-line); }
-  .bottombar a, .bottombar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 4px; border: 0; background: none; color: var(--mist); font: 500 0.875rem var(--body); text-decoration: none; cursor: pointer; }
+  .bottombar a, .bottombar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 2px; border: 0; background: none; color: var(--mist); font: 500 min(0.875rem, 4.7vw) var(--body); text-decoration: none; cursor: pointer; overflow-wrap: break-word; }
   .bottombar .ico { width: 22px; height: 22px; }
   .bottombar [aria-current] { color: var(--snow); }
   .bottombar [aria-current] .ico { color: var(--aurora); }
-  body:has(.explorer) { padding-bottom: 64px; }
+  body:has(.explorer) { padding-bottom: 4rem; }
   .x-on-sheet .bottombar { display: none; }
   body.x-on-sheet { padding-bottom: 0; }
-  .toast { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* A sheet on a phone: the game first (the page's title and the search box fold away, the search is in the bar), its
