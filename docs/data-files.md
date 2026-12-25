@@ -598,6 +598,7 @@ games, read the files above.
 | `https://atlas.boreale.dev/g/Q279446.json` | Its data |
 | `https://atlas.boreale.dev/g/schema.json` | The data's JSON Schema |
 | `https://atlas.boreale.dev/g/given.json` | Every address given: `schema` (1), `games` (the items) |
+| `https://atlas.boreale.dev/g/homebrew.json` | The homebrew made for a game |
 | `https://atlas.boreale.dev/embed/?Q279446` | A card to frame in a page |
 | `https://atlas.boreale.dev/open/?steam=620` | Opens the game from a store's id |
 | `https://atlas.boreale.dev/calendar/all.ics` | The releases to come, for a calendar application |
@@ -606,7 +607,7 @@ games, read the files above.
   known of: `released` (a day, a month or a year), `genres`, `modes`,
   `developers`, `publishers`, `series`, `renown`, `critics` and `players`
   (`score`, `reviews`, `source`), `platforms` (each with its `id`, `name`,
-  `release`, `renown` and `store`), `ids`, `cover`, `similar` and `terms`. A
+  `release`, `renown` and `store`), `ids`, `cover`, `homebrew`, `similar` and `terms`. A
   field that is not known is not there. As in the other files, a field that
   changes meaning bumps `schema`: treat a newer one as absent.
 - **A platform** also has what its own store says of its version, to compare
@@ -631,6 +632,18 @@ games, read the files above.
 - **`ids`** are lists, by store: `wikidata`, `steam`, `gog`, `epic`, `xbox`,
   `ps` (the concept), `ps_product`, `switch` (the title id). It is what joins a
   library kept with one store's ids to another's.
+- **`homebrew`** is what players made for the game, each with its `id`, `name`,
+  `kind`, `summary`, `consoles` and `url` (its sheet on Bivouac). The `kind` is
+  `engine` (plays the game from the player's own files), `remake`, `mods` or
+  `tool`; others may come, skip the ones you do not know.
+- **`g/homebrew.json`** has them all, to link the other way: `schema` (1),
+  `source` (who describes them) and `homebrew`, by Bivouac's id, each with its
+  `games`: `game` (a Wikidata item, or `<platform>/<id>`), `name`, `kind`, and the
+  author's words that say so (`quote`, `source`). No game is matched by its name:
+  the list is written by hand in `tools/homebrew-games.json`, and a pull request
+  can add to it.
+- **From a console**, `open/?switch=<title id>` opens the game's sheet, a
+  Switch's title id (`01…`) or a Switch 2's (`04…`, for the few Wikidata has).
 - **The card** follows the reader's light or dark, or takes `&theme=light` or
   `&theme=dark`, and its language, or `&lang=fr`:
 

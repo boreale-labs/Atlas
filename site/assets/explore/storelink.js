@@ -7,6 +7,7 @@ export function parseLink(text) {
   const s = String(text || "").trim();
   if (/^Q[1-9]\d{0,11}$/.test(s)) return { store: "wikidata", id: s };
   if (/^01[0-9a-f]{14}$/i.test(s)) return { store: "switch", id: s.toUpperCase() };
+  if (/^04[0-9a-f]{14}$/i.test(s)) return { store: "switch2", id: s.toUpperCase() };
   if (!/^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+\/\S/i.test(s)) return null;
   let url;
   try { url = new URL(/^https?:/i.test(s) ? s : `https://${s}`); } catch (e) { return null; }
@@ -26,8 +27,10 @@ export function parseLink(text) {
 // What open/ is asked in its address: `?url=<link>`, or `?<store>=<id>`.
 export function askedOf(query) {
   if (query.get("url")) return parseLink(query.get("url"));
-  for (const store of ["steam", "gog", "epic", "ps", "ps_product", "xbox", "switch", "wikidata"]) {
+  for (const store of ["steam", "gog", "epic", "ps", "ps_product", "xbox", "switch", "switch2", "wikidata"]) {
     const id = query.get(store);
+    // A console knows a title id, not whether it is a Switch's or a Switch 2's: the id says it.
+    if (id && store.startsWith("switch") && parseLink(id)) return parseLink(id);
     if (id && /^[\w-]{1,80}$/.test(id)) return { store, id };
   }
   return null;

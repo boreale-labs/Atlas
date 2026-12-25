@@ -11,6 +11,7 @@ addresses away.
 Python's standard library only.
 """
 import json
+import os
 import re
 import sys
 import urllib.request
@@ -19,9 +20,9 @@ import common
 
 SCHEMA = 1
 SITE = "https://atlas.boreale.dev/"
-# Addresses of 2026-12-25 that the ranking had already taken away.
-SEED = ("Q104530354", "Q114284709", "Q116854062", "Q122921362", "Q134964469",
-        "Q134980969", "Q135033683", "Q135080689", "Q89097273")
+# Addresses the ranking took away before given.json held them (2026-12-25): added to the live site's until it has them.
+with open(os.path.join(os.path.dirname(__file__), "given-seed.txt"), encoding="utf-8") as _f:
+    SEED = tuple(_f.read().split())
 _ITEM = re.compile(r"^Q\d+$")
 
 
@@ -33,17 +34,17 @@ def items(body) -> list:
 
 
 def first() -> list:
-    """The addresses of before given.json: the live sitemap's, and SEED's. Goes, with SEED, once the site has a given.json
-    (the first deployment after 2026-12-25)."""
+    """The addresses of before given.json: the live sitemap's. Goes, with SEED and its file, once the site's given.json
+    holds SEED's (the first deployment after 2026-12-25)."""
     with urllib.request.urlopen(urllib.request.Request(f"{SITE}sitemap-games.xml", headers={"User-Agent": common.AGENT}), timeout=120) as r:
-        return sorted({*re.findall(r"/g/(Q\d+)/</loc>", r.read().decode("utf-8")), *SEED})
+        return sorted(set(re.findall(r"/g/(Q\d+)/</loc>", r.read().decode("utf-8"))))
 
 
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     body = common.fetch(f"{SITE}g/given.json")      # None when there is none; any other failure is raised
-    found = items(body) if body is not None else first()
+    found = sorted({*(items(body) if body is not None else first()), *SEED}, key=lambda q: int(q[1:]))
     with open(sys.argv[1], "w", encoding="utf-8") as f:
         json.dump({"schema": SCHEMA, "games": found}, f)
     print(f"given: {len(found)} games' addresses at {SITE}")

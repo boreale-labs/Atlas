@@ -2,6 +2,7 @@
 import { BROWSABLE, LANG, MAKERS_KINDS, PLATFORMS, S, STORES, STORE_NAMES, chip, countGames, el, get, labelOf, num, realDay, storePage, t, ymd } from "./core.js";
 import { atlasScore, distribution, languageName, ownLanguage, recipe, techRows } from "./facts.js";
 import { namedCover, readCurve, smallSky } from "./land.js";
+import { drawHomebrew, homebrewRows } from "./homebrew.js";
 import { cover, tileOrigins } from "./media.js";
 import { dayOn, gameHref, joinedPlay, storeName, storeOnly } from "./platforms.js";
 import { fmt1 } from "./stats.js";
@@ -64,6 +65,17 @@ export function versions(es) {
   // Only Metacritic's average is one machine's.
   const press = es.some((e) => e.critics) && !es.some((e) => e.critics && e.critics[2] === "Metacritic");
   return compareVersions(box, es.map((e) => factsOf(e, S._names[e.p] || e.p, iso(dayOn(e)))), { say: t, tag: LANG, press }) ? box : null;
+}
+
+// The homebrew made for the game, each on Bivouac: the room is kept while their file comes, and goes when it does not.
+export function homebrew(m) {
+  if (!m.homebrew || !m.homebrew.length) return null;
+  const box = el("section", { class: "g-sec hb hb-wait" }, el("h2", { text: t("x_hb_title") }));
+  box.style.setProperty("--rows", String(m.homebrew.length));
+  get("g/homebrew.json").then((doc) => {
+    if (drawHomebrew(box, homebrewRows(doc, m.homebrew, LANG, S._folder || ""), t)) box.classList.remove("hb-wait"); else box.remove();
+  }, () => box.remove());
+  return box;
 }
 
 // Where and when: a row a platform, the oldest first; the ones nothing is known of but that they have the game share one.

@@ -9,7 +9,8 @@ git submodule update --init               # library/boreale-site, what Boréale'
 git clone --depth 1 -b data https://github.com/boreale-labs/Atlas data   # the data branch
 tools/side-branches.sh data                # and the branches beside it (tools/branches.conf)
 python3 tools/given.py given.json         # the games' addresses the live site has given, to keep them
-python3 tools/build_site.py build data given.json   # the pages, data/, x/, g/ and calendar/ (some 370 MB)
+python3 tools/homebrew.py homebrew.json   # the homebrew made for a game, from Bivouac's open list
+python3 tools/build_site.py build data given.json homebrew.json   # the pages, data/, x/, g/ and calendar/ (some 370 MB)
 python3 tools/check_site.py build         # links, catalogs, CSP, the explorer's shards, its size (Pages: 1 GB)
 python3 -m http.server -d build           # then http://localhost:8000/
 SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --skip data --skip x --skip g --skip embed   # phones to desktop, with axe (Playwright; site.yml's adds the explorer's views)
@@ -52,7 +53,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
     - The games with no date (some 2 900) are there with no day: for the search and the list, not the sky.
     - `places.json`: the games of "This week" (the first of each series, then the others, with how much more each is read) and those of "Coming soon", by their star's number, with their sheet, name and picture. Some 70 kB, 28 kB gzipped, so that neither place needs the names pages.
   - `x/q/<shard>.json` with `x/q/meta.json`: which platform's sheet a Wikidata item has, for the games on one platform only, so that `#game/<item>` opens any game.
-  - `x/ids/{gog,epic,ps,ps_product}.json`: a game by its store's id, for the stores whose address does not hold the id the data has.
+  - `x/ids/{gog,epic,ps,ps_product,switch2}.json`: a game by its store's id, for the stores whose address does not hold the id the data has.
 - A sheet costs one small file. The explorer reads nothing else from anywhere.
 
 ### The games' pages
@@ -67,6 +68,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
   - Its head holds the preview's picture and schema.org's `VideoGame`. No `aggregateRating`: the figures are other sites', and search engines ask that a rating be the page's own.
   - `sitemap-games.xml` lists them; `robots.txt` names both sitemaps.
 - **`g/<item>.json`** is the same game as data, and `g/schema.json` its JSON Schema.
+- **The homebrew made for a game** (`tools/homebrew.py`, `explore/homebrew.js`, `homebrew.css`) is on its sheet and on its page. `tools/homebrew-games.json` says by hand which goes with which game, each with its author's words; Bivouac's open list, read before the build, gives the rest. `g/homebrew.json` is both together. Bivouac's address is in `tools/homebrew.py` alone (`BIVOUAC`). When it does not answer, what the live site has is kept.
 - **`embed/`** (`site/embed.html`, `embed.css`, `embed.js`) is a game's card for other sites, the only page that may be framed. It reads `g/<item>.json`, follows the reader's light or dark, and sends no visit.
 - **`open/`** (`site/open.html`, `open.js`) opens a game from its store's address or id. The reading of an address is `explore/storelink.js`, which the explorer's search uses too: a store's link pasted there opens the game.
 - **`calendar/all.ics`** and **`calendar/<platform>.ics`** are the releases to come, for a calendar application to follow. A day with over `CROWD` games on one platform is a store's placeholder and is left out; a day known to the month or the year only has no event.

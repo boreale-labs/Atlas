@@ -10,6 +10,8 @@
 - x/ids/<store>.json: {schema, games: {a store's id: item}}, for a store's link pasted in the search or given to open/;
 - sitemap-games.xml: the pages' addresses.
 
+g/homebrew.json, the homebrew made for a game, is tools/homebrew.py's: a page names its own.
+
 The PAGES best known games of the sky (tools/sky.py) that have an item get a page, with the week's most read and the
 ones to come; a game that had a page keeps it, whatever becomes of its rank. The other games have their sheet in the explorer, where 404.html sends the address of one with no page.
 
@@ -25,6 +27,7 @@ import re
 from collections import Counter
 from urllib.parse import quote
 
+import homebrew
 import platforms
 
 GAME_SCHEMA = 1
@@ -59,7 +62,7 @@ ADDS = 6                # things an edition adds the page names without its scri
 TEXTS = ("x_search", "find_hint", "x_critics", "x_players_rating", "x_score", "x_review_count", "x_where", "x_no_day", "x_coming", "x_first_out", "x_store",
          "x_open_store", "x_same_series", "x_similar", "x_share", "x_link_copied", "x_links", "x_official_site", "x_ics", "use_copy", "use_copied",
          "gp_sheet", "gp_use", "gp_use_text", "gp_link", "gp_card", "gp_data", "preview_badge", "footer_trademarks", "chrome_legal", "gp_sky",
-         "x_f_cloud", "x_f_crossplay", "x_f_achievements", *VERSIONS, *EDITIONS)
+         "x_f_cloud", "x_f_crossplay", "x_f_achievements", "x_hb_title", "x_hb_what", *(f"x_hb_{k}" for k in homebrew.KINDS), *VERSIONS, *EDITIONS)
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -96,8 +99,8 @@ def model(platform: str, gid: str, sheet: dict) -> dict:
     """The sheet of one platform's game in the shape of a unified one (site_data.unify)."""
     def named(rows):
         return [[platform, *row] for row in rows or ()]
-    out = {k: sheet[k] for k in ("name", "traits", "wd", "first_release", "links", "shelf") if sheet.get(k)}
-    out["platforms"] = [{"p": platform, "id": gid, **{k: v for k, v in sheet.items() if k not in ("traits", "wd", "similar", "family", "studio", "shelf")}}]
+    out = {k: sheet[k] for k in ("name", "traits", "wd", "first_release", "links", "shelf", "homebrew") if sheet.get(k)}
+    out["platforms"] = [{"p": platform, "id": gid, **{k: v for k, v in sheet.items() if k not in ("traits", "wd", "similar", "family", "studio", "shelf", "homebrew")}}]
     out["similar"] = named(sheet.get("similar"))
     if sheet.get("family"):
         out["family"] = [sheet["family"][0], named(sheet["family"][1])]
@@ -178,7 +181,7 @@ def pictures(entries: list) -> tuple:
             shop + "header.jpg" if steam else igdb.format("t_1080p", art) if art else igdb.format("t_cover_big", cover) if cover else "")
 
 
-def game(item: str, sheet: dict, generated: str, site: str, paged, name: dict) -> dict:
+def game(item: str, sheet: dict, generated: str, site: str, paged, name: dict, brewed=None) -> dict:
     """g/<item>.json."""
     entries, traits, links = sheet["platforms"], sheet.get("traits") or {}, sheet.get("links") or {}
     known = max(((e["popular"] or [0])[0] for e in entries if e.get("popular")), default=0)
@@ -203,6 +206,8 @@ def game(item: str, sheet: dict, generated: str, site: str, paged, name: dict) -
                                          ("renown", (e.get("popular") or [0])[0]), ("store", store_page(e, links))) if v} | facts(e) for e in entries],
         "ids": {k: v for k, v in ids.items() if v}, "cover": pictures(entries)[0],
         **{k: [{f: v for f, v in row.items() if f != "pic"} for row in rows] for k, rows in (sheet.get("shelf") or {}).items()},
+        "homebrew": [{"id": gid, "name": app["name"], "kind": kind, "summary": app.get("summary", ""), "consoles": app["consoles"], "url": app["page"]}
+                     for gid, kind in sheet.get("homebrew") or () if (app := (brewed or {}).get(gid))],
         "in_series": near(paged((sheet.get("family") or ["", []])[1])), "similar": near(paged(sheet.get("similar") or [])),
         "terms": "https://github.com/boreale-labs/Atlas/blob/main/docs/data-files.md"}
     return {k: v for k, v in body.items() if v}
@@ -253,6 +258,10 @@ def json_schema(site: str) -> dict:
             "contains": {**sold, "description": "The games in it, when it is a bundle."},
             "remake_of": {**sold, "description": "The game it was made anew from (Wikidata)."},
             "remakes": {**sold, "description": "The games made anew from it (Wikidata)."},
+            "homebrew": {"type": "array", "description": "Made for this game by its players, each on Bivouac (g/homebrew.json has the author's words that say so).",
+                         "items": {"type": "object", "required": ["id", "name", "kind", "url"], "properties": {
+                             "id": text, "name": text, "summary": text, "consoles": words, "url": text,
+                             "kind": {**text, "description": "engine: plays the game from the player's own files; remake; mods; tool. Others may come."}}}},
             "cover": text, "in_series": near, "similar": near, "terms": text}}
 
 
@@ -337,7 +346,7 @@ def proxied(origin: str, width: int, height: int, other: str = "") -> str:
     return f"https://wsrv.nl/?url={quote(origin, safe='')}&w={width}&h={height}&fit=cover&output=webp&q=75{more}"
 
 
-def page(body: dict, sheet: dict, catalog: dict, frame: dict) -> str:
+def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> str:
     """g/<item>/index.html of its data. `frame`: what every page has, made once (build)."""
     item, name, generated = body["id"], body["name"], body["generated"]
     entries = sheet["platforms"]
@@ -390,6 +399,17 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict) -> str:
     which = (f'<section class="vs"><h2 data-t="x_vs_title">{esc(catalog["x_vs_title"])}</h2><ul>{"".join(map(told, versions))}</ul></section>\n') if len(versions) > 1 else ""
     # Of one version alone something is known: said, rather than left to be wondered at.
     few = f'<p class="few" data-t="x_vs_few">{esc(catalog["x_vs_few"])}</p>' if len(versions) == 1 and silent else ""
+
+    def brew(h):
+        """A line of explore/homebrew.js, in English."""
+        icon = brewed[h["id"]].get("icon")
+        tile = f'<img src="{esc(proxied(icon, 104, 104))}" alt="" width="104" height="104" loading="lazy" decoding="async">' if icon else esc(h["name"][0].upper())
+        return (f'<li><a href="{esc(h["url"])}" rel="noreferrer noopener"><span class="hb-tile" aria-hidden="true">{tile}</span><span class="hb-body"><b>{esc(h["name"])}</b>'
+                f'<span class="hb-kind">{esc(catalog["x_hb_" + h["kind"]])}</span><span class="hb-sum">{esc(h["summary"])}</span>'
+                f'<small>{esc(" · ".join(homebrew.CONSOLES[c] for c in h["consoles"]))}</small></span><span class="hb-go" aria-hidden="true">↗</span></a></li>')
+    pairs = " ".join(f'{h["id"]}:{h["kind"]}' for h in body.get("homebrew") or ())
+    brews = (f'<section class="hb" data-hb="{esc(pairs)}"><h2 data-t="x_hb_title">{esc(catalog["x_hb_title"])}</h2><ul class="hb-list">{"".join(map(brew, body["homebrew"]))}</ul>'
+             f'<p class="hb-what" data-t="x_hb_what">{esc(catalog["x_hb_what"])}</p></section>\n') if pairs else ""
 
     def linked(key, title_key):
         found = body.get(key) or []
@@ -454,7 +474,7 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict) -> str:
             f'<p class="gp-acts"><a class="button primary" data-sheet href="../../explore/#game/{item}" data-t="gp_sheet">{esc(catalog["gp_sheet"])}</a>'
             f'<button type="button" class="button" data-share data-t="x_share" hidden>{esc(catalog["x_share"])}</button>'
             f'{remind}</p>\n{figs}'
-            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}</ul>{few}</section>\n{which}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}'
+            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}</ul>{few}</section>\n{which}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}{brews}'
             f'{beside("remake_of", "x_ed_remake_of")}{beside("remakes", "x_ed_remakes")}{linked("in_series", "x_same_series")}{linked("similar", "x_similar")}'
             f'<section><h2 data-t="x_links">{esc(catalog["x_links"])}</h2><ul class="gp-near">{outside}</ul></section>\n'
             f'<section class="gp-use"><h2 data-t="gp_use">{esc(catalog["gp_use"])}</h2><p data-t="gp_use_text">{esc(catalog["gp_use_text"])}</p><dl></dl></section>\n'
@@ -470,7 +490,7 @@ def framed(atlas, theme: str, catalog: dict) -> dict:
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\'; font-src \'self\'; '
             'img-src \'self\' https://wsrv.nl; connect-src \'self\' https://gateway.umami.is; base-uri \'none\'; form-action \'none\'">\n'
             f'{theme}\n<link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="{root}assets/apple-touch-icon.png">\n'
-            + "".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("boreale", "landscape", "game", "versions"))
+            + "".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("boreale", "landscape", "game", "versions", "homebrew"))
             + f'\n<script src="{root}assets/lang.js"></script><script type="module" src="{root}assets/game.js"></script>\n{atlas.audience(root)}\n'
             '<meta property="og:type" content="website"><meta property="og:site_name" content="Atlas">\n')
     field = esc(catalog["find_hint"])
@@ -538,8 +558,9 @@ def choose(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, given=()
     return found
 
 
-def resolver(out_dir: str, links: dict, one: dict, sheets_of: dict) -> None:
-    """x/ids/<store>.json (see the top): the ids of the stores the explorer does not key its games by."""
+def resolver(out_dir: str, links: dict, one: dict, sheets_of: dict, switch2=None) -> None:
+    """x/ids/<store>.json (see the top): the ids of the stores the explorer does not key its games by. `switch2`: that
+    platform's games.json, whose title ids are not its keys either."""
     here = set(one) | {item_of(p, g, s) for p, sheets in sheets_of.items() for g, s in sheets.items()}
     for store in RESOLVED:
         found = {i.lower(): q for q, ids in ((links or {}).get("games") or {}).items() if q in here for i in ids.get(store) or ()}
@@ -548,6 +569,8 @@ def resolver(out_dir: str, links: dict, one: dict, sheets_of: dict) -> None:
                 if sheet.get("slug"):
                     found.setdefault(sheet["slug"].lower(), item_of("gog", gid, sheet) or f"gog/{gid}")
         write(os.path.join(out_dir, "x", "ids", f"{store}.json"), {"schema": IDS_SCHEMA, "store": store, "games": dict(sorted(found.items()))})
+    found = {i.lower(): q for q, g in (switch2 or {}).items() if q in here for i in g.get("title_ids") or ()}
+    write(os.path.join(out_dir, "x", "ids", "switch2.json"), {"schema": IDS_SCHEMA, "store": "switch2", "games": dict(sorted(found.items()))})
 
 
 # ---- The calendars.
@@ -630,16 +653,18 @@ def build(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, paged: di
             if item in paged:
                 out.setdefault(item, row)
         return list(out.items())
+    with open(os.path.join(out_dir, "g", "homebrew.json"), encoding="utf-8") as f:
+        brewed = json.load(f)["homebrew"]
     for item, at in paged.items():
         sheet = one[item] if at is None else model(*at, sheets_of[at[0]][at[1]])
-        body = game(item, sheet, generated, site, near, name)
+        body = game(item, sheet, generated, site, near, name, brewed)
         write(os.path.join(out_dir, "g", f"{item}.json"), body)
-        write(os.path.join(out_dir, "g", item, "index.html"), page(body, sheet, english, frame))
+        write(os.path.join(out_dir, "g", item, "index.html"), page(body, sheet, english, frame, brewed))
     write(os.path.join(out_dir, "g", "schema.json"), json_schema(site))
     gone = [q for q in given if q not in paged]
     write(os.path.join(out_dir, "g", "given.json"), {"schema": GIVEN_SCHEMA, "games": sorted({*paged, *gone}, key=lambda q: int(q[1:]))})
     if gone:
-        print(f"::warning::game_pages: {len(gone)} games that had a page are in no source any more: {', '.join(gone[:20])}")
+        print(f"::warning::game_pages: {len(gone)} games that had a page have no sheet in this data, and none now: {', '.join(gone[:20])}")
     for language, catalog in catalogs.items():
         write(os.path.join(out_dir, "g", "i18n", f"{folder(language).rstrip('/') or 'en-US'}.json"),
               {k: v for k, v in catalog.items() if k in TEXTS or k.startswith("x_g_")})

@@ -284,11 +284,17 @@ def collect_steam_store(what, out_dir, previous_dir, fresh, today, report):
     played = steam.most_played(fetch(steam.MOST_PLAYED))
     tags = steam.tag_names(fetch(steam.TAGS))
     switch_apps = {str(app) for app in features.steam_ids(switch_rows, build.base_id).values()}
-    items = steam.read_items(set(known) | set(played) | switch_apps, fetch)
-    base = f"{common.SOURCES}/steam-store"
+    base, refused = f"{common.SOURCES}/steam-store", []
+    items = steam.read_items(set(known) | set(played) | switch_apps, fetch, refused=refused)
+    # The store refuses some of the requests, 200 games each and never the same ones: their games stay as the last run had
+    # them, or thousands would leave the data, and come back, at every run.
+    before = ((common.read_records(previous_dir, f"{base}/apps.json") or {}).get("games") or {}) if previous_dir and refused else {}
+    stay = {app: before[app] for app in refused if app in before}
+    if refused:
+        print(f"steam-store: {len(refused)} apps not answered for, {len(stay)} of them as the last run had them", file=sys.stderr)
     common.publish_source(out_dir, f"{base}/apps.json", payload(
         "steam-store", today, store + ": IStoreBrowseService/GetItems", terms,
-        games={app: steam_item(item) for app, item in items.items()}), previous_dir, report)
+        games={**stay, **{app: steam_item(item) for app, item in items.items()}}), previous_dir, report)
     common.publish_source(out_dir, f"{base}/tags.json", payload(
         "steam-store", today, store + ": IStoreService/GetTagList", terms,
         items={str(k): v for k, v in tags.items()}), previous_dir, report)
@@ -298,7 +304,7 @@ def collect_steam_store(what, out_dir, previous_dir, fresh, today, report):
     last = (common.source(f"{base}/accounts.json", previous_dir) or {}).get("games") or {} if previous_dir else {}
     common.publish_source(out_dir, f"{base}/accounts.json", payload(
         "steam-store", today, "Steam's store (store.steampowered.com): appdetails, the account a game asks for", terms,
-        games=steam_accounts(items, last, today.toordinal() // 7, fetch)), previous_dir, report)
+        games=steam_accounts({**stay, **items}, last, today.toordinal() // 7, fetch)), previous_dir, report)
 
 
 STEAM_PAGE = "https://store.steampowered.com/api/appdetails?appids={}&filters=basic&l=english"

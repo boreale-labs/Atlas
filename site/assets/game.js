@@ -1,5 +1,6 @@
 // A game's page (tools/game_pages.py), which is whole without this script: here its words and dates in the visitor's
 // language, the search, the share, copy and calendar buttons.
+import { drawHomebrew, homebrewRows } from "./explore/homebrew.js";
 import { saveIcs } from "./explore/ics.js";
 import { parseLink } from "./explore/storelink.js";
 import { showEditions } from "./explore/editions.js";
@@ -40,6 +41,9 @@ if (folder) {
   for (const a of all("[data-home]")) a.setAttribute("href", root + folder);
   for (const a of all("[data-in]")) a.setAttribute("href", root + folder + a.dataset.in);
 }
+// The homebrew's words are Bivouac's own, in the visitor's language: the page has them in English.
+const hb = folder && document.querySelector("[data-hb]");
+if (hb) fetch("../homebrew.json").then((r) => (r.ok ? r.json() : null)).then((doc) => drawHomebrew(hb, homebrewRows(doc, hb.dataset.hb.split(" ").map((x) => x.split(":")), tag, folder), say), () => {});
 const data = await facts;
 if (eds && data && data.schema === 1 && data.editions && words.x_ed_hint) {
   eds.replaceChildren();
