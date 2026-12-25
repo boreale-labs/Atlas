@@ -138,7 +138,7 @@ def day_of(text):
 
 def entry(product, qid=None, today=99999999):
     """A game's gog/games.json entry, as of `today` (YYYYMMDD)."""
-    out = {"name": (product.get("title") or "")[:200], "slug": product.get("slug") or ""}
+    out = {"name": common.clean_name(product.get("title")), "slug": product.get("slug") or ""}
     if qid:
         out["qid"] = qid
     # `storeReleaseDate` is GOG's own day, `releaseDate` the game's, on any store or machine. One GOG does not sell yet

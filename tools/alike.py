@@ -40,13 +40,18 @@ _END = (rf"(?:(?<!\w){_BUNDLED}\s+bundle|remaster(?:ed)?|goty|game\s+of\s+the\s+
 _TAIL = re.compile(rf"\s*(?:[-:–—,(\[]\s*|\s)(?:the\s+)?(?:(?:{_MORE}\s+)+(?:edition|version)|(?:{_MORE}\s+)*{_END})\s*[)\]]?\s*$", re.I)
 _PLATFORM = re.compile(r"\s*[(\[]\s*(?:xbox\b|playstation\s*[1-5]|ps\s*[1-5]\b|pc\b|windows\b|nintendo switch|switch\b|steam\b)[^)\]]*[)\]]\s*$", re.I)
 _YEAR = re.compile(r"\s*[(\[]\d{4}[)\]]\s*$")
-_WITH = re.compile(r"\s*[+&]\s+[^+&]*\b(?:soundtracks?|ost|art\s?book|dlc|season pass|expansion pass|add-?ons?)\b.*$", re.I)
+_WITH = re.compile(r"\s*(?:[+&]|\bwith\b)\s+[^+&]*\b(?:soundtracks?|ost|art\s?book|dlc|season pass|expansions?(?: pass| pack)?|add-?ons?)\b.*$", re.I)
 # The same game made anew for later machines: by its name an edition on any of them, however late.
 _REMASTER = re.compile(r"\b(?:remaster(?:ed)?|hd|redux)\b", re.I)
 _SEPARATOR = re.compile(r"\s*[:–—]\s*|\s+-\s+")
 # What is not a game to propose.
-_NO_GAME = re.compile(r"\b(?:soundtracks?|ost|art\s?book|demo|playtest|season pass|expansion(?: pass| pack)?|prologue|dlc|toolkit|redkit|sdk|digital contents?"
-                      r"|dedicated server|(?:deluxe|edition) upgrade|upgrade (?:bundle|pack|to)|(?:costumes?|cosmetics?) (?:bundle|pack)|modding tools?|wallpapers?)\b", re.I)
+_NO_GAME = re.compile(r"\b(?:soundtracks?|art\s?book|playtest|season pass|expansion (?:pass|pack)|toolkit|redkit|sdk|digital contents?"
+                      r"|dedicated server|(?:deluxe|edition) upgrade|upgrade (?:bundle|pack|to)|(?:costumes?|cosmetics?) (?:bundle|pack)|modding tools?|wallpapers?)\b"
+                      # These words begin games too ("DLC Quest", "Demo Disc Dash"): they say what a thing is after its name only.
+                      r"|(?<=\w)\W+(?:dlc\b|expansion\s*(?:[)\]]|$))|(?<=\w)\W+demo(?:\s+(?:version|edition))?\s*(?:[)\]]|$)|(?<=\w)\W+(?-i:OST)\b", re.I)
+# What a game's name is followed by in the name of what goes with it: its demo, its first chapter given away, its music.
+_COMPANION = re.compile(r"\s*(?:[-:–—(\[]\s*)?(?:(?:free\s+|playable\s+)?demo(?:\s+(?:version|edition))?|prologue|playtest"
+                        r"|(?:the\s+)?(?:official\s+|original\s+|digital\s+|game\s+)*(?:soundtrack|ost))\s*[)\]]?\s*$", re.I)
 _ROMAN = {"ii": "2", "iii": "3", "iv": "4", "vi": "6", "vii": "7", "viii": "8", "ix": "9", "xi": "11", "xii": "12",
           "xiii": "13", "xiv": "14", "xv": "15", "xvi": "16"}      # not I, V and X alone: "Mega Man X" is no tenth
 
@@ -76,6 +81,14 @@ def plain(name: str) -> str:
 def is_game(name: str) -> bool:
     """False for a demo, a soundtrack, an extension, a tool. "Hades + Soundtrack" is Hades."""
     return bool(name) and not _NO_GAME.search(plain(name))
+
+
+@functools.lru_cache(maxsize=None)
+def companion_of(name: str) -> str:
+    """The game a demo, a prologue or a soundtrack goes with, by its name ("Moss - Demo" -> "Moss"), "" for any other. Whether
+    that game exists is for the caller to know: some prologues are games ("Moss: Prologue" with no "Moss" anywhere)."""
+    cut = _COMPANION.sub("", name or "").strip(" -:–—,")
+    return cut if cut != (name or "").strip(" -:–—,") and fold(cut) else ""
 
 
 def key(name: str) -> str:

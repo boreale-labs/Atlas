@@ -32,6 +32,13 @@ export function near(q, name) {
   });
 }
 
+// The names a platform keeps apart (x/<platform>/more.json, Steam's least known games): asked for only when the others gave
+// few games, being as many as they are. [] on a platform that has none.
+const FEW_FOUND = 12;
+export async function moreNames(platform) {
+  try { return (await get(`x/${platform}/lists.json`)).more ? await get(`x/${platform}/more.json`) : []; } catch (e) { return []; }
+}
+
 export async function find(platform, words) {
   leaveBrowse();
   sheet.hidden = true;
@@ -43,12 +50,20 @@ export async function find(platform, words) {
     return go(`#${platform}/game/${platform === "switch" ? q.toUpperCase() : q}`);
   }
   setStatus(t("x_loading"));
-  const names = await get(`x/${platform}/names.json`);
+  let names = await get(`x/${platform}/names.json`);
   // A game once, under the first name that matches (an edition's name opens its game: the rows share its id).
   const found = [], once = new Set();
-  for (const [id, name, s] of names) {
-    if (fold(name).includes(q) && !once.has(id)) { once.add(id); found.push([id, name, s]); }
-    if (found.length >= 200) break;
+  const scan = (some) => {
+    for (const [id, name, s] of some) {
+      if (fold(name).includes(q) && !once.has(id)) { once.add(id); found.push([id, name, s]); }
+      if (found.length >= 200) break;
+    }
+  };
+  scan(names);
+  if (found.length < FEW_FOUND) {
+    const more = await moreNames(platform);
+    scan(more);
+    names = names.concat(more);
   }
   // Nothing has the words as typed: the names that are a slip away from them.
   let close = false;
@@ -76,7 +91,9 @@ export async function findAll(words) {
   setStatus(t("x_loading"));
   const lists = await Promise.all(PLATFORMS.map((p) => get(`x/${p}/names.json`).then((names) => [p, names], () => [p, []])));
   const found = [];
-  for (const [p, names] of lists) for (const [id, name, s] of names) if (fold(name).includes(q)) found.push([p, id, name, s]);
+  const scan = ([p, names]) => { for (const [id, name, s] of names) if (fold(name).includes(q)) found.push([p, id, name, s]); };
+  lists.forEach(scan);
+  if (found.length < FEW_FOUND) (await Promise.all(PLATFORMS.map(async (p) => [p, await moreNames(p)]))).forEach(scan);
   found.sort((a, b) => (b[3] - a[3]) || a[2].localeCompare(b[2]));
   const once = new Set(), shown = found.filter(([p, id]) => !once.has(`${p}/${id}`) && once.add(`${p}/${id}`)).slice(0, 200);
   results.replaceChildren(...shown.map(([p, id, name, s]) => row(p, id, name, [el("span", { class: "badge", text: S._names[p] || p }), score(s)])));
@@ -114,7 +131,21 @@ search.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !suggestBox.hidden) { e.preventDefault(); suggestClose(); return; }
   if (e.key === "Escape" && search.value) { e.preventDefault(); search.value = ""; search.dispatchEvent(new Event("input")); }
 });
-// The names that begin like what is typed (then those that contain it): a few lines under the box, to pick one.
+// The names that begin like what is typed (then those that contain it), a game once: SHOWN of them, [[id, name]].
+const SHOWN = 6;
+export function firstNames(names, q) {
+  const starts = [], inside = [], once = new Set();
+  for (const [id, name] of names) {
+    if (once.has(id)) continue;
+    const at = fold(name).indexOf(q);
+    if (at < 0) continue;
+    once.add(id);
+    (at === 0 ? starts : inside).push([id, name]);
+    if (starts.length >= SHOWN) break;
+  }
+  return starts.concat(inside).slice(0, SHOWN);
+}
+// A few lines under the box, to pick one.
 const suggestBox = $("x-suggest");
 let suggestAt = -1;
 function suggestClose() {
@@ -154,16 +185,11 @@ export async function suggest() {
   let names;
   try { names = await get(`x/${r.platform}/names.json`); } catch (e) { return suggestClose(); }
   if (search.value.trim() !== word) return;                 // typed on meanwhile: that call will answer
-  const starts = [], inside = [], once = new Set();
-  for (const [id, name] of names) {
-    if (once.has(id)) continue;
-    const at = fold(name).indexOf(q);
-    if (at < 0) continue;
-    once.add(id);
-    (at === 0 ? starts : inside).push([id, name]);
-    if (starts.length >= 6) break;
+  let top = firstNames(names, q);
+  if (!top.length && q.length > 3) {
+    top = firstNames(await moreNames(r.platform), q);
+    if (search.value.trim() !== word) return;
   }
-  const top = starts.concat(inside).slice(0, 6);
   suggestAt = -1;
   search.removeAttribute("aria-activedescendant");
   if (!top.length) return suggestClose();

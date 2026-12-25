@@ -15,10 +15,56 @@
 .gp-head::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 190px; background: url("sky/night.webp") repeat-x 50% 100% / auto 100%; }
 .gp-sky { display: block; width: min(860px, 100%); height: 230px; margin: 0 auto; overflow: visible; }
 .gp-sky.one { height: 190px; }
+/* The faint stars behind them: three skies, a game's by the end of its Wikidata item. */
+.gp-sky {
+  --far: color-mix(in srgb, var(--steel) 35%, transparent);
+  background: radial-gradient(circle at 31% 42%, var(--far) 1px, transparent 2.2px),
+    radial-gradient(circle at 93% 54%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 20% 15%, var(--far) 1px, transparent 2.2px),
+    radial-gradient(circle at 3% 55%, var(--far) 1.8px, transparent 2.2px),
+    radial-gradient(circle at 38% 11%, var(--far) 1px, transparent 2.2px),
+    radial-gradient(circle at 67% 72%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 36% 26%, var(--far) 1px, transparent 2.2px),
+    radial-gradient(circle at 34% 31%, var(--far) 1px, transparent 2.2px),
+    radial-gradient(circle at 83% 37%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 25% 25%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 38% 84%, var(--far) 1.8px, transparent 2.2px),
+    radial-gradient(circle at 48% 15%, var(--far) 1.8px, transparent 2.2px),
+    radial-gradient(circle at 44% 89%, var(--far) 1.4px, transparent 2.2px);
+}
+[data-item$="1"] .gp-sky, [data-item$="4"] .gp-sky, [data-item$="7"] .gp-sky {
+  background: radial-gradient(circle at 65% 35%, var(--far) 1px, transparent 2.2px),
+    radial-gradient(circle at 32% 64%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 12% 74%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 1% 41%, var(--far) 1.8px, transparent 2.2px),
+    radial-gradient(circle at 91% 43%, var(--far) 1.8px, transparent 2.2px),
+    radial-gradient(circle at 25% 56%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 77% 40%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 58% 24%, var(--far) 1px, transparent 2.2px),
+    radial-gradient(circle at 40% 37%, var(--far) 1px, transparent 2.2px),
+    radial-gradient(circle at 11% 9%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 81% 39%, var(--far) 1.8px, transparent 2.2px),
+    radial-gradient(circle at 69% 86%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 90% 47%, var(--far) 1px, transparent 2.2px);
+}
+[data-item$="2"] .gp-sky, [data-item$="5"] .gp-sky, [data-item$="8"] .gp-sky {
+  background: radial-gradient(circle at 87% 29%, var(--far) 1px, transparent 2.2px),
+    radial-gradient(circle at 53% 29%, var(--far) 1.8px, transparent 2.2px),
+    radial-gradient(circle at 81% 60%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 24% 49%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 96% 79%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 82% 75%, var(--far) 1px, transparent 2.2px),
+    radial-gradient(circle at 42% 16%, var(--far) 1px, transparent 2.2px),
+    radial-gradient(circle at 91% 33%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 98% 78%, var(--far) 1.8px, transparent 2.2px),
+    radial-gradient(circle at 31% 19%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 23% 41%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 4% 9%, var(--far) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 90% 14%, var(--far) 1.4px, transparent 2.2px);
+}
 .gp-sky line { stroke: var(--steel); stroke-width: 1.4; opacity: 0.5; }
 .gp-sky circle { fill: var(--steel); }
 .gp-sky .h { opacity: 0.12; }
-.gp-sky .f { opacity: 0.35; }
 .gp-sky text { font: 600 14px var(--body); fill: var(--text); text-anchor: middle; }
 .gp-sky .y { font-weight: 500; fill: var(--muted); }
 .gp-who { display: flex; align-items: end; gap: 20px; width: var(--col); margin: 0 auto; padding-bottom: 28px; }
@@ -80,6 +126,7 @@
 }
 @media (prefers-color-scheme: light) {
   .gp-head::before { background-image: url("sky/dawn.webp"); }
+  .gp-sky { --far: color-mix(in srgb, var(--land) 35%, transparent); }
   .gp-sky line { stroke: var(--land); }
   .gp-sky circle { fill: var(--land); }
 }

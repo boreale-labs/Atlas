@@ -7,6 +7,7 @@
   Steam reviews, Wikidata item and traits (its franchise as series,
   developers, publishers, and its players' tags by id, their names in the
   file's `tags`);
+- platforms/steam/names.json: the names of the other games popular.json ranks, {app id: name};
 - platforms/steam/upcoming.json: the games still to come, [YYYYMMDD, name];
 - platforms/steam/similar.json: the games most like each one, by their traits.
 
@@ -154,7 +155,7 @@ def entry(item, qid=None):
     basic = item.get("basic_info") or {}
     reviews = ((item.get("reviews") or {}).get("summary_filtered") or {})
     release = item.get("release") or {}
-    out = {"name": (item.get("name") or "")[:200]}
+    out = {"name": common.clean_name(item.get("name"))}
     if qid:
         out["qid"] = qid
     day = day_of(release.get("steam_release_date") or release.get("original_steam_release_date"))
@@ -270,6 +271,10 @@ def consolidate(src, out_dir, previous_dir, today):
     common.publish(out_dir, f"platforms/{STEAM}/popular.json", payload(
         "Wikidata (P1733, sitelinks, P444 with P7887), Wikimedia pageviews (en.wikipedia), Steam's reviews "
         "and most played", table, month=starts[-1].strftime("%Y-%m"), views=bool(read)), previous_dir, report)
+    # The ranked games games.json does not hold are ones no one is to meet without a name.
+    common.publish(out_dir, f"platforms/{STEAM}/names.json", payload(
+        "Steam's store (GetItems)", {app: games[app]["name"] for app in table if app not in kept and games[app]["name"]}),
+        previous_dir, report)
     common.publish(out_dir, f"platforms/{STEAM}/upcoming.json", payload(
         "Steam's store (GetItems)", upcoming(games, today)), previous_dir, report)
     common.publish(out_dir, f"platforms/{STEAM}/similar.json", payload(

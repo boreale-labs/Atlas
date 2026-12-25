@@ -2,6 +2,9 @@
 import { openFilters, pickerOpen, tintOf } from "./controls.js";
 import { $, PLATFORMS, S, WIDE, el, filtersBtn, fold, get, results, search, t } from "./core.js";
 import { from, go, route } from "./router.js";
+import { gameHref } from "./platforms.js";
+import { firstNames, moreNames } from "./search.js";
+import { NO_DAY, choose, pageCount, readNames, readStars, sky, yearOfDay } from "./skydata.js";
 import { MOTION } from "./tiles.js";
 
 // A line at the foot of the window that says what was done and, where it can be, takes it back (5 s; one at a time).
@@ -69,7 +72,30 @@ document.addEventListener("keydown", (e) => {
   help.showModal();
 });
 
-// Ctrl+K (or Cmd+K): one box to jump to a game of the platform, another platform or a view.
+// The games of a platform a few letters name, best known first: [[name, address, year]].
+async function gamesOn(platform, q) {
+  let found = firstNames(await get(`x/${platform}/names.json`), q);
+  if (!found.length && q.length > 3) found = firstNames(await moreNames(platform), q);
+  return found.map(([id, name]) => [name, gameHref(platform, id)]);
+}
+// The same of all the platforms, each game once: the sky's names, a page at a time, the best known games first. `show` is
+// given what there is after each page, until there are enough or `stopped()`.
+async function gamesAnywhere(q, show, stopped) {
+  await readStars();
+  for (let page = 0, n = 0; n < 6 && page < pageCount() && !stopped(); page++) {
+    await readNames(page);
+    const order = choose({ q }).order.slice(0, 6);
+    if (order.length > n && !stopped()) {
+      show(order.map((i) => {
+        const [kind, ...id] = sky.refs[i].split("/"), day = sky.stars.day[i];
+        return [sky.names[i], id.length ? gameHref(kind, id.join("/")) : gameHref("u", kind), day === NO_DAY ? "" : yearOfDay(day)];
+      }));
+    }
+    n = order.length;
+  }
+}
+
+// Ctrl+K (or Cmd+K): one box to jump to a game (of the platform, or of all of them from their page), another platform or a view.
 let palette = null;
 export async function openPalette() {
   if (typeof HTMLDialogElement === "undefined") return;
@@ -80,7 +106,7 @@ export async function openPalette() {
     const dlg = el("dialog", { class: "palette", "aria-label": t("x_palette") }, input, list);
     let items = [], at = 0, run = 0;
     const mark = () => items.forEach((li, i) => { li.setAttribute("aria-selected", String(i === at)); if (i === at) li.scrollIntoView({ block: "nearest" }); });
-    const choose = (i) => { const f = items[i] && items[i]._do; if (f) { dlg.close(); f(); } };
+    const pick = (i) => { const f = items[i] && items[i]._do; if (f) { dlg.close(); f(); } };
     const fill = async () => {
       const mineRun = ++run, q = fold(input.value.trim()), here = route().platform || from || PLATFORMS[0];
       const rows = [];
@@ -88,40 +114,33 @@ export async function openPalette() {
       for (const b of views) rows.push([b.textContent.trim(), () => go(`#${b.dataset.view === "favorites" ? "all" : here}/${b.dataset.view}`)]);
       for (const own of ["stats", "play"]) rows.push([t(`x_${own}`), () => go(`#${here}/${own}`)]);
       for (const pl of PLATFORMS) rows.push([S._names[pl] || pl, () => go(`#${pl}`)]);
-      let shown = rows.filter(([label]) => !q || fold(label).includes(q)).slice(0, q ? 6 : 8);
-      if (q.length >= 2) {
-        // From the page of all the platforms, the games of each: the best known first, with the platform's name.
-        const everywhere = here === "all";
-        const lists = await Promise.all((everywhere ? PLATFORMS : [here]).map((p) =>
-          get(`x/${p}/names.json`).then((names) => [p, names], () => [p, []])));
-        if (mineRun !== run) return;
-        const games = [], once = new Set();
-        for (const [p, names] of lists) {
-          for (const [id, name, score] of names) {
-            const key = `${p}/${id}`;
-            if (fold(name).includes(q) && !once.has(key)) { once.add(key); games.push([p, id, name, score]); }
-            if (!everywhere && games.length >= 6) break;
-          }
-        }
-        if (everywhere) games.sort((a, b) => (b[3] - a[3]) || a[2].localeCompare(b[2]));
-        shown = shown.concat(games.slice(0, 6).map(([p, id, name]) => [everywhere ? `${name} · ${S._names[p] || p}` : name,
-          () => go(`#${p}/game/${encodeURIComponent(id)}`)]));
-      }
-      list.replaceChildren(...shown.map(([label, run1], i) => {
-        const li = el("li", { role: "option", "aria-selected": "false", text: label });
-        li._do = run1;
-        li.addEventListener("click", () => choose(i));
-        return li;
-      }));
-      items = [...list.children];
-      at = 0;
-      mark();
+      const shown = rows.filter(([label]) => !q || fold(label).includes(q)).slice(0, q ? 6 : 8);
+      const draw = (games) => {
+        // The line chosen stays chosen when more games come under it.
+        const kept = items[at] && items[at].textContent;
+        list.replaceChildren(...shown.concat(games.map(([name, href, year]) => [name, () => go(href), year])).map(([label, run1, year], i) => {
+          const li = el("li", { role: "option", "aria-selected": "false" }, el("span", { text: label }), year ? el("small", { text: ` ${year}` }) : null);
+          li._do = run1;
+          li.addEventListener("click", () => pick(i));
+          return li;
+        }));
+        items = [...list.children];
+        at = Math.max(0, games.length ? items.findIndex((li) => li.textContent === kept) : 0);
+        mark();
+      };
+      draw([]);
+      if (q.length < 2) return;
+      const stopped = () => mineRun !== run;
+      try {
+        if (here === "all") await gamesAnywhere(q, draw, stopped);
+        else { const games = await gamesOn(here, q); if (!stopped()) draw(games); }
+      } catch (e) { /* the views and the platforms are there */ }
     };
     input.addEventListener("input", fill);
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown") { e.preventDefault(); at = (at + 1) % Math.max(items.length, 1); mark(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); at = (at - 1 + items.length) % Math.max(items.length, 1); mark(); }
-      else if (e.key === "Enter") { e.preventDefault(); choose(at); }
+      else if (e.key === "Enter") { e.preventDefault(); pick(at); }
     });
     dlg.addEventListener("click", (ev) => { if (ev.target === dlg) dlg.close(); });
     dlg._fill = fill;

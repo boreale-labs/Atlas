@@ -4,11 +4,13 @@ data file (publish) with its guard: a file that has lost too many games
 against the last run's (a source down, not the world changed) is not
 published, the last run's is kept and said.
 """
+import html
 import http.client
 import json
 import math
 import os
 import random
+import re
 import shutil
 import sys
 import threading
@@ -195,6 +197,19 @@ def date_entry(entry, day, launch=0, game_day=0):
     if first and first != own:
         text = str(first)
         entry["first_release"] = f"{text[:4]}-{text[4:6]}-{text[6:]}"
+
+
+# What a source leaves in a name that is no part of it: a page's markup ("Persona Q2: <br>New Cinema Labyrinth", the
+# eShop's), control and direction characters. Only HTML's own tags: a game may be called "<something>".
+_MARKUP = re.compile(r"</?(?:br|p|b|i|u|em|strong|span|font|div|small|sup|sub)\b[^<>]*>", re.I)
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b\u2028\u2029\ufffd]+")
+_UNSEEN = re.compile(r"[\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]+")
+
+
+def clean_name(name, length=200):
+    """A name as a source writes it, without markup, entities, characters no one sees, nor a space too many."""
+    text = html.unescape(_MARKUP.sub(" ", html.unescape(str(name or ""))))
+    return " ".join(_UNSEEN.sub("", _CONTROL.sub(" ", text)).split())[:length].strip()
 
 
 def scale(value, most):

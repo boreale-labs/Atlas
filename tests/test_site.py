@@ -61,12 +61,18 @@ class SiteData(unittest.TestCase):
 
     def sheet(self, platform, gid):
         lists = self.read(f"x/{platform}/lists.json")
-        return self.read(f"x/{platform}/g/{site_data.shard(gid, lists['shards'])}.json")[gid]
+        found = self.read(f"x/{platform}/g/{site_data.shard(gid, lists['shards'])}.json")[gid]
+        if not found.get("unified"):
+            return found
+        # A game on several platforms: its file points to the sheet of all of them, what this one says is an entry there.
+        self.assertEqual(sorted(found), ["qid", "unified"])
+        whole = self.read(f"x/u/{site_data.shard(found['qid'], self.read('x/u/meta.json')['shards'])}.json")[found["qid"]]
+        return {**whole, **next(e for e in whole["platforms"] if e["p"] == platform), **found}
 
     def test_platforms_and_lists(self):
         self.assertEqual(sorted(self.summary), ["steam", "switch"])
         lists = self.read("x/steam/lists.json")
-        self.assertEqual([g[0] for g in lists["popular"]], ["900010", "900020", "900030"])
+        self.assertEqual([g[0] for g in lists["popular"]], ["900010", "900020"])      # 900030 has no name to show
         self.assertEqual([g[0] for g in lists["trending"]], ["900010"])
         self.assertEqual(lists["popular"][0][1], "Amber Lantern")
         self.assertEqual(self.read("x/switch/lists.json")["upcoming"][0][:3], ["0100C0C0C0C0C000", "Frost Harbor", 20261204])
@@ -101,12 +107,11 @@ class SiteData(unittest.TestCase):
         s = self.sheet("switch", "0100A1B2C3D4E000")
         self.assertEqual(s["popular"], [80, 12, 90])
         self.assertEqual(s["traits"]["series"], ["Amber Saga"])
-        self.assertEqual(s["similar"], [["0100C0C0C0C0C000", "Frost Harbor", 55]])
-        self.assertEqual(s["editions"], [["0100F0F0F0F0F000", ""]])
-        self.assertEqual(s["links"]["steam"], ["900010"])
+        self.assertEqual(s["similar"], [["switch", "0100C0C0C0C0C000", "Frost Harbor", 55]])
+        self.assertEqual(s["editions"], [["switch", "0100F0F0F0F0F000", ""]])
         self.assertEqual(s["qid"], "Q900001")
-        self.assertEqual(self.sheet("switch", "0100F0F0F0F0F000")["edition_of"], ["0100A1B2C3D4E000", ""])
-        self.assertEqual(self.sheet("steam", "900010")["traits"], {"genres": ["action"]})    # the tag "Action" is the genre
+        self.assertEqual(self.sheet("switch", "0100F0F0F0F0F000")["edition_of"], ["0100A1B2C3D4E000", "Amber Lantern"])
+        self.assertEqual(self.sheet("steam", "900010")["traits"]["genres"], ["action"])    # the tag "Action" is the genre
 
     def test_a_switch_sheet_keeps_its_other_regions_ids(self):
         # The same game's title ids in the other regions, for the link to a Bridge: an edition's is not one of them.
@@ -127,9 +132,8 @@ class SiteData(unittest.TestCase):
             put(data, "platforms/gog/games.json", {"schema": 1, "games": {
                 "1207000001": {"name": "Amber Lantern", "slug": "amber_lantern", "qid": "Q900001"}}})
             site_data.build(data, out)
-            lists = json.load(open(os.path.join(out, "x/gog/lists.json"), encoding="utf-8"))
-            shard = json.load(open(os.path.join(out, f"x/gog/g/{site_data.shard('1207000001', lists['shards'])}.json"), encoding="utf-8"))
-            self.assertEqual(shard["1207000001"]["slug"], "amber_lantern")
+            self.out = out
+            self.assertEqual(self.sheet("gog", "1207000001")["slug"], "amber_lantern")
             meta = json.load(open(os.path.join(out, "x/u/meta.json"), encoding="utf-8"))
             unified = json.load(open(os.path.join(out, f"x/u/{site_data.shard('Q900001', meta['shards'])}.json"), encoding="utf-8"))["Q900001"]
             self.assertEqual([e["slug"] for e in unified["platforms"] if e["p"] == "gog"], ["amber_lantern"])
@@ -174,7 +178,7 @@ class SiteData(unittest.TestCase):
         facets = self.facets("steam")["facets"]
         self.assertEqual(facets["developers"], [["Sega", 3]])        # the spelling most games use
         self.assertEqual(facets["publishers"], [["Sega", 3]])
-        self.assertEqual(self.sheet("steam", "900010")["traits"]["developers"], ["Sega"])
+        self.assertEqual(self.sheet("steam", "900020")["traits"]["developers"], ["Sega"])
 
     def test_wikidata_facts_reach_the_sheets(self):
         put(self.data, "sources/wikidata/facts-website.json", {"schema": 1, "rows": [{"qid": "Q900001", "v": "https://example.org/amber"}]})
@@ -351,11 +355,10 @@ class SiteData(unittest.TestCase):
 
     def test_a_rows_picture(self):
         lists = self.read("x/switch/lists.json")
-        self.assertEqual(lists["popular"][0], ["0100A1B2C3D4E000", "", 80, 12, 90, "s900010"])   # Steam's header of the same game
-        self.assertEqual(len(lists["popular"][1]), 5)                                             # none known: no column
-        self.assertEqual([r[0] for r in lists["popular"]], ["0100A1B2C3D4E000", "0100D0D0D0D0D000"])   # the edition is not a game of the list
+        self.assertEqual(lists["popular"][0], ["0100A1B2C3D4E000", "Amber Lantern", 80, 12, 90, "s900010"])   # its name on Steam, Steam's header of the same game
+        self.assertEqual([r[0] for r in lists["popular"]], ["0100A1B2C3D4E000"])                  # neither its edition nor the game without a name
         self.assertEqual([r[0] for r in lists["trending"]], ["0100A1B2C3D4E000"])
-        self.assertEqual([len(r) for r in self.read("x/steam/lists.json")["popular"]], [5, 5, 5])   # Steam's id is the app
+        self.assertEqual([len(r) for r in self.read("x/steam/lists.json")["popular"]], [5, 5])   # Steam's id is the app
         self.assertEqual(site_data.picture("switch", "a", {"igdb_cover": "co1abc"}, None, {}, False), "ico1abc")
         self.assertEqual(site_data.picture("gog", "a", {}, ("Q1", {"steam": ["7"]}), {"img": {"h": "f00.png"}}, True), "gf00.png")
         self.assertEqual(site_data.picture("gog", "a", {}, ("Q1", {"steam": ["7"]}), {"img": {"h": "f00.png"}}, False), "s7")
@@ -392,8 +395,7 @@ class SiteData(unittest.TestCase):
             self.assertEqual(site_data.reach_of(other), {})
         put(self.data, "platforms/switch/reach.json", {"schema": 1, "languages": ["en", "fr"], "games": {"0100A1B2C3D4E000": [75, 25]}})
         site_data.build(self.data, self.out)
-        sheets = [g for n in os.listdir(os.path.join(self.out, "x", "switch", "g")) for g in self.read(f"x/switch/g/{n}").items()]
-        self.assertEqual(dict(sheets)["0100A1B2C3D4E000"]["reach"], [["en", 75], ["fr", 25]])
+        self.assertEqual(self.sheet("switch", "0100A1B2C3D4E000")["reach"], [["en", 75], ["fr", 25]])
         unified = [u for n in os.listdir(os.path.join(self.out, "x", "u")) if n != "meta.json" for u in self.read(f"x/u/{n}").values()]
         self.assertEqual([e.get("reach") for u in unified for e in u["platforms"] if e["p"] == "switch"], [[["en", 75], ["fr", 25]]])
 
@@ -452,8 +454,49 @@ class SiteData(unittest.TestCase):
         site_data.build(self.data, self.out)
         sheet = self.sheet("steam", "900010")
         self.assertEqual(sheet["name"], "Amber Lantern")
-        self.assertEqual(sheet["traits"], {"genres": ["puzzle", "action"], "modes": ["single"],
-                                           "developers": ["Sega"], "tags": ["Rare", "Great Soundtrack"]})
+        self.assertEqual(sheet["traits"], {"genres": ["puzzle", "action"], "modes": ["single"], "series": ["Amber Saga"],
+                                           "developers": ["Sega", "Tiny Owl"], "tags": ["Rare", "Great Soundtrack"]})
+
+    def test_the_games_known_by_their_name_alone(self):
+        put(self.data, "platforms/steam/names.json", {"schema": 1, "games": {"900030": "Quiet <br>Ferry"}})
+        site_data.build(self.data, self.out)
+        self.assertEqual(self.read("x/steam/more.json"), [["900030", "Quiet Ferry", 10]])
+        self.assertNotIn("900030", [r[0] for r in self.read("x/steam/names.json")])
+        self.assertEqual(self.read("x/steam/lists.json")["more"], 1)
+        self.assertNotIn("900030", [r[0] for r in self.read("x/steam/lists.json")["popular"]])
+        self.assertEqual(self.facets("steam")["games"], 2)
+        self.assertEqual(self.sheet("steam", "900030")["name"], "Quiet Ferry")
+
+    def test_a_demo_goes_with_its_game(self):
+        put(self.data, "platforms/steam/games.json", {"schema": 1, "games": {
+            "900010": {"name": "Amber Lantern", "qid": "Q900001", "developers": [["a", "Tiny Owl"]]},
+            "900020": {"name": "Amber Lantern - Demo", "developers": [["a", "Tiny Owl"]]},
+            "900030": {"name": "Quiet Ferry Demo"}, "900040": {"name": "Quiet Ferry: Prologue"}}})
+        put(self.data, "platforms/steam/popular.json", {"schema": 1, "generated": "2026-11-02",
+                                                        "games": {"900010": [70, 5, 0], "900020": [40, 0, 0], "900030": [10, 0, 0], "900040": [9, 0, 0]}})
+        site_data.build(self.data, self.out)
+        self.assertEqual([r[0] for r in self.read("x/steam/lists.json")["popular"]], ["900010", "900040"])     # a prologue alone is a game
+        self.assertEqual(self.sheet("steam", "900020")["edition_of"], ["900010", "Amber Lantern"])
+        self.assertIn(["900030", "Quiet Ferry Demo", 10], self.read("x/steam/names.json"))                     # found by the search all the same
+
+    def test_the_entry_that_stands_for_a_game(self):
+        games = {"1": {"name": "Amber Lantern for PC"}, "2": {"name": "Amber Lantern"}, "3": {"name": "Amber Lantern Demo"}, "4": {"name": "Amber Lantern"}}
+        names = {g: e["name"] for g, e in games.items()}
+        scores = {"1": [20], "2": [30], "3": [90], "4": [30]}
+        for order in (("1", "2", "3", "4"), ("4", "3", "2", "1")):
+            self.assertEqual(site_data.main_entries({g: "Q1" for g in order}, scores, names, games), {"Q1": "2"})
+
+    def test_a_name_without_its_machine(self):
+        cases = {"Moss (Xbox Series X|S)": "Moss", "Moss for Windows 10": "Moss", "Moss - Xbox One Edition": "Moss", "Moss (Game Preview)": "Moss",
+                 "Moss Xbox One & Xbox Series X|S": "Moss", "Moss (PC)": "Moss", "Broken Windows": "Broken Windows", "Moss (2014)": "Moss (2014)",
+                 "Xbox": "Xbox", "The Console": "The Console", "Moss Windows Edition": "Moss"}
+        for name, want in cases.items():
+            with self.subTest(name):
+                self.assertEqual(site_data.off_machine({"1": name}, {}, set()), {"1": want})
+        two = {"1": "Moss (Xbox One)", "2": "Moss (Xbox Series X|S)"}
+        self.assertEqual(site_data.off_machine(two, {}, set()), two)            # two games of one name keep what tells them apart
+        self.assertEqual(site_data.off_machine(two, {"2": "1"}, set()), {"1": "Moss", "2": "Moss"})
+        self.assertEqual(site_data.off_machine(two, {}, {"2"}), {"1": "Moss", "2": "Moss (Xbox Series X|S)"})      # one game sold twice
 
     def test_browse_pages(self):
         self.steam_games()
@@ -476,8 +519,7 @@ class SiteData(unittest.TestCase):
 
     def test_browse_without_traits(self):
         self.assertEqual(self.facets("switch")["facets"], {})
-        self.assertEqual((self.facets("switch")["pages"], self.facets("switch")["games"]), (0, 0))   # no Switch game of the sample has a name
-        self.assertEqual(os.listdir(os.path.join(self.out, "x", "switch", "browse")), [])
+        self.assertEqual((self.facets("switch")["pages"], self.facets("switch")["games"]), (1, 1))   # the one with a name
 
     def test_browse_check(self):
         import check_site

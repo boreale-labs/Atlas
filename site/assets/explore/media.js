@@ -17,6 +17,15 @@ export const proxied = (origin, width, height, keep) =>
 
 // Which pictures a sheet draws: wide ones for its head (the first that is large enough is kept), its cover's candidates
 // (`wide` for a store's banner, laid across the cover), its screenshots (the first store that has them).
+// The names come packed (tools/tech.py `packed()`): "~" and a hash's bytes in base64url for a hash in hexadecimal, with "!"
+// after it for Steam's "ss_<hash>.jpg", "+" for the same in a folder of its hash.
+const hexOf = (text) => Array.from(atob(`${text.replace(/-/g, "+").replace(/_/g, "/")}=`), (c) => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");
+export function unpacked(name) {
+  const shot = /^~([\w-]{27})([!+])$/.exec(name);
+  if (!shot) return name.replace(/~([\w-]{43}|[\w-]{27})/g, (_, text) => hexOf(text));
+  const hash = hexOf(shot[1]);
+  return shot[2] === "+" ? `${hash}/ss_${hash}.jpg` : `ss_${hash}.jpg`;
+}
 const igdbPicture = (size, name) => `https://images.igdb.com/igdb/image/upload/${size}/${name}.jpg`;
 export function pictures(es) {
   const found = { shots: [], wides: [], covers: [] }, banners = [];
@@ -29,8 +38,9 @@ export function pictures(es) {
   const art = es.find((e) => e.igdb_art), igdb = es.find((e) => e.igdb_cover);
   if (art) found.wides.push(igdbPicture("t_1080p", art.igdb_art));
   for (const e of es) {
-    const img = e.tech && e.tech.img, make = STORE_PICTURES[e.p];
-    if (!img || !make) continue;
+    const img = e.tech && e.tech.img, origin = STORE_PICTURES[e.p];
+    if (!img || !origin) continue;
+    const make = (id, name, shot) => origin(id, unpacked(name), shot);
     if (img.v) found.covers.push({ url: make(e.id, img.v) });
     if (img.h && e.p !== "steam") found.wides.push(make(e.id, img.h));
     if (img.h) banners.push({ url: make(e.id, img.h), wide: true });

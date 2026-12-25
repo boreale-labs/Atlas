@@ -351,7 +351,7 @@ def built(src):
     lists = src("nlib-ctr/categories.json").get("items") or {}
     found = families(titles, lists)
     rows = common.bindings(src("wikidata/retro.json").get("rows") or [])
-    wiki = retro.games_of(rows)
+    wiki = retro.games_of(rows, retro.labels(src))
     traits = features.traits({kind: common.bindings(src(f"wikidata/retro-{kind}.json").get("rows") or [])
                               for kind in retro.KINDS}, retro.qid)
     for qid, kinds in traits.items():
@@ -361,7 +361,7 @@ def built(src):
     by_family = {f: q for q, fs in matched.items() for f in fs}
     games = {}
     for family, f in sorted(found.items()):
-        entry = {"name": name_of(f)[:200], "regions": sorted(f["tids"]), "tids": {r: sorted(t) for r, t in f["tids"].items()}}
+        entry = {"name": common.clean_name(name_of(f)), "regions": sorted(f["tids"]), "tids": {r: sorted(t) for r, t in f["tids"].items()}}
         for kind in ("updates", "dlc", "demos"):
             if f.get(kind):
                 entry[kind] = sorted(f[kind])

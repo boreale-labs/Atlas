@@ -56,6 +56,24 @@ class Xbox(unittest.TestCase):
         self.assertNotIn("release", got)
         self.assertEqual(got["first_release"], "2008-10-28")
 
+    def test_the_day_of_a_page_made_again_is_not_the_games(self):
+        def game(name, day, *consoles, qid="Q1"):
+            return {"name": name, "qid": qid, "release": day, "consoles": list(consoles)}
+        days = {"Q1": {"xboxone": 20161021, "xboxseries": 20201110}}
+        cases = [
+            ({A: game("Moss", 20261022, "xboxone", "xboxseries")}, [20161021]),                              # the first console it is made for
+            ({A: game("Moss", 20210301, "xboxseries")}, [20201110]),                                         # that console's day only
+            ({A: game("Moss", 20161101, "xboxone")}, [20161101]),                                            # the store's, a few days later
+            ({A: game("Moss", 20261022)}, [20261022]),                                                       # the PC's: no console says
+            ({A: game("Moss", 20161021, "xboxone"), B: game("Moss Gold Edition", 20180101, "xboxone")}, [20161021, 20180101]),      # a later edition
+            ({A: game("Moss Gold Edition", 20180101, "xboxone"), B: game("Moss Deluxe Edition", 20190101, "xboxone")}, [20161021, 20190101]),
+            ({A: game("Moss", 20190101, "xboxone"), B: game("Moss Gold Edition", 20180101, "xboxone")}, [20161021, 20161021]),
+            ({A: game("Reed", 20261022, "xboxone", qid="Q2")}, [20261022])]
+        for games, want in cases:
+            with self.subTest(str(want)):
+                xbox.set_days(games, days)
+                self.assertEqual([g["release"] for g in games.values()], want)
+
     def test_generations(self):
         def made(optimized, compatible, family="LanternWorks.Game_1", *attributes):
             return xbox.generations({"Properties": {

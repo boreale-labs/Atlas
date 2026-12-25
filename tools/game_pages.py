@@ -28,7 +28,7 @@ import platforms
 
 GAME_SCHEMA = 1
 IDS_SCHEMA = 1
-PAGES = 15_000
+PAGES = 15_300
 CARD = (420, 200)       # the embedded card's size, as the page's code gives it
 ITEM = re.compile(r"^Q\d+$")
 QUIET = 60              # days a release stays in a calendar once it is out
@@ -242,7 +242,7 @@ def noise(seed: str, n: int) -> float:
 
 def constellation(item: str, rows: list, label: str) -> str:
     """The game's releases as a constellation, a star a date: `rows`, [(day, platform)] in order. Its places are parts of
-    the drawing (%), so it is as wide as the screen and its words keep their size."""
+    the drawing (%), so it is as wide as the screen and its words keep their size. The faint stars behind it are game.css's."""
     stars = []
     for day, platform in rows:
         if not stars or stars[-1][0] != day:
@@ -252,9 +252,8 @@ def constellation(item: str, rows: list, label: str) -> str:
     while len(stars) > 5:
         i = min(range(1, len(stars)), key=lambda k: int(stars[k][0][:4]) * 12 + int(stars[k][0][5:7]) - int(stars[k - 1][0][:4]) * 12 - int(stars[k - 1][0][5:7]))
         stars[i - 1:i + 1] = [(stars[i - 1][0], stars[i - 1][1] + stars[i][1])]
-    far = "".join(f'<circle class="f" cx="{noise(item, k) * 98 + 1:.0f}%" cy="{noise(item, k + 40) * 90 + 4:.0f}%" r="{1 + noise(item, k + 80):.1f}"/>' for k in range(14))
     if not stars:
-        return f'<svg class="gp-sky one" aria-hidden="true">{far}</svg>'
+        return '<svg class="gp-sky one" aria-hidden="true"></svg>'
     time = [datetime.date.fromisoformat(d).toordinal() for d, _ in stars]
     span, last = max(1, time[-1] - time[0]), len(stars) - 1
     # Half where the dates fall, half evenly spread.
@@ -269,7 +268,7 @@ def constellation(item: str, rows: list, label: str) -> str:
         out.append(f'<circle class="h" cx="{x[i]:.1f}%" cy="{y[i]:.1f}%" r="13"/><circle cx="{x[i]:.1f}%" cy="{y[i]:.1f}%" r="{5 if i else 6.5}"/>'
                    f'<text x="{x[i]:.1f}%" y="{y[i]:.1f}%" dy="{30 if low else -36}">{esc(name)}</text>'
                    f'<text class="y" x="{x[i]:.1f}%" y="{y[i]:.1f}%" dy="{48 if low else -18}">{day[:4]}</text>')
-    return f'<svg class="gp-sky{" one" if not last else ""}" role="img" aria-label="{esc(label)}">{far}{lines}{"".join(out)}</svg>'
+    return f'<svg class="gp-sky{" one" if not last else ""}" role="img" aria-label="{esc(label)}">{lines}{"".join(out)}</svg>'
 
 
 def proxied(origin: str, width: int, height: int, other: str = "") -> str:
@@ -331,13 +330,9 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict) -> str:
         more.append((f'https://www.pcgamingwiki.com/wiki/{quote(wd["pcgw"])}', "PCGamingWiki"))
     outside = "".join(f'<li><a href="{esc(u)}" rel="noreferrer noopener">{text} ↗</a></li>' for u, text in more)
 
-    site = frame["site"]
-    card = f'<iframe src="{site}embed/?{item}" width="{CARD[0]}" height="{CARD[1]}" title="{esc(name)}" loading="lazy" style="border:0"></iframe>'
-    uses = "".join(f'<div><dt data-t="{key}">{esc(catalog[key])}</dt><dd><code tabindex="0">{esc(code)}</code><button type="button" class="gp-copy" data-t="use_copy">{esc(catalog["use_copy"])}</button></dd></div>'
-                   for key, code in (("gp_link", body["url"]), ("gp_card", card), ("gp_data", f"{site}g/{item}.json")))
     dated = [(d, p) for d, p, _ in rows if d]
     soon = first and not out and len(first) == 10
-    about = {"@context": "https://schema.org", "@type": "VideoGame", "@id": body["url"], "name": name, "url": body["url"],
+    about = {"@context": "https://schema.org", "@type": "VideoGame", "name": name, "url": body["url"],
              "gamePlatform": [p["name"] for _, _, p in rows], "genre": [catalog.get(f"x_g_{g}", g) for g in body.get("genres") or ()], "datePublished": first,
              "author": [{"@type": "Organization", "name": n} for n in body.get("developers") or ()],
              "publisher": [{"@type": "Organization", "name": n} for n in body.get("publishers") or ()],
@@ -354,7 +349,7 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict) -> str:
     line = [f'<span data-t="x_g_{genre}">{esc(catalog.get(f"x_g_{genre}", genre))}</span>' if genre else "", when(first, generated, catalog)]
     return (f'{frame["head"]}<title>{title}</title>\n<meta name="description" content="{description}">\n<link rel="canonical" href="{body["url"]}">\n'
             f'<link rel="alternate" type="application/json" href="../{item}.json">\n'
-            f'<meta property="og:title" content="{esc(name)} · Atlas"><meta property="og:description" content="{description}"><meta property="og:url" content="{body["url"]}">{picture}\n'
+            f'<meta property="og:title" content="{esc(name)} · Atlas"><meta property="og:description" content="{description}">{picture}\n'
             f'<script type="application/ld+json">{data}</script>\n</head>\n<body class="gp" data-item="{item}" data-name="{esc(name)}">\n{frame["top"]}'
             f'<main>\n<header class="gp-head">{constellation(item, dated, catalog["gp_sky"])}\n<div class="gp-who">{art}<div><h1{size}>{esc(name)}</h1><p>{" · ".join(x for x in line if x)}</p>'
             f'{by}</div></div></header>\n<div class="gp-body">\n'
@@ -364,7 +359,7 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict) -> str:
             f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}</ul></section>\n'
             f'{linked("in_series", "x_same_series")}{linked("similar", "x_similar")}'
             f'<section><h2 data-t="x_links">{esc(catalog["x_links"])}</h2><ul class="gp-near">{outside}</ul></section>\n'
-            f'<section class="gp-use"><h2 data-t="gp_use">{esc(catalog["gp_use"])}</h2><p data-t="gp_use_text">{esc(catalog["gp_use_text"])}</p><dl>{uses}</dl></section>\n'
+            f'<section class="gp-use"><h2 data-t="gp_use">{esc(catalog["gp_use"])}</h2><p data-t="gp_use_text">{esc(catalog["gp_use_text"])}</p><dl></dl></section>\n'
             f'</div>\n</main>\n{frame["foot"]}')
 
 

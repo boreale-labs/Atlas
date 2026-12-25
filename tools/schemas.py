@@ -109,7 +109,7 @@ KINDS = {
         extra={"names": {"type": "object", "additionalProperties": {"type": "string"}}}),
     "covers": file_schema("Each game's cover: {id: its name on IGDB's image service}", {
         "type": "string", "pattern": r"^[a-z0-9]{6,40}$"}),
-    "names": file_schema("Every game's name: {id: name}", {"type": "string"}),
+    "names": file_schema("Names of games: {id: name}; every one of the Switch's, on Steam those of popular.json that games.json does not hold", {"type": "string"}),
     "versions": file_schema("A game's versions the eShop served ([version, YYYYMMDD], oldest first), its languages and its most players", {
         "type": "object", "properties": {
             "versions": {"type": "array", "minItems": 1, "items": {"type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [
