@@ -89,8 +89,10 @@ test("reading a list: Steam's and GOG's own pages, plain numbers, links and name
 
 test("reading a list: an export of Pulka, and tables in several languages", () => {
   const { api } = load();
-  const pulka = api.readList(JSON.stringify({ schema: 1, title: "Library", subtitle: "2 games", rows: [{ Title: "Amber Lantern", Status: "Beaten" }, { Title: "Frost Harbor", Status: "" }] }));
-  assert.deepEqual(pulka.items.map((i) => [i.name, i.state]), [["Amber Lantern", "finished"], ["Frost Harbor", ""]]);
+  const pulka = (name, row) => api.readList(JSON.stringify({ schema: 1, title: "Library", subtitle: "1 game", rows: [{ name: "Amber Lantern", title_id: "0100A1B2C3D4E000", ...row }] }), name);
+  const had = pulka("library_2026-12-25.json", { version: "1.2.0", dlcs: 2, play_min: 340, last_played: "2026-12-24" }), wished = pulka("wishlist_2026-12-25.json", { installed: false, on_server: true });
+  assert.deepEqual([had.items[0].link, had.state], [{ store: "switch", id: "0100A1B2C3D4E000" }, "owned"], "found by its title id, not by its name");
+  assert.deepEqual([wished.items[0].name, wished.state], ["Amber Lantern", "wanted"]);
   const fr = api.readList("Titre;Statut;Plateforme\nAmber Lantern;Terminé;PlayStation 5\n\"Frost; Harbor\";En cours;Steam\n");
   assert.deepEqual(fr.items.map((i) => [i.name, i.state, i.on]), [["Amber Lantern", "finished", ["ps5"]], ["Frost; Harbor", "playing", ["steam"]]]);
 });

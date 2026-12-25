@@ -698,8 +698,9 @@ other tool may read or write. It is the visitor's file, not one of the data's.
 - **Other lists are read too**: a list of objects in a JSON file or a CSV with a
   column for the name, and if there is one for the status and the platform, under
   their usual names in English and in the site's main languages. That is what Pulka's
-  and PlayGuard's exports are (`rows`). A cell with a store's address finds the game
-  by it; a name alone is shown to be checked.
+  and PlayGuard's exports are (`rows`). A cell with a store's address, or a
+  Switch title id as in Pulka's, finds the game by it; a name alone is shown to be
+  checked.
 
 ## What changed
 
