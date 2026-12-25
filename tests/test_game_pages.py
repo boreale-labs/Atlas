@@ -32,7 +32,7 @@ class GamePages(unittest.TestCase):
         put(self.data, "links.json", {"schema": 1, "games": {
             "Q900001": {"switch": ["0100A1B2C3D4E000"], "steam": ["900010"], "gog": ["Amber_Lantern"]}, "Q900004": {"steam": ["900040"], "epic": ["frost-harbor"]},
             "Q900099": {"epic": ["not-in-atlas"]}}})
-        site_data.build(self.data, self.out, lambda *made: game_pages.build(self.out, *made, build_site.ATLAS, landscape.theme(), CATALOGS, folder))
+        site_data.build(self.data, self.out, lambda *made: game_pages.build(self.out, *made[:-1], build_site.ATLAS, landscape.theme(), CATALOGS, folder))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -102,7 +102,7 @@ class GamePages(unittest.TestCase):
     def again(self, given=()):
         """The site built once more, its pages cut to the one best known, `given` having had one."""
         with mock.patch.object(game_pages, "PAGES", 1):
-            site_data.build(self.data, self.out + "2", lambda *made: game_pages.build(self.out + "2", *made, build_site.ATLAS, landscape.theme(), CATALOGS, folder, given), given)
+            site_data.build(self.data, self.out + "2", lambda *made: game_pages.build(self.out + "2", *made[:-1], build_site.ATLAS, landscape.theme(), CATALOGS, folder, given), given)
         return {x.name for x in Path(self.out + "2", "g").iterdir() if x.is_dir()} - {"i18n"}
 
     def test_an_address_given_is_kept(self):

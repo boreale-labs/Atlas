@@ -1,0 +1,93 @@
+/* From one game to another (explore/path.js), and the ways into it and into the series on a sheet and in the sky's search. */
+.x-way :is(.xc-top, .searchbar, .tabs) { display: none; }
+.pa-lead { max-width: 52ch; margin-bottom: 22px; color: var(--muted); font-size: 1.0625rem; text-wrap: pretty; }
+.pa-ends { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); align-items: end; gap: 12px; max-width: 860px; }
+.pa-pick { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 0 12px; padding: 8px 14px 8px 8px; border: 1px solid var(--edge); border-radius: 18px; background: var(--surface); }
+.pa-pick:focus-within { outline: 2px solid var(--link); outline-offset: 2px; }
+.pa-pick label { grid-column: 2; margin-top: 2px; color: var(--muted); font-size: 0.875rem; }
+.pa-face { grid-area: 1 / 1 / span 2; width: 44px; }
+.pa-face:empty { height: 58px; border-radius: 8px; background: var(--hover); }
+.pa-pick .g-cov { border-radius: 8px; }
+.pa-pick input { grid-column: 2; width: 100%; min-width: 0; min-height: 34px; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: 600 1.0625rem var(--body); text-overflow: ellipsis; -webkit-appearance: none; appearance: none; }
+.pa-pick:focus-within { z-index: 6; }
+.pa-pick input:focus-visible { outline: 0; box-shadow: none; }
+.pa-pick input::-webkit-search-cancel-button { display: none; }
+.pa-pick ul { position: absolute; z-index: 5; inset: calc(100% + 8px) 0 auto; max-height: min(440px, 60vh); margin: 0; padding: 6px; overflow-y: auto; border: 1px solid var(--edge); border-radius: 18px; background: var(--menu); box-shadow: var(--shot-shadow); list-style: none; }
+.pa-pick ul[hidden] { display: none; }
+.pa-pick li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; padding: 5px 12px 5px 6px; border-radius: 12px; cursor: pointer; }
+.pa-pick li:is(:hover, [aria-selected="true"]) { background: var(--hover); }
+.pa-pick li small { color: var(--muted); }
+.pa-swap { align-self: center; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--edge); border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
+.pa-swap:hover { background: var(--hover); }
+.pa-swap .ico { width: 20px; height: 20px; }
+
+/* The way: covers held by one line, which rises and falls from one to the next as in the sky. */
+.pa-said { margin-top: 24px; font-size: 1.0625rem; }
+.pa-said:empty { display: none; }
+.pa-stage { position: relative; isolation: isolate; margin: 30px 0 8px; }
+.pa-line { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pa-line path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 1; stroke-linejoin: round; opacity: 0.75; }
+.pa-way { display: flex; align-items: flex-start; justify-content: space-between; margin: 0; padding: 0 0 56px; list-style: none; }
+.pa-way li { display: contents; }
+.pa-way li > a { flex: 0 1 132px; min-width: 0; color: var(--text); text-decoration: none; }
+.pa-way li > a > span:last-child { display: block; margin-top: 10px; line-height: 1.3; }
+.pa-way b { display: block; font: 600 0.9375rem/1.3 var(--display); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.pa-way small { color: var(--muted); font-size: 0.875rem; }
+.pa-way .g-cov { background-color: var(--surface); box-shadow: var(--card-shadow), 0 0 0 1px var(--edge); }
+.pa-way .end .g-cov { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); }
+.pa-way .low > a { margin-top: 56px; }
+.pa-why { flex: 0 1 150px; min-width: 0; margin: 92px 8px 0; padding: 5px 8px; background: var(--bg); color: var(--muted); font-size: 0.875rem; line-height: 1.35; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.pa-why a { color: var(--link); }
+.pa-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 40px; }
+.pa-tools .chip { min-height: 46px; padding-inline: 18px; gap: 8px; font: 600 0.9375rem var(--body); cursor: pointer; }
+
+/* On a phone, and for a long way: down the page, the line at the covers' heart. */
+@media (max-width: 899px) {
+  .pa-way { display: grid; gap: 0; padding: 0; }
+  .pa-way li { display: block; }
+  .pa-way li > a { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 16px; }
+  .pa-way .low > a { margin-top: 0; }
+  .pa-way li > a > span:last-child { margin: 0; }
+  .pa-way b { font-size: 1.0625rem; }
+  .pa-way li.low { margin-left: clamp(16px, 12vw, 72px); }
+  .pa-why { margin: 10px 0 10px 66px; padding: 6px 0 6px 12px; background: none; text-align: left; text-wrap: pretty; }
+  .low > .pa-why { margin-left: 34px; }
+}
+@media (min-width: 900px) {
+  .pa-way.long { flex-wrap: wrap; justify-content: flex-start; row-gap: 30px; }
+  .pa-way.long a { flex-basis: 118px; }
+  .pa-way.long .pa-why { flex-basis: 128px; }
+}
+@media (max-width: 560px) {
+  .pa-ends { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pa-swap { position: absolute; z-index: 2; right: 14px; justify-self: end; transform: rotate(90deg); }
+  .pa-ends { position: relative; }
+  .pa-swap { top: calc(50% - 24px); background: var(--menu); }
+}
+
+/* A sheet: the visitor's games marked on the covers, and the whole of its series. */
+.g-cards a { position: relative; }
+.g-mine { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgb(8 16 32 / 0.82); color: #fff; }
+.g-mine.finished { background: #ffc983; color: #0b1424; }
+.g-mine .ico { width: 15px; height: 15px; }
+.g-whole { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 0; }
+.g-whole .chip, .way .chip { gap: 8px; }
+.g-whole .chip small { color: var(--muted); }
+
+/* The series of the name searched, above the games. */
+.ks-series { display: grid; gap: 6px; margin: 0 0 8px; }
+.ks-series[hidden] { display: none; }
+.ks-series a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 16px; color: var(--text); text-decoration: none; }
+.ks-series a:hover { background: var(--hover); }
+.ks-series .ico { flex: none; width: 20px; height: 20px; color: var(--accent); }
+.ks-series b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ks-series small { flex: none; color: var(--muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pa-line path { animation: pa-draw 1.4s cubic-bezier(0.3, 0.1, 0.2, 1) both; }
+  @keyframes pa-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @media (hover: hover) {
+    .pa-way .g-cov { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .pa-way a:hover .g-cov { transform: translateY(-4px); }
+  }
+}

@@ -64,7 +64,7 @@ ADDS = 6                # things an edition adds the page names without its scri
 TEXTS = ("x_search", "find_hint", "x_critics", "x_players_rating", "x_score", "x_review_count", "x_where", "x_no_day", "x_coming", "x_first_out", "x_store",
          "x_open_store", "x_same_series", "x_similar", "x_share", "x_link_copied", "x_links", "x_official_site", "x_ics", "use_copy", "use_copied",
          "gp_sheet", "gp_use", "gp_use_text", "gp_link", "gp_card", "gp_data", "preview_badge", "footer_trademarks", "chrome_legal", "gp_sky",
-         "x_f_cloud", "x_f_crossplay", "x_f_achievements", "x_hb_title", "x_hb_what", *(f"x_hb_{k}" for k in homebrew.KINDS), *VERSIONS, *EDITIONS)
+         "x_f_cloud", "x_f_crossplay", "x_f_achievements", "x_hb_title", "x_hb_what", *(f"x_hb_{k}" for k in homebrew.KINDS), "x_count", "x_ed_bundle", "x_series", "x_more", "x_sort", "x_undo", "x_lib_finished", "x_lib_owned", "x_lib_playing", "x_lib_wanted", *VERSIONS, *EDITIONS)
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -101,8 +101,8 @@ def model(platform: str, gid: str, sheet: dict) -> dict:
     """The sheet of one platform's game in the shape of a unified one (site_data.unify)."""
     def named(rows):
         return [[platform, *row] for row in rows or ()]
-    out = {k: sheet[k] for k in ("name", "traits", "wd", "first_release", "links", "shelf", "homebrew") if sheet.get(k)}
-    out["platforms"] = [{"p": platform, "id": gid, **{k: v for k, v in sheet.items() if k not in ("traits", "wd", "similar", "family", "studio", "shelf", "homebrew")}}]
+    out = {k: sheet[k] for k in ("name", "traits", "wd", "first_release", "links", "shelf", "homebrew", "series") if sheet.get(k)}
+    out["platforms"] = [{"p": platform, "id": gid, **{k: v for k, v in sheet.items() if k not in ("traits", "wd", "similar", "family", "studio", "shelf", "homebrew", "series")}}]
     out["similar"] = named(sheet.get("similar"))
     if sheet.get("family"):
         out["family"] = [sheet["family"][0], named(sheet["family"][1])]
@@ -210,6 +210,7 @@ def game(item: str, sheet: dict, generated: str, site: str, paged, name: dict, b
         **{k: [{f: v for f, v in row.items() if f != "pic"} for row in rows] for k, rows in (sheet.get("shelf") or {}).items()},
         "homebrew": [{"id": gid, "name": app["name"], "kind": kind, "summary": app.get("summary", ""), "consoles": app["consoles"], "url": app["page"]}
                      for gid, kind in sheet.get("homebrew") or () if (app := (brewed or {}).get(gid))],
+        "series_pages": [{"id": q, "name": label, "games": n, "url": f"{site}s/{q}/"} for q, label, n in sheet.get("series") or ()],
         "in_series": near(paged((sheet.get("family") or ["", []])[1])), "similar": near(paged(sheet.get("similar") or [])),
         "terms": "https://github.com/boreale-labs/Atlas/blob/main/docs/data-files.md"}
     return {k: v for k, v in body.items() if v}
@@ -264,6 +265,8 @@ def json_schema(site: str) -> dict:
                          "items": {"type": "object", "required": ["id", "name", "kind", "url"], "properties": {
                              "id": text, "name": text, "summary": text, "consoles": words, "url": text,
                              "kind": {**text, "description": "engine: plays the game from the player's own files; remake; mods; tool. Others may come."}}}},
+            "series_pages": {"type": "array", "description": "The series it is in, each with its games in order at s/<id>.json.", "items": {
+                "type": "object", "required": ["id", "name", "games", "url"], "properties": {"id": text, "name": text, "games": {"type": "integer"}, "url": text}}},
             "cover": text, "in_series": near, "similar": near, "terms": text}}
 
 
@@ -413,10 +416,10 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
     brews = (f'<section class="hb" data-hb="{esc(pairs)}"><h2 data-t="x_hb_title">{esc(catalog["x_hb_title"])}</h2><ul class="hb-list">{"".join(map(brew, body["homebrew"]))}</ul>'
              f'<p class="hb-what" data-t="x_hb_what">{esc(catalog["x_hb_what"])}</p></section>\n') if pairs else ""
 
-    def linked(key, title_key):
+    def linked(key, title_key, first=""):
         found = body.get(key) or []
-        return (f'<section><h2 data-t="{title_key}">{esc(catalog[title_key])}</h2><ul class="gp-near">'
-                + "".join(f'<li><a href="../{g["id"]}/">{esc(g["name"])}</a></li>' for g in found) + "</ul></section>\n") if found else ""
+        return (f'<section><h2 data-t="{title_key}">{esc(catalog[title_key])}</h2><ul class="gp-near">{first}'
+                + "".join(f'<li><a href="../{g["id"]}/">{esc(g["name"])}</a></li>' for g in found) + "</ul></section>\n") if found or first else ""
 
     def edition(e):
         """An edition in English: game.js puts the comparison in its place (explore/editions.js)."""
@@ -450,6 +453,8 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
         more.append((f'https://www.pcgamingwiki.com/wiki/{quote(wd["pcgw"])}', "PCGamingWiki"))
     outside = "".join(f'<li><a href="{esc(u)}" rel="noreferrer noopener">{text} ↗</a></li>' for u, text in more)
 
+    whole = "".join(f'<li class="gp-whole"><a href="../../s/{s["id"]}/">{esc(s["name"])} <small data-t="x_count" data-n="{s["games"]}">{esc(said("x_count", catalog, n=s["games"]))}</small></a></li>'
+                    for s in body.get("series_pages") or ())
     dated = [(d, p) for d, p, _ in rows if d]
     soon = first and not out and len(first) == 10
     about = {"@context": "https://schema.org", "@type": "VideoGame", "name": name, "url": body["url"],
@@ -457,7 +462,7 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
              "author": [{"@type": "Organization", "name": n} for n in body.get("developers") or ()],
              "publisher": [{"@type": "Organization", "name": n} for n in body.get("publishers") or ()],
              "playMode": [m for k, m in (("single", "SinglePlayer"), ("multiplayer", "MultiPlayer"), ("coop", "CoOp")) if k in (body.get("modes") or ())],
-             "isPartOf": body.get("series") and {"@type": "VideoGameSeries", "name": body["series"]}, "image": preview, "sameAs": [u for u, _ in more]}
+             "isPartOf": [{"@type": "VideoGameSeries", "name": s["name"], "url": s["url"]} for s in body["series_pages"]] if body.get("series_pages") else body.get("series") and {"@type": "VideoGameSeries", "name": body["series"]}, "image": preview, "sameAs": [u for u, _ in more]}
     data = json.dumps({k: v for k, v in about.items() if v}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     picture = (f'<meta property="og:image" content="{esc(preview)}"><meta name="twitter:card" content="{"summary_large_image" if "header" in preview or "1080p" in preview else "summary"}">'
                if preview else frame["share"])
@@ -477,23 +482,27 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
             f'<button type="button" class="button" data-share data-t="x_share" hidden>{esc(catalog["x_share"])}</button>'
             f'{remind}</p>\n{figs}'
             f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}</ul>{few}</section>\n{which}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}{brews}'
-            f'{beside("remake_of", "x_ed_remake_of")}{beside("remakes", "x_ed_remakes")}{linked("in_series", "x_same_series")}{linked("similar", "x_similar")}'
+            f'{beside("remake_of", "x_ed_remake_of")}{beside("remakes", "x_ed_remakes")}{linked("in_series", "x_same_series", whole)}{linked("similar", "x_similar")}'
             f'<section><h2 data-t="x_links">{esc(catalog["x_links"])}</h2><ul class="gp-near">{outside}</ul></section>\n'
             f'<section class="gp-use"><h2 data-t="gp_use">{esc(catalog["gp_use"])}</h2><p data-t="gp_use_text">{esc(catalog["gp_use_text"])}</p><dl></dl></section>\n'
             f'</div>\n</main>\n{frame["foot"]}')
 
 
-def framed(atlas, theme: str, catalog: dict) -> dict:
+GAME_STYLES = ("boreale", "landscape", "game", "versions", "homebrew")
+
+
+def framed(atlas, theme: str, catalog: dict, root: str = "../../", styles=GAME_STYLES, script: str = "game") -> dict:
     """What every game's page has: its head, the bar with the search, the last lines. They are short: a visitor comes
-    from a search or a chat to read about one game, and the site's own header and footer weigh three times the page."""
-    root, year = "../../", datetime.date.today().year
+    from a search or a chat to read about one game, and the site's own header and footer weigh three times the page.
+    `root`, `styles`, `script`: its own, for the series' pages (tools/series.py)."""
+    year = datetime.date.today().year
     head = ('<!doctype html>\n<html lang="en-US">\n<head>\n<meta charset="utf-8">\n<meta name="referrer" content="no-referrer">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\'; font-src \'self\'; '
             'img-src \'self\' https://wsrv.nl; connect-src \'self\' https://gateway.umami.is; base-uri \'none\'; form-action \'none\'">\n'
             f'{theme}\n<link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="{root}assets/apple-touch-icon.png">\n'
-            + "".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("boreale", "landscape", "game", "versions", "homebrew"))
-            + f'\n<script src="{root}assets/lang.js"></script><script type="module" src="{root}assets/game.js"></script>\n{atlas.audience(root)}\n'
+            + "".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in styles)
+            + f'\n<script src="{root}assets/lang.js"></script><script type="module" src="{root}assets/{script}.js"></script>\n{atlas.audience(root)}\n'
             '<meta property="og:type" content="website"><meta property="og:site_name" content="Atlas">\n')
     field = esc(catalog["find_hint"])
     top = (f'<div class="gp-top"><a class="brand" data-home href="{root}"><img src="{root}assets/marks/atlas.svg" alt="" width="30" height="30">Atlas</a>'
@@ -681,7 +690,7 @@ def build(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, paged: di
         print(f"::warning::game_pages: {len(gone)} games that had a page have no sheet in this data, and none now: {', '.join(gone[:20])}")
     for language, catalog in catalogs.items():
         write(os.path.join(out_dir, "g", "i18n", f"{folder(language).rstrip('/') or 'en-US'}.json"),
-              {k: v for k, v in catalog.items() if k in TEXTS or k.startswith("x_g_")})
+              {k: v for k, v in catalog.items() if k in TEXTS or k.startswith(("x_g_", "x_se_"))})
     calendars(out_dir, sheets_of, editions_of, paged, generated, site, atlas.host, name)
     write(os.path.join(out_dir, "sitemap-games.xml"), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + "".join(f"<url><loc>{site}g/{q}/</loc></url>\n" for q in paged) + "</urlset>\n")

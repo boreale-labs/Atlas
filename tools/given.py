@@ -4,8 +4,8 @@ an address is kept by whoever has it, so a game that leaves the best known ones 
 
     python3 tools/given.py <file>
 
-<file> gets {"schema": 1, "games": [items]}, for tools/build_site.py: the live site's g/given.json, which holds every
-address of the builds before it. An answer that is not one stops the run: a build that knew nothing of them would take
+<file> gets {"schema": 1, "games": [items], "series": [items]}, for tools/build_site.py: the live site's g/given.json and
+s/given.json (tools/series.py), which hold every address of the builds before it. An answer that is not one stops the run: a build that knew nothing of them would take
 addresses away.
 
 Python's standard library only.
@@ -26,11 +26,11 @@ with open(os.path.join(os.path.dirname(__file__), "given-seed.txt"), encoding="u
 _ITEM = re.compile(r"^Q\d+$")
 
 
-def items(body) -> list:
-    """The addresses of a given.json, those of another schema refused: they would be lost."""
-    if not isinstance(body, dict) or body.get("schema") != SCHEMA or not isinstance(body.get("games"), list):
+def items(body, of: str = "games") -> list:
+    """The addresses of a given.json (`of`: "games" or "series"), those of another schema refused: they would be lost."""
+    if not isinstance(body, dict) or body.get("schema") != SCHEMA or not isinstance(body.get(of), list):
         raise ValueError(f"given.json is not of schema {SCHEMA}")
-    return [q for q in body["games"] if isinstance(q, str) and _ITEM.match(q)]
+    return [q for q in body[of] if isinstance(q, str) and _ITEM.match(q)]
 
 
 def first() -> list:
@@ -45,9 +45,11 @@ def main() -> None:
         sys.exit(__doc__)
     body = common.fetch(f"{SITE}g/given.json")      # None when there is none; any other failure is raised
     found = sorted({*(items(body) if body is not None else first()), *SEED}, key=lambda q: int(q[1:]))
+    body = common.fetch(f"{SITE}s/given.json")
+    series = items(body, "series") if body is not None else []
     with open(sys.argv[1], "w", encoding="utf-8") as f:
-        json.dump({"schema": SCHEMA, "games": found}, f)
-    print(f"given: {len(found)} games' addresses at {SITE}")
+        json.dump({"schema": SCHEMA, "games": found, "series": series}, f)
+    print(f"given: {len(found)} games' addresses, {len(series)} series' at {SITE}")
 
 
 if __name__ == "__main__":

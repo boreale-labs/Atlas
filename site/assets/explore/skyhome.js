@@ -4,6 +4,7 @@
 // and which place of the sky: #all/home, #all/trending, #all/upcoming, #all/favorites (skyplaces.js), the last one with
 // `share=<code>` for a list someone else made, or `in=<part>` for a part of the visitor's games (mygames.js).
 // The list and the search work on their own; the scene is asked once the list is drawn (`LOOKS`, skylooks.js).
+import { saySeries } from "./seriesfind.js";
 import { $, PLATFORMS, countGames, el, fold, icon, iconOf, labelOf, num, t, ymd } from "./core.js";
 import { followLink } from "./calendar.js";
 import { decodeShare, favHref, listJoiner, picOf } from "./favs.js";
@@ -84,6 +85,7 @@ async function drawRows(again) {
   $("ks-title").textContent = words ? t("x_sky_found") : titleIn(state.place);
   $("ks-note").textContent = near.length ? (state.range ? `${countIn("all", near.length)} · ${yearsText(state.range)}` : NARROW.matches && state.place === "soon" ? "" : noteIn(state.place)) : "";   // the months say it already
   drawActs();
+  saySeries(state.place === "all" ? words : "");
   if (asked.some((i) => nameAt(i) === undefined)) {
     try { await namesFor(asked.filter((i) => i >= 0)); } catch (e) { $("ks-note").textContent = t("x_error"); }
     if (mine !== drawing) return;

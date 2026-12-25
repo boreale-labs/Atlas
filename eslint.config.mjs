@@ -12,7 +12,7 @@ export default [
     languageOptions: { sourceType: "script", ecmaVersion: 2023, globals: { ...globals.browser } },
   },
   {
-    files: ["site/assets/explore/**/*.js", "site/assets/{embed,game,open,pagewords}.js"],
+    files: ["site/assets/explore/**/*.js", "site/assets/{embed,game,open,pagedress,pagewords,series}.js"],
     languageOptions: { sourceType: "module" },
   },
   {

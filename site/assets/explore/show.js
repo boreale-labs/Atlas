@@ -7,6 +7,7 @@ import { game, unified } from "./game.js";
 import { homeView, list, roulette } from "./home.js";
 import { playView } from "./play.js";
 import { openLink } from "./links.js";
+import { pathBox, pathView } from "./path.js";
 import { from, go, pressed, route, setStatus } from "./router.js";
 import { find, findAll } from "./search.js";
 import { leaveSky, skyView } from "./skyhome.js";
@@ -85,9 +86,11 @@ export async function render() {
   const stays = onSky && document.body.classList.contains("x-sky") && !home.hidden && home.dataset.platform === "all";
   document.body.classList.toggle("x-sky", onSky);
   // The figures and the games to play are pages of their own: their name for a title, a platform to pick, no list.
-  const own = view === "stats" || view === "play";
+  const own = view === "stats" || view === "play" || view === "path", title = view === "path" ? "x_pa_title" : `x_${view}`;
+  document.body.classList.toggle("x-way", view === "path");
   document.body.classList.toggle("x-own", own);
-  heading.textContent = own ? t(`x_${view}`) : siteTitle;
+  heading.textContent = own ? t(title) : siteTitle;
+  if (view === "path") document.title = `${t(title)} · Atlas`;
   for (const a of document.querySelectorAll(".top a[href*='#all/']")) {
     if (own && a.getAttribute("href").endsWith(`#all/${view}`)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
@@ -96,6 +99,7 @@ export async function render() {
   setRestore(tr && tr.hash === location.hash && !["game", "ugame", "compare", "favorites"].includes(view) ? tr : null);
   statsBox.hidden = view !== "stats";
   playBox.hidden = view !== "play";
+  pathBox.hidden = view !== "path";
   if (!stays) home.hidden = true;
   tipBox.hidden = true;
   if (view !== "searchall") setFromAll(false);
@@ -124,6 +128,7 @@ export async function render() {
     else if (view === "game") await game(platform, arg, query);
     else if (view === "stats") await statsView(platform);
     else if (view === "play") await playView(platform);
+    else if (view === "path") await pathView(query);
     else if (view === "favorites") await favoritesView(query);
     else if (view === "compare") await compareView(query);
     else if ((view === "searchall" || view === "search") && await openLink(arg)) return;

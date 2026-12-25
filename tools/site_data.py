@@ -43,7 +43,10 @@ from editions import MODERN, by_name as editions_by_name
 import extracts
 import game_pages
 import homebrew
+import nearby
+import paths
 import relations
+import series
 import shelf
 import sky
 import tech
@@ -61,6 +64,7 @@ FACETS = ("genres", "themes", "modes", "perspectives", "styles", "moods", "gamep
 FACET_VALUES = 300      # values a facet keeps (the most common), year aside
 FACET_MIN = 2           # games a value needs to be worth a filter
 SIMILAR = 12            # games a sheet lists as alike
+FILLED = 6          # alike games a sheet has at least, when enough are alike (tools/nearby.py)
 # Whose name a unified sheet takes when the platforms disagree and none is more common.
 PRIORITY = ("steam", "switch", "gog", "xbox", "ps5", "ps4", "switch2", "xboxseries", "xboxone", "ubisoft", "battlenet", "3ds")
 SHARD_BYTES = 160_000   # about what a shard of sheets weighs, at most on average
@@ -552,9 +556,9 @@ def entries_of(sheets_of: dict, one: dict, editions_of: dict, pics: dict, remake
     return alike.Games({e.ref: e for e in home.values()}.values()), home
 
 
-def others(me, rows: list, games, platform: str = "") -> dict:
+def others(me, rows: list, games, platform: str = "", beyond=None) -> dict:
     """What a sheet says of other games, each in one place only: "family" (its series), "similar" (`rows`: [(entry,
-    likeness, shared notions)]) and, when those are few, "studio". Its editions are tools/shelf.py's. A row starts with
+    likeness, shared notions)], then `beyond`'s, tools/nearby.py) and "studio". Its editions are tools/shelf.py's. A row starts with
     the game's id on `platform`, or without one with its kind and id ("u" for a game with one sheet for all its
     platforms), and its name, without an edition's words."""
     def row(e, *more):
@@ -567,18 +571,17 @@ def others(me, rows: list, games, platform: str = "") -> dict:
         return "" if (platform or e.ref[0]) == "steam" else e.pic
     out = {}
     family = games.family(me, platform) if me.series else []
-    near, kin = games.sort_out(me, rows, platform, family)
+    near, kin = games.sort_out(me, rows, platform, family, beyond.rows(me) if beyond else (), FILLED)
     family += kin
     if family and me.name:
         title = me.series if me.series and any(e.series == me.series for e in family) else alike.licence_name(me.name)
         shown = around([me, *family], me)
         out["family"] = [title, [row(e, e.release, pic(e)) for e in shown]]
     if near:
-        out["similar"] = [row(e, score, pic(e), shared) for e, score, shared in near[:SIMILAR]]
-    if len(near) < alike.FEW:
-        studio = games.studio(me, [*family, *(e for e, *_ in near)], platform)
-        if studio:
-            out["studio"] = [row(e, pic(e)) for e in studio]
+        out["similar"] = [row(e, score, pic(e), beyond.shared(me, e) if shared is None else shared) for e, score, shared in near[:SIMILAR]]
+    studio = games.studio(me, [*family, *(e for e, *_ in near[:SIMILAR])], platform)
+    if studio:
+        out["studio"] = [row(e, pic(e)) for e in studio]
     return out
 
 
@@ -828,9 +831,9 @@ def sharded(base: str, folder: str, entries: dict) -> int:
     return shards
 
 
-def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None) -> dict:
+def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_series=()) -> dict:
     """Writes x/ into out_dir; returns {platform: summary} for the pages. `then` is given what the games' pages
-    are made from (game_pages.build): every sheet, the editions, the games that get a page, the data's day. `given`: the items of the games that had one before."""
+    are made from (game_pages.build): every sheet, the editions, the games that get a page, the data's day. `given`: the items of the games that had one before; `given_series`: the same for the series'."""
     links = reverse_links(read(os.path.join(data_dir, "links.json")))
     by_slug(links, (read(os.path.join(data_dir, "platforms", "gog", "games.json")) or {}).get("games") or {})
     summary = {}
@@ -1041,6 +1044,8 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None) -> dict
     games, home = entries_of(sheets_of, one, editions_of, pics, remakes, bundles)
     beside = shelf.Shelf(games, home, sheets_of, editions_of, {p: f["relations"] for p, f in files_of.items()})
 
+    beyond = nearby.Nearby(games, sheets_of, outside_of)        # the games like a game, whoever made them
+
     def rows_of(platform, gid):
         """Its alike games on a platform: [(entry, likeness, shared notions)]."""
         sheets = sheets_of[platform]
@@ -1055,14 +1060,14 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None) -> dict
                 if row[0].ref not in rows or row[1] > rows[row[0].ref][1]:
                     rows[row[0].ref] = row
         me = home[sheet["platforms"][0]["p"], sheet["platforms"][0]["id"]]
-        sheet.update(others(me, list(rows.values()), games))
+        sheet.update(others(me, list(rows.values()), games, beyond=beyond))
         shelves[me.ref] = beside.of(me)
         if shelves[me.ref]:
             sheet["shelf"] = shelves[me.ref]
     for platform, sheets in sheets_of.items():
         for gid, sheet in sheets.items():
             me = home[platform, gid]
-            sheet.update(others(me, rows_of(platform, gid), games, platform))
+            sheet.update(others(me, rows_of(platform, gid), games, platform, beyond))
             # An edition's sheet has its game's editions, itself among them.
             of = home.get((platform, editions_of[platform].get(gid)))
             if of and not sheet.get("unified") and shelf.is_edition(me.name, of.name):
@@ -1074,6 +1079,9 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None) -> dict
     generated = max((summary[k].get("generated") or "" for k in summary), default="")
     sky.build(out_dir, sheets_of, outside_of, games, generated, {ref: beside.said(s) for ref, s in shelves.items() if s})
     paged = game_pages.choose(out_dir, one, sheets_of, editions_of, given)      # a sheet says when its game has a page
+    raw = {p: {g: s["series"] for g, s in (f["games"].get("games") or {}).items() if isinstance(s, dict) and s.get("series")} for p, f in files_of.items()}
+    whole = series.build(out_dir, games, one, sheets_of, outside_of, raw, bundles, paged, generated, given_series)
+    paths.build(out_dir, games, sheets_of, beyond, whole)
     game_pages.resolver(out_dir, read(os.path.join(data_dir, "links.json")), one, sheets_of, (read(os.path.join(data_dir, "platforms", "switch2", "games.json")) or {}).get("games"))
     marked = homebrew.mark(brewed or {}, homebrew.links(), one, sheets_of, game_pages.item_of)      # a sheet says its homebrew
     if then:
@@ -1085,7 +1093,7 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None) -> dict
     os.makedirs(os.path.join(out_dir, "x", "u"), exist_ok=True)
     write(os.path.join(out_dir, "x", "u", "meta.json"), {"shards": sharded(os.path.join(out_dir, "x"), "u", {q: slim(s) for q, s in one.items()}), "games": len(one)})
     if then:
-        then(one, sheets_of, outside_of, paged, generated)
+        then(one, sheets_of, outside_of, paged, generated, whole)
     return summary
 
 

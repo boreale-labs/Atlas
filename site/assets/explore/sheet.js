@@ -6,10 +6,11 @@ import { LANG, PLATFORMS, S, el, icon, labelOf, realDay, sheet, t, ymd } from ".
 import { releaseButton } from "./calendar.js";
 import { trailerPlayer } from "./facts.js";
 import { keeper } from "./keeper.js";
-import { comparer, heart, noteRecent, share } from "./favs.js";
+import { comparer, heart, noteRecent, share, sheetKey } from "./favs.js";
 import { calm } from "./home.js";
 import { landscape, namedCover } from "./land.js";
 import { cover, gallery, headPicture, hueOf, pictures, tint, tintStart } from "./media.js";
+import { pathFrom } from "./path.js";
 import { dayOn, gameHref } from "./platforms.js";
 import { from, setStatus } from "./router.js";
 import { about, editions, figures, homebrew, inside, kin, outside, part, reading, seriesRow, sheetFacts, similarRow, standing, studioRow, traits, versions, whereToPlay } from "./sheetparts.js";
@@ -74,6 +75,9 @@ export function noSheet(key, backHref) {
   setStatus("");
 }
 
+// From this game to another: the page that draws what lies between two (path.js).
+const wayOn = (m, all) => { const key = sheetKey(m, all); return key ? part("way", "", el("a", { class: "chip", href: pathFrom(key) }, icon("i-ui-orbit"), t("x_pa_here"))) : null; };
+
 // What is drawn once it is looked at: the lines of the sky and of the curve.
 const looked = "IntersectionObserver" in window ? new IntersectionObserver((all) => {
   for (const one of all) if (one.isIntersecting) { one.target.classList.add("seen"); looked.unobserve(one.target); }
@@ -121,7 +125,7 @@ export function renderSheet(m, backHref, views) {
   } };
   const trailers = ((m.wd || {}).yt || []).filter((id) => /^[\w-]{11}$/.test(id)), similar = similarRow(m), compared = multi ? versions(m, es) : null;
   const main = el("div", { class: "g-main" }, ...[figures(es, views ? views.all : es), part("wide pics", "", gallery(shown.shots)), inside(m), compared, editions(m, es), homebrew(m), trailers.length ? part("film", "", trailerPlayer(trailers[0])) : null, about(m),
-    seriesRow(m, es), similar, studioRow(m), reading(es), traits(m, es[0].p || from || PLATFORMS[0])].filter(Boolean));
+    seriesRow(m, es), similar, studioRow(m), wayOn(m, views ? views.all : es), reading(es), traits(m, es[0].p || from || PLATFORMS[0])].filter(Boolean));
   const side = el("div", { class: "g-side" }, ...[whereToPlay(views ? views.all : es, on, key, !!compared), onMyBridge(views ? views.all : es), sheetFacts(m, es), ...kin(m, es), standing(es, multi), outside(m, es)].filter(Boolean));
   sheet.append(bar, head, el("div", { class: "g-cols" }, main, side));
 

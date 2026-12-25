@@ -14,13 +14,13 @@ publisher, on one platform); this one goes further, for what a page shows.
 """
 import collections
 import functools
+import itertools
 import re
 import unicodedata
 
 from editions import APART_YEARS, MODERN, years_before
 
 ALIKE_MIN = 30      # likeness under which a game is not proposed: a stretch (explore/sheet.js has the same)
-FEW = 3             # alike games under which a sheet also names its studio's others
 STUDIO = 6          # games of the studio it names
 EDITIONS = 8        # other editions it names
 SERIES_MAX = 30     # a "series" of more games than this is a publisher's or a store's label, not a series
@@ -241,13 +241,19 @@ class Games:
                 return mates
         return []
 
-    def sort_out(self, me: Entry, rows: list, platform: str = "", family=()) -> tuple:
+    def sort_out(self, me: Entry, rows: list, platform: str = "", family=(), more=(), most: int = 0) -> tuple:
         """(alike games, other games of its series) out of `rows`, [(entry, likeness, what they share)]: each game
         once, a series other than its own once too, nothing under ALIKE_MIN, no demo nor soundtrack. `family`: the
-        games of its series already known."""
+        games of its series already known. `more`: other rows, in their order, for the places left up to `most`; one of its
+        series or its studio is none of them, those having rows of their own."""
         near, kin, seen, licences = [], [], {me.key, *(e.key for e in family)}, set()
-        for e, score, shared in sorted(rows, key=lambda r: (-r[1], r[0].name, r[0].ref)):
+        for given, (e, score, shared) in itertools.chain(((True, r) for r in sorted(rows, key=lambda r: (-r[1], r[0].name, r[0].ref))), ((False, r) for r in more)):
+            if not given and len(near) >= most:
+                break
             if score < ALIKE_MIN or not is_game(e.name):
+                continue
+            if not given and (e.key in seen or (platform and not any(platform in o.home for o in self.group.get(e.ref, (e,)))) or (me.studio and e.studio == me.studio)
+                              or (me.series and e.series == me.series) or same_licence(me.name, e.name, True)):
                 continue
             if e.key == me.key:
                 kin += once([e], [me, *family, *kin])       # its namesake of other years; an edition is in editions()

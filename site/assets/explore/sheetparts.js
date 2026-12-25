@@ -1,5 +1,5 @@
 // The sections of a sheet, each a function that gives its element, or null when the game has nothing to say there.
-import { BROWSABLE, LANG, MAKERS_KINDS, PLATFORMS, S, STORES, STORE_NAMES, chip, countGames, el, get, labelOf, num, realDay, storePage, t, ymd } from "./core.js";
+import { BROWSABLE, LANG, MAKERS_KINDS, PLATFORMS, S, STORES, STORE_NAMES, chip, countGames, el, get, icon, labelOf, num, realDay, storePage, t, ymd } from "./core.js";
 import { atlasScore, distribution, languageName, ownLanguage, recipe, techRows } from "./facts.js";
 import { namedCover, readCurve, smallSky } from "./land.js";
 import { drawHomebrew, homebrewRows } from "./homebrew.js";
@@ -8,7 +8,9 @@ import { dayOn, gameHref, joinedPlay, storeName, storeOnly } from "./platforms.j
 import { fmt1 } from "./stats.js";
 import { trend } from "./tiles.js";
 import { keysOf } from "./favs.js";
-import { ownedOn } from "./library.js";
+import { gameOf, library, ownedOn } from "./library.js";
+import { seriesHref } from "./seriesfind.js";
+import { startedOf } from "./seriesnext.js";
 import { editionHref, showEditions } from "./editions.js";
 import { compareVersions, factsOf, versionsOf } from "./versions.js";
 
@@ -114,14 +116,29 @@ export function coverRow(cls, title, rows, here) {
     const a = el("a", { href: gameHref(r.kind, r.ref), title: r.tip ? `${r.name}\n${r.tip}` : r.name }, cover(tileOrigins(r.kind, r.ref, r.pic), () => namedCover(r.ref, r.name || r.ref)),
       el("b", { text: r.name || r.ref }), r.meta ? el("small", { text: r.meta }) : null);
     if (here && here(r)) a.setAttribute("aria-current", "page");
+    // The visitor's own: finished, or theirs.
+    const { s } = gameOf([`${r.kind}/${r.ref}`]) || {};
+    if (s && s !== "wanted") a.append(el("i", { class: `g-mine ${s}`, role: "img", "aria-label": t(`x_lib_${s}`), title: t(`x_lib_${s}`) }, icon(s === "finished" ? "i-ui-check" : "i-ui-library")));
     return el("li", {}, a);
   }));
   return part(`wide ${cls}`, title, list);
 }
 const yearOf = (day) => (realDay(day) ? String(Math.floor(day / 10000)) : "");
-export const seriesRow = (m, es) => (m.family && m.family[1].length > 1 ? coverRow("series", t("x_same_series"),
-  m.family[1].map(([kind, ref, name, day, pic]) => ({ kind, ref, name, pic, meta: yearOf(day) })),
-  (r) => (r.kind === "u" ? r.ref === m.qid : es.some((e) => e.p === r.kind && e.id === r.ref))) : null);
+// Its series: the games around it, with those the visitor has finished marked, and the way to all of them (tools/series.py).
+export function seriesRow(m, es) {
+  const whole = (m.series || []).map(([q, name, n]) => el("a", { class: "chip", href: seriesHref(q) }, icon("i-ui-layers"), name, el("small", { text: countGames(n) })));
+  const row = m.family && m.family[1].length > 1 ? coverRow("series", t("x_same_series"), m.family[1].map(([kind, ref, name, day, pic]) => ({ kind, ref, name, pic, meta: yearOf(day) })),
+    (r) => (r.kind === "u" ? r.ref === m.qid : es.some((e) => e.p === r.kind && e.id === r.ref))) : null;
+  if (!whole.length) return row;
+  const box = row || part("wide series", t("x_same_series"), el("span", {})), far = el("span", { class: "dim", role: "status" });
+  box.append(el("p", { class: "g-whole" }, ...whole, far));
+  // How far the visitor is in the first of them; the file is asked for when they have finished a game at all.
+  if (library().some((g) => g.s === "finished")) get("x/series.json").then((d) => {
+    const q = m.series[0][0], done = startedOf({ [q]: d.series[q] || [] }, true)[0];
+    if (done) far.textContent = t("x_se_done", { done: num(done[1]), n: num(done[2]) });
+  }, () => {});
+  return box;
+}
 const NOTIONS = { g: "genres", t: "themes", m: "modes", p: "perspectives", y: "styles", o: "moods", h: "gameplay", c: "content", a: "access" };
 const notion = (x) => { const [k, v] = [x.slice(0, 1), x.slice(2)]; return NOTIONS[k] ? labelOf(NOTIONS[k], v) : ""; };
 // The figure under a similar game is left to its tip: what the two have in common says more.

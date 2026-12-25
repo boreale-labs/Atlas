@@ -607,7 +607,9 @@ games, read the files above.
   known of: `released` (a day, a month or a year), `genres`, `modes`,
   `developers`, `publishers`, `series`, `renown`, `critics` and `players`
   (`score`, `reviews`, `source`), `platforms` (each with its `id`, `name`,
-  `release`, `renown` and `store`), `ids`, `cover`, `homebrew`, `similar` and `terms`. A
+  `release`, `renown` and `store`), `ids`, `cover`, `homebrew`, `series_pages` (each series it is in,
+  with its `id`, `name`, `games`: how many, and `url`), `in_series` (the games
+  next to it there), `similar` and `terms`. A
   field that is not known is not there. As in the other files, a field that
   changes meaning bumps `schema`: treat a newer one as absent.
 - **A platform** also has what its own store says of its version, to compare
@@ -665,6 +667,38 @@ games, read the files above.
 - **A badge**, with [shields.io](https://shields.io/badges/dynamic-json-badge)'s
   dynamic JSON:
   `https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fatlas.boreale.dev%2Fg%2FQ279446.json&query=%24.critics.score&label=critics`
+
+## A series
+
+Each series of three games or more has an address too, by its Wikidata item,
+with its games in the order they came out. As for a game, an address given is
+kept: a series joined to another leads there.
+
+| Address | What it is |
+|---|---|
+| `https://atlas.boreale.dev/s/` | Every series, with a search |
+| `https://atlas.boreale.dev/s/Q12393/` | The series' page |
+| `https://atlas.boreale.dev/s/Q12393.json` | Its data |
+| `https://atlas.boreale.dev/s/schema.json` | The data's JSON Schema |
+| `https://atlas.boreale.dev/s/index.json` | Every series: `schema` (1), `generated`, `series` (`id`, `name`, `games`: how many, `from` and `to`: years, `covers`), the best known first |
+| `https://atlas.boreale.dev/s/given.json` | Every address given: `schema` (1), `series` (the items) |
+
+- **The data** has `schema` (1), `generated`, `id`, `name`, `url`,
+  `developers` (the studios that made the most of its games), `platforms` (the
+  names of those its games are on), `games` and `terms`. A field that is not
+  known is not there, and a newer `schema` is to be treated as absent.
+- **A game** has its `key` (the one of "A visitor's library", below), its
+  `name`, its `platforms` (each with the game's id there) and, when they are
+  known, `id` (its Wikidata item), `released` (a day, a month or a year: the
+  first release anywhere), `renown`, `cover` and `url` (its page, when it has
+  one). The games without a date come last.
+- **A game is there once**, whatever its editions: `also` has the keys of the
+  versions no source ties to it. A remake is a game of its own, and says so
+  (`remake_of`: `id`, `name`). `bundle` marks several games sold as one, and
+  `games` how many.
+- **What makes a series** is Wikidata's word, completed by IGDB's collection
+  and Steam's franchise of the same name. A game missing or misplaced is
+  corrected on Wikidata.
 
 ## A visitor's library
 

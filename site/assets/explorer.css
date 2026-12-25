@@ -803,7 +803,7 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 .quiz-form input { padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--night); color: inherit; font: 400 1rem var(--body); }
 
 /* Interface: a two-tone focus ring, a skip link, a toast that can take back, a shimmer where figures will be. */
-.explorer :is(a, button, select, input, summary, textarea):focus-visible:not(.palette-input):not(.searchbar input) { outline: 2px solid var(--snow); outline-offset: 2px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--ice) 55%, transparent); }
+.explorer :is(a, button, select, input, summary, textarea):focus-visible:not(.palette-input):not(.searchbar input):not(.pa-pick input) { outline: 2px solid var(--snow); outline-offset: 2px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--ice) 55%, transparent); }
 .skip { position: absolute; inset-inline-start: 16px; top: 8px; z-index: 30; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; padding: 10px 16px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 12px; background: var(--snow); color: var(--abyss); font-weight: 600; text-decoration: none; }
 .skip:focus { clip-path: none; width: auto; height: auto; overflow: visible; }
 .explorer { position: relative; }

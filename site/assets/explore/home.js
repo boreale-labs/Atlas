@@ -1,4 +1,5 @@
 // A list of games, the first page (the hero, the confetti, the roulette) and the home view of a platform.
+import { seriesHref } from "./seriesfind.js";
 import { leaveBrowse } from "./browse.js";
 import { tintOf } from "./controls.js";
 import { $, LANG, PLATFORMS, countGames, el, get, icon, num, realDay, results, sheet, t, ymd } from "./core.js";
@@ -191,9 +192,10 @@ export async function homeView(platform) {
   const cut = new Date(Date.now() - 14 * 864e5), since = cut.getFullYear() * 10000 + (cut.getMonth() + 1) * 100 + cut.getDate();
   const out = (lists.recent || []).filter((r) => r[2] >= since).slice(0, 12).map(dated);
   // The pages that are no list, a door each: the filters, the figures, the duel and the quiz.
-  const doors = el("ul", { class: "doors" }, ...[["browse", "compass", ["x_genres", "x_themes", "x_tags"]], ["stats", "mountain", ["x_st_timeline", "x_st_map"]], ["play", "gamepad-2", ["x_duel", "x_quiz"]]]
-    .filter(([view]) => everywhere || view !== "browse").map(([view, ico, says]) => el("li", {}, el("a", { href: `#${platform}/${view}` }, icon(`i-ui-${ico}`),
-      el("span", {}, el("b", { text: t(`x_${view}`) }), el("small", { text: says.map((k) => t(k)).join(" · ") }))))));
+  const doors = el("ul", { class: "doors" }, ...[["browse", "compass", ["x_genres", "x_themes", "x_tags"]], ["stats", "mountain", ["x_st_timeline", "x_st_map"]], ["play", "gamepad-2", ["x_duel", "x_quiz"]],
+    ["path", "orbit", ["x_pa_lead"]], ["series", "layers", ["x_se_order"]]]
+    .filter(([view]) => everywhere || !["browse", "path", "series"].includes(view)).map(([view, ico, says]) => el("li", {}, el("a", { href: view === "series" ? seriesHref("") : `#${platform}/${view}` }, icon(`i-ui-${ico}`),
+      el("span", {}, el("b", { text: t(view === "path" ? "x_pa_title" : `x_${view}`) }), el("small", { text: says.map((k) => t(k)).join(" · ") }))))));
   // The visitor's games, a heart's or wanted, that come out soon (the coming-soon list of the platform being looked at).
   const mine = new Set(library().filter((g) => g.fav || g.s === "wanted").map((g) => g.k));
   const mineSoon = (lists.upcoming || []).filter((r) => mine.has(`${of(r)}/${r[0]}`)).slice(0, 12).map(dated);

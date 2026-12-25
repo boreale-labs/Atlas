@@ -41,6 +41,7 @@ import given  # noqa: E402
 import news  # noqa: E402
 import platforms  # noqa: E402
 from common import REPORT_SCHEMA  # noqa: E402
+import series  # noqa: E402
 import site_data  # noqa: E402
 import site_home  # noqa: E402
 import sky  # noqa: E402
@@ -66,7 +67,8 @@ GITHUB = "https://github.com/boreale-labs/Atlas"
 PLATFORMS = [(p[0], p[1]) for p in platforms.STORES + platforms.CONSOLES] + [(p[0], p[1]) for p in platforms.RETRO]
 STORE_IDS = {p[0] for p in platforms.STORES + platforms.CONSOLES}   # the status page has them first
 UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows", "minus", "plus", "check",
-            "sparkles", "flame", "calendar", "mountain", "text-quote", "gamepad-2", "library", "gift", "flag", "server", "dices"]
+            "sparkles", "flame", "calendar", "mountain", "text-quote", "gamepad-2", "library", "gift", "flag", "server", "dices",
+            "layers", "orbit", "move-horizontal"]
 MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
 # The pages, by their path under each language's folder.
 PAGES = {"": "home", "explore/": "explore", "files/": "files", "news/": "news", "status/": "status", "open/": "open"}
@@ -557,7 +559,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "feed_link": f'<link rel="alternate" type="application/atom+xml" title="{html.escape(catalog["title_news"], quote=True)}" '
                      f'href="{root}{folder(language)}news/feed.xml">',
         # The explorer's own: its styles and its modules.
-        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "versions", "homebrew", "sky", "library")) if page == "explore" else "",
+        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "versions", "homebrew", "sky", "library", "path")) if page == "explore" else "",
         "scripts": f'<script type="module" src="{root}assets/{SCRIPTS[page]}.js"></script>' if page in SCRIPTS else "",
         "audience": ATLAS.audience(root),
         "hero": hero(page, catalog, root, language),
@@ -605,7 +607,8 @@ def main() -> None:
     VERSIONS = boreale.latest_versions()
     out = Path(sys.argv[1])
     data = Path(sys.argv[2]) if len(sys.argv) > 2 else None
-    known = given.items(json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))) if len(sys.argv) > 3 else []
+    kept = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8")) if len(sys.argv) > 3 else None
+    known, known_series = (given.items(kept), given.items(kept, "series")) if kept else ([], [])
     brewed = json.loads(Path(sys.argv[4]).read_text(encoding="utf-8")) if len(sys.argv) > 4 else None
     if out.exists():
         shutil.rmtree(out)
@@ -622,10 +625,12 @@ def main() -> None:
         shutil.copytree(data, out / "data", ignore=lambda d, names: [n for n in names if n.startswith(".git")
                                                                    or (Path(d) == data and n == "sources")])
 
-        def pages(*made):
+        def pages(one, sheets_of, outside_of, paged, generated, whole):
             nonlocal of_games
-            of_games = game_pages.build(str(out), *made, ATLAS, landscape.theme(), catalogs, folder, known)
-        summary = site_data.build(str(data), str(out), pages, known, brewed)
+            of_games = game_pages.build(str(out), one, sheets_of, outside_of, paged, generated, ATLAS, landscape.theme(), catalogs, folder, known)
+            series.pages(str(out), whole, paged, generated, SITE_URL, catalogs["en-US"], known_series, frames=lambda root: game_pages.framed(
+                ATLAS, landscape.theme(), catalogs["en-US"], root, ("boreale", "landscape", "game", "series"), "series"))
+        summary = site_data.build(str(data), str(out), pages, known, brewed, known_series)
         # The number the explorer shows: a game and its editions are one.
         for platform, games, *_ in (site_home.read(out / "x" / "stats.json") or {}).get("platforms") or []:
             if platform in summary:
@@ -659,7 +664,7 @@ def main() -> None:
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n"
-                                    + (f"Sitemap: {SITE_URL}sitemap-games.xml\n" if of_games else ""), encoding="utf-8")
+                                    + (f"Sitemap: {SITE_URL}sitemap-games.xml\nSitemap: {SITE_URL}sitemap-series.xml\n" if of_games else ""), encoding="utf-8")
     host = urlparse(SITE_URL).hostname or ""
     if host and host != "github.io" and not host.endswith(".github.io"):
         (out / "CNAME").write_text(host + "\n", encoding="utf-8")
