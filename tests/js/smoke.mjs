@@ -94,6 +94,7 @@ try {
   await up.locator("#ks-length.on").waitFor();
   assert.ok(await up.locator(".ks-row").count() > 0, "there are short games");
   assert.equal(await up.locator(".ks-row:not(:has(.ks-n.time))").count(), 0, "each says how long it takes");
+  const tonight = await up.locator("#ks-live").textContent();
   await up.goto(`${SITE}/explore/#game/Q279446`);
   await up.locator(".tf .tf-land dd").first().waitFor();
   assert.equal(await up.locator(".tf .tf-land dd").count(), 3);
@@ -101,7 +102,12 @@ try {
   // Another look over the same games: chosen by its button, it keeps what is asked, and is there again at the next visit.
   await up.goto(`${SITE}/explore/#all/home?genre=puzzle`, { waitUntil: "networkidle" });
   await up.locator(".ks-stage.live").waitFor();
-  await up.waitForTimeout(1000);                 // the count has run to its end
+  // The count climbs from the short games' to its own: read once it is the one the page tells a screen reader, which is
+  // said at once, however slow the machine.
+  await up.waitForFunction((was) => {
+    const now = document.getElementById("ks-count").textContent;
+    return now !== was && now === document.getElementById("ks-live").textContent;
+  }, tonight);
   const games = await up.locator("#ks-count").textContent();
   await up.locator("#ks-look").click();
   await up.locator(".ks-pick-look li:nth-child(2) button").click();
