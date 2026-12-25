@@ -1,7 +1,7 @@
 // A platform's figures (#<platform>/stats): the charts, the timeline and the map.
 import { leaveBrowse } from "./browse.js";
 import { placeholders } from "./chrome.js";
-import { $, LANG, S, el, get, iconOf, labelOf, num, results, sheet, t } from "./core.js";
+import { $, LANG, S, countGames, el, get, iconOf, labelOf, num, results, sheet, t } from "./core.js";
 import { hueOf, toneOf } from "./media.js";
 import { pressed, setStatus } from "./router.js";
 import { section } from "./search.js";
@@ -71,7 +71,7 @@ export async function statsView(platform) {
   }
   // The timeline: a track to scroll sideways, a column a year with its best known games.
   if (st.by_year && st.years.length > 2) {
-    const cols = st.years.slice().reverse().map(([y, n]) => el("li", { class: "yr" }, el("h4", {}, el("span", { text: String(y) }), el("small", { text: t("x_count", { n: num(n) }) })),
+    const cols = st.years.slice().reverse().map(([y, n]) => el("li", { class: "yr" }, el("h4", {}, el("span", { text: String(y) }), el("small", { text: countGames(n) })),
       el("ul", {}, ...(st.by_year[String(y)] || []).map(([id, name, r, pic]) => el("li", {}, card(`#${platform}/game/${encodeURIComponent(id)}`, platform, id, name, [score(r)], pic))))));
     parts.push(section(t("x_st_timeline"), el("ol", { class: "timeline-years", tabindex: "0", "aria-label": t("x_st_timeline") }, ...cols)));
   }

@@ -233,7 +233,7 @@ function draw(b) {
   // The count on top; what the counts cover, in small print under the list.
   const rest = [];
   if (partial && (found.length || how !== "popular")) rest.push(t("x_browse_partial", { loaded: num(b.rows.length), total: num(b.f.games) }));
-  setStatus(ids.length ? t("x_count_of", { shown: num(Math.min(limit, ids.length)), n: total }) : "");
+  setStatus(ids.length === 1 && !partial ? t("x_count_one") : ids.length ? t("x_count_of", { shown: num(Math.min(limit, ids.length)), n: total }) : "");
   foot.textContent = rest.join(" · ");
   if (!ids.length && !partial) {
     more.hidden = true;

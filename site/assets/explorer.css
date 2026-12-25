@@ -98,6 +98,7 @@ body > :not(.sky, .footer) :is(.cardgrid a.card, .stage, .cover, .bubble, .shots
 }
 .results a:hover { border-color: var(--mist); }
 .name { font-weight: 600; overflow-wrap: anywhere; }
+.noted small { display: block; margin-top: 1px; color: var(--mist); font-size: 0.875rem; }
 .name.none { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-weight: 500; }
 .name.none small { color: var(--mist); font-size: 0.875rem; font-weight: 400; }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 0.875rem; color: var(--mist); }

@@ -261,16 +261,16 @@ try {
     const chooser = await (await browser.newContext({ viewport: { width, height: 800 }, bypassCSP: true, reducedMotion: "reduce", colorScheme: scheme })).newPage();
     watch(chooser, `versions ${width}`);
     await chooser.goto(`${SITE}/explore/#game/${compared[0][0]}`, { waitUntil: "networkidle" });
-    const first = chooser.locator(".vs tbody button").first(), asked = await first.getAttribute("data-ask");
+    const first = chooser.locator(".vs:not(.eds) tbody button").first(), asked = await first.getAttribute("data-ask");
     await first.focus();
     await chooser.keyboard.press("Enter");
     assert.equal(await chooser.evaluate(() => document.activeElement.dataset.ask), asked, "the focus stays on what was marked");
     assert.equal(await chooser.locator(`.vs [data-ask="${asked}"]`).getAttribute("aria-pressed"), "true");
-    const counts = await chooser.locator(".vs .vs-n").allTextContents();
+    const counts = await chooser.locator(".vs:not(.eds) .vs-n").allTextContents();
     assert.deepEqual(counts, [...counts].sort().reverse(), "the versions that have it come first");
     const clean = async (where) => {
       await chooser.evaluate(AXE);
-      assert.deepEqual(await chooser.evaluate((tags) => window.axe.run(document.querySelector(".vs"), { runOnly: { type: "tag", values: tags } }).then((r) => r.violations.map((v) => v.id)), AXE_TAGS), [], `axe ${width}px ${where}`);
+      assert.deepEqual(await chooser.evaluate((tags) => window.axe.run(document.querySelector(".vs:not(.eds)"), { runOnly: { type: "tag", values: tags } }).then((r) => r.violations.map((v) => v.id)), AXE_TAGS), [], `axe ${width}px ${where}`);
       assert.equal(await chooser.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${where}: no wider than ${width}`);
     };
     await clean("the versions on a sheet");
@@ -278,6 +278,37 @@ try {
     assert.equal(await chooser.locator(`.vs [data-ask="${asked}"]`).getAttribute("aria-pressed"), "true", "asked of every game");
     await clean("the versions on a game's page");
     await chooser.context().close();
+  }
+
+  // Which edition to pick: side by side where a store tells them apart, each a link to its own sheet, on a sheet as on a
+  // game's page; a bundle names its games; the search says the edition it found a game by.
+  const shelves = [];
+  for (let n = 0, all = (await (await page.request.get(`${SITE}/x/u/meta.json`)).json()).shards; n < all && shelves.length < 1; n++) {
+    for (const [q, u] of Object.entries(await (await page.request.get(`${SITE}/x/u/${n}.json`)).json())) {
+      const told = u.page ? ((u.shelf || {}).editions || []).flatMap((e) => e.on.filter((o) => o.adds && o.platform === "gog").map((o) => o.adds.length)) : [];
+      if (new Set(told).size > 1) shelves.push([q, u]);
+    }
+  }
+  if (shelves.length) {
+    const [q, u] = shelves[0];
+    for (const [width, scheme] of [[1280, "light"], [320, "dark"]]) {
+      const shelf = await (await browser.newContext({ viewport: { width, height: 800 }, bypassCSP: true, reducedMotion: "reduce", colorScheme: scheme })).newPage();
+      watch(shelf, `editions ${width}`);
+      for (const at of [`explore/#game/${q}`, `g/${q}/`]) {
+        await shelf.goto(`${SITE}/${at}`, { waitUntil: "networkidle" });
+        assert.ok(await shelf.locator(".eds tbody tr").count(), `${at}: the editions side by side`);
+        await shelf.evaluate(AXE);
+        assert.deepEqual(await shelf.evaluate((tags) => window.axe.run(document.querySelector(".eds"), { runOnly: { type: "tag", values: tags } }).then((r) => r.violations.map((v) => v.id)), AXE_TAGS), [], `axe ${width}px the editions, ${at}`);
+        assert.equal(await shelf.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${at}: no wider than ${width}`);
+      }
+      const edition = shelf.locator(".eds thead a").first(), label = await edition.textContent();
+      await edition.click();
+      await shelf.waitForURL(/explore\/#/);
+      await shelf.locator('.eds [aria-current="page"]', { hasText: label }).first().waitFor();
+      await shelf.goto(`${SITE}/explore/#gog/search/${encodeURIComponent(`${u.name} ${label}`)}`, { waitUntil: "networkidle" });
+      await shelf.locator("#x-results", { hasText: label }).waitFor();
+      await shelf.context().close();
+    }
   }
 
   // The game on one's own Bridge: a folded line until there is an address, which stays in this browser; then a plain link.
