@@ -66,7 +66,7 @@ GITHUB = "https://github.com/boreale-labs/Atlas"
 PLATFORMS = [(p[0], p[1]) for p in platforms.STORES + platforms.CONSOLES] + [(p[0], p[1]) for p in platforms.RETRO]
 STORE_IDS = {p[0] for p in platforms.STORES + platforms.CONSOLES}   # the status page has them first
 UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows", "minus", "plus", "check",
-            "sparkles", "flame", "calendar", "mountain", "text-quote", "gamepad-2"]
+            "sparkles", "flame", "calendar", "mountain", "text-quote", "gamepad-2", "library", "gift", "flag", "server", "dices"]
 MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
 # The pages, by their path under each language's folder.
 PAGES = {"": "home", "explore/": "explore", "files/": "files", "news/": "news", "status/": "status", "open/": "open"}
@@ -557,7 +557,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "feed_link": f'<link rel="alternate" type="application/atom+xml" title="{html.escape(catalog["title_news"], quote=True)}" '
                      f'href="{root}{folder(language)}news/feed.xml">',
         # The explorer's own: its styles and its modules.
-        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "versions", "homebrew", "sky")) if page == "explore" else "",
+        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "versions", "homebrew", "sky", "library")) if page == "explore" else "",
         "scripts": f'<script type="module" src="{root}assets/{SCRIPTS[page]}.js"></script>' if page in SCRIPTS else "",
         "audience": ATLAS.audience(root),
         "hero": hero(page, catalog, root, language),

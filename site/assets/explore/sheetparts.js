@@ -7,6 +7,8 @@ import { cover, tileOrigins } from "./media.js";
 import { dayOn, gameHref, joinedPlay, storeName, storeOnly } from "./platforms.js";
 import { fmt1 } from "./stats.js";
 import { trend } from "./tiles.js";
+import { keysOf } from "./favs.js";
+import { ownedOn } from "./library.js";
 import { editionHref, showEditions } from "./editions.js";
 import { compareVersions, factsOf, versionsOf } from "./versions.js";
 
@@ -60,11 +62,11 @@ export function figures(es, all = es) {
 }
 
 // Which version to pick: the stores' own words side by side, null when there are not two to compare.
-export function versions(es) {
+export function versions(m, es) {
   const iso = (day) => (day ? String(day).replace(/^(\d{4})(\d\d)(\d\d)$/, "$1-$2-$3") : ""), box = el("section", { class: "g-sec vs" }, el("h2", { text: t("x_vs_title") }));
   // Only Metacritic's average is one machine's.
   const press = es.some((e) => e.critics) && !es.some((e) => e.critics && e.critics[2] === "Metacritic");
-  return compareVersions(box, es.map((e) => factsOf(e, S._names[e.p] || e.p, iso(dayOn(e)))), { say: t, tag: LANG, press }) ? box : null;
+  return compareVersions(box, es.map((e) => factsOf(e, S._names[e.p] || e.p, iso(dayOn(e)))), { say: t, tag: LANG, press, owned: () => ownedOn(keysOf(m, es)) }) ? box : null;
 }
 
 // The homebrew made for the game, each on Bivouac: the room is kept while their file comes, and goes when it does not.

@@ -1,0 +1,105 @@
+/* The visitor's own games: the button on a game's sheet (explore/keeper.js), the parts of their place on the first page
+   (mygames.js), the word about a copy, and the dialog that says a game's state or brings a list in (bring.js). */
+.g-keep { display: inline-flex; align-items: center; gap: 9px; max-width: 100%; min-height: 44px; margin-top: 12px; padding: 0 18px 0 14px; border: 1px solid var(--edge); border-radius: 999px; background: var(--g-solid); color: var(--text); font: 600 0.9375rem/1.2 var(--body); text-align: start; cursor: pointer; }
+.g-keep .ico { flex: none; width: 19px; height: 19px; }
+.g-keep small { min-width: 0; overflow: hidden; font-size: 0.875rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.g-keep:hover { background: color-mix(in oklab, var(--g-solid) 88%, var(--text)); }
+.g-keep.on { border-color: transparent; background: var(--action); color: var(--action-text); }
+.g-keep.on:hover { background: color-mix(in oklab, var(--action) 90%, var(--text)); }
+
+/* The parts, a row that slides under a finger. */
+.ks-parts { position: relative; display: flex; gap: 6px; margin: 0 -10px; padding: 6px 18px 8px; overflow-x: auto; scrollbar-width: none; }
+.ks-parts[hidden], .ks-copy[hidden] { display: none; }
+.ks-parts button { flex: none; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: var(--text); font: 500 0.9375rem var(--body); white-space: nowrap; cursor: pointer; outline-offset: -2px; }
+.ks-parts .ico { width: 17px; height: 17px; }
+.ks-parts small { color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.ks-parts button:hover { background: var(--hover); }
+.ks-parts [aria-pressed="true"] { border-color: transparent; background: var(--action); color: var(--action-text); }
+.ks-parts [aria-pressed="true"]:hover { background: var(--action); }
+.ks-parts [aria-pressed="true"] small { color: inherit; }
+.ks-acts .ico { width: 18px; height: 18px; }
+@media (max-width: 56.1875em) {
+  .ks-parts:not([hidden]) + .ks-acts { flex-wrap: nowrap; margin: 0 -10px; padding: 2px 18px 10px; overflow-x: auto; scrollbar-width: none; }
+  .ks-parts:not([hidden]) + .ks-acts > * { flex: none; }
+}
+/* A mouse has no finger to slide them: they fold, without their icons. */
+@media (hover: hover) and (min-width: 56.25em) {
+  .ks-parts { flex-wrap: wrap; margin: 0; padding: 6px 8px 4px; }
+  .ks-parts button { min-height: 40px; padding: 0 12px; }
+  .ks-parts .ico { display: none; }
+}
+
+/* What a game is to the visitor, on its row. */
+.ks-mark { flex: none; display: flex; align-items: center; gap: 6px; color: var(--warm); font-size: 0.875rem; }
+.ks-mark .ico { width: 17px; height: 17px; }
+.ks-mark.finished { color: var(--aurora); }
+.ks-mark > span:not(.sr) { color: var(--muted); }
+
+.ks-copy { margin: 0 8px 10px; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 16px; background: var(--solid); font-size: 0.9375rem; line-height: 1.45; }
+.ks-copy p { margin: 0; text-wrap: pretty; }
+.ks-copy div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+:is(.ks-copy, .lib-acts) button { min-height: 44px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: var(--text); font: 600 0.9375rem var(--body); cursor: pointer; }
+:is(.ks-copy, .lib-acts) button:hover { background: var(--hover); }
+:is(.ks-copy, .lib-acts) button.go { border-color: transparent; background: var(--action); color: var(--action-text); }
+.lib-acts button:disabled { opacity: 0.55; cursor: default; }
+
+/* The dialog: from the foot of a phone, in the middle of a wide window. */
+.lib-box { --solid: #101d36; --said: #4fe3c1; position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - 40px); margin: 0; padding: 0; border: 1px solid var(--edge); border-width: 1px 0 0; border-radius: 24px 24px 0 0; background: var(--solid); color: var(--text); overflow: hidden; }
+.lib-box[open] { display: flex; flex-direction: column; }
+.lib-box::backdrop { background: rgb(4 9 22 / 0.55); }
+.lib-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 10px 6px 20px; }
+.lib-head h2 { margin: 0; font-size: 1.25rem; }
+.lib-body { display: grid; gap: 14px; min-height: 0; padding: 6px 20px calc(22px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; line-height: 1.45; }
+.lib-body > * { min-width: 0; margin: 0; }
+.lib-body h3 { margin: 0; font: 600 1rem/1.3 var(--display); }
+.lib-body p { max-width: 62ch; margin: 0; text-wrap: pretty; }
+.lib-body .dim, .lib-body small { color: var(--muted); font-size: 0.875rem; }
+.lib-body .wrong { color: var(--g-heart, #ff8f9f); }
+.lib-body .wrong:empty { display: none; }
+.lib-states { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lib-body :is(.lib-states, .lib-chips) button { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 16px; border: 1px solid var(--edge); border-radius: 16px; background: none; color: var(--text); font: 600 1rem/1.2 var(--body); text-align: start; cursor: pointer; }
+.lib-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.lib-body .lib-chips button { gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 999px; font-weight: 500; font-size: 0.9375rem; }
+.lib-chips .ico { width: 17px; height: 17px; }
+.lib-on [aria-pressed="false"] .ico { display: none; }
+.lib-body :is(.lib-states, .lib-chips) button:hover { background: var(--hover); }
+.lib-body :is(.lib-states, .lib-chips) button[aria-pressed="true"] { border-color: transparent; background: var(--action); color: var(--action-text); }
+.lib-out { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: 500 0.9375rem var(--body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.lib-drop { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 14px 18px; border: 1.5px dashed var(--muted); border-radius: 18px; background: none; color: var(--text); font: 400 1rem/1.35 var(--body); text-align: start; cursor: pointer; }
+.lib-drop .ico { flex: none; width: 26px; height: 26px; }
+.lib-drop :is(b, small) { display: block; }
+.lib-drop:hover, .lib-drop.over { border-color: var(--said); background: var(--hover); }
+.lib-body label[for] { font-weight: 600; }
+.lib-body textarea { width: 100%; min-height: 96px; margin-top: -6px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 14px; background: var(--bg); color: var(--text); font: 400 1rem/1.45 var(--body); resize: vertical; }
+.lib-body textarea::placeholder { color: var(--muted); opacity: 1; }
+.lib-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.lib-count { font: 600 1.625rem/1.2 var(--display); letter-spacing: -0.015em; outline: 0; }
+.lib-body ul { margin: 0; padding: 0; list-style: none; }
+.lib-said { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.lib-said li { display: flex; align-items: center; gap: 8px; }
+.lib-said .ico { width: 18px; height: 18px; color: var(--said); }
+.lib-more { border-top: 1px solid var(--edge); }
+.lib-more summary { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 600; cursor: pointer; list-style: none; }
+.lib-more summary::-webkit-details-marker { display: none; }
+.lib-more summary::before { content: ""; flex: none; width: 7px; height: 7px; border: solid; border-width: 0 1.7px 1.7px 0; rotate: -45deg; transition: rotate 0.2s; }
+.lib-more[open] summary::before { rotate: 45deg; }
+.lib-more > :last-child { margin: 8px 0 14px; }
+.lib-more > ul:not(.lib-how) { max-height: 260px; overflow-y: auto; overscroll-behavior: contain; }
+.lib-more li { overflow-wrap: anywhere; }
+.lib-more label { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.lib-more label small { display: block; }
+.lib-more input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--action); }
+.lib-how { display: grid; gap: 14px; }
+.lib-how :is(b, span, a) { display: block; }
+.lib-how a { width: fit-content; padding: 4px 0; color: var(--said); }
+.lib-copy { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--edge); }
+
+@media (min-width: 43.75em) {
+  .lib-box { inset: 0; width: min(540px, 100vw - 48px); height: fit-content; max-height: min(780px, 100dvh - 48px); margin: auto; border-width: 1px; border-radius: 26px; }
+  .lib-head { padding: 18px 16px 8px 28px; }
+  .lib-body { padding: 6px 28px 28px; }
+}
+@media (prefers-reduced-motion: no-preference) { .lib-box[open] { animation: lib-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); } }
+@keyframes lib-in { from { opacity: 0; transform: translateY(28px); } }
+@media (prefers-color-scheme: light) { .lib-box { --solid: #ffffff; --said: #00594a; } .lib-box::backdrop { background: rgb(20 32 60 / 0.35); } }

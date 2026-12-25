@@ -24,7 +24,7 @@ test("favourites: entries without a platform/id key are dropped, the old status 
     null,
     { k: 5 },
   ] } });
-  assert.deepEqual(api.favs(), [{ k: "switch/0100", name: "A", l: "Later", extra: 1 }]);
+  assert.deepEqual(api.favs(), [{ k: "switch/0100", name: "A", l: "Later", extra: 1, fav: 1 }]);
 });
 
 test("lists: names are unique strings of 24 characters at most, 12 at most", () => {

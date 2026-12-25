@@ -2,26 +2,28 @@
 // the platform, the genre, the years, and the list that follows them. The address keeps what is asked:
 //   #all/home?q=<words>&platform=<id>&genre=<key>&years=<from>-<to>   (`family=<id>`: all of a family's platforms)
 // and which place of the sky: #all/home, #all/trending, #all/upcoming, #all/favorites (skyplaces.js), the last one with
-// `share=<code>` for a list someone else made.
+// `share=<code>` for a list someone else made, or `in=<part>` for a part of the visitor's games (mygames.js).
 // The list and the search work on their own; the scene is asked once the list is drawn (`LOOKS`, skylooks.js).
 import { $, PLATFORMS, countGames, el, fold, icon, iconOf, labelOf, num, t, ymd } from "./core.js";
-import { followLink, starsButton } from "./calendar.js";
-import { decodeShare, favHref, favs, listJoiner, listSharer, picOf } from "./favs.js";
+import { followLink } from "./calendar.js";
+import { decodeShare, favHref, listJoiner, picOf } from "./favs.js";
 import { namedCover } from "./land.js";
 import { cover, tileOrigins } from "./media.js";
 import { askedAs, choiceName, gameHref, membersOf, namedOn, storeName } from "./platforms.js";
+import { LIB_CHANGED, library } from "./library.js";
+import { drawCopy, drawParts, gamesIn, lineOfMine, markOf, mineStamp, minesActs, partIn } from "./mygames.js";
 import { NO_DAY, besideText, choose, counts, dayOfYear, findRefs, namesFor, pageCount, readNames, readPlaces, readStars, sky, spanOf, yearOfDay } from "./skydata.js";
 import { LOOKS, allIn, keepLook, lineIn, lookNow } from "./skylooks.js";
 import { familyRows, openPick, pickBox } from "./skypick.js";
-import { countIn, figureIn, groupIn, lookOf, noteIn, titleIn } from "./skyplaces.js";
+import { climb, climbedTo, countIn, figureIn, groupIn, lookOf, noteIn, titleIn } from "./skyplaces.js";
 import { MOTION, depart, plainClick } from "./tiles.js";
-import { FIRST_VISIT, PLACES, from, go } from "./router.js";
+import { PLACES, go } from "./router.js";
 
 const stage = $("ks-stage"), box = $("ks-q"), rows = $("ks-rows"), moreRows = $("ks-more"), panelBox = $("ks-panel"), peekBox = $("ks-peek"), pause = $("ks-pause");
 const NARROW = window.matchMedia("(max-width: 56.1875em)");
 // `among`: the place's own games (null: all of them); `loose`: the visitor's that are no star, by the key they are kept with.
-const state = { place: "all", share: "", q: "", platform: "", genre: "", range: null, among: null, loose: [] };
-let found = { order: [], match: null }, scene = null, opening = null, shown = 0, rowsAsked = 0, started = false, atSky = false, listTop = 0, drawing = 0;
+const state = { place: "all", share: "", part: "", q: "", platform: "", genre: "", range: null, among: null, loose: [], games: [] };
+let found = { order: [], match: null }, scene = null, opening = null, rowsAsked = 0, started = false, atSky = false, listTop = 0, drawing = 0;
 const firstRows = () => (NARROW.matches ? 12 : 40);
 
 /* ---- The address. */
@@ -35,13 +37,14 @@ function keepAddress() {
   if (state.genre) q.set("genre", state.genre);
   if (state.range) q.set("years", spanOf(state.range).join("-"));
   if (state.share) q.set("share", state.share);
+  if (state.part) q.set("in", state.part);
   const text = q.toString(), hash = `${placeAddress(state.place)}${text ? `?${text}` : ""}`;
   if (location.hash !== hash && (text || location.hash || state.place !== "all")) history.replaceState(history.state, "", hash);
 }
 const familyIn = (id) => (id && askedAs(`family:${id}`)[0] === "family" ? `family:${id}` : "");
 function readAddress(query) {
   const y = /^(\d{4})-(\d{4})$/.exec(query.get("years") || ""), s = sky.stars, known = (kind, v) => (!v || (s && !s[kind].includes(v)) ? "" : v);
-  return { share: query.get("share") || "", q: query.get("q") || "", platform: familyIn(query.get("family")) || known("platforms", query.get("platform")), genre: known("genres", query.get("genre")),
+  return { share: query.get("share") || "", part: partIn(query), q: query.get("q") || "", platform: familyIn(query.get("family")) || known("platforms", query.get("platform")), genre: known("genres", query.get("genre")),
     range: y && +y[1] <= +y[2] ? [dayOfYear(+y[1]), dayOfYear(+y[2] + 1)] : null };
 }
 
@@ -61,7 +64,7 @@ function aboutOf(i) {
 }
 function rowOf(i) {
   const a = el("a", { class: "ks-row", href: hrefOf(i), "data-i": String(i) }, coverOf(i), el("span", { class: "ks-t" }, el("span", { class: "name", text: nameAt(i) }), el("small", { text: aboutOf(i) })),
-    sky.stars && i >= 0 ? figureIn(state.place, i) : null);
+    markOf(refOf(i).join("/").replace(/^u\//, ""), state.place === "mine", state.part), sky.stars && i >= 0 ? figureIn(state.place, i) : null);
   return el("li", {}, a);
 }
 // The rows from the `start`-th on, a heading where a group begins (a search has none: it goes by the name).
@@ -92,7 +95,7 @@ async function drawRows(again) {
   else if (again || old.length !== list.length || old.some((i, k) => i !== list[k])) { rows.replaceChildren(...itemsOf(list, 0)); if (!again) panelBox.querySelector(".ks-list").scrollTop = 0; }
   moreRows.hidden = near.length <= rowsAsked;
   $("ks-none").hidden = near.length > 0;
-  $("ks-none").textContent = t(state.place === "mine" && !state.among.length && !state.loose.length ? "x_mine_empty" : "x_empty_hint");
+  $("ks-none").textContent = t(state.place === "mine" && !library().length ? "x_mine_empty" : "x_empty_hint");
   const facets = new URLSearchParams(state.genre ? [["genres", state.genre]] : []).toString(), all = $("ks-all");
   const paged = PLATFORMS.includes(state.platform);      // a family, or a shop with no page of its own, is this list
   all.hidden = !paged && !(words && state.place !== "all");
@@ -106,34 +109,25 @@ moreRows.addEventListener("click", async () => {
   await drawRows();
   if (links()[before]) links()[before].focus({ preventScroll: true });
 });
-// The games to come: their calendar. The visitor's stars: the list shared, or the page that sorts them; someone else's:
+// The games to come: their calendar. The visitor's own: their parts, and what can be done with them; someone else's:
 // joined to one's own.
 function drawActs() {
-  const acts = $("ks-acts"), list = favs(), { place, share, among } = state;
-  acts.hidden = place !== "soon" && (place !== "mine" || !(share ? among.length + state.loose.length : list.length));
-  if (place === "soon") acts.replaceChildren(followLink(state.platform));
-  else if (!acts.hidden && share) acts.replaceChildren(listJoiner(share, () => go(placeAddress("mine"))));
-  else if (!acts.hidden) acts.replaceChildren(listSharer(list, {}), starsButton(among) || "", el("a", { href: `#${from || FIRST_VISIT[0]}/favorites`, text: t("x_mine_manage") }));
+  const acts = $("ks-acts"), { place, share, part, games } = state, own = place === "mine" && !share, held = acts.contains(document.activeElement);
+  acts.hidden = place !== "soon" && place !== "mine";
+  acts.replaceChildren(...(place === "soon" ? [followLink(state.platform)] : own ? minesActs({ part, order: inYears(), among: state.among, games }) : share && games.length ? [listJoiner(share, () => go(placeAddress("mine")))] : []));
+  if (own) drawParts($("ks-parts"), part, (to) => go(`${placeAddress("mine")}${to ? `?in=${to}` : ""}`)); else $("ks-parts").hidden = true;
+  drawCopy($("ks-copy"), own);
+  if (held && acts.firstElementChild) acts.firstElementChild.focus({ preventScroll: true });
 }
 
 /* ---- What is asked: the count, the words under it, the three buttons. */
-let counting = 0;
 function sayCount(n) {
-  const title = $("ks-count"), say = (v) => { title.textContent = v ? countIn(state.place, v) : t(state.place === "mine" ? "x_place_mine" : "x_nothing"); };
-  cancelAnimationFrame(counting);
-  if (!started || !MOTION.matches || !atSky || shown === n || !n) { shown = n; say(n); return; }
-  const from = shown, start = performance.now();
-  shown = n;
-  const step = (now) => {
-    const p = Math.min(1, (now - start) / 600);
-    say(p < 1 ? Math.max(2, Math.round(from + (n - from) * (1 - (1 - p) ** 3))) : n);
-    if (p < 1) counting = requestAnimationFrame(step);
-  };
-  counting = requestAnimationFrame(step);
+  const title = $("ks-count");
+  climb(n, started && MOTION.matches && atSky, (v) => { title.textContent = v ? countIn(state.place, v) : t(state.place === "mine" ? "x_place_mine" : "x_nothing"); });
 }
 function sayAsked() {
   const told = LOOKS[lookNow()].asks, words = [state.q.trim() && `“${state.q.trim()}”`, !told && state.platform && choiceName(state.platform), !told && state.genre && labelOf("genres", state.genre)].filter(Boolean);
-  const line = words.length ? [words.join(", ")] : state.share ? [t("x_fav_shared")] : lineIn(state.place);
+  const line = words.length ? [words.join(", ")] : state.share ? [t("x_fav_shared")] : (state.place === "mine" && lineOfMine(state.part)) || lineIn(state.place);
   $("ks-line").replaceChildren(...(line.length > 1 ? line.map((text) => el("span", { text })) : line));
   // The way to the other places keeps the platform and the genre.
   const kept = new URLSearchParams(["platform", "genre"].filter((k) => state[k]).map((k) => (k === "platform" ? askedAs(state[k]) : [k, state[k]]))).toString();
@@ -364,10 +358,9 @@ sayLook();
 
 /* ---- The place's games, before they are asked. */
 let gathering = 0, keptThen = "";
-const keptNow = () => favs().map((f) => f.k).join(" ");
 async function gather() {
   const run = ++gathering;
-  Object.assign(state, { among: null, loose: [] });
+  Object.assign(state, { among: null, loose: [], games: [] });
   if (state.place === "all") return true;
   if (state.place !== "mine") {
     state.among = [];
@@ -375,9 +368,11 @@ async function gather() {
     if (run === gathering) state.among = sky[state.place];
     return run === gathering;
   }
-  const list = state.share ? decodeShare(state.share) : favs().reverse(), at = [], places = new Map(list.map((f, k) => [f.k.replace(/^u\//, ""), k]));
+  keptThen = mineStamp();
+  const list = state.share ? decodeShare(state.share) : await gamesIn(state.part), at = [], places = new Map(list.map((f, k) => [f.k.replace(/^u\//, ""), k]));
   const put = () => { state.among = at.filter((i) => i !== undefined); state.loose = list.filter((f, k) => at[k] === undefined); };
-  keptThen = keptNow();
+  if (run !== gathering) return false;
+  state.games = list;
   put();
   // The best known are on the first page of names; the others light up as their page is read.
   let waiting = true;
@@ -397,7 +392,7 @@ export async function skyView(query, place) {
   const back = started && !atSky, next = { ...readAddress(query), place }, moved = atSky && place !== state.place;
   atSky = true;
   if (back) { panelBox.querySelector(".ks-list").scrollTop = listTop; peek(-1); playNow(); }
-  const same = started && (place !== "mine" || keptThen === keptNow()) && ["place", "share", "q", "platform", "genre"].every((k) => next[k] === state[k]) && String(next.range && spanOf(next.range)) === String(state.range && spanOf(state.range));
+  const same = started && (place !== "mine" || keptThen === mineStamp()) && ["place", "share", "part", "q", "platform", "genre"].every((k) => next[k] === state[k]) && String(next.range && spanOf(next.range)) === String(state.range && spanOf(state.range));
   if (same) return;
   Object.assign(state, next);
   box.value = state.q;
@@ -429,11 +424,16 @@ export async function skyView(query, place) {
   drawing++;
   found = choose(state);
   rowsAsked = firstRows();
-  shown = countNow();
+  climbedTo(countNow());
   await ask({ tell: false }).then(() => drawRows(true));
   if (state.q) { state.q = ""; searchNow(); }
   (window.requestIdleCallback || setTimeout)(() => { openLook(); readPlaces().catch(() => {}); }, { timeout: 400 });
 }
+// The visitor's games changed while they are looked at: a game brought in, a copy saved.
+document.addEventListener(LIB_CHANGED, async () => {
+  if (!atSky || !started || state.place !== "mine" || state.share) return;
+  if (await gather().catch(() => false)) ask({ tell: false });
+});
 export function leaveSky() {
   if (!atSky) return;
   listTop = panelBox.querySelector(".ks-list").scrollTop;

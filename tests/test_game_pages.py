@@ -79,6 +79,10 @@ class GamePages(unittest.TestCase):
         self.assertEqual(self.read("x/ids/gog.json"), {"schema": 1, "store": "gog", "games": {"amber_lantern": "Q900001"}})
         self.assertEqual(self.read("x/ids/epic.json")["games"], {"frost-harbor": "Q900004"})     # not the game Atlas has not
 
+    def test_the_ids_a_list_brings_find_the_game_of_all_platforms(self):
+        self.assertEqual(self.read("x/ids/steam.json"), {"schema": 1, "store": "steam", "games": {"900010": "Q900001"}})    # the others are known by their own id
+        self.assertEqual(self.read("x/ids/switch.json")["games"]["0100a1b2c3d4e000"], "Q900001")
+
     def test_the_calendars(self):
         steam = self.text("calendar/steam.ics")
         self.assertIn("SUMMARY:Frost Harbor\\, <Deluxe>\r\n", Path(self.out, "calendar/steam.ics").read_bytes().decode())
