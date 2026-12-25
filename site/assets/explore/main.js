@@ -5,7 +5,7 @@ import { sorted } from "./browse.js";
 import { ROOT, fold, realDay, shard } from "./core.js";
 import "./favorites.js";
 import { countFavs, decodeShare, encodeShare, favs, listNames } from "./favs.js";
-import { near, within } from "./search.js";
+import { firstNames, near, within } from "./search.js";
 import { show } from "./show.js";
 import { icsOf } from "./ics.js";
 import { askedOf, linkHash, parseLink } from "./storelink.js";
@@ -15,7 +15,7 @@ import "./router.js";
 import "./tiles.js";
 import "./home.js";
 import "./facts.js";
-import "./media.js";
+import { pictures, unpacked } from "./media.js";
 import "./platforms.js";
 import "./sheetnav.js";
 import "./chrome.js";
@@ -27,7 +27,7 @@ import "./play.js";
 import "./controls.js";
 
 // The tests (tests/js) read the pure helpers through this, when they ask for it before the script runs.
-if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { favs, listNames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, switchIds, gamesOn, listFrom, shareLink, near, fold, shard, realDay, figures, whereToPlay, choose, counts, sayingOf, icsOf, parseLink, askedOf, linkHash, setSky: (v) => Object.assign(sky, v) };
+if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { favs, listNames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, switchIds, gamesOn, listFrom, shareLink, near, fold, shard, realDay, figures, whereToPlay, choose, counts, sayingOf, unpacked, firstNames, pictures, icsOf, parseLink, askedOf, linkHash, setSky: (v) => Object.assign(sky, v) };
 window.addEventListener("hashchange", show);
 countFavs();
 show();

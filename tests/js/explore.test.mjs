@@ -86,6 +86,22 @@ test("search: fold, within and near", () => {
   assert.ok(!api.near("portal minecraft", "Portal 2"));
 });
 
+test("search: the names that begin with the words, then those that hold them, a game once", () => {
+  const { api } = load();
+  const names = [["1", "The Amber Lantern"], ["2", "Amber Yard"], ["2", "Amber Yard Gold"], ["3", "Moss"], ["4", "Ambér Two"]];
+  assert.deepEqual(api.firstNames(names, "amber"), [["2", "Amber Yard"], ["4", "Ambér Two"], ["1", "The Amber Lantern"]]);
+  assert.equal(api.firstNames(Array.from({ length: 20 }, (_, i) => [String(i), `Amber ${i}`]), "amber").length, 6);
+});
+
+test("pictures: the names tools/tech.py packs come back as the store's", () => {
+  const { api } = load(), a = "0123456789".repeat(4), b = "abcdef0123456789".repeat(4);
+  const A = Buffer.from(a, "hex").toString("base64url"), B = Buffer.from(b, "hex").toString("base64url");
+  for (const [short, name] of [[`~${A}!`, `ss_${a}.jpg`], [`~${A}+`, `${a}/ss_${a}.jpg`], [`~${A}/header.jpg`, `${a}/header.jpg`], [`~${B}`, b],
+    [`~${B}_product.jpg`, `${b}_product.jpg`], ["header.jpg", "header.jpg"], ["0000000814.jpg", "0000000814.jpg"]]) assert.equal(api.unpacked(short), name);
+  const { shots } = api.pictures([{ p: "steam", id: "900010", tech: { img: { s: [`~${A}!`] } } }]);
+  assert.deepEqual([...shots], [`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/900010/ss_${a}.jpg`]);
+});
+
 test("shard and realDay", () => {
   const { api } = load();
   assert.equal(api.shard("620", 16), api.shard("620", 16));

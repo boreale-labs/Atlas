@@ -4,7 +4,7 @@ import { toast } from "./chrome.js";
 import { PLATFORMS, S, chip, el, get, labelOf, num, results, shard, sheet, t, ymd } from "./core.js";
 import { atlasScore } from "./facts.js";
 import { CMP_MAX, compared, countFavs, favHref, favs, keepCompared, keepFavs, keepLists, listNames, listSharer, picOf } from "./favs.js";
-import { platformSheet } from "./game.js";
+import { readSheet } from "./game.js";
 import { roundBack } from "./sheet.js";
 import { gameHref, miniRing } from "./platforms.js";
 import { favImage } from "./play.js";
@@ -139,9 +139,7 @@ async function sheetOfKey(k) {
     return u ? Object.assign({ qid: ref }, u) : null;
   }
   if (!PLATFORMS.includes(kind)) return null;
-  const lists = await get(`x/${kind}/lists.json`);
-  const g = (await get(`x/${kind}/g/${shard(ref, lists.shards)}.json`))[ref];
-  return g ? platformSheet(kind, ref, g) : null;
+  return readSheet(kind, ref);
 }
 
 // Two or three games side by side: a table, a game a column, the figures as small rings, the highest marked.

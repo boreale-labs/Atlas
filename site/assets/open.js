@@ -9,7 +9,9 @@ async function open(game, replace) {
   try {
     const hash = game && await linkHash(game, read);
     if (!hash) { said.textContent = box.dataset.none; form.elements.q.focus(); return; }
-    const to = box.dataset.explore + hash;
+    // Sent here by a link, a visitor who chose no language on the site gets the browser's, as on the home page.
+    const site = window.boreale, theirs = replace && site && !site.lang && /^en/.test(document.documentElement.lang) && site.browser();
+    const to = (theirs ? `${box.dataset.base}${theirs}/explore/` : box.dataset.explore) + hash;
     if (replace) location.replace(to); else location.href = to;
   } catch (e) { said.textContent = box.dataset.error; }
 }

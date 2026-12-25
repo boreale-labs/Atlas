@@ -256,9 +256,9 @@ def upcoming(titles, today, days=UPCOMING_DAYS, hypes=None):
             date = int(entry.get("releaseDate") or 0)
         except (TypeError, ValueError):
             continue
-        name = (entry.get("name") or "").strip()
+        name = common.clean_name(entry.get("name"))
         if tid and name and first < date <= last and not entry.get("isDemo"):
-            out[tid] = [date, name[:200]] + ([hypes[tid]] if hypes.get(tid) else [])
+            out[tid] = [date, name] + ([hypes[tid]] if hypes.get(tid) else [])
     return dict(sorted(out.items()))
 
 
@@ -300,9 +300,9 @@ def names_of(src):
     for region in ("US", "GB", "JP"):
         for entry in (src(f"titledb/{region}.json").get("games") or {}).values():
             tid = base_id(entry.get("id"))
-            name = (entry.get("name") or "").strip()
+            name = common.clean_name(entry.get("name"))
             if tid and name and tid not in out and entry.get("isDemo") not in (True, "True"):
-                out[tid] = name[:200]
+                out[tid] = name
     return out
 
 

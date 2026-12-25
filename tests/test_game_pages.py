@@ -125,6 +125,7 @@ class Parts(unittest.TestCase):
         self.assertEqual(svg.count('class="h"'), 5)
         self.assertEqual(svg, game_pages.constellation("Q1", rows, "x"))        # the same at each build
         self.assertNotIn("<text", game_pages.constellation("Q1", [], "x"))
+        self.assertLess(len(svg), 1800)         # sixteen thousand pages have one: the faint stars are game.css's
 
     def test_long_lines_are_cut_between_letters(self):
         line = "SUMMARY:" + "星のカンタービレ" * 12

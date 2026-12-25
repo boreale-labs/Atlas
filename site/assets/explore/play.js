@@ -3,6 +3,7 @@ import { leaveBrowse } from "./browse.js";
 import { placeholders } from "./chrome.js";
 import { el, fold, get, labelOf, num, results, shard, sheet, t } from "./core.js";
 import { favHref } from "./favs.js";
+import { readSheet } from "./game.js";
 import { confetti } from "./home.js";
 import { hueOf, proxied } from "./media.js";
 import { pressed, setStatus } from "./router.js";
@@ -79,10 +80,9 @@ async function quizBox(platform, lists, pool) {
   const box = el("div", { class: "quiz" });
   if (!pool.length) return box;
   const answer = pool[shard(`${day}/${platform}`, pool.length)];
-  const part = await get(`x/${platform}/g/${shard(answer[0], lists.shards)}.json`);
-  const g = part[answer[0]] || {};
-  const tr = g.traits || {};
-  const year = g.release ? String(g.release).slice(0, 4) : "";
+  const g = (await readSheet(platform, answer[0], lists)) || { platforms: [{}] };
+  const tr = g.traits || {}, day1 = g.platforms[0].release;
+  const year = day1 ? String(day1).slice(0, 4) : "";
   const clues = [
     (tr.genres || []).length ? `${t("x_clue_genres")}: ${tr.genres.slice(0, 4).map((v) => labelOf("genres", v)).join(", ")}` : null,
     year && year !== "0" ? `${t("x_clue_year")}: ${year}` : null,

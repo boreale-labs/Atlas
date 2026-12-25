@@ -83,6 +83,11 @@ DATE = re.compile(r"^\+?(\d{4})-(\d{2})-(\d{2})T")
 # Wikidata's precisions of a date (a vaguer one, a decade or a century, dates nothing here), and how much of
 # YYYY-MM-DD each one says.
 PRECISIONS = {"9": 4, "10": 7, "11": 10}
+# The languages a game without an English label is named in, first choice first: those of the Latin alphabet, then the
+# one it was most often made in.
+LANGUAGES = ("fr", "de", "es", "it", "pt", "pt-br", "nl", "sv", "da", "nb", "fi", "cs", "hu", "tr", "id", "ja", "zh",
+             "zh-hans", "zh-hant", "ko", "ru", "uk")
+LABELS_ASKED = 250      # games a query of labels asks
 KINDS = ("series", "developers", "publishers", "genres")
 QID = re.compile(r"^Q[0-9]+$")
 
@@ -93,8 +98,39 @@ def qid(value):
     return tail if QID.match(tail) else None
 
 
-def games_of(rows):
-    """{QID: {"name": …, "platforms": [[QID, name]]}} from GAMES' rows."""
+def nameless(rows):
+    """The items of GAMES' rows Wikidata names neither in English nor in its label for every language."""
+    items = {qid(b["tid"]["value"]) for b in rows}
+    return items - {None} - {qid(b["tid"]["value"]) for b in rows if b.get("name") or b.get("nameMul")}
+
+
+def labels_query(items):
+    """Every label, in the LANGUAGES, of the items (QIDs)."""
+    return PREFIXES + f"""SELECT ?tid ?label (LANG(?label) AS ?lang) WHERE {{
+  VALUES ?tid {{ {values(items)} }}
+  ?tid rdfs:label ?label. FILTER(LANG(?label) IN ({", ".join(f'"{x}"' for x in LANGUAGES)}))
+}}"""
+
+
+def read_labels(sources, ask=common.sparql):
+    """labels_query's rows for the games the sources (a list of GAMES' rows each) leave without a name."""
+    left = sorted(set().union(*map(nameless, sources)) if sources else (), key=lambda q: int(q[1:]))
+    return [row for i in range(0, len(left), LABELS_ASKED) for row in ask(labels_query(left[i:i + LABELS_ASKED]))]
+
+
+def labels(src):
+    """{QID: name} of the games Wikidata names in other languages only (sources/wikidata/labels.json): the first of
+    LANGUAGES that has one."""
+    found = {}
+    for b in common.bindings(src("wikidata/labels.json").get("rows") or []):
+        game, lang = qid(b["tid"]["value"]), b["lang"]["value"]
+        if game and lang in LANGUAGES:
+            found.setdefault(game, {})[lang] = b["label"]["value"]
+    return {game: said[min(said, key=LANGUAGES.index)] for game, said in found.items()}
+
+
+def games_of(rows, named=None):
+    """{QID: {"name": …, "platforms": [[QID, name]]}} from GAMES' rows, those without a name there given `named`'s."""
     out = {}
     for b in rows:
         game, platform = qid(b["tid"]["value"]), qid(b["platform"]["value"])
@@ -103,7 +139,7 @@ def games_of(rows):
         g = out.setdefault(game, {"name": "", "platforms": []})
         if not g["name"]:
             # The English label, else the one for every language (Wikidata's "mul").
-            g["name"] = (b.get("name") or b.get("nameMul") or {}).get("value", "")[:200]
+            g["name"] = common.clean_name((b.get("name") or b.get("nameMul") or {}).get("value") or (named or {}).get(game))
         if all(p != platform for p, _ in g["platforms"]):
             g["platforms"].append([platform, b.get("platformName", {}).get("value", "")[:120]])
     return out
@@ -135,7 +171,7 @@ def consolidate(src, out_dir, previous_dir, today):
     report = []
     rows = common.bindings(src("wikidata/retro.json").get("rows") or [])
     known = build.games(rows, ident=qid)
-    games = games_of(rows)
+    games = games_of(rows, labels(src))
     print(f"retro: {len(games)} games", file=sys.stderr)
     by_kind = {kind: common.bindings(src(f"wikidata/retro-{kind}.json").get("rows") or []) for kind in KINDS}
     traits = features.traits(by_kind, qid)
