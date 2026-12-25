@@ -565,7 +565,7 @@ The names come from `tech.py`'s `img`. The explorer (`explore/`) draws:
   - YouTube sees the visitor's address, and that the video plays from atlas.boreale.dev, at that moment. The note under the button says so, and boreale.dev's privacy notice (`privacy_atlas`) has to say it before this is live (maintainer's decision of 2026-11-13). See "Not tried yet".
 - **The audience**, counted by Umami Cloud (<https://cloud.umami.is>):
   - `assets/umami.js` (boreale-site's copy) is its tracker, served with the site. It sends each page seen to `gateway.umami.is`, without cookie, and only from the site's own address (`SITE_URL`'s, not a local copy).
-  - What a visitor made is taken out of the address before it is counted (`atlasSeen()` in `assets/site.js`, Umami's `data-before-send`): the code of a quiz, with its score, and a shared list.
+  - It is told a page's path and our links' UTM tags, never what follows `?` or `#` (`borealeSeen()`, in boreale-site's `umami.js`). `atlasSeen()` (`assets/site.js`), called after it, adds the explorer's screen by its name alone (`#all/stats`, `#switch/game`): never a search, a filter, a game, a quiz's code or a shared list.
   - Its site in Umami (boreale-site's `UMAMI_WEBSITE`) is Boréale's, shared with the other projects' sites. Umami's *Hostname* filter tells them apart.
   - The footer links to boreale.dev's privacy and legal notice, which says what it counts.
 

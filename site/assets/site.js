@@ -4,12 +4,14 @@
 // (chrome.js, boreale.js, lang.js).
 'use strict';
 
-// What the audience's count is told of a page (umami.js calls it before it
-// sends one): its address without what a visitor made, a quiz to send with
-// its score or a list to share, which stays between them.
+// What the audience's count is told of the explorer beyond its address, which
+// boreale-site's filter has cut before the "#" (borealeSeen(), umami.js): the
+// screen shown, `#all/stats` or `#switch/game`, by names of ours alone. Never
+// what follows them: a search, filters, a game, a quiz's code, a shared list.
 window.atlasSeen = function (kind, sent) {
-  const bare = (url) => url && url.replace(/(\/quiz\/)#.*$/, "$1").replace(/([?&])(?:quiz|share)=[^&#]*&?/g, "$1").replace(/[?&]+$/, "");
-  return Object.assign({}, sent, { url: bare(sent.url), referrer: bare(sent.referrer) });
+  const screen = /^#(?:(game)\/|([a-z0-9-]{2,16}\/(?:home|trending|upcoming|favorites|browse|search|game|stats|compare|play|path))(?:[/?]|$))/.exec(location.hash);
+  if (!screen || sent.name || !/\/explore\/(\?|$)/.test(sent.url)) return sent;
+  return Object.assign({}, sent, { url: `${sent.url}#${screen[1] || screen[2]}` });
 };
 
 // The project page's files: one made longer ago than its rhythm allows
