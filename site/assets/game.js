@@ -2,6 +2,7 @@
 // language, the search, the share, copy and calendar buttons.
 import { saveIcs } from "./explore/ics.js";
 import { parseLink } from "./explore/storelink.js";
+import { compareVersions } from "./explore/versions.js";
 import { pageWords } from "./pagewords.js";
 
 // The codes to use the game elsewhere: its address, its card (embed/), its data. Made here, being buttons to copy: written
@@ -23,7 +24,9 @@ function useCodes(url, title, item) {
 
 const root = "../../", { item, name } = document.body.dataset, all = (q) => document.querySelectorAll(q);
 useCodes(document.querySelector('link[rel="canonical"]').href, name, item);
-const { tag, folder, words, date, say } = await pageWords(root);
+// The versions are compared from the game's data (g/<item>.json), in words the page has not in English either.
+const vs = document.querySelector(".vs"), facts = vs && fetch(`../${item}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const { tag, folder, words, date, say } = await pageWords(root, undefined, !!vs);
 if (folder) {
   document.documentElement.lang = tag;
   const nf = new Intl.NumberFormat(tag, { notation: "compact", maximumSignificantDigits: 3 });
@@ -33,6 +36,11 @@ if (folder) {
   for (const a of all("[data-sheet]")) a.setAttribute("href", `${root}${folder}explore/#game/${item}`);
   for (const a of all("[data-home]")) a.setAttribute("href", root + folder);
   for (const a of all("[data-in]")) a.setAttribute("href", root + folder + a.dataset.in);
+}
+const data = await facts;
+if (data && data.schema === 1 && words.x_vs_hint) {
+  const plain = vs.querySelector("ul"), press = data.critics && data.critics.source !== "Metacritic";
+  if (compareVersions(vs, data.platforms, { say, tag, press })) plain.remove();
 }
 // A day that was to come when the page was made may be out by now: the date alone is always right.
 const today = new Date().toISOString().slice(0, 10);

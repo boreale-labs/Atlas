@@ -587,15 +587,17 @@ say) is here too, by its Wikidata item: `links.json` gives its store ids.
 
 The website has an address for each of the some 16,000 best known games, by its
 [Wikidata](https://www.wikidata.org/) item, and the same game as data beside
-it. The addresses do not change; a game that is no longer among them answers
-404. They are made again with the site, at each build of the data. No key, any
-origin, but no guarantee of speed: for many games, read the files above.
+it. An address does not change, and one that was given is kept: a game that
+leaves the best known ones still answers. They are made again with the site, at
+each build of the data. No key, any origin, but no guarantee of speed: for many
+games, read the files above.
 
 | Address | What it is |
 |---|---|
 | `https://atlas.boreale.dev/g/Q279446/` | The game's page |
 | `https://atlas.boreale.dev/g/Q279446.json` | Its data |
 | `https://atlas.boreale.dev/g/schema.json` | The data's JSON Schema |
+| `https://atlas.boreale.dev/g/given.json` | Every address given: `schema` (1), `games` (the items) |
 | `https://atlas.boreale.dev/embed/?Q279446` | A card to frame in a page |
 | `https://atlas.boreale.dev/open/?steam=620` | Opens the game from a store's id |
 | `https://atlas.boreale.dev/calendar/all.ics` | The releases to come, for a calendar application |
@@ -607,6 +609,16 @@ origin, but no guarantee of speed: for many games, read the files above.
   `release`, `renown` and `store`), `ids`, `cover`, `similar` and `terms`. A
   field that is not known is not there. As in the other files, a field that
   changes meaning bumps `schema`: treat a newer one as absent.
+- **A platform** also has what its own store says of its version, to compare
+  one with another: `players` (`score`, `reviews`), `languages` and `voices`
+  (BCP 47), `systems` (`windows`, `mac`, `linux`, `xbox`), `steam_deck`
+  (`verified`, `playable`, `unsupported`), `multiplayer` (`local`: several on
+  one screen, `online`), `most_players` (`local`, `online`), `features`
+  (`cloud`, `crossplay`, `achievements`…) and, on the Microsoft Store,
+  `subscriptions` (`Game Pass`, `EA Play`; an empty list is none). `false` is
+  what the store does not list, a field left out is what Atlas does not know:
+  the two are not the same. Steam, GOG, the Microsoft Store and Nintendo's say
+  the most; of a PlayStation version Atlas has the date alone.
 - **`ids`** are lists, by store: `wikidata`, `steam`, `gog`, `epic`, `xbox`,
   `ps` (the concept), `ps_product`, `switch` (the title id). It is what joins a
   library kept with one store's ids to another's.

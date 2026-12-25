@@ -90,6 +90,7 @@
 .gp-where li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 52px; border-top: 1px solid var(--line); }
 .gp-where li:last-child { border-bottom: 1px solid var(--line); }
 .gp-where span { color: var(--muted); }
+.gp .few { margin-top: 12px; color: var(--muted); font-size: 0.9375rem; }
 .gp-where .shop { grid-column: 3; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .gp-where .shop:hover { text-decoration: underline; }
 .gp-where .shop span { color: inherit; }

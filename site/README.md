@@ -8,7 +8,8 @@
 git submodule update --init               # library/boreale-site, what Boréale's sites share
 git clone --depth 1 -b data https://github.com/boreale-labs/Atlas data   # the data branch
 tools/side-branches.sh data                # and the branches beside it (tools/branches.conf)
-python3 tools/build_site.py build data    # the pages, data/, x/, g/ and calendar/ (some 460 MB)
+python3 tools/given.py given.json         # the games' addresses the live site has given, to keep them
+python3 tools/build_site.py build data given.json   # the pages, data/, x/, g/ and calendar/ (some 370 MB)
 python3 tools/check_site.py build         # links, catalogs, CSP, the explorer's shards, its size (Pages: 1 GB)
 python3 -m http.server -d build           # then http://localhost:8000/
 SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --skip data --skip x --skip g --skip embed   # phones to desktop, with axe (Playwright; site.yml's adds the explorer's views)
@@ -58,7 +59,8 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 
 `tools/game_pages.py` writes what a game has outside the explorer; `docs/data-files.md` ("One game") is the contract for those who read it.
 
-- **`g/<Wikidata item>/`**, one page a game, for the `PAGES` best known and every game of "This week" and "Coming soon". `choose()` picks them and marks their sheets `page: 1`, which is how the explorer knows that a game has one.
+- **`g/<Wikidata item>/`**, one page a game, for the `PAGES` best known, every game of "This week" and "Coming soon", and every game that had one. `choose()` picks them and marks their sheets `page: 1`, which is how the explorer knows that a game has one.
+  - **An address given is kept.** The best known change every week, and an address may be in someone's links. The site publishes the list of those it gave, `g/given.json`; the next build reads it first (`tools/given.py`, called by `site-build.yml`) and keeps their pages. A read that fails stops the build, since one that knew nothing of them would take them away. A game no source has any more has no page, stays in the list for the day it is back, and is a warning of the build. Without the file, as in a build by hand, only the best known have a page.
   - Sixteen thousand of them weigh more than anything else on the site: what is the same on all goes to `game.css` (the faint stars) and `game.js` (the codes to use the game elsewhere).
   - Its sky is the game's own constellation: a star a year it came out, the platforms of that year on it. Three labels at most on a phone.
   - It is written once, in English, and `assets/game.js` puts the visitor's language in it from `g/i18n/<language>.json` (the platforms, the traits, the dates and the figures too): fifteen pages a game would not fit GitHub Pages' 1 GB. Without script it reads in English.
@@ -96,6 +98,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `browse.js`, `controls.js` | The browse view (facets, sort, pages); the layout, platform picker and filters panel |
 | `sheet.js`, `game.js` | A game's sheet: its bar, its head and its order (`renderSheet()`); one sheet a game, and one platform's side of it |
 | `sheetparts.js` | The sheet's sections: figures, where to play, the rows of games, interest, traits, facts, standing, editions, links |
+| `versions.js` | Which version to pick: the stores' facts side by side, and what the visitor marked. Stands alone, for `game.js` too |
 | `bridge.js`, `bridgelist.js` | The game on the visitor's own Bridge: the address and the list it keeps, the link, the section; the page of the Bridge that sends the list |
 | `land.js` | What is drawn when there is no picture, and the sky: the landscape, the cover with the game's name, the releases as stars, the interest curve |
 | `facts.js`, `media.js`, `platforms.js`, `sheetnav.js` | What a sheet says (technical facts, trailer, distribution, score); its pictures and their colour, the screenshots' viewer; its platforms' dates and stores; its pager and back to top |
@@ -271,10 +274,20 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - **The page takes the game's colour** (`--h`, `--c`, read by `tint()` from the wide picture, else the cover, else worked out from the id). The picture is asked at 32 x 18 through wsrv.nl with its CORS header, its pixels averaged with the vivid ones counting most.
   - The name has three sizes (`l`, `xl`) by its length; it is never cut by a hyphen of ours.
 - **The players on the sheet of a console whose store Atlas has no reviews of** (the PlayStation's, the Switch's): Steam's share of good reviews for the same game and IGDB's rating (20 ratings or more) make one figure out of 100, with each source and its count under it. Steam weighs 2 × n / (n + 100) and IGDB n / (n + 30), as in the Atlas score. With one of the two only, that one is shown alone.
-- **The order on a phone**: the figures (critics, players, renown), the screenshots, where to play, the visitor's Bridge, the trailer, the text, the series, the games alike, the studio's, the interest, the traits, the facts, the standing, the editions, the links. `order` in `sheet.css` sets it. From 1000px, two columns: the game on the left, where to play and the facts on the right.
-- **Where to play** (`whereToPlay()`, `smallSky()`): a small sky, a star a platform placed by its date, joined in order. It is drawn only when the releases are more than 60 days apart. Under it, a line a platform: its date, its reviews, Game Pass, Steam Deck, its store. PlayStation 4 and 5 with the same date and score are one line.
+- **The order on a phone**: the figures (critics, players, renown), the screenshots, where to play, the visitor's Bridge, which version to pick, the trailer, the text, the series, the games alike, the studio's, the interest, the traits, the facts, the standing, the editions, the links. `order` in `sheet.css` sets it. From 1000px, two columns: the game on the left, where to play and the facts on the right.
+- **Where to play** (`whereToPlay()`, `smallSky()`): a small sky, a star a platform placed by its date, joined in order. It is drawn only when the releases are more than 60 days apart. Under it, a line a platform: its date, its reviews, Game Pass, Steam Deck, its store. When the versions are compared (below), its reviews, subscriptions and Steam Deck are said there only. PlayStation 4 and 5 with the same date and score are one line.
   - Wikidata gives one first date for every machine when it names none, so a date **before the platform's launch** is left off (`LAUNCH`).
   - The platform's name leads to what it says of the game (`?p=`, below).
+- **Which version to pick** (`explore/versions.js`, `versions.css`, the section `.vs`), on a game two stores at least say something of, on its sheet and on its page (`g/<item>/`, where `game.js` puts it in the place of a plain list in English):
+  - A column a version, a line a thing that tells them apart: the players' reviews, texts and voices in the visitor's language, several on one screen, online, on a handheld, macOS, Linux, in a subscription, cloud saves, cross-platform play, achievements. What they all have is a sentence under the table.
+  - **A line's name is a button**: it marks what matters to the visitor. The versions that have the most of it come first, tinted, with how many they have ("2/3"), and a sentence above says which. Nothing is put forward before something is marked, and a tie is said as one.
+  - The marks hold for every game. They are kept in `localStorage` (`atlas-picks`: `{"schema": 1, "picks": ["texts", …]}`), sent nowhere. A higher `schema` reads as none and is never written over; an unknown field stays.
+  - **Three answers**: ✓, – ("No, or not listed by the store") and ? ("Unknown to Atlas"). A store's silence is a – only on what it lists for its other games (`LISTED`): the Microsoft Store often leaves out achievements and cloud saves, and the Switch's languages are the American shop's, so both are a ?.
+  - A version nothing is known of but its date (PlayStation, Switch 2) is named under the table, not in it. The Microsoft Store's entry speaks for the Xbox consoles. When one version alone is known, "Where to play" says there is nothing to compare it with (`x_vs_few`).
+  - The critics' average is the game's on all its machines, so it is no line, and the notes say so.
+  - The facts are those of `g/<item>.json`: `facts()` in `game_pages.py`, `factsOf()` in `versions.js` for the sheet. Both are held to the cases of `tests/versions.json`.
+  - From four versions on, a phone has each thing's name on a line of its own and the answers under it (`.many`).
+  - Texts `x_vs_*`: machine-translated in the languages other than English and French, not proofread.
 - **The game on one's own Bridge** (`onMyBridge()` in `bridge.js`, the section `.bridge`), on a game the Switch has:
   - Whoever has given no address sees one folded line under "Where to play", nothing else. It opens on what a Bridge is and a field for its address.
   - With an address, a button opens `https://<server>/.well-known/lantern-title?platform=switch&title_id=ID[,ID…]` in a new tab ([Lantern spec](https://github.com/boreale-labs/lantern) § 24.1), and the server's name is said beside it. The visitor signs in there, then asks for the game or adds it to their wishes. An older Bridge answers "not found": the form says to update it.
@@ -359,7 +372,7 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - A game on several platforms has one sheet, `#game/<Wikidata item>`. The address of one of its platforms' (`#switch/game/<id>`, a list's row) goes to it (replaced).
   - No page of a platform alone is reachable: `?alone` is gone.
   - What was only on those pages is on the sheet: the technical sheet (where it runs, Steam Deck, players, features, accessibility, ages, languages and voices of all the platforms together), the Steam figures, where the game stands among its best platform's games, and the traits' counts.
-  - What stays a platform's own is on its line of "Where to play": reviews, release, Game Pass, Steam Deck, store.
+  - What stays a platform's own is on its line of "Where to play": reviews, release, Game Pass, Steam Deck, store; and what its store says of it is compared with the others under "Which version to pick".
   - A game with no link to another platform has the sheet of its platform, as before (`m.unified` empty).
   - The browse lists stay a platform's: a row opens the game's sheet.
 - **A sheet's views** (`explore/` `unified()`, `renderSheet()` `views`): on a game of several platforms, each platform's name under "Where to play" passes from the game as a whole to what that platform says of it (`#game/<item>?p=<platform>`): its own reviews, its trend, its release, its languages and options, its standing among its platform's games. It is the same sheet drawn with that platform's entry alone: no other page. The address is replaced (the way back leaves the sheet in one step) and the scroll kept. It is a link all the same (new tab, sharing).

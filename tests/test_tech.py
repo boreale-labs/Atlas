@@ -49,6 +49,17 @@ class Steam(unittest.TestCase):
         sheet = tech.steam({"categories": {"controller_categoryids": [28, 18]}})
         self.assertEqual(sheet["feat"], ["controller"])
 
+    def test_playing_together(self):
+        def play(*ids):
+            return tech.steam({"categories": {"supported_player_categoryids": list(ids)}}).get("play")
+        self.assertEqual([play(2), play(1, 24), play(38, 39), play(20)], [[0, 0], [1, 0], [1, 1], [0, 1]])
+        self.assertIsNone(play(1, 9))               # together, but it does not say where
+        self.assertIsNone(play())
+        self.assertEqual(tech.gog({"features": ["single"]})["play"], [0, 0])
+        self.assertNotIn("play", tech.gog({"features": ["single", "coop"]}))
+        self.assertEqual(tech.ms({"Properties": {"Attributes": [{"Name": "SharedSplitScreen"}, {"Name": "Capability4k"}]}})["play"], [1, 0])
+        self.assertNotIn("play", tech.ms({"Properties": {"Platforms": ["Windows.Xbox"]}}))
+
     def test_the_deck_is_kept_when_tested(self):
         self.assertNotIn("deck", tech.steam({"platforms": {"steam_deck_compat_category": 0, "windows": True}}))
         self.assertEqual(tech.steam({"platforms": {"steam_deck_compat_category": 1}})["deck"], 1)
@@ -86,7 +97,7 @@ class Stores(unittest.TestCase):
 
     def test_switch(self):
         sheet = tech.switch({"id": "0100AAAAAAAAA000", "languages": ["ja", "en", "zh", "zh", "fr"], "numberOfPlayers": 4, "rating": 10})
-        self.assertEqual(sheet, {"langs": ["ja", "en", "zh-Hans", "zh-Hant", "fr"], "players": {"local": 4}, "age": [["ESRB", "E10+"]]})
+        self.assertEqual(sheet, {"langs": ["ja", "en", "zh-Hans", "zh-Hant", "fr"], "players": {"local": 4}, "play": [1, None], "age": [["ESRB", "E10+"]]})
         self.assertEqual(tech.switch({"numberOfPlayers": 1, "rating": 99, "languages": []}), {})       # one player, an age we do not know
 
     def test_switch_newest_version(self):

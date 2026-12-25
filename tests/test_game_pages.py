@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 import re
@@ -5,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from xml.etree import ElementTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
@@ -86,6 +89,28 @@ class GamePages(unittest.TestCase):
         self.assertIn("UID:Q900004.atlas.boreale.dev", self.text("calendar/all.ics"))
         self.assertTrue(os.path.exists(os.path.join(self.out, "calendar", "switch.ics")))
 
+    def again(self, given=()):
+        """The site built once more, its pages cut to the one best known, `given` having had one."""
+        with mock.patch.object(game_pages, "PAGES", 1):
+            site_data.build(self.data, self.out + "2", lambda *made: game_pages.build(self.out + "2", *made, build_site.ATLAS, landscape.theme(), CATALOGS, folder, given), given)
+        return {x.name for x in Path(self.out + "2", "g").iterdir() if x.is_dir()} - {"i18n"}
+
+    def test_an_address_given_is_kept(self):
+        had = self.read("g/given.json")
+        self.assertEqual((had["schema"], set(had["games"])), (1, {x.name for x in Path(self.out, "g").iterdir() if x.is_dir()} - {"i18n"}))
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            pages = self.again([*had["games"], "Q999999999"])
+        self.assertEqual(pages, set(had["games"]))
+        self.assertIn("::warning::", said.getvalue())       # a game no source has any more: said, and kept for the day it is back
+        again = json.loads(Path(self.out + "2", "g/given.json").read_text(encoding="utf-8"))["games"]
+        self.assertEqual(set(again), {*had["games"], "Q999999999"})
+        self.assertEqual(again, sorted(again, key=lambda q: int(q[1:])))
+        self.assertEqual(game_pages.errors(self.out + "2"), [])
+
+    def test_an_address_left_out_is_an_error(self):
+        put(self.out, "g/given.json", {"schema": 1, "games": ["Q900001"]})
+        self.assertIn("g/given.json: ", "\n".join(game_pages.errors(self.out)))
+
     def test_errors_are_seen(self):
         os.remove(os.path.join(self.out, "g", "Q900004.json"))
         put(self.out, "g/Q900001.json", {**self.read("g/Q900001.json"), "id": "Q5"})
@@ -97,6 +122,38 @@ class GamePages(unittest.TestCase):
         for language, catalog in CATALOGS.items():
             self.assertEqual([k for k in game_pages.TEXTS if not catalog.get(k)], [], language)
         self.assertEqual(self.read("g/i18n/fr.json")["gp_sheet"], CATALOGS["fr"]["gp_sheet"])
+
+
+class Versions(unittest.TestCase):
+    """What the stores say of their versions; tests/js/versions.test.mjs reads the same cases."""
+    CASES = json.loads((Path(__file__).parent / "versions.json").read_text(encoding="utf-8"))
+
+    def page(self, rows):
+        body = {"id": "Q900001", "name": "Amber Lantern", "url": "https://atlas.boreale.dev/g/Q900001/", "generated": "2026-12-25", "ids": {},
+                "platforms": rows, "in_series": [], "similar": [], "terms": ""}
+        return game_pages.page(body, {"platforms": [{"p": p["id"], "id": "1"} for p in rows]}, CATALOGS["en-US"], game_pages.framed(build_site.ATLAS, landscape.theme(), CATALOGS["en-US"]))
+
+    def test_the_facts_are_the_explorers(self):
+        for case in self.CASES:
+            of = {k: case["platform"][k] for k in ("id", "name", "release", "renown")}
+            self.assertEqual({**of, **game_pages.facts(case["entry"])}, case["platform"])
+
+    def test_the_versions_compared(self):
+        self.assertEqual([p["id"] for p in game_pages.compared([c["platform"] for c in self.CASES])], ["steam", "switch", "gog", "xbox"])
+
+    def test_they_are_on_the_page_when_there_are_two(self):
+        steam, gog, _, _, ps5 = (c["platform"] for c in self.CASES)
+        text = self.page([steam, gog, ps5])
+        self.assertIn('<section class="vs"><h2 data-t="x_vs_title">', text)
+        self.assertIn("97% of 48.2K reviews are good, 3 languages, voices in 1, up to 4 on one screen, online play, Steam Deck: verified, Windows, Linux, cloud saves", text)
+        self.assertNotIn("x_vs_few", text)
+
+    def test_one_known_alone_is_said_to_be(self):
+        steam, _, xbox, _, ps5 = (c["platform"] for c in self.CASES)
+        text = self.page([steam, ps5])
+        self.assertIn('data-t="x_vs_few"', text)
+        self.assertNotIn('class="vs"', text)
+        self.assertNotIn("x_vs_few", self.page([xbox, {"id": "xboxone", "name": "Xbox One"}]))      # its store speaks for the console
 
 
 class Parts(unittest.TestCase):

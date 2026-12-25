@@ -1,0 +1,22 @@
+[
+  {
+    "entry": {"p": "steam", "id": "900010", "popular": [90], "reviews": [48210, 96.5], "tech": {"langs": ["en", "fr", "zh-Hans"], "voices": ["en"], "os": ["windows", "linux"], "deck": 3, "play": [1, 1], "players": {"local": 4}, "feat": ["achievements", "cloud"]}},
+    "platform": {"id": "steam", "name": "Steam", "release": "2024-05-14", "renown": 90, "players": {"score": 97, "reviews": 48210}, "languages": ["en", "fr", "zh-Hans"], "voices": ["en"], "systems": ["windows", "linux"], "steam_deck": "verified", "multiplayer": {"local": true, "online": true}, "most_players": {"local": 4}, "features": ["achievements", "cloud"]}
+  },
+  {
+    "entry": {"p": "gog", "id": "900011", "popular": [70], "rating": [1204, 88], "tech": {"langs": ["en"], "os": ["windows", "mac"], "play": [0, 0], "feat": ["cloud"]}},
+    "platform": {"id": "gog", "name": "GOG", "release": "2024-06-01", "renown": 70, "players": {"score": 88, "reviews": 1204}, "languages": ["en"], "systems": ["windows", "mac"], "multiplayer": {"local": false, "online": false}, "features": ["cloud"]}
+  },
+  {
+    "entry": {"p": "xbox", "id": "9ZZZZZZZZZZ1", "popular": [60], "rating": [0, 0], "gamepass": ["console"], "tech": {"os": ["xbox"], "play": [null, 1], "feat": ["crossplay"]}},
+    "platform": {"id": "xbox", "name": "Xbox", "release": "2024-05-20", "renown": 60, "systems": ["xbox"], "multiplayer": {"online": true}, "features": ["crossplay"], "subscriptions": ["Game Pass"]}
+  },
+  {
+    "entry": {"p": "switch", "id": "0100000000010000", "popular": [80], "tech": {"langs": ["en", "ja"], "play": [1, null]}},
+    "platform": {"id": "switch", "name": "Switch", "release": "2025-02-01", "renown": 80, "languages": ["en", "ja"], "multiplayer": {"local": true}}
+  },
+  {
+    "entry": {"p": "ps5", "id": "Q900001", "popular": [75]},
+    "platform": {"id": "ps5", "name": "PlayStation 5", "release": "2024-05-14", "renown": 75}
+  }
+]

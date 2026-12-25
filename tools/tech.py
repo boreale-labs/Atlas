@@ -9,6 +9,7 @@ category numbers, GOG's slugs, Microsoft's capabilities); the sheet has one set.
      "feat": ["achievements", "cloud", "controller", "crossplay", …],
      "access": ["captions", "text_size", …],   # accessibility options the store lists (Steam's categories, STEAM_ACCESS)
      "players": {"local": 4, "online": 8},     # the most players the store says
+     "play": [1, 0],                           # several on one screen, online: 1 the store says so, 0 it does not, null unknown
      "age": [["PEGI", "16"], ["ESRB", "M"]],
      "ver": [393216, 20250625],                # the Switch's newest version the eShop served: [version, day]
      "img": {"h": …, "v": …, "s": […]}}    # horizontal, vertical, screenshots: the store's names
@@ -31,6 +32,8 @@ STEAM_ACCESS = {13: "captions", 64: "text_size", 65: "subtitle_options", 66: "co
                 68: "volume_controls", 69: "stereo_sound", 70: "surround_sound", 71: "narrated_menus", 72: "chat_stt",
                 73: "chat_tts", 74: "no_timed_input", 75: "keyboard_only", 76: "mouse_only", 77: "touch_only",
                 78: "adjustable_difficulty", 79: "save_anytime"}
+# Steam's categories of playing together: on one screen, online, and those that say neither.
+STEAM_LOCAL, STEAM_ONLINE, STEAM_TOGETHER = {24, 37, 39}, {20, 36, 38}, {1, 9, 49}
 GOG_FEATURES = {"achievements": "achievements", "cloud_saves": "cloud", "controller_support": "controller"}
 GOG_OS = {"windows": "windows", "osx": "mac", "linux": "linux"}
 GOG_AGES = {"pegiRating": "PEGI", "esrbRating": "ESRB", "uskRating": "USK", "ceroRating": "CERO"}
@@ -55,6 +58,12 @@ def clean(out: dict) -> dict:
     return {k: v for k, v in out.items() if v}
 
 
+def together(local, online) -> list:
+    """The sheet's `play`: whether several play on one screen and online, as 1, 0 or None (unknown); [] when nothing is known."""
+    found = [None if x is None else int(bool(x)) for x in (local, online)]
+    return [] if found == [None, None] else found
+
+
 def steam(item: dict) -> dict:
     """A Steam game's sheet, from the item collect.steam_item kept."""
     platforms = item.get("platforms") or {}
@@ -70,12 +79,15 @@ def steam(item: dict) -> dict:
     found = {STEAM_FEATURES[c] for c in every if c in STEAM_FEATURES}
     if "controller" in found:
         found.discard("controller_partial")
+    here, afar = every & STEAM_LOCAL, every & STEAM_ONLINE
+    said = every and (here or afar or not every & STEAM_TOGETHER)       # "Multi-player" alone says not where
     assets = item.get("assets") or {}
     deck = platforms.get("steam_deck_compat_category")
     return clean({
         "os": [name for key, name in (("windows", "windows"), ("mac", "mac"), ("steamos_linux", "linux")) if platforms.get(key)],
         "deck": deck if deck in (1, 2, 3) else 0, "langs": langs, "voices": voices, "feat": ordered(found),
         "access": [name for number, name in STEAM_ACCESS.items() if number in every],
+        "play": together(here, afar) if said else [],
         "img": clean({"h": assets.get("header"), "s": item.get("screenshots")})})
 
 
@@ -84,9 +96,10 @@ def gog(product: dict) -> dict:
     found = {GOG_FEATURES[f] for f in product.get("features") or [] if f in GOG_FEATURES}
     age = [[GOG_AGES[n], str(a)] for n, a in product.get("ratings") or [] if n in GOG_AGES]
     pictures = product.get("pictures") or {}
+    said = product.get("features") or []        # "multi" and "coop" say not where: only that there is none is known
     return clean({
         "os": [GOG_OS[o] for o in product.get("operatingSystems") or [] if o in GOG_OS],
-        "feat": ordered(found), "age": age,
+        "feat": ordered(found), "age": age, "play": together(False, False) if said and not {"multi", "coop"} & set(said) else [],
         "img": clean({"h": pictures.get("cover"), "v": pictures.get("poster"), "s": pictures.get("screenshots")})})
 
 
@@ -118,7 +131,8 @@ def ms(product: dict) -> dict:
     platforms = props.get("Platforms") or []
     return clean({
         "os": [o for o, p in (("windows", "Windows.Desktop"), ("xbox", "Windows.Xbox")) if p in platforms],
-        "feat": ordered(found), "players": players, "age": age, "img": pictures})
+        "feat": ordered(found), "players": players, "age": age, "img": pictures,
+        "play": together(attributes.keys() & set(MS_LOCAL), attributes.keys() & set(MS_ONLINE)) if attributes else []})
 
 
 # A store names a picture after its hash, in hexadecimal: 40 or 64 letters, twenty times on a sheet.
@@ -177,6 +191,7 @@ def switch(entry: dict) -> dict:
     count = entry.get("numberOfPlayers")
     letters = SWITCH_AGES.get(entry.get("rating"))
     return clean({"langs": langs, "players": {"local": count} if isinstance(count, int) and count > 1 else {},
+                  "play": together(True, None) if isinstance(count, int) and count > 1 else [],      # (its 1 is also "not filled in")
                   "age": [["ESRB", letters]] if letters else []})
 
 
