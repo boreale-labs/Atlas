@@ -68,7 +68,7 @@ jobs:
     permissions:
       contents: read
       pages: read   # asked by the reusable workflow (the site's address)
-    uses: boreale-labs/boreale-site/.github/workflows/site.yml@5e130d2bac37aa35d904266cf2f1dff0b0261728 # main after #75
+    uses: boreale-labs/boreale-site/.github/workflows/site.yml@8bceab9db45106e8ece2b16e6498fecfaadce2e4 # main after #76
     with:
       ref: ${{ inputs.ref }}
       # The data branch, and the sources' files from their own branch (the sheets read them);
