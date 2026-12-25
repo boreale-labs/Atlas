@@ -3,6 +3,8 @@
 - a name is only a name: no markup, no entity, no character no one sees (common.clean_name());
 - a list, the browse view and the sky show games: each with its name, none a demo nor a soundtrack on the platforms of
   today's stores (alike.is_game());
+- what stands beside a game (its editions, its bundles, its remakes) has a clean name, once each, real days and an address
+  that opens;
 - a day is a day of the calendar, and no platform lists as just out a game from before it;
 - a game has one entry a platform on its sheet, and its pictures' names read back (tech.unpacked()).
 
@@ -38,6 +40,36 @@ def day_error(day) -> bool:
 
 def _said(where: str, found: list) -> list:
     return [f"{where}: {len(found)}, such as {', '.join(map(str, found[:SHOWN]))}"] if found else []
+
+
+def shelf_errors(where: str, shelves: dict, there) -> list:
+    """What is wrong in the shelves (tools/shelf.py) of the sheets, {game: shelf}; `there(link)`: whether a link opens."""
+    unclean, twice, days, lost = [], [], [], []
+    for game, shelf in shelves.items():
+        for key, rows in shelf.items():
+            names = [r["name"] for r in rows]
+            twice += [f"{game} {n!r}" for n in sorted(set(names)) if names.count(n) > 1 and key in ("editions", "bundles")]
+            for r in rows:
+                shops = r.get("on") or []
+                said = [r["name"], *([r["label"]] if "label" in r else []), *(a for o in shops for a in o.get("adds") or ())]
+                unclean += [f"{game} {n!r}" for n in said if not n or common.clean_name(n, None) != n]
+                days += [f"{game} {o['release']}" for o in shops if o.get("release") and day_error(int((o["release"].replace("-", "") + "0000")[:8]))]
+                lost += [f"{game} {x.get('platform', '')}/{x['id']}" for x in (r, *shops) if x.get("id") and not there(x)]
+    return (_said(f"{where}: beside a game, names that hold more than a name", unclean) + _said(f"{where}: twice beside a game", twice)
+            + _said(f"{where}: beside a game, days that are none", days) + _said(f"{where}: beside a game, links to no sheet", lost))
+
+
+def shelves_errors(site) -> list:
+    """shelf_errors() of every sheet of the site."""
+    sheets = {f.parent.name: {} for f in site.glob("x/*/lists.json")}
+    for p, mine in sheets.items():
+        for f in (site / "x" / p / "g").glob("*.json"):
+            mine.update({g: s.get("shelf") for g, s in _json(f).items()})
+    whole = {i: s.get("shelf") for f in (site / "x" / "u").glob("[0-9]*.json") for i, s in _json(f).items()}
+
+    def there(x) -> bool:
+        return x["id"] in (sheets.get(x["platform"], ()) if x.get("platform") else whole)
+    return [e for where, mine in (("x/u", whole), *((f"x/{p}", m) for p, m in sorted(sheets.items()))) for e in shelf_errors(where, {g: s for g, s in mine.items() if s}, there)]
 
 
 def platform_errors(folder) -> tuple:
@@ -89,4 +121,5 @@ def check(site) -> tuple:
             found, count = platform_errors(lists.parent)
             errors += found
             nameless += count
+    errors += shelves_errors(site)
     return errors, [f"{nameless} sheets without a name, past {NAMELESS}: a platform's names are missing"] if nameless > NAMELESS else []

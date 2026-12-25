@@ -620,6 +620,15 @@ games, read the files above.
   what the store does not list, a field left out is what Atlas does not know:
   the two are not the same. Steam, GOG, the Microsoft Store and Nintendo's say
   the most; of a PlayStation version Atlas has the date alone.
+- **What stands beside the game**: `editions`, each with its whole `name`, its
+  own (`label`: "Deluxe Edition"), `main` when it is this very entry, `id` when
+  it has a Wikidata item, and `on`, what each store that sells it says:
+  `platform`, `id`, `release`, `players`, `store`, and `adds`, the things it
+  has besides the game (an empty list: the store says there are none; no
+  `adds`: not known). `bundles` are the products of several games it is in
+  (`name`, `platform`, `id`, `games`: how many), `contains` the games of a
+  bundle, `remake_of` the games it was made anew from and `remakes` the
+  games made anew from it (`name`, `id` or `platform` and `id`, `year`).
 - **`ids`** are lists, by store: `wikidata`, `steam`, `gog`, `epic`, `xbox`,
   `ps` (the concept), `ps_product`, `switch` (the title id). It is what joins a
   library kept with one store's ids to another's.

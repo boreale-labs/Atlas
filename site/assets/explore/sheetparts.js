@@ -1,5 +1,5 @@
 // The sections of a sheet, each a function that gives its element, or null when the game has nothing to say there.
-import { BROWSABLE, LANG, MAKERS_KINDS, PLATFORMS, S, STORES, STORE_NAMES, chip, el, get, labelOf, num, realDay, storePage, t, ymd } from "./core.js";
+import { BROWSABLE, LANG, MAKERS_KINDS, PLATFORMS, S, STORES, STORE_NAMES, chip, countGames, el, get, labelOf, num, realDay, storePage, t, ymd } from "./core.js";
 import { atlasScore, distribution, languageName, ownLanguage, recipe, techRows } from "./facts.js";
 import { namedCover, readCurve, smallSky } from "./land.js";
 import { drawHomebrew, homebrewRows } from "./homebrew.js";
@@ -7,6 +7,7 @@ import { cover, tileOrigins } from "./media.js";
 import { dayOn, gameHref, joinedPlay, storeName, storeOnly } from "./platforms.js";
 import { fmt1 } from "./stats.js";
 import { trend } from "./tiles.js";
+import { editionHref, showEditions } from "./editions.js";
 import { compareVersions, factsOf, versionsOf } from "./versions.js";
 
 export const part = (cls, title, ...content) => {
@@ -242,10 +243,27 @@ export function standing(es, multi) {
     atlas ? recipe(atlas) : null, items, chart);
 }
 
+// Its editions, what each has besides the game (editions.js), and on a bundle's sheet the games in it.
 export function editions(m, es) {
-  const line = (kind, ref, name, small) => el("li", {}, el("a", { href: gameHref(kind, ref) }, el("span", { text: name || ref }), small ? el("small", { text: small }) : null));
-  const items = [...es.filter((e) => e.edition_of).map((e) => line(e.p, e.edition_of[0], e.edition_of[1], t("x_edition_of"))), ...(m.editions || []).map(([kind, ref, name]) => line(kind, ref, name))];
-  return part("editions", t("x_editions"), items.length ? el("ul", { class: "g-lines" }, ...items) : null);
+  const box = el("section", { class: "g-sec vs eds" }), one = es.length === 1 ? `${es[0].p}/${es[0].id}` : "";
+  return showEditions(box, (m.shelf || {}).editions, { say: t, tag: LANG, stores: (p) => storeName(p), link: (x) => x, here: one }) ? box : null;
+}
+export function inside(m) {
+  const all = (m.shelf || {}).contains || [], there = all.filter((g) => g.id), gone = all.filter((g) => !g.id).map((g) => g.name);
+  const row = coverRow("inside", t("x_ed_inside"), there.map((g) => ({ kind: g.platform || "u", ref: g.id, name: g.name, pic: g.pic })));
+  const rest = gone.length ? el("p", { class: "dim", text: gone.join(" · ") }) : null;
+  if (row && rest) row.append(rest);
+  return row || (rest ? part("wide inside", t("x_ed_inside"), rest) : null);
+}
+// The games and the products it goes with: the game this is an edition of, the bundles it is in, what it was made anew from.
+export function kin(m, es) {
+  const { bundles = [], remake_of: from = [], remakes = [] } = m.shelf || {};
+  const line = (href, name, small) => el("li", {}, el("a", { href }, el("span", { text: name }), small ? el("small", { text: small }) : null));
+  const lines = (title, rows) => (rows.length ? [part("kin", t(title), el("ul", { class: "g-lines" }, ...rows))] : []);
+  const game = (g) => line(editionHref(g), g.name, g.year ? String(g.year) : "");
+  return [...lines("x_edition_of", es.filter((e) => e.edition_of).map((e) => line(gameHref(e.p, e.edition_of[0]), e.edition_of[1] || e.edition_of[0]))),
+    ...lines("x_ed_bundles", bundles.map((b) => line(editionHref(b), b.name, `${b.games ? `${countGames(b.games)} · ` : ""}${storeName(b.platform)}`))),
+    ...lines("x_ed_remake_of", from.map(game)), ...lines("x_ed_remakes", remakes.map(game))];
 }
 
 export function outside(m, es) {
