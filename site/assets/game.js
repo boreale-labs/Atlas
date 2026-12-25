@@ -3,6 +3,7 @@
 import { drawHomebrew, homebrewRows } from "./explore/homebrew.js";
 import { saveIcs } from "./explore/ics.js";
 import { parseLink } from "./explore/storelink.js";
+import { showEditions } from "./explore/editions.js";
 import { compareVersions } from "./explore/versions.js";
 import { pageWords } from "./pagewords.js";
 
@@ -23,11 +24,12 @@ function useCodes(url, title, item) {
   }));
 }
 
+const STORES = { steam: "Steam", gog: "GOG", xbox: "Xbox" };
 const root = "../../", { item, name } = document.body.dataset, all = (q) => document.querySelectorAll(q);
 useCodes(document.querySelector('link[rel="canonical"]').href, name, item);
 // The versions are compared from the game's data (g/<item>.json), in words the page has not in English either.
-const vs = document.querySelector(".vs"), facts = vs && fetch(`../${item}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-const { tag, folder, words, date, say } = await pageWords(root, undefined, !!vs);
+const vs = document.querySelector(".vs:not(.eds)"), eds = document.querySelector(".eds"), facts = (vs || eds) && fetch(`../${item}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const { tag, folder, words, date, say } = await pageWords(root, undefined, !!(vs || eds));
 if (folder) {
   document.documentElement.lang = tag;
   const nf = new Intl.NumberFormat(tag, { notation: "compact", maximumSignificantDigits: 3 });
@@ -35,6 +37,7 @@ if (folder) {
   for (const e of all("[data-hint]")) { e.placeholder = say("find_hint"); e.setAttribute("aria-label", say("find_hint")); }
   for (const e of all("[data-store]")) e.setAttribute("aria-label", say("x_open_store", { store: e.dataset.store }));
   for (const a of all("[data-sheet]")) a.setAttribute("href", `${root}${folder}explore/#game/${item}`);
+  for (const a of all("[data-at]")) a.setAttribute("href", `${root}${folder}explore/${a.dataset.at}`);
   for (const a of all("[data-home]")) a.setAttribute("href", root + folder);
   for (const a of all("[data-in]")) a.setAttribute("href", root + folder + a.dataset.in);
 }
@@ -42,7 +45,12 @@ if (folder) {
 const hb = folder && document.querySelector("[data-hb]");
 if (hb) fetch("../homebrew.json").then((r) => (r.ok ? r.json() : null)).then((doc) => drawHomebrew(hb, homebrewRows(doc, hb.dataset.hb.split(" ").map((x) => x.split(":")), tag, folder), say), () => {});
 const data = await facts;
-if (data && data.schema === 1 && words.x_vs_hint) {
+if (eds && data && data.schema === 1 && data.editions && words.x_ed_hint) {
+  eds.replaceChildren();
+  const known = new Map(data.platforms.map((p) => [p.id, p.name]));
+  showEditions(eds, data.editions, { say, tag, stores: (p) => STORES[p] || known.get(p) || p, link: (at) => `${root}${folder}explore/${at}` });
+}
+if (vs && data && data.schema === 1 && words.x_vs_hint) {
   const plain = vs.querySelector("ul"), press = data.critics && data.critics.source !== "Metacritic";
   if (compareVersions(vs, data.platforms, { say, tag, press })) plain.remove();
 }

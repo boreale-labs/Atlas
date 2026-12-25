@@ -64,6 +64,7 @@ export const el = (tag, attrs, ...children) => {
 };
 const nf = new Intl.NumberFormat(LANG);
 export const num = (n) => nf.format(n);
+export const countGames = (n) => (n === 1 ? t("x_count_one") : t("x_count", { n: num(n) }));
 // Stores park a game without a date far in the future (9998-12-31, 9999-12-31): that is no date.
 export const realDay = (n) => (n && n < 90000000 ? n : 0);
 export const ymd = (n) => {

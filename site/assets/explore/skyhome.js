@@ -4,13 +4,13 @@
 // and which place of the sky: #all/home, #all/trending, #all/upcoming, #all/favorites (skyplaces.js), the last one with
 // `share=<code>` for a list someone else made.
 // The list and the search work on their own; the scene is asked once the list is drawn (`LOOKS`, skylooks.js).
-import { $, PLATFORMS, el, fold, icon, iconOf, labelOf, num, t, ymd } from "./core.js";
+import { $, PLATFORMS, countGames, el, fold, icon, iconOf, labelOf, num, t, ymd } from "./core.js";
 import { followLink, starsButton } from "./calendar.js";
 import { decodeShare, favHref, favs, listJoiner, listSharer, picOf } from "./favs.js";
 import { namedCover } from "./land.js";
 import { cover, tileOrigins } from "./media.js";
 import { askedAs, choiceName, gameHref, membersOf, namedOn, storeName } from "./platforms.js";
-import { NO_DAY, choose, counts, dayOfYear, findRefs, namesFor, pageCount, readNames, readPlaces, readStars, sky, spanOf, yearOfDay } from "./skydata.js";
+import { NO_DAY, besideText, choose, counts, dayOfYear, findRefs, namesFor, pageCount, readNames, readPlaces, readStars, sky, spanOf, yearOfDay } from "./skydata.js";
 import { LOOKS, allIn, keepLook, lineIn, lookNow } from "./skylooks.js";
 import { familyRows, openPick, pickBox } from "./skypick.js";
 import { countIn, figureIn, groupIn, lookOf, noteIn, titleIn } from "./skyplaces.js";
@@ -57,7 +57,7 @@ function aboutOf(i) {
   const { named, more } = namedOn(s.sets.platforms[s.platformsOf[i]].map((k) => s.platforms[k]), state.platform), d = s.day[i];
   const date = new Date(d * 864e5), when = d === NO_DAY ? "" : d > sky.today && !s.precision[i]
     ? ymd(date.getUTCFullYear() * 10000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate()) : String(yearOfDay(d));
-  return [when, named.join(", ") + (more ? ` + ${num(more)}` : "")].filter(Boolean).join(" · ");
+  return [when, besideText(sky.beside[i], state.q, sky.folded[i]), named.join(", ") + (more ? ` + ${num(more)}` : "")].filter(Boolean).join(" · ");
 }
 function rowOf(i) {
   const a = el("a", { class: "ks-row", href: hrefOf(i), "data-i": String(i) }, coverOf(i), el("span", { class: "ks-t" }, el("span", { class: "name", text: nameAt(i) }), el("small", { text: aboutOf(i) })),
@@ -246,7 +246,7 @@ function travelled() {
   rowsAsked = firstRows();
   const n = inYears().length;
   sayCount(countNow());
-  $("ks-live").textContent = `${t("x_count", { n: num(n) })}${state.range ? `, ${yearsText(state.range)}` : ""}`;
+  $("ks-live").textContent = `${countGames(n)}${state.range ? `, ${yearsText(state.range)}` : ""}`;
   drawRows();
 }
 // A game's card beside its star; at the foot of the sky for a finger, which presses it to open the game.

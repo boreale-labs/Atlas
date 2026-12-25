@@ -47,6 +47,16 @@ class Quality(unittest.TestCase):
         for said in ("without a name in the list popular", "no game, in the browse view: 1, such as 900020", "twice in the list popular: 1, such as 900030"):
             self.assertIn(said, found)
 
+    def test_what_stands_beside_a_game(self):
+        def beside(**shelf):
+            return "\n".join(self.errors([["900010", "Amber Lantern", 70]], {"900010": {"name": "Amber Lantern", "shelf": shelf}, "900011": {"name": "Amber Lantern Gold"}})[0])
+        gold = {"name": "Amber Lantern Gold", "label": "Gold", "on": [{"platform": "steam", "id": "900011", "release": "2020-03", "adds": ["Artbook"]}]}
+        self.assertEqual(beside(editions=[gold], contains=[{"name": "A game with no sheet"}]), "")
+        found = beside(editions=[gold, {**gold, "on": [{"platform": "steam", "id": "900012", "release": "2020-02-31", "adds": ["Art <b>book"]}]}], remakes=[{"name": "Moss", "id": "Q900009"}])
+        for said in ("more than a name: 1, such as 900010 'Art <b>book'", "twice beside a game: 1", "days that are none: 1, such as 900010 2020-02-31",
+                     "links to no sheet: 2, such as 900010 steam/900012, 900010 /Q900009"):
+            self.assertIn(said, found)
+
     def test_days(self):
         self.assertFalse(any(map(quality.day_error, (None, 0, 20200229, 20200000, 20201200))))
         self.assertTrue(all(map(quality.day_error, (20210229, 99991231, 20201300, "2020-01-01"))))
