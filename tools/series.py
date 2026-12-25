@@ -57,6 +57,11 @@ class One:
         return collections.Counter(c for g in self.games.values() for c in frozenset().union(*(e.companies for e in g)))
 
 
+def said(name: str) -> str:
+    """A series' name without the words that only file it at Wikidata: "Moss video games", "list of Moss video games"."""
+    return re.sub(r"^list of | video games?$", "", name.strip()) or name.strip()
+
+
 def gather(games, raw: dict, outside_of: dict, given=()) -> list:
     """The series, the best known first. `raw`: {platform: {id: [[a series' id, its name]]}}, as the sources wrote them."""
     found, names = collections.defaultdict(dict), collections.defaultdict(collections.Counter)
@@ -69,7 +74,7 @@ def gather(games, raw: dict, outside_of: dict, given=()) -> list:
             for key, name in (row[:2] for row in raw.get(p, {}).get(gid) or ()):
                 if name and not str(key).startswith("igdb:franchise:"):
                     found[key][lead.ref] = group
-                    names[key][name.strip()] += 1
+                    names[key][said(name)] += 1
     by_name = collections.defaultdict(list)
     for key in found:
         name = min(names[key], key=lambda n: (-names[key][n], n))

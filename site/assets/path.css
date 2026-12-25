@@ -10,7 +10,7 @@
 .pa-pick .g-cov { border-radius: 8px; }
 .pa-pick input { grid-column: 2; width: 100%; min-width: 0; min-height: 34px; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: 600 1.0625rem var(--body); text-overflow: ellipsis; -webkit-appearance: none; appearance: none; }
 .pa-pick:focus-within { z-index: 6; }
-.pa-ends .pa-pick input:focus-visible { outline: 0; box-shadow: none; }
+.pa-pick input:focus-visible { outline: 0; box-shadow: none; }
 .pa-pick input::-webkit-search-cancel-button { display: none; }
 .pa-pick ul { position: absolute; z-index: 5; inset: calc(100% + 8px) 0 auto; max-height: min(440px, 60vh); margin: 0; padding: 6px; overflow-y: auto; border: 1px solid var(--edge); border-radius: 18px; background: var(--menu); box-shadow: var(--shot-shadow); list-style: none; }
 .pa-pick ul[hidden] { display: none; }

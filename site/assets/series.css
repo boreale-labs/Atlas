@@ -26,6 +26,7 @@
 .se-next[hidden] { display: none; }
 .se-next .se-pic { width: clamp(112px, 30vw, 150px); border-radius: 16px; box-shadow: var(--card-shadow), 0 0 0 1px var(--edge); }
 .se-next .se-plate { font-size: 0.875rem; }
+.gp .se-pic { text-decoration: none; }
 .se-next > div { min-width: 0; }
 .gp .se-next h2 { margin-bottom: 8px; color: var(--muted); font: 600 1rem/1.3 var(--body); letter-spacing: 0; }
 .se-name { font: 600 clamp(1.25rem, 1rem + 1.4vw, 1.75rem)/1.2 var(--display); letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }

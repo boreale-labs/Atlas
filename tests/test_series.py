@@ -104,6 +104,9 @@ class Series(unittest.TestCase):
             self.world.add(gid, f"Moss {gid}", f"200{gid}", [("igdb:franchise:5", "Moss")])
         self.assertEqual(self.world.build(self.out)[1], {})
 
+    def test_the_words_that_only_file_a_series_are_left_out(self):
+        self.assertEqual([series.said(n) for n in ("Moss video game", "list of Moss video games", "Angry Video Game Moss", "Moss Series")], ["Moss", "Moss", "Angry Video Game Moss", "Moss Series"])
+
     def test_a_sheet_says_its_series(self):
         self.three()
         self.world.build(self.out)
