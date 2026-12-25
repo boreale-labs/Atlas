@@ -50,7 +50,8 @@ TAGS = "https://api.steampowered.com/IStoreService/GetTagList/v1/?language=engli
 MOST_PLAYED = "https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/"
 BATCH = 200            # apps a GetItems request (300 is too long an address)
 RETRY_WAIT = 60        # seconds before the refused GetItems requests are asked again
-PAUSE = 0.3            # seconds between two
+PAUSE = 0.3            # seconds between two, more at each round of refused ones
+ROUNDS = 5             # times a request is made at most: the first, then the refused ones again, ever slower
 GAME = 0               # GetItems' type of a game (not a DLC, a tool, a video…)
 TAGS_KEPT = 10         # a game's first tags, by weight
 GAMES_KEPT = 40000     # the best known games in games.json (all 120,000 would be some 50 MB)
@@ -97,15 +98,17 @@ def request(apps, country="US"):
 
 
 def read_items(apps, fetch, country="US", sleep=time.sleep, refused=None):
-    """{app id: GetItems' item} of the apps it knows. A request that fails
-    is asked once more after the others (the store refuses a burst for a
-    minute or so), then left out: its apps are added to `refused`, for the
-    caller to know them from the ones the store does not have."""
+    """{app id: GetItems' item} of the apps it knows. The requests that
+    fail are asked again after the others, slower at each round (the store
+    refuses what comes too fast), up to ROUNDS and while a round gets an
+    answer; what is still refused is left out: its apps are added to
+    `refused`, for the caller to know them from the ones the store does not
+    have."""
     apps = sorted(apps, key=int)
     out, failed = {}, []
-    for again in (False, True):
+    for again in range(ROUNDS):
         starts = failed if again else range(0, len(apps), BATCH)
-        if again and failed:
+        if again:
             sleep(RETRY_WAIT)
         failed = []
         for i in starts:
@@ -113,13 +116,14 @@ def read_items(apps, fetch, country="US", sleep=time.sleep, refused=None):
                 body = fetch(request(apps[i:i + BATCH], country))
             except (urllib.error.URLError, OSError, ValueError) as e:
                 failed.append(i)
-                print(f"steam: GetItems {i}{' again' if again else ''}: {e}", file=sys.stderr)
+                print(f"steam: GetItems {i}{f' again ({again})' if again else ''}: {e}", file=sys.stderr)
+                sleep(PAUSE * 2 ** again)
                 continue
             for item in ((body or {}).get("response") or {}).get("store_items") or []:
                 if item.get("success") == 1 and item.get("appid"):
                     out[str(item["appid"])] = item
-            sleep(PAUSE)
-        if not failed:
+            sleep(PAUSE * 2 ** again)
+        if not failed or (again and len(failed) == len(starts)):    # (a store that is down is not waited for)
             break
     if refused is not None:
         refused.extend(app for i in failed for app in apps[i:i + BATCH])

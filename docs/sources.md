@@ -58,7 +58,7 @@ a daily run never ask at the same time):
 | Host | Between two requests | Why |
 |---|---|---|
 | `query.wikidata.org`, `qlever.dev` | 5 s, and as long as the last answer took | Wikidata's query service allows about a minute of compute for each minute, one query at a time: a 20-second query is followed by 20 seconds of quiet |
-| `api.steampowered.com` | 0.4 s | the store API refuses a burst; the terms allow 100 000 calls a day, a run asks some 200 |
+| `api.steampowered.com` | 0.4 s | the store API refuses a burst: what it refused is asked again up to four times, ever slower; the terms allow 100 000 calls a day, a run asks some 200 |
 | `store.steampowered.com` | 1.5 s | no limit published for its pages' data, a burst is refused: some 180 games the first time, then a quarter of them a week |
 | `steamspy.com` | 1.05 s | a request a second |
 | `catalog.gog.com`, `displaycatalog.mp.microsoft.com`, `catalog.gamepass.com`, `api.nlib.cc` | 0.2 to 0.25 s | no limit published: a few a second, a few at a time |
