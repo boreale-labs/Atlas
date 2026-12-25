@@ -1,5 +1,6 @@
 // A game's sheet: the bar, the head (the game, large), then its sections (sheetparts.js).
 import { onMyBridge } from "./bridge.js";
+import { placeHref } from "./asked.js";
 import { lastBrowse } from "./browse.js";
 import { openPalette } from "./chrome.js";
 import { LANG, PLATFORMS, S, el, icon, labelOf, realDay, sheet, t, ymd } from "./core.js";
@@ -154,4 +155,4 @@ sheet.addEventListener("click", (e) => {
   setFlying(pic);
 });
 
-export const backTo = (platform) => (lastBrowse.startsWith(`#${platform}/browse`) ? lastBrowse : `#${platform}/popular`);
+export const backTo = (platform) => (lastBrowse.startsWith(`#${platform}/browse`) ? lastBrowse : placeHref("all", { platform }));

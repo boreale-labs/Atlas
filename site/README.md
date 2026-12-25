@@ -101,9 +101,14 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `router.js` | `route()`, `go()`, `setStatus()`, the empty state |
 | `show.js` | `show()` and `render()` (which view the address asks for), the saved views |
 | `tiles.js` | A game as a row, a tile or a card; trend, critics, score, bars; the lean toward the pointer |
-| `skyhome.js` | The first page of all the platforms: the search, the filters, the list, the address, and the scene over it |
-| `skylooks.js` | The looks of the first page (`LOOKS`): which scene stands over the list, the one chosen, its words; what is asked, as a sentence (`sayingOf()`) |
-| `skypick.js` | The dialog the first page's lists open in; the platforms by family (`familyRows()`) |
+| `asked.js` | What is asked (platform, genre, length, years, words) as an address says it, one way for every screen |
+| `stage.js` | The scene at the head of every screen: the look chosen, over the whole first page or as a band; the screen in front says what it lights (`onStage()`) |
+| `filterbar.js` | The search and the filters, the same on every screen: the screen in front gives a source (`useBar()`), a filter changes that screen |
+| `band.js` | The head of the other screens: the scene, the places, the search and the filters as a band, with a title. A new screen is a line in `SCREENS` |
+| `starrow.js` | A game of the sky as the lists show it: its address, its cover, the line under its name |
+| `skyhome.js` | The first page: what is asked of the games, the list that follows, the address |
+| `skylooks.js` | The looks (`LOOKS`): which scene stands over the screens, the one chosen, its words; what is asked, as a sentence (`sayingOf()`) |
+| `skypick.js` | The dialog the filters' lists open in; the platforms by family (`familyRows()`) |
 | `skydata.js` | The sky's data: the stars, the names, `choose()` and `counts()`, of a platform or of a family (`family:<id>`), each game once |
 | `length.js` | How long a game takes: the lengths, a time in the visitor's words, the drawing with the summits. Stands alone, for `game.js` and `series.js` too |
 | `skylength.js` | The lengths on the first page: the filter's choices, the time of a row, "Short games for tonight", what is left to finish |
@@ -112,9 +117,9 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `peaks.js` | The scene "mountains", loaded on demand: a platform a mountain |
 | `words.js` | The scene "a sentence", loaded on demand: the filters said in words, the answers on the shore |
 | `sky.js`, `skygl.js`, `skymarks.js` | The scene "sky", loaded on demand: the stars, the aurora, the names; its two WebGL drawings; the trails, the constellation and the glints over them |
-| `home.js` | Lists, a platform's first page (hero, confetti, roulette), the rows under both, `homeView()` |
-| `search.js` | `near()`, `find()`, `findAll()`, the suggestions and the search box's keys |
-| `browse.js`, `controls.js` | The browse view (facets, sort, pages); the layout, platform picker and filters panel |
+| `home.js` | The rows under the first page's scene, for all the platforms or the one asked; the confetti, the roulette |
+| `search.js` | `near()`, `find()`, `findAll()`, the two searches by name, the arrows in a list |
+| `browse.js`, `controls.js` | A platform's games with all the filters (facets, sort, pages); the filters as a phone's panel, the "More" menu |
 | `sheet.js`, `game.js` | A game's sheet: its bar, its head and its order (`renderSheet()`); one sheet a game, and one platform's side of it |
 | `sheetparts.js` | The sheet's sections: figures, where to play, the rows of games, interest, traits, facts, standing, editions, links |
 | `versions.js` | Which version to pick: the stores' facts side by side, and what the visitor marked. Stands alone, for `game.js` too |
@@ -142,11 +147,12 @@ Tests: `tests/js/explore.test.mjs` runs the pure helpers (jsdom does not run mod
 
 `assets/explore/` (`show.js`, `router.js`) decides what is shown from the address:
 
-- The lists: `#<platform>/popular`, `trending`, `upcoming`.
-- The search.
+- The first page and its places, for all the platforms or the one asked: `#all/home`, `#all/trending`, `#all/upcoming`, `#all/favorites`, with what is asked after them ("The sky", below). `#<platform>` and `#<platform>/trending` are read as `#all/home?platform=<platform>`, `#all/trending?platform=<platform>`, and written so.
+- The search by name: `#<platform>/search/<words>`, or `#all/search/<words>` for every platform.
 - The way from one game to another: `#all/path?from=<game>&to=<game>`, a game being its Wikidata item or `<platform>/<id>`.
 - A game's sheet: `#<platform>/game/<id>`, or `#game/<Wikidata item>` for a game on several platforms.
-- **Browse**: `#<platform>/browse?genres=…&tags=…&sort=critics`.
+- **Browse**: `#<platform>/browse?genres=…&tags=…&length=…&years=<from>-<to>&sort=critics`. The genre, the length and the years are said as on the first page (`asked.js`), so that what is asked goes from one to the other.
+- The figures and the games to play: `#<platform>/stats`, `#<platform>/play`.
 
 Browse works like this:
 
@@ -156,12 +162,23 @@ Browse works like this:
 - The sorts other than the best known cover what is loaded, until "Load every game".
 - The facets' values are Wikidata's and the stores' words, not translated.
 
+### One head for every screen
+
+The first page, Browse, the search, Stats, Play, the path between two games, the favourites and the comparison have the same head: the scene of the look chosen, the four places, the search, the filters, and what the screen shows lit in the scene. On the first page the scene takes the whole height; on the others it is a band (`x-band` on `body`, `screens.css`) with the screen's title in the place of the count. A game's sheet has its own head.
+
+- **A screen** gives three things: its line in `SCREENS` (`band.js`: a title, the filters it has, whether the sentence says what is asked), its view in `show.js`, and its count (`sayBand()`) once its list is drawn. The scene, the search, the filters, the bar at the foot of a phone and the looks come with it.
+- **A filter** changes the screen it is on: another platform in Stats stays in Stats. What a screen cannot ask leads to the one that can: a genre in the search opens the first page with it. A family, or a shop with no folder, does the same.
+- **From the first page to all the filters**: a platform asked, the "Filters" button opens Browse with what is asked already.
+- **The scene in a band** has no names nor years on it (`quiet()`), does not travel, and is read last, once the list is there; never when the visitor saves data. The sentence is there whole: its words are the filters.
+- **On a phone** the band is its title over 40 px of scene, so that a game is on the first screen (the smoke test holds it, for the three looks).
+- **A list's game** is one line everywhere (`.ks-row`, `sky.css`): cover, name, what is known, figure; in two columns where there is room. The button beside the sort turns it into a wall of covers (`.ks-wall`; `atlas-cards` in the browser).
+
 ### The sky
 
 The first page of all the platforms (`#all/home`, or no address) opens on a sky where every star is a game: further right the newer, higher the better known, an aurora over the years many came out. The page is built with `x-sky` on `body` and its count in the heading, so it stands before any script.
 
-- **The panel** (`skyhome.js`) is what finds a game, and needs no scene: the search, the platform, the genre, the years, and the list, best known first. The list is drawn from the first names page; the stars' file brings the filters; the scene is asked last. On a phone the scene is a strip of 40 % of the height at most, so that the first games are on the first screen (the smoke test holds it).
-- **The address** keeps what is asked: `#all/home?q=<words>&platform=<id>&genre=<key>&years=<from>-<to>`; `family=<id>` in place of `platform` asks all of a family's platforms, and `platform` also takes the shops that have no folder (`epic`, `msstore`, `eaplay`). A sheet opened from the list or a star has the list in its pager, and the way back finds it as it was.
+- **The panel** (`skyhome.js`, `filterbar.js`) is what finds a game, and needs no scene: the search, the platform, the genre, the length, the years, and the list, best known first. The list is drawn from the first names page; the stars' file brings the filters; the scene is asked last. On a phone the scene is a strip of 40 % of the height at most, so that the first games are on the first screen (the smoke test holds it).
+- **The address** keeps what is asked: `#all/home?q=<words>&platform=<id>&genre=<key>&length=<key>&years=<from>-<to>`; `family=<id>` in place of `platform` asks all of a family's platforms, and `platform` also takes the shops that have no folder (`epic`, `msstore`, `eaplay`). A sheet opened from the list or a star has the list in its pager, and the way back finds it as it was.
 - **The search** reads the 13 names pages at the first letter (some 1.4 MB gzipped, kept); the best known answer at once. A search with no match tries the names a letter or two away (`near()`).
 - **Moving about**: drag or a sideways wheel to travel, pinch or Ctrl+wheel to zoom, a press on the shore to go nearer; the arrows, `+`, `-` and `0` when the sky has the focus. The wheel alone scrolls the page. The years' button does the same without any gesture. On a phone a touched star shows its card, which opens the game.
 - **The places** (`PLACES` in `router.js`; `skyplaces.js`): four parts of the same page, in a row of tabs over the count, and in the bottom bar of a phone. Going from one to the other keeps the platform and the genre, and moves the sky without loading it again.
@@ -169,6 +186,7 @@ The first page of all the platforms (`#all/home`, or no address) opens on a sky 
   - `#all/trending`, **This week**: a trail under each game that rises, longer the more it is read. The list has the first of each series, then the others of those series.
   - `#all/upcoming`, **Coming soon**: the sky from today to a year ahead, the most awaited with a glint; the list by month, each game with the days left. Many games dated the same day (a quarter's last) are spread over the weeks before it in the drawing only.
   - `#all/favorites`, **My games**: the visitor's library (see "My games" below), up to 60 of them joined in order of release. `?in=<part>` shows a part of it: `fav`, `playing`, `owned`, `wanted`, `finished`, or `server`, the list the visitor's Bridge sent. A game the sky does not have is in the list. `?share=<code>` shows a list someone shared, with a button that adds it to one's own.
+  - With a platform, "This week" and "Coming soon" are that platform's own (`x/on/<choice>.json`, `tools/sky.py`): what rises there may be far from the most risen of all, and a game out elsewhere for years is still to come there. `places.json` says how many each has (`on`), for the list of the platforms.
   - A search in a place looks among its games, and offers the same words in the whole sky.
 - **What it costs**: a frame is drawn only while something moves; the aurora drifts some 15 times a second and stops with the pause button, off the screen, in a hidden tab, with reduced motion, and on a device that cannot keep up (which also gets fewer pixels, until the sky is opened again). Left alone for 20 seconds (`REST` in `sky.js`) it slows down and stands still; a finger, a scroll or a key starts it again. A game's drawn landscape rests after half a minute as well. Without WebGL the 2 500 best known are drawn as dots.
 - **Its budget** (`tests/js/pace.mjs`, in `test.yml`'s `smoke` job, Chromium slowed six times and WebKit): what the first screen loads, what the scene keeps in memory, the script's work in a frame, the longest wait while loading, and no drawing at all when the sky is left alone, scrolled away or under a game's sheet. A change that goes over it fails the check; raise a figure only on purpose. Another scene is held to the same.
@@ -181,7 +199,7 @@ The first page of all the platforms (`#all/home`, or no address) opens on a sky 
   - The platform's best known games, and those of a search or of a place, are lights on the slopes, the better known the higher up.
   - One canvas, no WebGL. On a wide screen the mist is two elements moved by CSS, which wait while anything else moves and rest after `REST` as the aurora does; a phone has none, nor the mountains' image in the lake.
 - **The sentence** (`words.js`): "I'm looking for a role-playing game from the 1990s on Steam." The underlined words are the filters: each opens the list its button opened, and the buttons are gone.
-  - It is written for each language, never put together from words. `x_say_<place>` is the whole sentence (all, week, soon, mine, shared) with `{genre}`, `{years}` and `{platform}` in that language's order. What goes there is a phrase of its own: `x_say_g_<genre>` has the article and the case (German "einen Shooter", Russian "ролевую игру", Korean "RPG를"), `x_say_on…` the platform, `x_say_in…` the years. `[ ]` holds what is underlined.
+  - It is written for each language, never put together from words. `x_say_<place>` is the whole sentence (all, week, soon, mine, shared) with `{genre}`, `{years}`, `{platform}` and `{length}` in that language's order. What goes there is a phrase of its own: `x_say_g_<genre>` has the article and the case (German "einen Shooter", Russian "ролевую игру", Korean "RPG를"), `x_say_on…` the platform, `x_say_in…` the years, `x_say_len_<key>` the length, which brings its own comma or space and is nothing when none is asked. `[ ]` holds what is underlined.
   - **A new genre** needs its `x_say_g_<key>` in the 15 catalogs beside its name; `explore.test.mjs` fails without it.
   - The words are as large as they can be over the games of the shore, or in a phone's strip.
   - On a wide screen the best known answers stand on the shore; they are the list's first ones, so a screen reader and the keyboard skip them. A phone has the list right below instead.
@@ -192,47 +210,38 @@ The first page of all the platforms (`#all/home`, or no address) opens on a sky 
 
 ### First page
 
-Under the sky are the platforms, then three doors: Browse, Stats and Play. On each platform's own first page:
+Under the sky are the platforms, then three doors: Browse, Stats and Play. With a platform asked, its own rows are there, and the doors lead to its screens:
 
-- An address without a view (`#steam`) opens rows of cards that scroll sideways: seen recently, trending, coming soon, the best known. Each row has "See all n" toward its list. `#platform/popular` and the others are as before.
+- Rows of covers that scroll sideways: seen recently, trending, coming soon, the best known. Each has "See all n" toward its list.
 - Coming soon is grouped by month, each game with how far away it is (`Intl.RelativeTimeFormat`).
 - **More rows and close names** (`explore/` `homeView()`, `near()`, `favoritesView()`; `tools/site_data.py` `by_release()`):
   - "Just out": `lists.json` `recent`, the games out in the last 60 days, the page showing the last 14.
   - "My games, coming soon": the favorites and the wanted games found in the coming-soon list.
   - "On this day", asked after the page is up: `x/<platform>/days.json`, the 4 best known games released that day of the year before this year (Steam 69 kB, 28 kB gzipped).
   - A search with no match offers the names a slip away: every word within 1 or 2 letters of a word of the name (`x_near`).
-- **Seen recently, help** (`explore/` `noteRecent()`, `suggest()`, the `?` dialog):
-  - The last 12 sheets opened are kept in this browser (`atlas-recent`) and offered under the search box when it is focused and empty (`x_recent`).
+- **Seen recently, help** (`explore/` `noteRecent()`, the `?` dialog):
+  - The last 12 sheets opened are kept in this browser (`atlas-recent`), a row of the first page (`x_recent`).
   - `?` opens a dialog of the keys (`x_help_*`).
   - The screenshots' places shimmer until the pictures come.
   - From a list to a sheet, the picture pressed flies into the sheet's (View Transitions, `view-transition-name: game-pic`, only where the browser has them and motion is not reduced).
 - **Since your last visit** (`atlas-visit`): per platform, the trending and just-out ids of the last day seen. The row holds those that are new since, so it is empty on a first visit.
-- **A first page that stands out** (`explore/` `hero()`, `confetti()`, `roulette()`; `explorer.css`, "The big picture of the first page"):
-  - A platform's first page opens on a large picture of the five trending games (the best known where fewer than three trend), one at a time. Each has its name, figures and a button to its sheet (`.stage`). The picture is Steam's wide library art, else the store header or cover. It is asked at the stage's width and never enlarged: a picture that comes back narrower than 70 % of that is shown at its own size over a blurred copy of itself (`.small`). It turns every 6.5 s unless the pointer or keyboard is on it, never with reduced motion.
-  - The page behind it takes a blurred tint of that picture (`--amb`).
-  - In a ranking in cards, the first card is drawn large and the first three ask a sharper picture (`data-o` on the tile's image keeps its origin).
-  - Cards zoom their picture on hover. Cards and rows come in as they scroll (CSS scroll-driven animation, where the browser has it).
+- **Surprises** (`explore/` `confetti()`, `roulette()`):
   - A favorite out today gets a line above the rows and a burst of paper, once a day (`atlas-confetti`).
   - "A random game" draws like a wheel: names go by, slower and slower, then the sheet opens (straight there with reduced motion).
-- **Where the explorer opens** (`explore/` `FIRST_VISIT`, `homeView()`; `explorer.css` `.platiles`; `site_data.py` `all_lists()`):
-  - An empty address opens the first page of **all the platforms** (`#all/home`, the sky), always, whatever was visited before. `x/all/lists.json` is written by the build when there are two platforms or more, and flagged `_all` in the page. It holds the popular, trending, coming-soon and just-out lists of every platform in one. A game on several platforms appears once, on the better ranked platform's row, today's big platforms winning a tie. A row has its platform in front, and `explore/` puts it on the row as `row.p`.
+- **Where the explorer opens** (`explore/` `FIRST_VISIT`, `homeRows()`; `site_data.py` `all_lists()`):
+  - An empty address opens the first page of **all the platforms** (`#all/home`), always, whatever was visited before. `x/all/lists.json` is written by the build when there are two platforms or more: the popular, trending, coming-soon and just-out lists of every platform in one. A game on several platforms appears once, on the better ranked platform's row, today's big platforms winning a tie. A row has its platform in front, and `explore/` puts it on the row as `row.p`.
   - No platform is kept in the browser any more: `atlas-platform` was, and is removed on the first visit after this change. That line of `explore/` goes after 2026-12-31.
-  - The picker's first choice is "All platforms".
-  - The other views (Browse, Stats, Play…) need a platform. From `#all/…` they show the one last looked at (`lastReal`, else the first of `FIRST_VISIT` the data has: Steam, Switch, PS5, Xbox, GOG). Stats and Play are pages of their own, without the explorer's tabs (`x-own` on `body`), linked from the header and the footer. A search from there covers all the platforms.
+  - The other views (Browse, Stats, Play…) need a platform. From `#all/…` they show the one last looked at (`lastReal`, else the first of `FIRST_VISIT` the data has: Steam, Switch, PS5, Xbox, GOG).
   - `check_site.py` checks that every row of `x/all/lists.json` has a platform with a folder and is there once.
-  - A platform's first page has a row of tiles of the other platforms under its picture (today's big ones first, then by size, from `x/stats.json`; `x_home_platforms`), each to its own first page.
 
 ### Lists and rows
 
-- **Rows, filters, keys** (`explore/` `row()`, `drawActive()`; `explorer.css`):
-  - A list's row has a small picture (`tile(…, thumb)`: Steam's header, else the drawn cover), its name and its figures side by side from 760px.
-  - The values picked in Browse are chips above the list. Each is a link to the view without it (text `x_remove_filter`).
+- **Rows, filters, keys** (`explore/` `row()`, `drawActive()`; `sky.css`, `screens.css`):
+  - The values picked in Browse are chips above the list, except those the buttons of the head already say. Each is a link to the view without it (text `x_remove_filter`).
   - A value the data does not know says "No game found" rather than waiting for pages.
-  - `/` goes to the search box and Escape empties it.
-  - On a phone (under 700px), the platforms and the lists are one row each, scrolled sideways, the pressed one brought into view.
+  - `/` goes to the search and Escape empties it.
 - **Cards** (`explore/` `tile()`, `card()`; `explorer.css`):
   - A sheet's alike games and editions are cards with a picture.
-  - A button at the end of the views (`#x-layout`, kept in the browser under `atlas-cards`) turns the lists, the browse view and the search into cards too.
   - A tile's picture is Steam's `header.jpg` by the app id (through `wsrv.nl`) for Steam games. The other platforms' rows end with the name of one (`site_data.py` `picture()`): `s<app>` Steam's header of the same game, by `links.json` or the game's own Steam app; `i<id>` IGDB's cover, its top kept; and in the three lists only `g<name>` GOG's own cover, whose names would make a page of the browse index half again as heavy. The sheets' alike games carry the short ones too. Else a cover drawn by the page.
   - **No sheet is fetched for a tile.** A shard of sheets is some 160 kB and a page of 50 games would touch dozens.
   - Measured on the 2026-11-07 data: the browse pages 12 % heavier for the Switch, Xbox and PlayStation 4, GOG's `lists.json` 16 to 41 kB. 161 of the Switch's 200 best known games have a picture, 175 of Xbox's, all of GOG's.
@@ -257,36 +266,29 @@ Under the sky are the platforms, then three doors: Browse, Stats and Play. On ea
 
 ### Search
 
-- **Comfort** (`explore/` `placeholders()`, `suggest()`):
-  - The search shows up to six **suggestions** under the box: names beginning like the text, then names containing it. Arrows and Enter pick; Escape closes (`role="combobox"`).
+- **Comfort** (`explore/` `placeholders()`):
+  - The field is the first page's. There it narrows the list at each letter; on another screen its words open the search of the platform looked at, and one search is one step of the way back.
   - In a list, the arrows move from one game to the next (up and down by line, left and right too in cards). Up from the first goes back to the search.
   - A list being read shows grey **placeholders** after 150 ms.
   - A search or a Browse that finds nothing shows a box with the next step: clear filters, search every platform, browse with filters.
-- **Search over every platform** (`explore/`): the "All platforms" button next to the search box (`#all/search/<words>`; shown on a platform only, since the picker already says it on the page of all the platforms; the choice is kept for the visit in `sessionStorage` `atlas-scope`) asks every platform's names list (`x/<platform>/names.json`, about 5 MB for the 45, only when asked). It lists the best known matches first, 200 at most, each with its platform. A game on several platforms appears once for each.
+- **Search over every platform** (`#all/search/<words>`, "All platforms" in the platforms' list) asks every platform's names list (`x/<platform>/names.json`, about 5 MB for the 45, only when asked). It lists the best known matches first, 200 at most, each with its platform. A game on several platforms appears once for each.
 - The search, on a platform and in the sky, finds an edition by its name and opens its game (`names.json` rows point at the game). The game's name stays first; the line under it says the edition it was found by, else how many it has (`besideOf()`, `besideText()`), and of a bundle how many games. When no name has the words as typed, those that have them all apart are listed ("moss gold", `worded()`).
 - **Ctrl+K** (`explore/` `openPalette()`): opens a box to jump to a view, a platform or a game: of the platform being looked at (`names.json`), or of all of them from their page, each game once with its year (the sky's names, `x/sky/<page>.json`, a page at a time until there are enough). 6 at most, the best known first. Arrows and Enter; Escape closes.
 
 ### Controls and lists
 
-- **The controls** (`site/explore.html`, `explore/` `buildFacets()`, `browseUi()`, the picker's and the filters' panel code; `explorer.css`, "The explorer's controls"; `build_site.py` `platform_picker()`):
-  - One line holds the **platform picker**: a button with the platform's name and colour. Its panel groups them by family (`FAMILIES` in `tools/platforms.py`: PC, Nintendo, PlayStation, Xbox, Sega…), each with its game count (`tally()` in `tools/sky.py`: the games of the first page, once each) and a box to find one. A family's name leads to all its games (`#all/home?family=<id>`); on a phone its platforms open under its chevron. Epic Games, the Microsoft Store on the PC and EA Play's games of the PC (`SHOPS`) have no folder: they lead to the first page, filtered.
-  - A store whose list is not whole (`PARTIAL` in `tools/platforms.py`: Ubisoft Connect, Battle.net) says so: under its name in the first page's dialog (`x_partial_short`) and at the head of its own first page (`x_partial`).
-  - The same line holds the **search**. `/` focuses it. "All platforms" is the scope, pressed while the search covers every platform, pressed again to go back; it is not there on the page of all the platforms. The featured game (`.stage`) is at most 320px tall, so the first rail shows under it on a desktop.
-  - The lists are **tabs** under them (Favorites with its count).
-  - In Browse, the **filters stand in a column** beside the games, sticky from 900px. A facet is a folded section (the first, Genres, is open) with the count of what is picked, its first 6 values, and a "See all n" with a box to find one when it has more than 8.
+- **The filters** (`explore/` `filterbar.js`, `buildFacets()`, `browseUi()`; `screens.css`):
+  - The head's buttons (platform, genre, length, years) open a list each in a dialog, a phone's from the bottom. The platforms are by family (`FAMILIES` in `tools/platforms.py`: PC, Nintendo, PlayStation, Xbox, Sega…), each with its game count and a box to find one. A family's name leads to all its games (`#all/home?family=<id>`), its platforms open under its chevron; in Stats and Play only the platforms with a folder are there. Epic Games, the Microsoft Store on the PC and EA Play's games of the PC (`SHOPS`) have no folder: they lead to the first page, filtered.
+  - A store whose list is not whole (`PARTIAL` in `tools/platforms.py`: Ubisoft Connect, Battle.net) says so: under its name in that dialog (`x_partial_short`) and at the head of its own first page (`x_partial`).
+  - In Browse, the other **filters stand in a column** beside the games, sticky from 900px. A facet is a folded section (the first, Genres, is open) with the count of what is picked, its first 6 values, and a "See all n" with a box to find one when it has more than 8.
   - Under 900px the column is a panel rising from the bottom, opened by a "Filters · n" button and closed by its X, the scrim, Escape or "Show n games".
   - Above the games: the count, the values picked as chips (with "Clear filters"), the sort, the cards or rows toggle, and a menu (random game, save this view, load every game).
   - What the counts cover is small print under the list. How much was read is no longer shown.
   - The filters' counts already follow the other filters ticked, and values that would give nothing are greyed.
   - Under 900px, once the controls are scrolled away, a thin bar (`#x-mini`) keeps the platform, the search and the filters at hand. The first two take the page back to the top.
-  - The platform last visited is kept in this browser (`atlas-platform`) and opens an empty address. (See "Where the explorer opens": this is removed.)
-  - Texts `x_suggestions`, `x_empty_*`, `x_plat_*`, `x_show_n`, `x_more_options`, `x_see_all`, `x_see_less`: machine-translated, not proofread. `x_machine` and `x_machine_pick` are gone with the select they labelled.
-  - The class names carry no clash with the sheet's: `.topline`, `.side`, `.note` are the sheet's, the controls' are `xc-*`.
+  - Texts `x_empty_*`, `x_plat_*`, `x_show_n`, `x_more_options`, `x_see_all`, `x_see_less`, `x_say_len_*`: machine-translated, not proofread.
 - **Saved views** (`explore/`): "Save this view" names the browse view's filters and sort and keeps them in this browser (`localStorage` key `atlas-views`, 50 at most, a link each with a remove button). Nothing is sent anywhere, and without storage the button keeps nothing.
-- **The podium**: in a list that ranks (best known, trending, Browse sorted by renown, Atlas score, trend or critics; not by name or year, nor Coming soon, nor a search), `explore/` `show()` puts `.podium` on the list. `explorer.css` gives the first three a trophy in gold, silver and bronze (in the rank's place on a row, on the picture's corner on a card) and a tinted outline. No icon is added to the page: the trophy is a mask in the stylesheet. The podium comes in with a short rise, not when motion is reduced.
-- **A phone's list**: a row's picture is its backdrop, blurred under a shade that darkens toward the rank and the name, and the figures fit on one line (under 700px). The picture's column goes to the text.
-- **The cards of a list** are all one size (`.results.cards`): one picture ratio, the name on two lines whose room is kept, the figures on two rows pinned to the bottom (renown and trend, then critics and year), each in its own place whatever the game lacks.
-- **A row's figures** say what they are: the renown bar, the trend as an arrow, the critics' average as a badge coloured by its value.
+- **A row's figures** say what they are: under the name the year, the critics' average and the trend, in words; at the end the figure the list is sorted by.
 
 ### Sheets
 
@@ -433,7 +435,6 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
 
 - **A phone's chrome** (`explorer.css`, "The explorer on a phone"; `explore/` `toTopBtn`): under 700px the page header is one slim row on the explorer's pages. The lede under the title goes, and so does the page's nav: the bar at the foot is the explorer's, the logo leads home and the footer lists the pages. The nav of the other pages keeps its sideways scroll, with a fade at the edge where more is hidden.
 - A round arrow (`.totop`, text `x_to_top`, machine-translated, not proofread, in the 15 languages) appears above the bottom bar once a screen has been scrolled, and goes back to the top (not animated with reduced motion). It is hidden from 700px.
-- **On the comparison, the page's heading folds** to its eyebrow and a short title (`x-on-sheet` on `body`), its tabs hidden: the round arrow (`roundBack()`) goes back.
 - **Help and folds**: Browse's facet menus fold under one "Filters" summary that counts the values picked. They are open on a wide screen and folded on a phone at first.
 
 ### My games

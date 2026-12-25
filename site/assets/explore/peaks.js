@@ -42,7 +42,7 @@ function reliefs({ order }) {
 }
 
 export function openScene(stage, host) {
-  const S = sky.stars, ended = new AbortController(), { signal } = ended, phone = () => (W || stage.clientWidth) < 900;
+  const S = sky.stars, ended = new AbortController(), { signal } = ended, phone = () => (W || stage.clientWidth) < 900 || (H || stage.clientHeight) < 400;
   const canvas = el("canvas", { class: "ks-over", "aria-hidden": "true" }), sun = el("div", { class: "ks-dawn", "aria-hidden": "true" });
   const mists = [1, 2].map((k) => el("div", { class: `ks-mist m${k}`, "aria-hidden": "true" }));
   $("ks-scene").replaceChildren(sun, canvas, ...mists);
@@ -137,7 +137,7 @@ export function openScene(stage, host) {
     // The ones asked come in front of the others.
     for (const m of shown) if (mine.includes(m.seed) && m.on && m.len) drawPeak(m, 1, look, 0, grid, m.pick);
     drawWater(look);
-    writer.years({ view, box, X, ink: look.ink, warm: look.warm, light: DAWN.matches });
+    if (!host.quiet()) writer.years({ view, box, X, ink: look.ink, warm: look.warm, light: DAWN.matches });
     drawLights(look);
     drawNames(look);
     sun.style.transform = `translate(${between(X(sky.today), -400, W + 400)}px,${box.shore}px) scale(4)`;
@@ -267,6 +267,7 @@ export function openScene(stage, host) {
 
   /* ---- The names: the mountains', on their summits, then the best known lights'. */
   function drawNames(look) {
+    if (host.quiet()) { tags = []; return; }
     const small = phone(), font = `600 ${small ? 13 : 15}px Figtree, sans-serif`, light = `500 ${small ? 12 : 14}px Figtree, sans-serif`, taken = [], clash = (r) => taken.some((b) => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]);
     const write = (text, x, y, f, ink) => { pen.font = f; pen.strokeText(text, x, y); pen.fillStyle = ink; pen.fillText(text, x, y); };
     pen.textBaseline = "alphabetic"; pen.textAlign = "center"; pen.lineJoin = "round"; pen.lineWidth = 4; pen.strokeStyle = look.halo;

@@ -1,16 +1,14 @@
 // One sheet a game: the game as a whole, and what one platform says of it.
 import { leaveBrowse } from "./browse.js";
-import { syncPlatform } from "./controls.js";
 import { PLATFORMS, get, results, shard, t } from "./core.js";
 import { gameHref } from "./platforms.js";
-import { from, pressed, setFrom, setStatus } from "./router.js";
+import { from, setFrom, setStatus } from "./router.js";
 import { backTo, noSheet, renderSheet } from "./sheet.js";
 
 // The sheet of a game on several platforms, by its Wikidata item.
 export async function unified(qid, query) {
   leaveBrowse();
   results.hidden = true;
-  pressed("x-views", "view", "");
   setStatus(t("x_loading"));
   const meta = await get("x/u/meta.json");
   const part = await get(`x/u/${shard(qid, meta.shards)}.json`);
@@ -20,19 +18,15 @@ export async function unified(qid, query) {
   if (alone) {
     const [platform, ...id] = alone.split("/");
     history.replaceState(history.state, "", gameHref(platform, id.join("/")));
-    if (!from) { setFrom(platform); pressed("x-platforms", "platform", platform); syncPlatform(platform); }
+    if (!from) setFrom(platform);
     return game(platform, id.join("/"));
   }
   if (!u) {
     noSheet(qid, backTo(from || PLATFORMS[0]));
     return;
   }
-  if (!from) {
-    // Arrived by the address alone: the first of its platforms that has a button is the one shown.
-    setFrom((u.platforms.find((e) => document.querySelector(`#x-platforms button[data-platform="${e.p}"]`)) || u.platforms[0]).p);
-    pressed("x-platforms", "platform", from);
-    syncPlatform(from);
-  }
+  // Arrived by the address alone: the first of its platforms with lists of its own is the one gone back to.
+  if (!from) setFrom((u.platforms.find((e) => PLATFORMS.includes(e.p)) || u.platforms[0]).p);
   // The game as a whole, or what one of its platforms says of it (`?p=<platform>`): the same sheet, the same
   // address but for that, and a row of buttons on it to pass from one to the other.
   const only = query && u.platforms.length > 1 ? u.platforms.find((e) => e.p === query.get("p")) : null;
@@ -44,7 +38,6 @@ export async function unified(qid, query) {
 export async function game(platform, id, query) {
   leaveBrowse();
   results.hidden = true;
-  pressed("x-views", "view", "");
   setStatus(t("x_loading"));
   const lists = await get(`x/${platform}/lists.json`);
   const part = await get(`x/${platform}/g/${shard(id, lists.shards)}.json`);

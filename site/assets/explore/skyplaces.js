@@ -1,7 +1,7 @@
 // The sky's places (`PLACES`, router.js): all of it, the week's most read games, the ones to come, the visitor's own (or
 // a list someone shared). What each says of itself and of a game, and what it asks the scene to draw over its stars.
 import { LANG, countGames, el, icon, num, t } from "./core.js";
-import { NO_DAY, monthOf, sky } from "./skydata.js";
+import { NO_DAY, dayFor, monthOf, sky } from "./skydata.js";
 
 // How many games, in the place's words.
 export const countIn = (place, n) => (n === 1 || place === "all" ? countGames(n) : t(`x_${place}_n`, { n: num(n) }));
@@ -22,9 +22,10 @@ export function figureIn(place, i) {
   if (place === "mine") return null;                        // its state is said before (mygames.js)
   if (place === "week") return el("span", { class: "ks-n up", title: t("x_trend") }, icon("i-ui-arrow-up"), `${num(sky.rise.get(i) || 0)} %`);
   if (place !== "soon") return el("span", { class: "ks-n", title: t("x_score") }, num(sky.stars.renown[i]));
-  if (sky.stars.precision[i]) return null;
+  const [day, precision] = dayFor(i);
+  if (precision) return null;
   away = away || new Intl.RelativeTimeFormat(LANG, { numeric: "auto", style: "short" });
-  const days = sky.stars.day[i] - sky.today;
+  const days = day - sky.today;
   return el("span", { class: "ks-n when", text: days < 45 ? away.format(days, "day") : away.format(Math.round(days / 30.4), "month") });
 }
 

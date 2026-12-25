@@ -3,7 +3,7 @@
    hue, and --c, how vivid (0 to 1), which explore/media.js reads from the game's picture. */
 @property --g-page { syntax: "<color>"; inherits: true; initial-value: #0b1424; }
 
-.x-game .sky, .x-game .controls, .x-game .rbar:has(> .status:empty), .x-game #x-foot { display: none; }
+.x-game .sky, .x-game .rbar:has(> .status:empty), .x-game #x-foot { display: none; }
 body.x-game { padding-bottom: 0; }
 /* The footer's rounded corners open on the sheet's own colour. */
 .x-game .footer { position: relative; z-index: 1; margin-top: -48px; }

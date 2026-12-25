@@ -34,6 +34,7 @@
           <button type="button" id="ks-length" data-none="{{x_length}}" aria-haspopup="dialog" aria-expanded="false" hidden><span>{{x_length}}</span></button>
           <button type="button" id="ks-years" data-none="{{x_year}}" aria-haspopup="dialog" aria-expanded="false"><span>{{x_year}}</span></button>
           <button type="button" id="ks-tonight" hidden><span>{{x_tf_tonight}}</span></button>
+          <button type="button" id="ks-fine" hidden><span>{{x_filters}}</span></button>
         </div>
       </div>
       <div class="ks-list">
@@ -51,36 +52,6 @@
     </section>
   </div>
   <section class="section explorer" id="explorer" aria-live="polite">
-    <div class="controls">
-      <div class="xc-top">
-        <div class="picker">
-          <button type="button" id="x-platform-btn" aria-haspopup="true" aria-expanded="false" aria-controls="x-platform-panel" aria-label="{{x_platform}}">
-            <i class="dot" aria-hidden="true"></i><span id="x-platform-name"></span><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-chevron-down"></use></svg>
-          </button>
-          <div class="plat-panel" id="x-platform-panel" role="group" aria-label="{{x_platform}}" hidden>
-            <input type="search" id="x-platform-find" autocomplete="off" spellcheck="false" placeholder="{{x_plat_find}}" aria-label="{{x_plat_find}}">
-            <div class="plat-groups" id="x-platforms">
-{{platform_picker}}
-            </div>
-            <p class="dim" id="x-platform-none" hidden>{{x_plat_none}}</p>
-          </div>
-        </div>
-        <div class="searchbar">
-          <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-search"></use></svg>
-          <input id="x-search" type="search" autocomplete="off" spellcheck="false" placeholder="{{x_search_hint}}" aria-label="{{x_search}}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="x-suggest">
-          <kbd aria-hidden="true">/</kbd>
-          <button type="button" id="x-search-all" aria-pressed="false">{{x_search_all}}</button>
-          <ul class="suggest" id="x-suggest" role="listbox" aria-label="{{x_suggestions}}" hidden></ul>
-        </div>
-      </div>
-      <div class="tabs" role="group" aria-label="{{x_view}}" id="x-views">
-        <button type="button" data-view="browse">{{x_browse}}</button>
-        <button type="button" data-view="popular">{{x_popular}}</button>
-        <button type="button" data-view="trending">{{x_trending}}</button>
-        <button type="button" data-view="upcoming">{{x_upcoming}}</button>
-        <button type="button" data-view="favorites" id="x-fav">{{x_favorites}}</button>
-      </div>
-    </div>
     <div class="xbody">
       <aside class="xc-side" id="x-browse" aria-label="{{x_filters}}" hidden>
         <div class="side-head">
@@ -97,7 +68,6 @@
         <div class="rbar">
           <p class="status" id="x-status" tabindex="-1">{{x_loading}}</p>
           <div class="rtools" id="x-rtools" hidden>
-            <button type="button" class="filters-btn b-only" id="x-filters-btn" aria-controls="x-browse" hidden><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-sliders-horizontal"></use></svg><span>{{x_filters}}</span></button>
             <label class="sortbox b-only" hidden><span>{{x_sort}}</span><select id="x-sort" aria-label="{{x_sort}}">
                 <option value="popular">{{x_score}}</option>
                 <option value="atlas">{{x_atlas_score}}</option>
@@ -144,12 +114,6 @@
       <a href="#all/trending" data-place="week"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-flame"></use></svg><span>{{x_place_week}}</span></a>
       <a href="#all/upcoming" data-place="soon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-calendar"></use></svg><span>{{x_upcoming}}</span></a>
       <a href="#all/favorites" data-place="mine"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-heart"></use></svg><span>{{x_place_mine}}</span></a>
-    </nav>
-    <nav class="bottombar" id="x-bottom" aria-label="{{x_view}}">
-      <a href="#steam/home" data-go="home"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-house"></use></svg><span>{{x_home}}</span></a>
-      <a href="#steam/browse" data-go="browse"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-compass"></use></svg><span>{{x_browse}}</span></a>
-      <button type="button" data-go="search"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-search"></use></svg><span>{{x_search}}</span></button>
-      <a href="#steam/favorites" data-go="favorites"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ui-heart"></use></svg><span>{{x_favorites}}</span></a>
     </nav>
   </section>
   <script type="application/json" id="x-strings">{{strings}}</script>

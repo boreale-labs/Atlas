@@ -1,5 +1,4 @@
 /* From one game to another (explore/path.js), and the ways into it and into the series on a sheet and in the sky's search. */
-.x-way :is(.xc-top, .searchbar, .tabs) { display: none; }
 .pa-lead { max-width: 52ch; margin-bottom: 22px; color: var(--muted); font-size: 1.0625rem; text-wrap: pretty; }
 .pa-ends { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); align-items: end; gap: 12px; max-width: 860px; }
 .pa-pick { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 0 12px; padding: 8px 14px 8px 8px; border: 1px solid var(--edge); border-radius: 18px; background: var(--surface); }

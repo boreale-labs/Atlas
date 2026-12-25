@@ -1,4 +1,4 @@
-// The sky, one of the scenes the explorer's first page can open on (skyhome.js loads the one asked, after its list): a
+// The sky, one of the scenes the explorer can open on (stage.js loads the one asked, after the list): a
 // star a game, further right the newer, higher the better known, an aurora over the years many came out, and the shore
 // as the line of time. It draws only when something moves.
 //
@@ -12,7 +12,8 @@
 //           close: another scene takes the stage, nothing of this one listens or draws any more
 // and it tells `host`: free() the part of the stage nothing lies on, moved(range) when the visitor travels,
 // peek(i, x, y, touch) a game under the pointer (-1: none), open(i),
-// platform(p) this platform's games, pick(kind, button) the list of a filter, card(i) a game to stand in the scene.
+// platform(p) this platform's games, pick(kind, button) the list of a filter, card(i) a game to stand in the scene; quiet()
+// is true while the scene is a band over another screen: no names nor years on it.
 import { $, el } from "./core.js";
 import { svgEl } from "./land.js";
 import { NO_DAY, sky } from "./skydata.js";
@@ -35,7 +36,7 @@ function observatory() {
 }
 
 export function openScene(stage, host) {
-  const S = sky.stars, n = sky.n, phone = () => (W || stage.clientWidth) < 900;
+  const S = sky.stars, n = sky.n, phone = () => (W || stage.clientWidth) < 900 || (H || stage.clientHeight) < 400;
   const canvas = (cls) => el("canvas", { class: cls, "aria-hidden": "true" });
   const veil = canvas("ks-aurora"), points = canvas("ks-stars"), under = canvas("ks-marks"), over = canvas("ks-over"), land = el("div", { class: "ks-land", "aria-hidden": "true" });
   const sun = el("div", { class: "ks-dawn", "aria-hidden": "true" }), [tower, scope] = observatory();
@@ -129,7 +130,7 @@ export function openScene(stage, host) {
     if (!stars) return;
     const small = phone(), view = trip.view();
     stars.draw({ from: view[0], to: view[1], w: W, h: H, box: { ...box, top: box.base - (box.base - box.top) * raised }, dpr, mixed, seen, few, dawn: dawn(), size: small ? 0.62 : 1, dense: small ? 0.5 : 1,
-      zoom: between(Math.pow((WHOLE[1] - WHOLE[0]) / (view[1] - view[0]), 0.3), 1, 3) });
+      zoom: host.quiet() && small ? 0.35 + 0.65 * few : between(Math.pow((WHOLE[1] - WHOLE[0]) / (view[1] - view[0]), 0.3), 1, 3) });
   }
   function drawMarks(now) {
     if (!choice) return;
@@ -166,6 +167,7 @@ export function openScene(stage, host) {
       pen.fillStyle = `rgba(${ink},.8)`;
       for (const i of choice.order.slice(0, 2500)) { const x = X(S.at[i]); if (x > box.left && x < box.right) { const r = 0.6 + S.renown[i] / 45; pen.fillRect(x - r / 2, Y(height[i]) - r / 2, r, r); } }
     }
+    if (host.quiet()) return false;
     writer.years({ view: trip.view(), box, X, ink, warm: day ? "122,62,0" : "255,201,131", light: day });
     if (seen < sky.today || !choice) return false;
     const font = small ? "500 13px Figtree, sans-serif" : "500 14px Figtree, sans-serif", most = small ? 5 : 20, long = small ? 20 : 26, taken = [], keep = new Set();

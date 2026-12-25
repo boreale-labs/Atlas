@@ -5,11 +5,12 @@ import { el, fold, get, labelOf, num, results, shard, sheet, t } from "./core.js
 import { favHref } from "./favs.js";
 import { readSheet } from "./game.js";
 import { confetti } from "./home.js";
-import { hueOf, proxied } from "./media.js";
-import { pressed, setStatus } from "./router.js";
+import { namedCover } from "./land.js";
+import { cover, hueOf, proxied, tileOrigins } from "./media.js";
+import { setStatus } from "./router.js";
 import { section } from "./search.js";
 import { playBox } from "./stats.js";
-import { reveal, tile, tileOrigin } from "./tiles.js";
+import { reveal, tileOrigin } from "./tiles.js";
 
 // The favourites as a list, each with a box: two or three ticked are compared.
 
@@ -25,7 +26,6 @@ export async function playView(platform) {
   leaveBrowse();
   sheet.hidden = true;
   results.hidden = true;
-  pressed("x-views", "view", "play");
   setStatus(t("x_loading"));
   placeholders(playBox);
   const lists = await get(`x/${platform}/lists.json`);
@@ -62,7 +62,7 @@ function duelBox(platform, pool) {
       deal();
     };
     const side = (r, other) => {
-      const btn = el("button", { type: "button", class: "duel-side" }, tile(platform, r[0], r[1], false, r[5]), el("span", { class: "name", text: r[1] }));
+      const btn = el("button", { type: "button", class: "duel-side" }, cover(tileOrigins(platform, r[0], r[5]), () => namedCover(r[0], r[1])), el("span", { class: "name", text: r[1] }));
       btn.addEventListener("click", () => vote(r, other));
       return btn;
     };

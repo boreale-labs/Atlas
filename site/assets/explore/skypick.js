@@ -1,4 +1,4 @@
-// The dialog the first page's lists open in (a platform, a genre, years, a look): skyhome.js fills it.
+// The dialog the explorer's lists open in (a platform, a genre, years, a look): filterbar.js and stage.js fill it.
 import { S, el, fold, icon, t } from "./core.js";
 import { FAMILIES, choiceName, isPartial, shortName } from "./platforms.js";
 import { LOOKS, lookNow } from "./skylooks.js";
@@ -15,11 +15,12 @@ export function pickBox(button, inside) {
 
 // The platforms by family, a line each: its name asks for all its games, its chevron shows its platforms and shops, each
 // a choice too. The family of what is chosen is open. `games`: Map(value, how many), the ones with none left out;
-// `line(value, name, count, on)` makes a choice. `find(words)` keeps what has them, the platforms found in sight.
-export function familyRows(games, chosen, line) {
+// `line(value, name, count, on)` makes a choice; `real`: a family is none, only its platforms are. `find(words)` keeps
+// what has them, the platforms found in sight.
+export function familyRows(games, chosen, line, real) {
   const made = [];
-  for (const { id, name, ids, value } of FAMILIES) {
-    const mine = ids.filter((p) => games.get(p));
+  for (const { id, name, ids, value: whole } of FAMILIES) {
+    const value = real ? "" : whole, mine = ids.filter((p) => games.get(p));
     if (!mine.length) continue;
     const open = el("button", { type: "button", class: "ks-open", "aria-controls": `ks-fam-${id}`, "aria-label": t("x_fam_open", { name }) }, icon("i-ui-chevron-down"));
     const inside = el("ul", { id: `ks-fam-${id}` }, ...mine.map((p) => {
@@ -58,13 +59,14 @@ export const lookRows = (set) => Object.entries(LOOKS).map(([name, l]) => {
   return el("li", {}, b);
 });
 
-// Under its button on a wide screen, over it for the looks (`above`), as wide as the panel when the button is in it;
-// from the foot of a phone (sky.css).
+// Under its button on a wide screen, over it for the looks (`above`); as wide as the panel when that is the first page's
+// column; from the foot of a phone (sky.css).
 export function openPick(dialog, button, panelBox, above) {
   document.body.append(dialog);
-  const r = button.getBoundingClientRect(), side = panelBox.getBoundingClientRect(), outside = !panelBox.contains(button);
+  const r = button.getBoundingClientRect(), side = panelBox.getBoundingClientRect(), column = side.width < 480 && panelBox.contains(button);
   if (above) dialog.classList.add("ks-pick-look");
-  for (const [name, px] of [["--x", outside ? Math.max(16, Math.min(r.left, side.left - 356)) : side.left + 14], ["--up", window.innerHeight - r.top + 8], ["--y", r.bottom + 8], ["--w", outside ? 340 : side.width - 28]]) {
+  const most = (document.body.classList.contains("x-sky") ? side.left : window.innerWidth) - 356;
+  for (const [name, px] of [["--x", column ? side.left + 14 : Math.max(16, Math.min(r.left, most))], ["--up", window.innerHeight - r.top + 8], ["--y", r.bottom + 8], ["--w", column ? side.width - 28 : 340]]) {
     dialog.style.setProperty(name, `${px}px`);
   }
   button.setAttribute("aria-expanded", "true");

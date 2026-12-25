@@ -8,14 +8,14 @@ import { createRequire } from "node:module";
 
 const SITE = (process.env.SITE || "http://localhost:8000").replace(/\/$/, "");
 const ORIGIN = new URL(SITE).origin;
-const ROUTES = ["explore/#switch/popular", "explore/#steam/trending", "explore/#switch/browse", "explore/#steam/search/portal",
-  "explore/#steam/stats", "fr/explore/#switch/popular", "explore/#steam/favorites"];
+const ROUTES = ["explore/#switch/browse", "explore/#steam/search/portal", "explore/#all/search/portal", "explore/#steam/stats", "explore/#steam/play",
+  "explore/#all/stats", "fr/explore/#switch/browse?genres=puzzle", "fr/explore/#steam/browse?years=2010-2019&sort=year", "explore/#steam/favorites"];
 
 // axe-core, pinned in package.json; the page's CSP refuses a script added to it, so the context ignores the CSP for it.
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 // The pages that axe reads (WCAG 2.2 A and AA: names, contrasts, targets of 24 px at least) on a desktop and a phone.
-const AXE_ROUTES = ["", "status/", "explore/", "explore/#steam/home", "explore/#switch/popular", "explore/#switch/browse", "explore/#steam/stats",
+const AXE_ROUTES = ["", "status/", "explore/", "explore/#steam/home", "explore/#steam/upcoming", "explore/#switch/browse", "explore/#switch/browse?genres=puzzle&themes=scifi", "explore/#steam/search/portal", "explore/#steam/stats", "explore/#steam/favorites",
   "explore/#game/Q279446", "explore/#steam/game/620", "explore/#game/Q1", "g/Q279446/", "embed/?Q279446", "open/",
   "explore/#all/trending", "explore/#all/upcoming", "explore/#all/favorites", "explore/#all/play", "explore/#all/path?from=Q279446&to=Q17185964", "s/", "s/Q12393/"];
 
@@ -36,7 +36,9 @@ try {
   for (const route of ROUTES) {
     await page.goto(`${SITE}/${route}`, { waitUntil: "networkidle" });
     await page.locator("#x-status").waitFor({ state: "attached" });
-    if (!/favorites$/.test(route)) assert.ok(await page.locator("#x-results li, #x-results a").count() > 0, `${route}: nothing listed`);
+    if (!/favorites$/.test(route)) await page.locator(":is(#x-results .ks-row, #x-stats section, #x-play section):visible").first().waitFor();
+    assert.ok(await page.locator("body.x-band #ks-count").textContent(), `${route}: its title is over the scene`);
+    assert.equal(await page.locator("#ks-q").isVisible(), true, `${route}: the search is there`);
   }
 
   // The sky (explore/ without an address): the scene opens, the search and the filters bring the list and the address with
@@ -127,7 +129,7 @@ try {
   await up.locator(".ks-pick-look li:nth-child(3) button").click();
   await up.locator(".ks-stage.live[data-look=words] .ks-words").waitFor();
   assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from any year on any platform.");
-  assert.deepEqual(await Promise.all(["platform", "genre", "years", "length"].map((k) => up.locator(`#ks-${k}`).isVisible())), [false, false, false, true], "the sentence stands for the filters' buttons, but the length's");
+  assert.deepEqual(await Promise.all(["platform", "genre", "years", "length"].map((k) => up.locator(`#ks-${k}`).isVisible())), [false, false, false, false], "the sentence stands for the filters' buttons");
   for (const [kind, name] of [["Platform", /Steam/], ["Year", /2010/]]) {
     await up.locator(`.ks-word[data-none=${kind}]`).click();
     if (kind === "Platform") await up.locator("[aria-controls=ks-fam-pc]").click();
@@ -136,6 +138,19 @@ try {
   }
   assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from the 2010s on Steam.");
   assert.match(up.url(), /#all\/home\?platform=steam&genre=puzzle&years=2010-2019$/, "the address says the same");
+  // The sentence says the length too, and it goes with the visitor to the platform's own list, with all the filters.
+  await up.goto(`${SITE}/explore/#all/home?platform=steam&genre=puzzle&length=evening&years=2010-2019`);
+  await up.waitForFunction(() => document.querySelector(".ks-words").textContent === "I'm looking for a puzzle game from the 2010s on Steam, to finish in one evening.");
+  await up.locator("#ks-fine").click();
+  await up.waitForURL(/#steam\/browse\?/);
+  await up.locator("#x-results .ks-row").first().waitFor();
+  assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from the 2010s on Steam, to finish in one evening.");
+  await up.locator(".ks-word[data-none=Length]").click();
+  await up.locator(".ks-pick li button").first().click();
+  await up.waitForURL((url) => url.hash.startsWith("#steam/browse?") && !url.hash.includes("length"));
+  assert.equal(await up.locator(".ks-words").textContent(), "I'm looking for a puzzle game from the 2010s on Steam.");
+  await up.locator(".ks-places [data-place=all]").click();
+  await up.goto(`${SITE}/explore/#all/home?platform=steam&genre=puzzle&years=2010-2019`);
   await up.locator(".ks-card").first().waitFor();
   assert.equal(await up.locator(".ks-card .name").first().textContent(), await up.locator(".ks-row .name").first().textContent(), "the best known answer stands first on the shore");
   await up.locator(".ks-card").first().click();
@@ -146,11 +161,28 @@ try {
   await up.locator(".ks-pick-look li:nth-child(1) button").click();
   await up.locator(".ks-stage.live[data-look=sky]").waitFor();
   assert.equal(await up.locator(".ks-words, .ks-cards").count(), 0, "it leaves nothing behind");
-  // Stats and Play are pages of their own, a press away in the header.
+  // Every other screen has the same scene as a band, the same places, search and filters: a platform chosen on one stays there.
   for (const view of ["stats", "play"]) {
     await up.locator(`.top a[href$="#all/${view}"]`).first().click();
-    await up.locator(`body.x-own #x-${view}`).waitFor();
-    assert.equal(await up.locator("#ks-stage").isVisible(), false, `no sky over ${view}`);
+    await up.locator(`body.x-band #x-${view}`).waitFor();
+    assert.ok((await up.locator("#ks-stage").boundingBox()).height < 340, `the scene is a band over ${view}`);
+    await up.locator("#ks-platform").click();
+    const family = up.locator("[aria-controls=ks-fam-pc]");       // open when one of its platforms is the one asked
+    if (await family.getAttribute("aria-expanded") === "false") await family.click();
+    await up.locator("#ks-fam-pc button", { hasText: "Steam" }).first().click();
+    await up.waitForURL((url) => url.hash === `#steam/${view}`);
+  }
+  await up.locator("#ks-q").fill("portal");
+  await up.waitForURL((url) => url.hash === "#steam/search/portal");
+  await up.locator("#x-results .ks-row").first().waitFor();
+  await up.locator("#ks-platform").click();
+  await up.locator(".ks-pick li button").first().click();
+  await up.waitForURL((url) => url.hash === "#all/search/portal");
+  // An address of before the sky had it: a platform's lists are its places.
+  for (const [old, now] of [["#switch/popular", "#all/home?platform=switch"], ["#steam/trending", "#all/trending?platform=steam"], ["#steam/upcoming", "#all/upcoming?platform=steam"]]) {
+    await up.goto(`${SITE}/explore/${old}`);
+    await up.waitForURL((url) => url.hash === now);
+    await up.locator(".ks-row").first().waitFor();
   }
   await up.context().close();
   // On a phone the sky leaves the first screen to the games; nothing is wider than the window.
@@ -171,20 +203,32 @@ try {
     await small.context().close();
   }
 
-  // The first screen of a platform: the featured game stays at 320 px, and the scope pill is there (the picker is the
-  // only platform control on the pages of all the platforms).
-  await page.goto(`${SITE}/explore/#steam/home`, { waitUntil: "networkidle" });
-  await page.locator(".stage").waitFor();
-  assert.ok((await page.locator(".stage").boundingBox()).height <= 320, "the featured game is at most 320 px tall");
-  await page.goto(`${SITE}/explore/#steam/popular`, { waitUntil: "networkidle" });
-  assert.equal(await page.locator("#x-search-all").isVisible(), true, "the scope pill is there on one platform");
-  // The project page's search opens every platform at once: the picker says so, not the name of one never looked at.
+  // The other screens on a phone, in each look: a game, or a figure, on the first screen, and nothing wider than the window.
+  for (const [width, height, look] of [[390, 664, "sky"], [320, 568, "peaks"], [320, 568, "words"]]) {
+    const small = await (await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })).newPage();
+    watch(small, `band ${look} ${width}`);
+    await small.addInitScript((name) => localStorage.setItem("atlas-look", name), look);
+    for (const route of ["#steam/browse", "#steam/search/portal", "#steam/stats", "#steam/play"]) {
+      await small.goto(`${SITE}/fr/explore/?${route.slice(1)}${route}`, { waitUntil: "networkidle" });   // a page of its own, not the one before with another address
+      const bar = (await small.locator(".bottombar:visible").boundingBox()).y, content = small.locator(":is(#x-results .ks-row, .fig, .duel-side):visible").first();
+      await content.waitFor();
+      assert.ok((await content.boundingBox()).y < bar, `${route}: something of it on the first screen of ${width}x${height}, ${look}`);
+      assert.equal(await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${route} is no wider than ${width}, ${look}`);
+    }
+    await small.goto(`${SITE}/fr/explore/#steam/browse`, { waitUntil: "networkidle" });
+    await small.locator("#ks-fine").click();
+    await small.locator("#x-browse.open #x-filters-close").click();
+    await small.locator("#x-browse.open").waitFor({ state: "detached" });
+    await small.context().close();
+  }
+
+  // The project page's search opens every platform at once: the button says none.
   const fresh = await (await browser.newContext()).newPage();
   await fresh.goto(`${SITE}/`, { waitUntil: "networkidle" });
   await fresh.locator(".finder input").fill("portal");
   await fresh.locator(".finder button").click();
   await fresh.locator("#x-results li").first().waitFor();
-  assert.equal(await fresh.locator("#x-platform-name").textContent(), "All platforms", "the search over all the platforms says so");
+  assert.equal(await fresh.locator("#ks-platform.on").count(), 0, "no platform is asked");
   await fresh.context().close();
 
   // Names and targets: every button and link of the explorer has a name (the hidden ones too), and axe finds nothing
@@ -240,7 +284,7 @@ try {
   assert.ok(await phone.locator("dialog[open] input").isVisible(), "the menu's search opens the palette");
   await phone.keyboard.press("Escape");
   await phone.locator(".g-back").click();
-  await phone.locator("#x-results li").first().waitFor();
+  await phone.locator(".ks-row, #x-results li").first().waitFor();
   await phone.goto(`${SITE}/explore/#game/Q1`, { waitUntil: "networkidle" });
   await phone.locator(".g-who h1", { hasText: "on the map" }).waitFor();
   assert.ok(await phone.locator(".g-back").isVisible(), "a game that is not there has its way back");
@@ -392,7 +436,7 @@ try {
   }
 
   // A favourite: from a game's sheet, kept across a reload, listed, shared, read back by someone else, removed.
-  await page.goto(`${SITE}/explore/#switch/popular`, { waitUntil: "networkidle" });
+  await page.goto(`${SITE}/explore/#switch/browse`, { waitUntil: "networkidle" });
   await page.locator("#x-results li a").first().click();
   await page.locator("#x-sheet button.fav").waitFor();
   await page.locator("#x-sheet button.fav").click();

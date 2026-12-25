@@ -37,9 +37,6 @@ export function bundle() {
 }
 
 const SRC = bundle();
-// Every element the script looks up by id exists in the page, so the ids are read from the script itself.
-const IDS = [...new Set([...SRC.matchAll(/(?:\$|getElementById)\("([\w-]+)"\)/g)].map((m) => m[1]))];
-
 // The ones the script reaches into.
 const INNER = {
   "x-layout": '<svg><use href=""/></svg>',
@@ -50,13 +47,16 @@ const INNER = {
   "ks-genre": "<span></span>",
   "ks-years": "<span></span>",
   "ks-length": "<span></span>",
-  "ks-panel": '<div class="ks-list"></div>',
+  "ks-fine": "<span></span>",
+  "ks-panel": '<div></div><div class="ks-list"></div>',
 };
 
+// Every element the script looks up by id exists in the page, so the ids are read from the script itself.
+const IDS = [...new Set([...Object.keys(INNER), ...[...SRC.matchAll(/(?:\$|getElementById)\("([\w-]+)"\)/g)].map((m) => m[1])])];
 export function load({ platforms = ["switch", "steam", "gog"], hash = "", storage = {}, texts = {}, families = {} } = {}) {
-  const strings = { ...texts, _platforms: Object.fromEntries(platforms.map((p) => [p, p])), _names: {}, _families: families, _all: false };
-  const body = IDS.filter((id) => id !== "x-strings").map((id) => `<div id="${id}">${INNER[id] || ""}</div>`).join("")
-    + '<div id="x-bottom"><button data-go="search"></button></div><a class="skip" href="#x-status"></a>';
+  const strings = { ...texts, _platforms: Object.fromEntries(platforms.map((p) => [p, p])), _names: {}, _families: families };
+  const body = IDS.filter((id) => id !== "x-strings").map((id) => (id === "ks-q" ? `<input id="${id}">` : `<div id="${id}">${INNER[id] || ""}</div>`)).join("")
+    + '<a class="skip" href="#x-status"></a>';
   const dom = new JSDOM(`<!doctype html><html lang="en"><body data-root="">${body}<script id="x-strings" type="application/json">${JSON.stringify(strings)}</script></body></html>`,
     { url: `https://atlas.test/explore/${hash}`, runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;

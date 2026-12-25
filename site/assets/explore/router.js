@@ -1,5 +1,5 @@
 // The router's base: where a view came from, the address of each view, the status line and the empty state.
-import { $, PLATFORMS, S, el, foot, results, status, t } from "./core.js";
+import { $, PLATFORMS, el, foot, results, status, t } from "./core.js";
 import { show } from "./show.js";
 import { cards } from "./tiles.js";
 
@@ -9,50 +9,35 @@ const HOME_KEY = "atlas-platform";
 // The key an earlier version kept the last platform in is taken away once, for the visitors who still have it (this
 // line goes after 2026-12-31: plans/atlas/suivi.md of the workbench).
 try { localStorage.removeItem(HOME_KEY); } catch (e) { /* no storage */ }
-// The platform the views that need one show when "all" is where the visitor is: the one looked at last in this visit,
-// at first the first of FIRST_VISIT the data has (Steam, Switch, PS5, Xbox, GOG) when the data has no "all" page.
+// The platform the views that need one show when none is asked: the one looked at last in this visit, at first the first
+// of FIRST_VISIT the data has.
 export const FIRST_VISIT = ["steam", "switch", "ps5", "xbox", "gog"];
 let lastReal = FIRST_VISIT.find((p) => PLATFORMS.includes(p)) || PLATFORMS[0];
 export let from = "";               // the platform last shown, which a sheet of all a game's platforms goes back to ("" before any)
-export const setFrom = (v) => { from = v; };
+export const setFrom = (v) => { from = v; if (v) lastReal = v; };
 // The sky's places by their address (`#all/<view>`): the favourites, and a list of them someone shared, are one.
 export const PLACES = { home: "all", trending: "week", upcoming: "soon", favorites: "mine" };
+const LISTS = ["browse", "search", "game", "stats", "favorites", "compare", "play"];
 export function route() {
   const raw = location.hash.slice(1), q = raw.indexOf("?");
-  const parts = decodeURIComponent(q < 0 ? raw : raw.slice(0, q)).split("/");
-  const query = new URLSearchParams(q < 0 ? "" : raw.slice(q + 1));
-  if (parts[0] === "all" && parts[1] === "search") return { platform: from || lastReal, view: "searchall", arg: parts.slice(2).join("/"), query };
-  if (parts[0] === "all" && parts[1] === "path") return { platform: from || lastReal, view: "path", arg: "", query };
-  if (parts[0] === "game" && parts[1]) return { platform: from || lastReal, view: "ugame", arg: parts.slice(1).join("/"), query };
-  // The first page of all the platforms: its own address, and what an empty one opens when that was the last.
-  if (S._all && ((parts[0] === "all" && (!parts[1] || parts[1] === "home")) || (!PLATFORMS.includes(parts[0]) && parts[0] !== "all"))) {
-    return { platform: "all", view: "home", place: "all", arg: "", query };
-  }
-  if (S._all && Object.hasOwn(PLACES, parts[1] || "") && (parts[0] === "all" || (parts[1] === "favorites" && query.has("share")))) {
-    return { platform: "all", view: "home", place: PLACES[parts[1]], arg: "", query };
+  const parts = decodeURIComponent(q < 0 ? raw : raw.slice(0, q)).split("/"), [first, second = ""] = parts;
+  const query = new URLSearchParams(q < 0 ? "" : raw.slice(q + 1)), arg = parts.slice(2).join("/"), real = PLATFORMS.includes(first);
+  if (first === "all" && second === "search") return { platform: from || lastReal, view: "searchall", arg, query };
+  if (first === "all" && second === "path") return { platform: from || lastReal, view: "path", arg: "", query };
+  if (first === "game" && second) return { platform: from || lastReal, view: "ugame", arg: parts.slice(1).join("/"), query };
+  const shared = second === "favorites" && query.has("share");
+  // A place of the sky: all of it, or a platform's games of it (`#switch`, `#switch/trending` is `#all/trending?platform=switch`,
+  // which skyhome.js then writes). An address that says nothing known is the first page.
+  if (shared || (first === "all" ? !LISTS.includes(second) || second === "favorites" : !real || !LISTS.includes(second))) {
+    if (real && !shared) query.set("platform", first);   // a list someone shared shows whole
+    return { platform: "all", view: "home", place: Object.hasOwn(PLACES, second) ? PLACES[second] : "all", arg: "", query };
   }
   // The other views need a platform: "all" there is the one last looked at.
-  const platform = PLATFORMS.includes(parts[0]) ? parts[0] : lastReal;
-  from = platform;
-  lastReal = platform;
-  const view = ["home", "browse", "popular", "trending", "upcoming", "search", "game", "stats", "favorites", "compare", "play"].includes(parts[1]) ? parts[1] : parts[1] ? "popular" : "home";
-  return { platform, view, arg: parts.slice(2).join("/"), query };
+  const platform = real ? first : lastReal;
+  setFrom(platform);
+  return { platform, view: second, arg, query };
 }
 export const go = (hash) => { if (location.hash !== hash) location.hash = hash; else show(); };
-
-export function pressed(group, attr, value) {
-  const box = $(group);
-  let on = null;
-  for (const b of box.querySelectorAll("button:not(.layout)")) {
-    b.setAttribute("aria-pressed", String(b.dataset[attr] === value));
-    if (b.dataset[attr] === value) on = b;
-  }
-  // On a phone the row scrolls sideways: the button pressed is brought into it (the page itself does not move).
-  if (on && box.scrollWidth > box.clientWidth) {
-    const r = on.getBoundingClientRect(), g = box.getBoundingClientRect();
-    if (r.left < g.left || r.right > g.right) box.scrollLeft += r.left - g.left - (g.width - r.width) / 2;
-  }
-}
 
 // While a list is read and nothing is on screen yet, grey placeholders hold its place (only after a beat, so a quick
 // read does not flash them).
