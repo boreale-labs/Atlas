@@ -8,11 +8,12 @@
 // A newer `schema` reads as empty and is never written over: what is done then holds for this visit.
 // This module stands alone (no core.js): a game's page (game.js) reads the library too.
 export const STATES = ["playing", "owned", "wanted", "finished"];
-const LIB_KEY = "atlas-library", LIB_SCHEMA = 1, LIB_MOST = 20000, LIB_LISTS = 12;
+const LIB_KEY = "atlas-library", LIB_SCHEMA = 1, LIB_LISTS = 12;
+export const LIB_MOST = 20000;
 export const LIB_CHANGED = "atlas-library";       // the event sent to the document when something changes
 export const dayNow = () => Math.floor(Date.now() / 864e5);
 export const goodKey = (k) => typeof k === "string" && /^(u|[a-z0-9-]+)\/[^/\s]{1,80}$/.test(k);
-const listWords = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && x && x.length <= 24))].slice(0, LIB_LISTS);
+export const listWords = (l) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === "string" && x && x.length <= 24))].slice(0, LIB_LISTS);
 
 let libDoc = null, libClosed = false, libStamp = 0, libByKey = null;
 function readLibrary() {
@@ -54,6 +55,8 @@ moveOld();
 window.addEventListener("storage", (e) => { if (e.key === LIB_KEY || e.key === null) { libDoc = libByKey = null; libStamp++; document.dispatchEvent(new Event(LIB_CHANGED)); } });
 
 export const library = () => readLibrary().games;
+// Whether what is kept is a later version's: nothing here may stand for the visitor's games then.
+export const libraryClosed = () => { readLibrary(); return libClosed; };
 export const listsKept = () => readLibrary().lists;
 export const copyNow = () => readLibrary().copy;
 // A number that changes when the library does.
@@ -89,7 +92,7 @@ export function setGame(keys, change) {
 
 // Games brought from elsewhere, joined to `list`: nothing the visitor marked is lost. A state gives way to a later one
 // only (wanted, owned, being played, finished); the platforms and the hearts add up. { games, added, changed }.
-const LIB_ORDER = ["wanted", "owned", "playing", "finished"];
+export const LIB_ORDER = ["wanted", "owned", "playing", "finished"];
 export function joinLibrary(list, more) {
   const at = new Map(list.map((g, i) => [g.k, i])), games = list.slice();
   let added = 0, changed = 0;
@@ -111,9 +114,9 @@ export function renameGames(moved) {
 }
 
 // The library as a file, to keep or to read elsewhere (docs/data-files.md, "A visitor's library").
-export function libraryFile(address) {
-  return { schema: 1, format: "atlas-library", day: new Date().toISOString().slice(0, 10), ...(listsKept().length ? { lists: listsKept() } : {}),
-    games: library().map((g) => ({ name: g.name || "", key: g.k, ...(g.s ? { status: g.s } : {}), favorite: !!g.fav, ...(g.l ? { list: g.l } : {}), ...(g.on && g.on.length ? { platforms: g.on } : {}), url: address(g.k) })) };
+export function libraryFile(address, games = library(), lists = listsKept()) {
+  return { schema: 1, format: "atlas-library", day: new Date().toISOString().slice(0, 10), ...(lists.length ? { lists } : {}),
+    games: games.map((g) => ({ name: g.name || "", key: g.k, ...(g.s ? { status: g.s } : {}), favorite: !!g.fav, ...(g.l ? { list: g.l } : {}), ...(g.on && g.on.length ? { platforms: g.on } : {}), url: address(g.k) })) };
 }
 export function libraryTable(address) {
   // A cell that starts like a formula is written as text, or a spreadsheet would run it.

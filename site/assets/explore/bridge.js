@@ -17,7 +17,7 @@ export function bridgeAddress(typed) {
   return u.protocol !== "https:" || !u.hostname || u.username || u.password ? { bad: "x_bridge_bad" } : { url: u.origin };
 }
 
-// What is kept: { schema, bridges: [{ url, games: { day, ids, complete } }] }, a list for the day there are several. A newer `schema` reads as none and is
+// What is kept: { schema, bridges: [{ url, games: { day, ids, complete }, mine }] }, a list for the day there are several (`mine`: devices.js). A newer `schema` reads as none and is
 // never written over: what is typed then holds for this visit, as when the browser keeps nothing.
 let visit = null;
 const known = (doc) => !!doc && doc.schema === SCHEMA && Array.isArray(doc.bridges);
@@ -30,15 +30,20 @@ function readKept() {
   } catch (e) { return { doc: null, closed: false }; }
 }
 export const bridges = () => ((visit || readKept().doc || {}).bridges || []).filter((b) => b && typeof b.url === "string" && bridgeAddress(b.url).url === b.url);
+// Whether it was kept for the next visit.
 export function keepBridges(list) {
   const { doc, closed } = readKept(), next = { ...doc, schema: SCHEMA, bridges: list };
   visit = next;
-  if (closed) return;
+  if (closed) return false;
   try {
     if (list.length || Object.keys(next).length > 2) localStorage.setItem(KEY, JSON.stringify(next)); else localStorage.removeItem(KEY);
     visit = null;
-  } catch (e) { /* not kept: for this visit only */ }
+    return true;
+  } catch (e) { return false; /* for this visit only */ }
 }
+
+// Where the visitor's games are kept, said under them: in this browser, and on their Bridge once they shared them there.
+export const keptNote = () => t(bridges().some((b) => b.mine) ? "x_dev_note" : "x_fav_note");
 
 // The game's Switch title ids, the sheet's own first, then the ones of its other regions.
 const everyId = (es) => {
@@ -59,11 +64,11 @@ const keepGames = (url, games) => keepBridges(bridges().map((b) => {
   const { games: old, ...rest } = b;
   return games ? { ...rest, games } : rest;
 }));
-const localDay = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-"); };
+export const localDay = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-"); };
 export const bridgeLink = (url, ids) => `${url}/.well-known/lantern-title?platform=switch&title_id=${ids.join(",")}`;
 
 // The address, asked: for the first time (`old` is null) or to change it.
-function addressForm(old, done) {
+export function addressForm(old, done) {
   const input = el("input", { id: "g-bridge-url", type: "text", inputmode: "url", autocomplete: "url", autocapitalize: "none", spellcheck: "false", maxlength: "300", placeholder: "https://bridge.example.org", "aria-describedby": "g-bridge-wrong g-bridge-help" });
   if (old) input.value = old.url;
   const wrong = el("p", { id: "g-bridge-wrong", class: "wrong", role: "alert" });
@@ -82,10 +87,10 @@ function addressForm(old, done) {
       input.focus();
       return;
     }
-    // Changed where it stands in the list; the rest of what is kept of it (a later version's) stays with it, but not the
-    // games: they are another server's.
+    // Changed where it stands in the list; the rest of what is kept of it (a later version's) stays with it, but neither
+    // the games nor what was shared there: they are another server's.
     const all = bridges(), at = old ? all.findIndex((b) => b.url === old.url) : -1;
-    if (at < 0) all.push({ url }); else if (url !== old.url) { const { games, ...rest } = all[at]; all[at] = { ...rest, url }; }
+    if (at < 0) all.push({ url }); else if (url !== old.url) { const { games, mine, ...rest } = all[at]; all[at] = { ...rest, url }; }
     keepBridges(all.filter((b, i) => all.findIndex((x) => x.url === b.url) === i));
     done();
   });

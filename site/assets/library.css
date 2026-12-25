@@ -93,6 +93,11 @@
 .lib-how { display: grid; gap: 14px; }
 .lib-how :is(b, span, a) { display: block; }
 .lib-how a { width: fit-content; padding: 4px 0; color: var(--said); }
+/* My devices: the address asked as on a game's sheet (sheet.css), in the dialog's colours. */
+.lib-devices { --g-page: var(--bg); }
+.lib-devices h3 { overflow-wrap: anywhere; }
+.lib-devices .said:empty { display: none; }
+.lib-devices .bridge .wrong { color: var(--text); }
 .lib-copy { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--edge); }
 
 @media (min-width: 43.75em) {

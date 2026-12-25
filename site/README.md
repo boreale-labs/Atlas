@@ -137,6 +137,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `calendar.js`, `ics.js` | The buttons that put a release in a calendar, or follow a platform's; the iCalendar file they save |
 | `library.js` | The visitor's own games, in one document of the browser: hearts, lists, states, platforms, and when to speak of a copy. Stands alone, for `game.js` too |
 | `readlist.js`, `bring.js` | A list brought in: what a file or a pasted text says, which games of Atlas those are; the dialog that shows it, and the copies saved |
+| `devices.js`, `devicejoin.js` | The visitor's games on all their devices by way of their own Bridge, loaded on demand: the dialog and the talk with the Bridge's page; what each device changed, joined, with no drawing |
 | `keeper.js`, `mygames.js` | The button on a sheet that says what a game is to the visitor; the parts of their place in the sky |
 | `favs.js`, `favorites.js`, `favimage.js` | The heart, sharing and comparing; the favourites view with its lists; its picture, made on demand |
 | `releases.js` | The releases, week by week, loaded on demand: the week asked, its days, the weeks around it |
@@ -351,7 +352,7 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - "See which games I already have" (`askList()` in `bridgelist.js`) opens `https://<server>/.well-known/lantern-share?platform=switch&origin=…&state=…` (spec § 24.2), the only window here that keeps its opener. The visitor signs in there and presses a button, and the page sends this one the list of their games' ids in one message, then closes.
     - `listFrom()` takes only the message of that window, from that server, with that `state`; one wrong id and the whole of it is dropped. It stops listening after the first it takes.
     - The list is kept with the address (`"games": {"day": "2026-12-24", "ids": […], "complete": true}`). The sheet of a game that is in it says "Already on your server", by any of its regions' ids, above the day of the list and how many games it has. It is a memory: a game that is not in it gets no word, since the server may have it by now or hide it.
-    - "Update" asks again, "Erase the list" takes it away and keeps the address. Another address, or none, takes the list away too.
+    - "Update" asks again, "Erase the list" takes it away and keeps the address. Another address, or none, takes the list away too, and what was shared of the visitor's own games ("My games").
     - A window closed without a message is no error: the visitor changed their mind. Atlas cannot know why a page did not send (a Bridge that is off, older than this page, or whose owner does not share with Atlas), so what to look at is said while it is open, and goes with it.
   - Atlas asks the Bridge nothing (no `fetch`, no frame; the Content-Security-Policy is unchanged) and learns nothing back. The address is in no address of the site and no figure of the audience, and the link says not where it comes from (`noreferrer`).
   - Texts `x_bridge_*`: machine-translated in the languages other than English and French, not proofread.
@@ -461,14 +462,21 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
 
 ### My games
 
-What the visitor owns, plays, has finished or wants, in this browser only (`library.js`; the document and the file are described in `docs/data-files.md`, "A visitor's library"). No account, nothing sent, and the page says so.
+What the visitor owns, plays, has finished or wants, in this browser (`library.js`; the document and the file are described in `docs/data-files.md`, "A visitor's library"). No account, and nothing goes to Atlas. The list leaves the browser in one case, when the visitor shares it with their own Bridge ("My devices", below); the page says which it is (`keptNote()` in `bridge.js`).
 
 - **On a sheet** (`keeper.js`): one button under the title opens the four states and the platforms the game is owned on. Those platforms are marked "yours" in "Which version?" (`versions.js`), on the sheet and on the game's page.
 - **Bringing a list** (`readlist.js`, `bring.js`): a file chosen, or dropped anywhere on the place, or a pasted text. It is read in the page. A copy saved here, what Steam (`dynamicstore/userdata`) and GOG (`user/data/games`) say of the account signed in there, an export of Pulka or of PlayGuard, any CSV or JSON with a column of names, or lines of links, numbers and names.
   - The numbers go through `x/ids/<store>.json`, so a list of thousands asks for a file a store. The names are compared whole, without marks or signs; a game found by its name alone is shown to be checked before it is added, and what Atlas has not is listed.
   - A list joins the library and never undoes it: a state only moves forward (wanted, owned, playing, finished).
   - The two store pages are not documented by the stores. If one changes its answer, `ofJson()` is where it is read.
-- **A copy**: a browser may erase what a site keeps, and Safari does after seven days of use without a visit. The place offers to save a file when many changes are in none (8 on Safari, 25 elsewhere), not on the day a list was brought, and not for a fortnight after "Later". `navigator.storage.persist()` is asked where it asks the visitor nothing.
+- **A copy**: a browser may erase what a site keeps, and Safari does after seven days of use without a visit. The place offers to save a file when many changes are in none (8 on Safari, 25 elsewhere), not on the day a list was brought, and not for a fortnight after "Later" or after sharing with the visitor's Bridge. `navigator.storage.persist()` is asked where it asks the visitor nothing.
+- **My devices** (`devices.js`, on demand): the visitor's own Bridge keeps the list in their account there, for their other devices. A page of the Bridge, `/account/site-list/open` ([its contract](https://github.com/boreale-labs/lantern-bridge/blob/main/docs/site-lists.md)), opens on a press, and hands over what it keeps once the visitor signed in and confirmed. The two lists are joined here, the Bridge keeps the result, and this device takes it when the Bridge says it is done.
+  - Nothing goes by itself: a press here and one on the Bridge, each time. The messages go to the Bridge's origin alone, by the opened window; there is no `fetch`, and the audience's figures have nothing of it.
+  - **Both devices changed the list** (`joinDevices()` in `devicejoin.js`): the version agreed last (`token`) and what the list was then are kept with the Bridge's address (`atlas-bridges`, `mine`). While the Bridge knows that version, what each side changed since is told apart, a field at a time: a game taken off goes, unless the other side changed it since; of two states the later one is kept. Without that version (first time, another account, a list erased on the Bridge), or when this browser has no game left, games are only added.
+  - Another device writing at the same moment makes the Bridge ask again: the lists are joined anew. What is changed here while the page is open is kept too.
+  - A Bridge that is off, too old for the page (it answers "not found") or not sharing with Atlas cannot be told apart from here: what to look at is said while the page is open (`x_bridge_wait`). A page closed before the end changes nothing. A list of a newer `schema` is left alone, and the visitor is told.
+  - Another address, or none, forgets what was agreed. When the browser has no room for it, only the day and the version are kept, and the next time games are only added.
+  - Texts `x_dev_*`: machine-translated in the languages other than English and French, not proofread.
 - **On my server** is the list of `bridgelist.js`, shown as a part and never copied into the library.
 - Texts `x_lib_*`, `x_mine_*`: machine-translated, not proofread.
 

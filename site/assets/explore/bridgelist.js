@@ -1,5 +1,6 @@
-// The list of the games on the visitor's own Bridge (Lantern spec § 24.2 and 24.3): a page of the Bridge, opened here by a
-// click, asks them whether to send it, and hands it to this window in one message. Atlas asks the server nothing itself.
+// The pages of the visitor's own Bridge that talk to this window: opened here by a click, they ask the visitor first, then
+// say what they have to say in messages. Atlas asks the server nothing itself. Two of them: the list of the games it has,
+// in one message (Lantern spec § 24.2 and 24.3), and the visitor's own games, kept there for their devices (devices.js).
 const MOST = 50000;
 
 // A Switch game's own id: neither an update's nor an add-on's.
@@ -18,23 +19,28 @@ export function listFrom(event, { url, page, state }) {
   return { ids: [...ids], complete: m.complete };
 }
 
-// Opens the page (false when the browser did not let it), then `took(list)` once, or `left()` when it was closed without a
-// word: the visitor changed their mind, or the page could not do it. One page at a time: a second takes the first's place.
+// Opens the page at `address(state)` (false when the browser did not let it), and gives `hear(event, { page, state })` every
+// message until it answers true. `left()`: closed before that, since the visitor changed their mind, or the page could
+// not do it. One page at a time: a second takes the first's place.
 let stop = () => {};
-export function askList(url, took, left) {
+export function openPage(address, hear, left) {
   stop();
   const state = [...crypto.getRandomValues(new Uint8Array(16))].map((n) => n.toString(16).padStart(2, "0")).join("");
   // The only window here that keeps its opener: the message comes back by it.
-  const page = window.open(shareLink(url, location.origin, state), "_blank");
+  const page = window.open(address(state), "_blank");
   if (!page) return false;
   let closed = 0;
-  const heard = (event) => {
-    const list = listFrom(event, { url, page, state });
-    if (list) { stop(); took(list); }
-  };
+  const heard = (event) => { if (hear(event, { page, state })) stop(); };
   // The page closes as it sends: its message may still be on its way the first time it is seen closed.
   const watch = setInterval(() => { if (page.closed && ++closed > 1) { stop(); left(); } }, 700);
   stop = () => { window.removeEventListener("message", heard); clearInterval(watch); stop = () => {}; };
   window.addEventListener("message", heard);
   return true;
 }
+
+// The list of the games on the server: `took(list)` once.
+export const askList = (url, took, left) => openPage((state) => shareLink(url, location.origin, state), (event, now) => {
+  const list = listFrom(event, { url, ...now });
+  if (list) took(list);
+  return !!list;
+}, left);

@@ -714,7 +714,8 @@ kept: a series joined to another leads there.
 
 ## A visitor's library
 
-The website keeps the games a visitor marks in their browser, and nowhere else.
+The website keeps the games a visitor marks in their browser, and nowhere else
+unless they share them with their own Bridge (below).
 "Save a copy" writes them to a file, which the website reads back and which any
 other tool may read or write. It is the visitor's file, not one of the data's.
 
@@ -739,6 +740,11 @@ other tool may read or write. It is the visitor's file, not one of the data's.
   `games` (`k`, `name`, `pic`, `fav`, `l`, `s`, `on`, `at` the day it was added),
   `lists` and `copy` (the changes since the last file). Fields it does not know are
   kept; a newer `schema` is left alone and never written over.
+- **On the visitor's Bridge**, when they share the list between their devices
+  ([the page that keeps it](https://github.com/boreale-labs/lantern-bridge/blob/main/docs/site-lists.md)):
+  the same document, with two more fields on a game, `added` (the day it was put
+  there) and `picture` (its cover, in Atlas's short form). Fields the website does
+  not know are kept.
 - "Save as a table" has the same as CSV: `name`, `status`, `favorite`, `list`,
   `platforms` (a space between two), `key`, `url`.
 - **Other lists are read too**: a list of objects in a JSON file or a CSV with a

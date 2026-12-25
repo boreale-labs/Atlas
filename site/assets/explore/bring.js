@@ -20,7 +20,8 @@ function save(name, type, text) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-const addressIn = (k) => location.origin + location.pathname + favHref(k), dayFile = () => new Date().toISOString().slice(0, 10);
+export const addressIn = (k) => location.origin + location.pathname + favHref(k);
+const dayFile = () => new Date().toISOString().slice(0, 10);
 export function saveCopy() {
   save(`atlas-library-${dayFile()}.json`, "application/json", JSON.stringify(libraryFile(addressIn), null, 1));
   keepCopy({ n: 0, day: dayNow() });

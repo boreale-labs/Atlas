@@ -1,12 +1,13 @@
 // The sky's places (`PLACES`, router.js): all of it, the week's most read games, the ones to come, the visitor's own (or
 // a list someone shared). What each says of itself and of a game, and what it asks the scene to draw over its stars.
+import { keptNote } from "./bridge.js";
 import { LANG, countGames, el, icon, num, t } from "./core.js";
 import { NO_DAY, dayFor, monthOf, sky } from "./skydata.js";
 
 // How many games, in the place's words.
 export const countIn = (place, n) => (n === 1 || place === "all" ? countGames(n) : t(`x_${place}_n`, { n: num(n) }));
 export const titleIn = (place) => t({ all: "x_popular", week: "x_trending", soon: "x_soon_title", mine: "x_place_mine" }[place]);
-export const noteIn = (place) => (place === "all" ? `${t("x_score")} / 100` : t(place === "mine" ? "x_fav_note" : `x_${place}_note`));
+export const noteIn = (place) => (place === "all" ? `${t("x_score")} / 100` : place === "mine" ? keptNote() : t(`x_${place}_note`));
 
 // The heading a game stands under in the list: its month, or its series' when the first of it is already there.
 export function groupIn(place, i) {

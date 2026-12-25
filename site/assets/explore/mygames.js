@@ -81,11 +81,14 @@ export function lineOfMine(part, among) {
 export function minesActs({ part, order, among, games }) {
   const bring = el("button", { type: "button" }, icon("i-ui-plus"), t("x_lib_bring"));
   bring.addEventListener("click", () => openBring(bring));
-  if (!games.length) return [bring];
+  // The same games on the visitor's other devices, by way of their own Bridge.
+  const devices = el("button", { type: "button", "aria-haspopup": "dialog" }, icon("i-ui-monitor-smartphone"), t("x_dev_button"));
+  devices.addEventListener("click", async () => (await import("./devices.js")).openDevices(devices));
+  if (!games.length) return [bring, devices];
   // One to play, among what is asked: owned and not finished, or any where that says nothing.
   const free = order.filter((i) => { const g = gameOf([sky.refs[i]?.includes("/") ? sky.refs[i] : `u/${sky.refs[i]}`]); return part && part !== "playing" ? true : g && (g.s === "owned" || g.s === "playing"); });
   const pick = free.length > 2 && part !== "wanted" && part !== "finished" ? pickButton(free) : "";
-  return [pick, bring, games.length <= SHARED && part !== "server" ? listSharer(games, {}) : "", starsButton(among) || "",
+  return [pick, bring, devices, games.length <= SHARED && part !== "server" ? listSharer(games, {}) : "", starsButton(among) || "",
     part === "fav" ? el("a", { href: `#${from || FIRST_VISIT[0]}/favorites`, text: t("x_mine_manage") }) : ""].filter(Boolean);
 }
 
