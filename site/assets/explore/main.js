@@ -8,6 +8,8 @@ import { countFavs, decodeShare, encodeShare, favs, listNames } from "./favs.js"
 import { copyDue, joinLibrary, library, libraryFile, libraryTable, ownedOn, setGame } from "./library.js";
 import { matchGames, readList } from "./readlist.js";
 import { besideOf, firstNames, near, within, worded } from "./search.js";
+import { seriesNamed } from "./seriesfind.js";
+import { nextOf, placed, startedOf } from "./seriesnext.js";
 import { show } from "./show.js";
 import { icsOf } from "./ics.js";
 import { askedOf, linkHash, parseLink } from "./storelink.js";
@@ -31,7 +33,7 @@ import "./play.js";
 import "./controls.js";
 
 // The tests (tests/js) read the pure helpers through this, when they ask for it before the script runs.
-if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { sideBySide, besideOf, besideText, editionAsked, factsOf, pickVersionBy, picksNow, versionsOf, weigh, favs, listNames, library, setGame, ownedOn, joinLibrary, libraryFile, libraryTable, copyDue, readList, matchGames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, switchIds, gamesOn, listFrom, shareLink, near, worded, fold, shard, realDay, figures, whereToPlay, choose, counts, sayingOf, unpacked, firstNames, pictures, icsOf, parseLink, askedOf, linkHash, setSky: (v) => Object.assign(sky, v) };
+if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { nextOf, placed, startedOf, seriesNamed, sideBySide, besideOf, besideText, editionAsked, factsOf, pickVersionBy, picksNow, versionsOf, weigh, favs, listNames, library, setGame, ownedOn, joinLibrary, libraryFile, libraryTable, copyDue, readList, matchGames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, switchIds, gamesOn, listFrom, shareLink, near, worded, fold, shard, realDay, figures, whereToPlay, choose, counts, sayingOf, unpacked, firstNames, pictures, icsOf, parseLink, askedOf, linkHash, setSky: (v) => Object.assign(sky, v) };
 window.addEventListener("hashchange", show);
 countFavs();
 show();

@@ -17,7 +17,7 @@ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 // The pages that axe reads (WCAG 2.2 A and AA: names, contrasts, targets of 24 px at least) on a desktop and a phone.
 const AXE_ROUTES = ["", "status/", "explore/", "explore/#steam/home", "explore/#switch/popular", "explore/#switch/browse", "explore/#steam/stats",
   "explore/#game/Q279446", "explore/#steam/game/620", "explore/#game/Q1", "g/Q279446/", "embed/?Q279446", "open/",
-  "explore/#all/trending", "explore/#all/upcoming", "explore/#all/favorites", "explore/#all/play"];
+  "explore/#all/trending", "explore/#all/upcoming", "explore/#all/favorites", "explore/#all/play", "explore/#all/path?from=Q279446&to=Q17185964", "s/", "s/Q12393/"];
 
 const problems = [];
 const watch = (page, label) => {

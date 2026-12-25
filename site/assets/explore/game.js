@@ -61,6 +61,14 @@ export async function game(platform, id, query) {
   renderSheet(platformSheet(platform, id, g), backTo(platform));
 }
 
+// A game's sheet by its Wikidata item, whole, null for none.
+export async function wholeSheet(qid) {
+  const u = (await get(`x/u/${shard(qid, (await get("x/u/meta.json")).shards)}.json`))[qid];
+  if (u) return u;
+  const at = (await get(`x/q/${shard(qid, (await get("x/q/meta.json")).shards)}.json`))[qid];
+  return at ? readSheet(at.slice(0, at.indexOf("/")), at.slice(at.indexOf("/") + 1)) : null;
+}
+
 // What one platform says of a game, as platformSheet() gives it, null for no such game. The sheet of a game with one for
 // all its platforms is there only: the platform's file points to it.
 export async function readSheet(platform, id, lists) {
@@ -68,7 +76,7 @@ export async function readSheet(platform, id, lists) {
   const g = (await get(`x/${platform}/g/${shard(id, shards)}.json`))[id];
   if (!g || !g.unified) return g ? platformSheet(platform, id, g) : null;
   const u = (await get(`x/u/${shard(g.qid, (await get("x/u/meta.json")).shards)}.json`))[g.qid];
-  return u ? { ...u, platforms: u.platforms.filter((e) => e.p === platform) } : null;
+  return u ? { ...u, qid: g.qid, platforms: u.platforms.filter((e) => e.p === platform) } : null;
 }
 
 // The sheet of one platform's game, as renderSheet and the comparison take it.
@@ -78,6 +86,6 @@ export function platformSheet(platform, id, g) {
   return { name: g.name, id, qid: g.qid, page: g.page, unified: g.unified ? g.qid : "", homebrew: g.homebrew, wd: g.wd, platforms: [entry], traits: g.traits,
     similar: (g.similar || []).map(([o, name, s, pic, shared]) => [platform, o, name, s, pic, shared]),
     studio: (g.studio || []).map((r) => [platform, ...r]), first_release: g.first_release,
-    shelf: g.shelf,
+    shelf: g.shelf, series: g.series,
     family: g.family ? [g.family[0], g.family[1].map((r) => [platform, ...r])] : null, links: g.links };
 }

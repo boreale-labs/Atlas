@@ -10,10 +10,10 @@ git clone --depth 1 -b data https://github.com/boreale-labs/Atlas data   # the d
 tools/side-branches.sh data                # and the branches beside it (tools/branches.conf)
 python3 tools/given.py given.json         # the games' addresses the live site has given, to keep them
 python3 tools/homebrew.py homebrew.json   # the homebrew made for a game, from Bivouac's open list
-python3 tools/build_site.py build data given.json homebrew.json   # the pages, data/, x/, g/ and calendar/ (some 370 MB)
+python3 tools/build_site.py build data given.json homebrew.json   # the pages, data/, x/, g/ and calendar/ (some 430 MB)
 python3 tools/check_site.py build         # links, catalogs, CSP, the explorer's shards, its size (Pages: 1 GB)
 python3 -m http.server -d build           # then http://localhost:8000/
-SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --skip data --skip x --skip g --skip embed   # phones to desktop, with axe (Playwright; site.yml's adds the explorer's views)
+SITE_AXE=axe.min.js python3 library/boreale-site/tools/site_layout.py build --skip data --skip x --skip g --skip s --skip embed   # phones to desktop, with axe (Playwright; site.yml's adds the explorer's views)
 SITE=http://localhost:8000 npm run smoke  # the explorer in a browser, and axe (WCAG 2.2 A and AA, targets of 24 px) on the pages, wide and on a phone
 SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a budget (`-- webkit` for Safari's engine, `-- chromium peaks` for the mountains, `words` for the sentence)
 ```
@@ -69,6 +69,14 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
   - `sitemap-games.xml` lists them; `robots.txt` names both sitemaps.
 - **`g/<item>.json`** is the same game as data, and `g/schema.json` its JSON Schema.
 - **The homebrew made for a game** (`tools/homebrew.py`, `explore/homebrew.js`, `homebrew.css`) is on its sheet and on its page. `tools/homebrew-games.json` says by hand which goes with which game, each with its author's words; Bivouac's open list, read before the build, gives the rest. `g/homebrew.json` is both together. Bivouac's address is in `tools/homebrew.py` alone (`BIVOUAC`). When it does not answer, what the live site has is kept.
+- **A series' pages** (`tools/series.py`, `assets/series.js`, `assets/series.css`; `docs/data-files.md`, "A series", is the contract): `s/<Wikidata item>/`, `s/<item>.json`, the list of them all at `s/`, `sitemap-series.xml`.
+  - A series has one address, this one: the explorer has no view of its own for it, and leads here (the sheet, the search, the Ctrl+K box, the first page).
+  - Its games are in the order they came out, or the best known first, over the series' sky: a star a game, further right the later it is, lit once the visitor has finished it. The star beside a game in the list is a button: it marks the game as finished in the library of "My games" (`explore/library.js`).
+  - **What comes next** (`nextOf()` in `explore/seriesnext.js`): the first game out after the last one finished, else the first left behind; one the series is known for goes before one few have heard of. A bundle, a game not out and the original of a remake finished are never proposed.
+  - Two items under one name with a company in common are one series; the other item's address leads to it. Two games of one name out the same year with no tie between them are one game (`also`). What has neither a date nor any renown is left out.
+  - An address given is kept (`s/given.json`), as a game's is.
+  - `x/series.json` has the keys of each series' games: the list shows first the series the visitor has begun, with how far they are.
+  - `assets/pagedress.js` is what these pages and the games' share: the language, the links, the search.
 - **`embed/`** (`site/embed.html`, `embed.css`, `embed.js`) is a game's card for other sites, the only page that may be framed. It reads `g/<item>.json`, follows the reader's light or dark, and sends no visit.
 - **`open/`** (`site/open.html`, `open.js`) opens a game from its store's address or id. The reading of an address is `explore/storelink.js`, which the explorer's search uses too: a store's link pasted there opens the game.
 - **`calendar/all.ics`** and **`calendar/<platform>.ics`** are the releases to come, for a calendar application to follow. A day with over `CROWD` games on one platform is a store's placeholder and is left out; a day known to the month or the year only has no event.
@@ -113,6 +121,8 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `keeper.js`, `mygames.js` | The button on a sheet that says what a game is to the visitor; the parts of their place in the sky |
 | `favs.js`, `favorites.js`, `play.js` | The heart, sharing and comparing; the favourites view with its lists; the duel and the quiz |
 | `chrome.js` | Toasts, the phone's thin bar, the help dialog, the Ctrl+K palette |
+| `path.js`, `pathfind.js` | From one game to another: the two pickers and the way drawn; the way itself, worked out over `x/paths.json`, with no drawing |
+| `seriesfind.js`, `seriesnext.js` | A series found by its name; what a series is to the visitor (finished, next, where its stars stand). The second stands alone, for `series.js` too |
 | `main.js` | The entry: loads every module, then `show()`; registers the service worker |
 
 Order: the modules evaluate depth first from `main.js`, as written there, so a listener added at load keeps its place. A top-level statement that runs at load may use only what its module imports from a module that is already evaluated (`const x = f()` at the top of a module needs `f` from a module without a cycle back).
@@ -125,6 +135,7 @@ Tests: `tests/js/explore.test.mjs` runs the pure helpers (jsdom does not run mod
 
 - The lists: `#<platform>/popular`, `trending`, `upcoming`.
 - The search.
+- The way from one game to another: `#all/path?from=<game>&to=<game>`, a game being its Wikidata item or `<platform>/<id>`.
 - A game's sheet: `#<platform>/game/<id>`, or `#game/<Wikidata item>` for a game on several platforms.
 - **Browse**: `#<platform>/browse?genres=…&tags=…&sort=critics`.
 
@@ -223,10 +234,12 @@ Under the sky are the platforms, then three doors: Browse, Stats and Play. On ea
   - **A game is named once on a sheet** (`tools/alike.py`, `others()` in `site_data.py`; `tests/test_alike.py` has the names it must read right). The names without their edition's words are the key: an alike game is proposed once, as its best known entry with a picture. The game's own editions go to its `shelf`, the games of its series to `family`, and another series takes one place. Demos, soundtracks, extensions and tools are never proposed.
     - In doubt two entries stay two games. A figure or a word the rules do not know is never cut ("Quest 3 Gold Edition" is Quest 3's), "Bundle" alone may be several games, a VR version is a game. On a machine without a store today, only a remaster is told by its name. A remake by Wikidata (`sources/wikidata/remakes.json`) is a game, in the series of the first. An edition is never one of a game out five years or more after it.
     - The rows name a game without its edition's words; the `shelf` keeps the whole names.
-    - `studio` is there when fewer than three games are alike: the studio's others, `[id, name, picture]`, the row "From the same studio" (`x_studio`).
+    - `studio` is the studio's others, `[id, name, picture]`, the row "From the same studio" (`x_studio`).
   - The notions the two games share come the rarest first, three at most. The build adds them to each alike row as `"<letter>:<key>"`, in `[id, name, similarity, picture, shared]`, the empty tail left out. Sheets are 8 to 13 % heavier: Switch 7.0 to 7.6 MB, Steam 69 to 77 MB, `u/` 23 to 26 MB.
   - On a phone, the long rows of cards (alike games, best rated, gems) scroll sideways.
   - On a fine pointer that hovers, a card leans toward the pointer and catches a glint (custom properties `--rx --ry --mx --my` set by script, none with reduced motion).
+- **Similar games by what they are** (`tools/nearby.py`): a well-known game's twelve places in `similar.json` go to its series and its studio, which have rows of their own, so that nothing was left of the row. It is filled up to `FILLED` with the games that share the most notions, the rare ones weighing the most, among the best known. A game little is known of gets none rather than a guess.
+- **The whole series on a sheet**: the row's title leads to the series' page, with how many of its games the visitor has finished, and a mark on the covers of those that are theirs.
 - **Interest** (`views` on a platform's sheet, from `tools/trends.py`'s `curves()`):
   - For the 400 best known Switch and Steam games, a curve of the Wikipedia views a week over the last 13 weeks (the pages of all 8 languages added up, from `sources/wikipedia/daily.json`).
   - It is drawn as an SVG with a text for screen readers.
@@ -447,6 +460,14 @@ What the visitor owns, plays, has finished or wants, in this browser only (`libr
   - Focus is drawn in two tones (a white outline and a blue halo) so it reads on any picture.
   - "Skip to results" (`x_skip`) is the first stop of the explorer. It moves the focus to the status line, and does not touch the address, which is the router's.
   - New texts: machine-translated, not proofread.
+
+### From one game to another
+
+`#all/path` (`explore/path.js`, `path.css`) draws what leads from one game to another as a constellation of covers, each tie saying what it is: the same series, the same studio, or what the two share.
+
+- `x/paths.json` (`tools/paths.py`, whose head describes the format) has the ties of the 20 000 best known games, some 460 kB gzipped, read on that page only. `check_site.py` holds it to the sky's games: each tie leads to a game that is there.
+- The way is the lightest (`findWay()`): a series weighs the least, a studio the most, and a little-known game on the way counts more. "Another way" makes the ties already met heavier. A game outside the ties starts from those its sheet names.
+- The address holds the two games, so that a way can be sent. "Two at random" picks among the best known. A sheet has a link that starts from its game.
 
 ### Play
 

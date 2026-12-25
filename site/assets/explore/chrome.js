@@ -5,6 +5,7 @@ import { from, go, route } from "./router.js";
 import { gameHref } from "./platforms.js";
 import { firstNames, moreNames } from "./search.js";
 import { NO_DAY, choose, pageCount, readNames, readStars, sky, yearOfDay } from "./skydata.js";
+import { readSeries, seriesHref, seriesNamed } from "./seriesfind.js";
 import { MOTION } from "./tiles.js";
 
 // A line at the foot of the window that says what was done and, where it can be, takes it back (5 s; one at a time).
@@ -112,10 +113,13 @@ export async function openPalette() {
       const rows = [];
       const views = [...document.querySelectorAll("#x-views [data-view]")].filter((b) => b.dataset.view);
       for (const b of views) rows.push([b.textContent.trim(), () => go(`#${b.dataset.view === "favorites" ? "all" : here}/${b.dataset.view}`)]);
+      rows.push([t("x_pa_title"), () => go("#all/path")], [t("x_se_all"), () => { location.href = seriesHref(""); }]);
       for (const own of ["stats", "play"]) rows.push([t(`x_${own}`), () => go(`#${here}/${own}`)]);
       for (const pl of PLATFORMS) rows.push([S._names[pl] || pl, () => go(`#${pl}`)]);
       const shown = rows.filter(([label]) => !q || fold(label).includes(q)).slice(0, q ? 6 : 8);
+      let now = [];
       const draw = (games) => {
+        now = games;
         // The line chosen stays chosen when more games come under it.
         const kept = items[at] && items[at].textContent;
         list.replaceChildren(...shown.concat(games.map(([name, href, year]) => [name, () => go(href), year])).map(([label, run1, year], i) => {
@@ -131,6 +135,7 @@ export async function openPalette() {
       draw([]);
       if (q.length < 2) return;
       const stopped = () => mineRun !== run;
+      readSeries().then((all) => { if (stopped()) return; for (const l of seriesNamed(all, q)) shown.unshift([`${t("x_series")} · ${l.name}`, () => { location.href = seriesHref(l.id); }]); draw(now); }, () => {});
       try {
         if (here === "all") await gamesAnywhere(q, draw, stopped);
         else { const games = await gamesOn(here, q); if (!stopped()) draw(games); }

@@ -5,6 +5,7 @@
   today's stores (alike.is_game());
 - what stands beside a game (its editions, its bundles, its remakes) has a clean name, once each, real days and an address
   that opens;
+- a series has a clean name, and games only, each once, with real days (tools/series.py);
 - a day is a day of the calendar, and no platform lists as just out a game from before it;
 - a game has one entry a platform on its sheet, and its pictures' names read back (tech.unpacked()).
 
@@ -72,6 +73,21 @@ def shelves_errors(site) -> list:
     return [e for where, mine in (("x/u", whole), *((f"x/{p}", m) for p, m in sorted(sheets.items()))) for e in shelf_errors(where, {g: s for g, s in mine.items() if s}, there)]
 
 
+def series_errors(folder) -> list:
+    """What is wrong in the series' files (s/<item>.json, tools/series.py)."""
+    unclean, things, twice, days = [], [], [], []
+    for path in sorted(folder.glob("Q*.json")):
+        body = _json(path)
+        names = [g["name"] for g in body["games"]]
+        unclean += [f"{body['name']} {n!r}" for n in (body["name"], *names) if common.clean_name(n, None) != n]
+        things += [f"{body['name']} {n!r}" for n in names if not alike.is_game(n)]
+        told = [(n, g.get("released", "")[:4]) for n, g in zip(names, body["games"])]
+        twice += [f"{body['name']} {t[0]!r}" for t in sorted(set(told), key=str) if told.count(t) > 1]
+        days += [f"{body['name']} {g['released']}" for g in body["games"] if g.get("released") and day_error(int((g["released"].replace("-", "") + "0000")[:8]))]
+    return (_said("s: names that hold more than a name", unclean) + _said("s: not games", things) + _said("s: twice in a series", twice)
+            + _said("s: days that are none", days))
+
+
 def platform_errors(folder) -> tuple:
     """(what is wrong in x/<platform>/, its sheets without a name)."""
     platform, out, nameless = folder.name, [], 0
@@ -121,5 +137,5 @@ def check(site) -> tuple:
             found, count = platform_errors(lists.parent)
             errors += found
             nameless += count
-    errors += shelves_errors(site)
+    errors += shelves_errors(site) + series_errors(site / "s")
     return errors, [f"{nameless} sheets without a name, past {NAMELESS}: a platform's names are missing"] if nameless > NAMELESS else []
