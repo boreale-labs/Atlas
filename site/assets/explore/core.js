@@ -45,7 +45,7 @@ export const more = $("x-more"), loadAll = $("x-loadall"), active = $("x-active"
 export const rtools = $("x-rtools"), filtersBtn = $("x-filters-btn"), filtersTitle = $("x-filters-title"), apply = $("x-apply");
 export const scrim = $("x-scrim"), menu = $("x-menu");
 // The filters stand in a column from 900px; below, they rise from the bottom of the screen on a button's press.
-export const WIDE = window.matchMedia("(min-width: 900px)");
+export const WIDE = window.matchMedia("(min-width: 56.25em)");
 const cache = new Map();
 
 export const t = (key, values) => {

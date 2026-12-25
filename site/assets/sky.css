@@ -169,16 +169,16 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
 .ks-pick .ks-fam ul[hidden] { display: none; }
 
 /* The looks open over their button, at the foot of the scene. */
-@media (min-width: 900px) { .ks-pick-look { top: auto; bottom: var(--up); width: 320px; max-height: calc(100dvh - var(--up) - 16px); } }
+@media (min-width: 56.25em) { .ks-pick-look { top: auto; bottom: var(--up); width: 320px; max-height: calc(100dvh - var(--up) - 16px); } }
 .ks-pick-look li button { min-height: 60px; }
 
-@media (max-width: 1180px) and (min-width: 900px) {
+@media (max-width: 73.75em) and (min-width: 56.25em) {
   .ks-panel { width: 336px; }
   .ks-say { max-width: calc(100% - var(--edge-l) - var(--edge-r) - 370px); }
 }
-@media (max-width: 899px) and (min-width: 701px) { .ks-stage.ks-stage { height: 400px; } }
-@media (max-width: 700px) { .ks-places { display: none; } .x-sky .ks-bar { display: flex; } }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) and (min-width: 43.8125em) { .ks-stage.ks-stage { height: 400px; } }
+@media (max-width: 43.75em) { .ks-places { display: none; } .x-sky .ks-bar { display: flex; } }
+@media (max-width: 56.1875em) {
   .ks-stage { height: clamp(236px, 40svh, 320px); }
   .ks-places { margin-bottom: 12px; }
   .ks-say { left: var(--gutter-l); right: var(--gutter-r); top: calc(var(--top) + 2px); max-width: none; }
@@ -237,10 +237,10 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
   .ks-rest .ks-mist { animation-play-state: paused; }
   @keyframes ks-drift { to { transform: translateX(60%); } }
   @keyframes ks-in { from { opacity: 0; transform: translateY(var(--from, -8px)); } }
-  @media (max-width: 899px) { .ks-pick { --from: 60px; } }
+  @media (max-width: 56.1875em) { .ks-pick { --from: 60px; } }
 }
 @media (prefers-reduced-motion: reduce) { .ks-scope { transition: none; } }
 @media (forced-colors: active) {
   .ks-pills button.on, .ks-pick li [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
 }
-@media (max-width: 370px) { .ks-pills { gap: 6px; } .ks-pills button { padding: 0 13px; } .ks-pills button::after { display: none; } }
+@media (max-width: 23.125em) { .ks-pills { gap: 6px; } .ks-pills button { padding: 0 13px; } .ks-pills button::after { display: none; } }

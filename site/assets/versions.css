@@ -35,7 +35,7 @@
 .vs > ul li { padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); }
 .vs > ul b { display: block; color: var(--text); }
 /* Four versions on a phone: the thing on a line of its own, its answers under it. */
-@media (max-width: 480px) {
+@media (max-width: 30em) {
   .vs .many { display: block; }
   .vs .many :is(thead, tbody) { display: block; }
   .vs .many tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: 6px; border-bottom: 1px solid var(--edge); }
@@ -49,7 +49,7 @@
   .vs .many td { padding: 4px 2px; }
   .vs .many :is(thead, tbody tr, tbody tr:last-child) .won { border-radius: 12px; }
 }
-@media (min-width: 600px) {
+@media (min-width: 37.5em) {
   .vs-said { min-height: 1.5em; }
   .vs :is(td, thead th) { min-width: 84px; }
 }
