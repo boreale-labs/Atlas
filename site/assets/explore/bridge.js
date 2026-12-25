@@ -1,0 +1,106 @@
+// The game on the visitor's own Bridge (a Lantern server): a plain link to the page the server keeps for it (Lantern spec
+// § 24.1), where they sign in and ask for the game or wish for it. The address is typed here by the visitor, never taken
+// from a link or a file; it stays in this browser, is sent nowhere and is not in Atlas's own address.
+import { el, t } from "./core.js";
+import { part } from "./sheetparts.js";
+
+const KEY = "atlas-bridges", SCHEMA = 1, IDS = 8;
+
+// The origin of what was typed: { url }, or { bad } with the text that says why not. A Bridge lets nobody sign in over http.
+export function bridgeAddress(typed) {
+  const text = String(typed || "").trim();
+  let u;
+  try { u = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(text) ? text : `https://${text}`); } catch (e) { return { bad: "x_bridge_bad" }; }
+  if (u.protocol === "http:") return { bad: "x_bridge_http" };
+  return u.protocol !== "https:" || !u.hostname || u.username || u.password ? { bad: "x_bridge_bad" } : { url: u.origin };
+}
+
+// What is kept: { schema, bridges: [{ url }] }, a list for the day there are several. A newer `schema` reads as none and is
+// never written over: what is typed then holds for this visit, as when the browser keeps nothing.
+let visit = null;
+const known = (doc) => !!doc && doc.schema === SCHEMA && Array.isArray(doc.bridges);
+function readKept() {
+  let raw;
+  try { raw = localStorage.getItem(KEY); } catch (e) { return { doc: null, closed: true }; }
+  try {
+    const doc = JSON.parse(raw);
+    return { doc: known(doc) ? doc : null, closed: !!doc && doc.schema > SCHEMA };
+  } catch (e) { return { doc: null, closed: false }; }
+}
+export const bridges = () => ((visit || readKept().doc || {}).bridges || []).filter((b) => b && typeof b.url === "string" && bridgeAddress(b.url).url === b.url);
+export function keepBridges(list) {
+  const { doc, closed } = readKept(), next = { ...doc, schema: SCHEMA, bridges: list };
+  visit = next;
+  if (closed) return;
+  try {
+    if (list.length || Object.keys(next).length > 2) localStorage.setItem(KEY, JSON.stringify(next)); else localStorage.removeItem(KEY);
+    visit = null;
+  } catch (e) { /* not kept: for this visit only */ }
+}
+
+// The game's Switch title ids, the sheet's own first, then the ones of its other regions.
+export function switchIds(es) {
+  const e = es.find((x) => x.p === "switch");
+  return e ? [...new Set([e.id, ...(e.regions || [])])].filter((id) => /^[\dA-F]{12}[02468ACE]000$/.test(id)).slice(0, IDS) : [];
+}
+export const bridgeLink = (url, ids) => `${url}/.well-known/lantern-title?platform=switch&title_id=${ids.join(",")}`;
+
+// The address, asked: for the first time (`old` is null) or to change it.
+function addressForm(old, done) {
+  const input = el("input", { id: "g-bridge-url", type: "text", inputmode: "url", autocomplete: "url", autocapitalize: "none", spellcheck: "false", maxlength: "300", placeholder: "https://bridge.example.org", "aria-describedby": "g-bridge-wrong g-bridge-help" });
+  if (old) input.value = old.url;
+  const wrong = el("p", { id: "g-bridge-wrong", class: "wrong", role: "alert" });
+  const button = (key, press) => { const b = el("button", { type: "button", class: "quiet", text: t(key) }); b.addEventListener("click", press); return b; };
+  const others = () => bridges().filter((b) => !old || b.url !== old.url);
+  const form = el("form", { novalidate: "" }, el("label", { for: "g-bridge-url", text: t("x_bridge_address") }), input, wrong,
+    el("p", { id: "g-bridge-help", class: "dim", text: `${t("x_bridge_kept")} ${t("x_bridge_old")}` }),
+    el("div", { class: "acts" }, el("button", { type: "submit", class: "go", text: t("x_bridge_save") }),
+      old ? button("x_bridge_cancel", done) : null, old ? button("x_bridge_forget", () => { keepBridges(others()); done(); }) : null));
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const { url, bad } = bridgeAddress(input.value);
+    if (bad) {
+      wrong.textContent = t(bad);
+      input.setAttribute("aria-invalid", "true");
+      input.focus();
+      return;
+    }
+    // Changed where it stands in the list; the rest of what is kept of it (a later version's) stays with it.
+    const all = bridges(), at = old ? all.findIndex((b) => b.url === old.url) : -1;
+    if (at < 0) all.push({ url }); else all[at] = { ...all[at], url };
+    keepBridges(all.filter((b, i) => all.findIndex((x) => x.url === b.url) === i));
+    done();
+  });
+  if (old) form.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); done(); } });
+  return form;
+}
+
+// The section, on a game the Switch has: one folded line for whoever has given no address, else a button a Bridge.
+export function onMyBridge(es) {
+  const ids = switchIds(es);
+  if (!ids.length) return null;
+  const box = el("div", {});
+  const draw = (editing) => {
+    const list = bridges(), again = () => { draw(); box.querySelector("a, summary").focus(); };
+    box.className = list.length ? "g-bridge" : "";
+    if (!list.length) {
+      box.replaceChildren(el("details", { class: "g-more g-bridge-ask" }, el("summary", { text: t("x_bridge_ask") }), el("p", { class: "dim", text: t("x_bridge_what") }), addressForm(null, again)));
+      return;
+    }
+    const title = el("h2", { text: t("x_bridge_title") });
+    if (editing) {
+      box.replaceChildren(title, el("div", { class: "card" }, addressForm(editing, again)));
+      box.querySelector("input").focus();
+      return;
+    }
+    box.replaceChildren(title, ...list.map((b) => {
+      const host = new URL(b.url).host, change = el("button", { type: "button", class: "quiet", text: t("x_bridge_change"), "aria-label": `${t("x_bridge_change")}: ${host}` });
+      change.addEventListener("click", () => draw(b));
+      const [before, after] = t("x_bridge_opens").split("{host}");
+      return el("div", { class: "card" }, el("a", { class: "go", href: bridgeLink(b.url, ids), target: "_blank", rel: "noopener noreferrer", referrerpolicy: "no-referrer" }, `${t("x_bridge_open")}\u00a0↗`),
+        el("p", {}, before, el("b", { text: host }), after, " ", change));
+    }));
+  };
+  draw();
+  return part("bridge", "", box);
+}
