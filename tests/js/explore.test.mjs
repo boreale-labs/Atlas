@@ -120,6 +120,7 @@ test("sheet: an Xbox is said for itself, the one a game only runs on is said as 
   assert.deepEqual(rows([{ p: "switch2", id: "Q1", release: 20250605 }, { p: "switch", id: "0100000000010000", release: 20170303 }]).map((r) => r.slice(0, 2)),
     [["switch", "Mar 3, 2017"], ["switch2", "Jun 5, 2025"]], "a day on each console");
   assert.deepEqual(rows([store, { p: "steam", id: "1", release: 20180101 }])[1].slice(0, 2), ["xbox", "Feb 1, 2018"], "without a console's own entry the store's date stays");
+  assert.deepEqual(rows([{ ...store, compatible: undefined, eaplay: ["console", "pc"], devices: ["pc", "xbox"] }])[0].slice(2, 5), ["50 reviews", "Xbox, PC", "EA Play"], "a subscription is said beside its store");
 });
 
 test("the sky: the search, the platform and the genre, and how many each has", () => {

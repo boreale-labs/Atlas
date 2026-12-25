@@ -39,12 +39,12 @@ export const choiceName = (value) => { const f = familyOf(value); return f ? f.n
 // The platforms' short names.
 export const SHORT = { switch: "Switch", switch2: "Switch 2", xboxone: "Xbox One", xboxseries: "Xbox Series", steam: "Steam", gog: "GOG", xbox: "Xbox", ps4: "PS4", ps5: "PS5", ps3: "PS3", ps2: "PS2", ps1: "PS1",
   psp: "PSP", psv: "Vita", "3ds": "3DS", nds: "DS", wiiu: "Wii U", wii: "Wii", gamecube: "GameCube", n64: "N64", snes: "SNES", nes: "NES",
-  epic: "Epic", msstore: "Microsoft Store", "xbox-og": "Xbox", xbox360: "360", genesis: "Mega Drive", dreamcast: "Dreamcast", saturn: "Saturn", gb: "Game Boy", gbc: "GBC", gba: "GBA" };
+  epic: "Epic", msstore: "Microsoft Store", eaplay: "EA Play", ubisoft: "Ubisoft", "xbox-og": "Xbox", xbox360: "360", genesis: "Mega Drive", dreamcast: "Dreamcast", saturn: "Saturn", gb: "Game Boy", gbc: "GBC", gba: "GBA" };
 // Each platform's own colour, the one its machines and stores are known by (a colour, not a mark); a hue from
 // the id for the others.
 export const TINTS = { switch: "#e60012", switch2: "#ff5a4f", xboxone: "#2f8f2f", xboxseries: "#52b043", "3ds": "#ce181e", nds: "#b8bcc6", wii: "#34bedd", wiiu: "#009ac7", gamecube: "#6a5acd",
   n64: "#2c9a3c", snes: "#8f7fd0", nes: "#e60012", fds: "#e8b400", gb: "#8bac0f", gbc: "#f5b60a", gba: "#5a4fcf",
-  steam: "#1a9fff", epic: "#8a8f98", msstore: "#00a4ef", gog: "#a649d6", xbox: "#107c10", "xbox-og": "#3fa535", xbox360: "#9bc848",
+  steam: "#1a9fff", epic: "#8a8f98", msstore: "#00a4ef", eaplay: "#ff4747", ubisoft: "#7b61ff", battlenet: "#148eff", gog: "#a649d6", xbox: "#107c10", "xbox-og": "#3fa535", xbox360: "#9bc848",
   ps1: "#b7b7b7", ps2: "#2d50c8", ps3: "#5a6e8c", ps4: "#0070d1", ps5: "#2f6ff0", psp: "#6d7c95", psv: "#1f63c6",
   genesis: "#0060a8", sms: "#e03a3e", gamegear: "#3a3d9c", saturn: "#4b5bb5", dreamcast: "#f26f22", segacd: "#2b6cc4",
   neogeo: "#d8a71d", turbografx16: "#ff6a13", atari2600: "#c8102e", colecovision: "#e4572e", c64: "#6c5eb5",
@@ -58,6 +58,8 @@ const LAUNCH = { steam: 20030912, gog: 20080714, xbox: 20131122, ps4: 20131115, 
   ps1: 19941203, psp: 20041212, psv: 20111217, "3ds": 20110226, nds: 20041121, wiiu: 20121118, wii: 20061119, gamecube: 20010914,
   n64: 19960623, snes: 19901121, nes: 19830715, "xbox-og": 20011115, xbox360: 20051122, genesis: 19881029, dreamcast: 19981127,
   saturn: 19941122, gb: 19890421, gbc: 19981121, gba: 20010621, switch: 20170303, switch2: 20250605, xboxone: 20131122, xboxseries: 20201110 };
+// A store whose list is known not to be whole (platforms.py's PARTIAL) says so where its games are listed.
+export const isPartial = (p) => (S._partial || []).includes(p);
 export const shortName = (p) => SHORT[p] || S._names[p] || p;
 // A game's day on a platform, 0 when it is the game's, from before the platform existed.
 // A store's placeholder for a game not dated yet (the Microsoft Store's 9998-12-30) is no day either.

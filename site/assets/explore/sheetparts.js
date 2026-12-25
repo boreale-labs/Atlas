@@ -62,15 +62,15 @@ export function whereToPlay(all, views, key) {
   const rows = all.filter((e) => e !== joined).map((e) => ({ e, day: e === shopOnly ? 0 : dayOn(e), rev: e.reviews || e.rating }))
     .sort((x, y) => (x.day || 99999999) - (y.day || 99999999) || ((y.e.popular || [0])[0] - (x.e.popular || [0])[0]));
   // A game of one platform: its name and its day are in the head already.
-  if (rows.length === 1 && !(rows[0].rev || rows[0].e.gamepass || rows[0].e.compatible || storePage(rows[0].e))) return null;
+  if (rows.length === 1 && !(rows[0].rev || rows[0].e.gamepass || rows[0].e.eaplay || rows[0].e.compatible || storePage(rows[0].e))) return null;
   const today = Number(new Date().toISOString().slice(0, 10).replace(/-/g, ""));
   const title = (e) => (joined && e.p === "ps5" ? "PlayStation 4 · 5" : e.p === "xbox" && e.devices && !e.devices.includes("xbox") ? storeName("msstore") : S._names[e.p] || e.p);
   const name = (e) => (views ? views.link(e.p, title(e)) : el("b", { text: title(e) }));
-  const bare = rows.filter(({ e, day, rev }) => !day && !rev && !e.gamepass && !storePage(e)), folded = bare.length > 1 && bare.length < rows.length ? bare : [];
+  const bare = rows.filter(({ e, day, rev }) => !day && !rev && !e.gamepass && !e.eaplay && !storePage(e)), folded = bare.length > 1 && bare.length < rows.length ? bare : [];
   const list = el("ul", { class: "g-rel" }, views && views.on ? el("li", { class: "all" }, views.link("", t("x_all_platforms"))) : null, ...rows.filter((r) => !folded.includes(r)).map(({ e, day, rev }) => {
     const shop = e === shopOnly && paged ? null : storePage(e), store = storeName(e.p), deck = e.tech && e.tech.deck;
     const notes = [rev && rev[0] ? el("span", { text: t("x_reviews", { n: num(rev[0]), p: rev[1] }) }) : null,
-      e.devices && e.devices.length > 1 ? el("span", { text: "Xbox, PC" }) : null, e.gamepass ? el("strong", { text: "Game Pass" }) : null, deck >= 2 ? el("span", { text: `Steam Deck · ${t(`x_deck_${deck}`)}` }) : null,
+      e.devices && e.devices.length > 1 ? el("span", { text: "Xbox, PC" }) : null, e.gamepass ? el("strong", { text: "Game Pass" }) : null, e.eaplay ? el("strong", { text: "EA Play" }) : null, deck >= 2 ? el("span", { text: `Steam Deck · ${t(`x_deck_${deck}`)}` }) : null,
       e.compatible && e !== shopOnly ? el("span", { text: t("x_also_runs", { platforms: e.compatible.map((p) => S._names[p] || p).join(", ") }) }) : null].filter(Boolean);
     return el("li", {}, name(e), el("span", { class: "when", text: e === shopOnly ? "" : !day ? t("x_no_day") : e.release && day <= today ? ymd(day) : t("x_coming", { date: ymd(day) }) }),
       notes.length ? el("p", { class: "notes" }, ...notes) : null,

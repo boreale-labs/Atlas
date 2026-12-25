@@ -25,7 +25,7 @@ PLUS_DLC = re.compile(r"\s*\+\s*[^+]*\b(?:dlc|pack|expansion|season pass|add-?on
 
 # The platforms whose stores sell editions today. On an older machine a "Deluxe" or a "Gold" is another game (Asteroids
 # Deluxe, Killer Instinct Gold): there a name alone says nothing.
-MODERN = frozenset(("steam", "gog", "xbox", "xboxone", "xboxseries", "switch", "switch2", "ps4", "ps5"))
+MODERN = frozenset(("steam", "gog", "ubisoft", "battlenet", "xbox", "xboxone", "xboxseries", "switch", "switch2", "ps4", "ps5"))
 APART_YEARS = 5     # years between two games of one name that make them two ("Doom", 1993 and 2016)
 
 

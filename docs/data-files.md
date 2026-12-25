@@ -43,10 +43,11 @@ lists every file, whatever its branch. Each platform has a folder of its own in 
 | `platforms/steam/upcoming.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/steam/upcoming.json` |
 | `platforms/steam/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/steam/similar.json` |
 | `platforms/gog/popular.json`, `platforms/gog/games.json`, `platforms/gog/upcoming.json`, `platforms/gog/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/gog/popular.json`… |
-| `platforms/xbox/popular.json`, `platforms/xbox/games.json`, `platforms/xbox/gamepass.json`, `platforms/xbox/upcoming.json`, `platforms/xbox/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/xbox/popular.json`… |
+| `platforms/xbox/popular.json`, `platforms/xbox/games.json`, `platforms/xbox/gamepass.json`, `platforms/xbox/eaplay.json`, `platforms/xbox/upcoming.json`, `platforms/xbox/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/xbox/popular.json`… |
 | `platforms/3ds/games.json`, `popular.json`, `similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/3ds/games.json`… |
 | `platforms/ps4/games.json`, `popular.json`, `similar.json`, `upcoming.json` (and `platforms/ps5/`) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/ps4/games.json`… |
 | `platforms/switch2/games.json`, `popular.json`, `similar.json`, `upcoming.json` (and `platforms/xboxone/`, `platforms/xboxseries/`) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch2/games.json`… |
+| `platforms/ubisoft/games.json`, `popular.json`, `similar.json`, `upcoming.json` (and `platforms/battlenet/`) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/ubisoft/games.json`… |
 | `platforms/<machine>/popular.json`, `games.json`, `similar.json` (the old machines: `nes`, `snes`, `gba`, `ps2`…) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-retro/platforms/nes/popular.json`… |
 | `platforms.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms.json` |
 | `links.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/links.json` |
@@ -91,14 +92,15 @@ place, keeping them as the last run's for the guard
 and the trends; `retro/` made way for a folder a machine.
 
 `platforms.json` is the platforms' registry, `{"platforms": {id: {name,
-qid, igdb, aurore, kind, family}}}`: its Wikidata item, its IGDB platform (slug),
+qid, igdb, aurore, kind, family, partial}}}`: its Wikidata item, its IGDB platform (slug),
 [Aurore](https://github.com/boreale-labs/Aurore)'s id when Aurore runs there
 (`switch`, `3ds`, `psv`, `ps4`…: the same ids), and its kind: `store`, `console`
 (a folder of its own but no store's data: the 3DS, whose eShop closed; the
 PS4 and the PS5, whose store Atlas does not read; the Switch 2, the Xbox One
 and the Xbox Series X|S, by game rather than by store id)
 or `retro` (Wikidata alone), and its family (`pc`, `nintendo`, `playstation`, `xbox`,
-`sega`, `atari`, `computers`, `other`), by which the site groups it. It has a
+`sega`, `atari`, `computers`, `other`), by which the site groups it. `partial` is
+`true` for a store whose list Atlas knows not to be whole (Ubisoft Connect, Battle.net). It has a
 `schema` like every file: a reader skips an entry's fields, and a kind, it
 does not know.
 
@@ -356,7 +358,7 @@ catalog (`tools/gog.py`), every game and pack it sells (some 8,400):
 
 `platforms/xbox/` has the same formats, by Microsoft Store product id (`"9N7TB1SB2M0K"`,
 Xbox and PC alike), for the games Wikidata gives a Microsoft Store id (P5885)
-and the Game Pass's (some 6,700), from the store's catalog
+and the Game Pass's and EA Play's (some 6,750), from the store's catalog
 (`displaycatalog.mp.microsoft.com`, no key, `tools/xbox.py`):
 
 - `platforms/xbox/popular.json` (half the game's renown on Wikipedia,
@@ -365,12 +367,19 @@ and the Game Pass's (some 6,700), from the store's catalog
   `"2008-10-28"`, for a day before the Xbox One's: a game of an older Xbox), `consoles`
   (the Xbox it is made for: `xboxone`, `xboxseries`) and `compatible` (those it only runs on;
   an Xbox 360's or first Xbox's game has both there, and no `release`: the day it began to run on the Xbox One is none), `rating` as `[count,
-  percent]`, its stars out of 5 into a percent, `gamepass`, `devices` (where it runs, by its
+  percent]`, its stars out of 5 into a percent, `gamepass`, `eaplay`, `devices` (where it runs, by its
   packages: `["pc"]`, `["xbox"]` or both; not there when the store does not say), `qid`, and its
   traits as `[id, name]`: `developers`, `publishers`, `genres`),
   `platforms/xbox/gamepass.json` (the games in the Game Pass: `["console", "pc"]`, from
-  its public lists), `platforms/xbox/upcoming.json`, `platforms/xbox/similar.json`,
+  its public lists), `platforms/xbox/eaplay.json` (those in EA Play, the same way, from its lists served beside
+  them), `platforms/xbox/upcoming.json`, `platforms/xbox/similar.json`,
   every Monday.
+
+EA Play's games of the PC are products of their own in the store. Atlas keeps one entry a game (`tools/eaplay.py`): the
+console's product says `eaplay: ["console", "pc"]` when the PC's has its title, but for the edition, and its publisher.
+One with no such product has its own entry (`eaplay: ["pc"]`), tied in `links.json` to the Steam or GOG game of its
+title when there is one, marked as `inferred`; in doubt it is tied to none. EA Play is a subscription: a game in it
+may leave it.
 
 ### Nintendo 3DS
 
@@ -485,9 +494,28 @@ Not known, and not guessed: which Switch games run on the Switch 2 (no open
 source says it game by game), and whether a Switch 2 game is a Nintendo Switch
 2 Edition or an upgrade of the Switch's: it is a game with a day on each.
 
+### Ubisoft Connect and Battle.net
+
+`platforms/ubisoft/` and `platforms/battlenet/`, every Monday (`tools/pcstores.py`), have the formats of the PS4's and
+PS5's above, their games by Wikidata item (`"Q900001"`). `links.json` ties a game's `ubisoft` and `battlenet` to its other
+platforms.
+
+**Both lists are partial**, and `platforms.json` says so (`partial: true`): show it beside them. Neither store
+is asked anything (Ubisoft's terms forbid collecting its data, Battle.net's shop turns programs away), so a game is
+there when:
+
+- Wikidata gives its id in the store (P8268, P13193) or names the store as its distributor (P750) on Windows. Video
+  games only: no expansion, no pack, no edition;
+- or its page on Steam, Ubisoft or Blizzard being its maker, asks for an account of the store: `steam_account` has those
+  Steam apps. A game Wikidata does not know is left out;
+- or it is one of the few read by hand (`ADDED`).
+
+A game that is not in them may be sold there all the same. No source says a game's day there: there is no `release`, only
+`first_release`, the game's first anywhere, and `upcoming.json` is empty.
+
 ### Critics
 
-`critics`, in the `games.json` of the Switch, the Switch 2, the PS4, the PS5, the Xbox One, the Xbox Series X|S, Steam, GOG and Xbox, is what the press gave the
+`critics`, in the `games.json` of the Switch, the Switch 2, the PS4, the PS5, the Xbox One, the Xbox Series X|S, Steam, GOG, Xbox, Ubisoft Connect and Battle.net, is what the press gave the
 game: `[score 0..100, number of reviews, aggregator]`, such as `[71, 50, "OpenCritic"]`. It comes from Wikidata's
 review scores (P444, CC0), never from the aggregators' own sites (`tools/critics.py`):
 
@@ -573,7 +601,7 @@ catalogs (Steam's apps, titledb, the stores', Wikidata's...) are collected
 again every week and weigh the most (309 MB of the 435 MB the first release
 came to). Only the day's signals, which cannot be collected again, are kept:
 `sources/igdb/games.json`, `sources/igdb/popularity.json`,
-`sources/msstore/gamepass.json`, `sources/steam-store/most-played.json`,
+`sources/msstore/gamepass.json`, `sources/msstore/eaplay.json`, `sources/steam-store/most-played.json`,
 `sources/steamspy/apps.json` and `sources/wikipedia/daily.json` and
 `monthly.json` (the list is in `tools/archive.sh`). Some 90 MB a week, kept for
 good, as the data's history: the renown and the trends of a week.

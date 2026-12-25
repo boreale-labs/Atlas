@@ -17,7 +17,8 @@ A game may have several of a platform (editions, regions); a platform it has
 none of is left out. The 3DS's games are by their family (tools/n3ds.py),
 the PS4's and PS5's by their Wikidata item (ps4, ps5: tools/playstation.py's
 folders), the Switch 2's, Xbox One's and Xbox Series X|S's too (switch2,
-xboxone, xboxseries: tools/consoles.py's), for the games tied to another platform.
+xboxone, xboxseries: tools/consoles.py's), Ubisoft Connect's and Battle.net's as well (ubisoft,
+battlenet: tools/pcstores.py's), for the games tied to another platform.
 
 When sources/igdb/external.json exists (IGDB's keys), tools/identity.py adds the ids IGDB gives a
 game on Steam, GOG, Epic and the Microsoft Store, and the games only IGDB knows, by "igdb:<id>"
@@ -166,10 +167,13 @@ def main():
     # The PS4's, PS5's, Switch 2's and last two Xbox's games, by their Wikidata item: tied to the
     # ones it has ids of elsewhere, or to each other when a game is on several.
     import consoles
+    import pcstores
     import playstation
     on = playstation.machines_by_game(src)
     for qid, machines in consoles.machines_by_game(src).items():
         on.setdefault(qid, []).extend(machines)
+    for qid, stores in pcstores.machines_by_game(src).items():
+        on.setdefault(qid, []).extend(stores)
     for qid, machines in on.items():
         if qid in games or len(machines) > 1:
             for pid in machines:
@@ -177,8 +181,14 @@ def main():
     games = with_igdb(games, src)
     # What the ids do not tie: the stores' titles, years and makers (tools/matching.py), each link marked.
     sure = games
+    import eaplay
     import matching
-    games, inferred, review, found = matching.link(games, matching.catalogs(src, n3ds_games))
+    import xbox
+    catalogs = matching.catalogs(src, n3ds_games)
+    games, inferred, review, found = matching.link(games, catalogs)
+    eaplay.tie(games, inferred, catalogs, src("msstore/products.json").get("games") or {},
+               src("msstore/eaplay.json").get("games") or {},
+               {*xbox.known_of(src)[1], *(src("msstore/gamepass.json").get("games") or {})})
     print(f"links: titles tied {found.get('linked', 0)} links ({found.get('new', 0)} games of their own, "
           f"{found.get('joined', 0)} joined to one), {found.get('conflict', 0)} left to the ids, "
           f"{found.get('ambiguous', 0)} titles of two games, {found.get('review', 0)} to review", file=sys.stderr)

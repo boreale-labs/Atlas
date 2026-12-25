@@ -1,6 +1,6 @@
 // The dialog the first page's lists open in (a platform, a genre, years, a look): skyhome.js fills it.
 import { S, el, fold, icon, t } from "./core.js";
-import { FAMILIES, choiceName, shortName } from "./platforms.js";
+import { FAMILIES, choiceName, isPartial, shortName } from "./platforms.js";
 
 // A list with its title and its cross. The button that asked for it has the focus again when it closes.
 export function pickBox(button, inside) {
@@ -21,7 +21,11 @@ export function familyRows(games, chosen, line) {
     const mine = ids.filter((p) => games.get(p));
     if (!mine.length) continue;
     const open = el("button", { type: "button", class: "ks-open", "aria-controls": `ks-fam-${id}`, "aria-label": t("x_fam_open", { name }) }, icon("i-ui-chevron-down"));
-    const inside = el("ul", { id: `ks-fam-${id}` }, ...mine.map((p) => line(p, choiceName(p), games.get(p), p === chosen)));
+    const inside = el("ul", { id: `ks-fam-${id}` }, ...mine.map((p) => {
+      const li = line(p, choiceName(p), games.get(p), p === chosen);
+      if (isPartial(p)) li.firstChild.firstChild.append(el("small", { text: t("x_partial_short") }));
+      return li;
+    }));
     const show = (on) => { inside.hidden = !on; open.setAttribute("aria-expanded", String(on)); };
     const row = value ? line(value, name, games.get(value), value === chosen) : el("li", {}, el("button", { type: "button" }, el("span", { text: name })));
     const main = row.firstChild;

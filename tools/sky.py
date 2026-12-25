@@ -5,9 +5,9 @@ read whole by a phone. Three parts, so the stars show before their names:
     generated   the data's day
     games       how many, and `page`, how many a page of names holds
     epoch       the day the dates count from (1970-01-01)
-    platforms   the platforms' ids, and the shops that are no folder of the data (platforms.SHOPS: `epic`, and
+    platforms   the platforms' ids, and the shops that are no folder of the data (platforms.SHOPS: `epic`,
                 `msstore`, the Microsoft Store's games that run on a PC; `xbox` is then those that run on
-                an Xbox); genres: the genres' keys (tools/taxonomy.py)
+                an Xbox; and `eaplay`, EA Play's games of the PC); genres: the genres' keys (tools/taxonomy.py)
     sets        {"platforms": [[numbers], …], "genres": [[numbers], …]}: the
                 combinations there are, as numbers in the two lists above
     stars       {column: base64 of its values, one a game, little-endian}:
@@ -82,11 +82,13 @@ def said(sheet: dict) -> list:
 
 
 def shops(platform: str, sheet: dict) -> set:
-    """Where a sheet puts its game: its platform, the Microsoft Store's on the PC, the Xbox or both, and Epic's store
-    when the links name it."""
+    """Where a sheet puts its game: its platform, the Microsoft Store's on the PC, the Xbox or both, EA Play when
+    it has the game on the PC, and Epic's store when the links name it."""
     out = {platform}
     if platform == "xbox" and sheet.get("devices"):
         out = {{"pc": "msstore"}.get(d, d) for d in sheet["devices"]}
+    if "pc" in (sheet.get("eaplay") or ()):
+        out.add("eaplay")
     return out | ({"epic"} if (sheet.get("links") or {}).get("epic") else set())
 
 

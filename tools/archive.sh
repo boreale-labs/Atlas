@@ -20,7 +20,7 @@ dir=$1; day=$2; out=$3
 tag="data-$day"
 rm -rf "$out"; mkdir -p "$out"
 keep_sources="sources/igdb/games.json sources/igdb/popularity.json
-  sources/msstore/gamepass.json sources/steam-store/most-played.json
+  sources/msstore/gamepass.json sources/msstore/eaplay.json sources/steam-store/most-played.json
   sources/steamspy/apps.json sources/wikipedia/daily.json
   sources/wikipedia/monthly.json"
 list=$(mktemp); trap 'rm -f "$list"' EXIT

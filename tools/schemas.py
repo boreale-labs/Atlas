@@ -61,6 +61,8 @@ KINDS = {
             "igdb_art": {"type": "string", "pattern": r"^[a-z0-9]{6,40}$"},
             "achievements": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 3, "maxItems": 3},
             "gamepass": {"type": "array", "items": {"enum": ["console", "pc"]}},
+            "eaplay": {"type": "array", "items": {"enum": ["console", "pc"]}},
+            "steam_account": {"type": "array", "items": {"type": "string", "pattern": r"^[0-9]+$"}},
             "consoles": {"type": "array", "items": {"type": "string"}}, "compatible": {"type": "array", "items": {"type": "string"}},
             "devices": {"type": "array", "items": {"enum": ["pc", "xbox"]}},
             "xbox": {"type": "array", "items": {"type": "string", "pattern": r"^[0-9A-Z]{12}$"}},
@@ -109,6 +111,8 @@ KINDS = {
             "players": {"type": "integer", "minimum": 1}}}),
     "gamepass": file_schema("The Game Pass's games: {id: [console, pc]}", {
         "type": "array", "items": {"enum": ["console", "pc"]}}),
+    "eaplay": file_schema("EA Play's games: {id: [console, pc]}", {
+        "type": "array", "items": {"enum": ["console", "pc"]}}),
     "links": file_schema("Each game's ids on every platform, by Wikidata item (\"igdb:<id>\" for a game only IGDB knows, "
                          "\"match:<hash>\" for one only the stores' titles tie); `inferred` marks the ids a title tied", {
         "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
@@ -130,7 +134,8 @@ KINDS = {
     "platforms": file_schema("The platforms' registry", {
         "type": "object", "required": ["name", "kind"], "properties": {
             "name": {"type": "string"}, "qid": {"type": "string", "pattern": r"^Q\d+$"}, "igdb": {"type": "string"},
-            "aurore": {"type": "string"}, "kind": {"enum": ["store", "console", "retro"]}, "family": {"type": "string"}}}, key="platforms",
+            "aurore": {"type": "string"}, "kind": {"enum": ["store", "console", "retro"]}, "family": {"type": "string"},
+            "partial": {"type": "boolean"}}}, key="platforms",
         required=("schema", "generated", "platforms")),
     "index": {"$schema": "https://json-schema.org/draft/2020-12/schema", "title": "Every file", "type": "object",
               "required": ["schema", "files"], "properties": {"schema": {"const": common.SCHEMA}, "files": {
@@ -187,7 +192,7 @@ def kind_of(path):
     if path in ("links.json", "links-review.json", "platforms.json", "index.json", "report.json", "changes.json"):
         return path[:-5]
     m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|editions|covers|names|versions|"
-                 r"gamepass|reach|trending|also)\.json$", path)
+                 r"gamepass|eaplay|reach|trending|also)\.json$", path)
     if m:
         return m.group(1).replace(".lite", "")
     return None

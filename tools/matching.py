@@ -71,7 +71,8 @@ def year_of(day):
     try:
         if isinstance(day, str):
             digits = re.sub(r"\D", "", day)[:4]
-            return int(digits) if len(digits) == 4 else 0
+            # 9998 is the Microsoft Store's day of a game not dated yet.
+            return int(digits) if len(digits) == 4 and 1970 <= int(digits) <= 2100 else 0
         day = int(day or 0)
     except (TypeError, ValueError):
         return 0
@@ -119,7 +120,12 @@ def score(a, b, loose=False):
 def catalogs(src, n3ds_games):
     """{platform: [(id, name, year, makers)]} of the stores' catalogs in the sources collected: Steam's games,
     the Switch's base games (titledb), the Microsoft Store's, GOG's, the 3DS's families (`n3ds_games`)."""
+    import eaplay
     import links
+    import xbox
+    lists = src("msstore/eaplay.json").get("games") or {}
+    named = {*xbox.known_of(src)[1], *(src("msstore/gamepass.json").get("games") or {})}
+    apart = eaplay.alone(lists, named)              # a second product of a game for the PC: tools/eaplay.py ties them
     out = {p: [] for p in PLATFORMS}
     for app, item in (src("steam-store/apps.json").get("games") or {}).items():
         if item.get("type") != 0 or not item.get("name"):
@@ -132,7 +138,7 @@ def catalogs(src, n3ds_games):
         if tid and not entry.get("isDemo") and entry.get("name"):
             out["switch"].append((tid, entry["name"], year_of(entry.get("releaseDate")), makers_of(entry.get("publisher"))))
     for pid, product in (src("msstore/products.json").get("games") or {}).items():
-        if product.get("ProductKind") != "Game":
+        if product.get("ProductKind") != "Game" or xbox.big_id(pid) in apart:
             continue
         local = (product.get("LocalizedProperties") or [{}])[0]
         market = (product.get("MarketProperties") or [{}])[0]
@@ -151,7 +157,7 @@ def catalogs(src, n3ds_games):
     return out
 
 
-def _key_of(ids):
+def key_of(ids):
     return "match:" + hashlib.sha1("|".join(sorted(f"{p}:{i}" for p, i in ids)).encode()).hexdigest()[:12]
 
 
@@ -216,7 +222,7 @@ def link(games, cats, publish=PUBLISH, review=REVIEW):
             report["conflict"] += 1            # the group has another id on this platform already
             continue
         if group is None:
-            group = _key_of([ka, kb])
+            group = key_of([ka, kb])
             games[group] = {}
             report["new"] += 1
         else:

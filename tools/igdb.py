@@ -53,6 +53,7 @@ OTHERS_QUERY = """
 SELECT DISTINCT ?tid ?slug WHERE {
   ?tid wdt:P5794 ?slug.
   { VALUES ?platform { %s } ?tid wdt:P400 ?platform. } UNION { ?tid wdt:P5885 []. }
+  UNION { ?tid wdt:P8268 []. } UNION { ?tid wdt:P13193 []. }
 }
 """
 # IGDB's fields for each of features.KINDS: [(field, its values' "igdb:<kind>" id), ...].

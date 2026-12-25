@@ -5,7 +5,7 @@ import { $, LANG, PLATFORMS, el, get, icon, num, realDay, results, sheet, t, ymd
 import { favHref, favs, picOf, recents } from "./favs.js";
 import { drawnTile } from "./land.js";
 import { STORE_PICTURES, proxied } from "./media.js";
-import { dayOf, shortName } from "./platforms.js";
+import { dayOf, isPartial, shortName, storeName } from "./platforms.js";
 import { FIRST_VISIT, pressed, setStatus } from "./router.js";
 import { bars, card, crit, row, score, tileOrigin, trend } from "./tiles.js";
 
@@ -239,6 +239,7 @@ export async function homeView(platform) {
   home.replaceChildren(...[
     banner,
     lead,
+    isPartial(platform) ? el("p", { class: "partial dim", text: t("x_partial", { name: storeName(platform) }) }) : null,
     platRow,
     everywhere ? doors : null,
     row(t("x_recent"), null, seen),
