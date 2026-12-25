@@ -2,10 +2,11 @@
 import { openBring } from "./bring.js";
 import { leaveBrowse } from "./browse.js";
 import { toast } from "./chrome.js";
-import { PLATFORMS, S, chip, el, get, labelOf, num, results, shard, sheet, t, ymd } from "./core.js";
+import { LANG, PLATFORMS, S, chip, el, get, labelOf, num, results, shard, sheet, t, ymd } from "./core.js";
 import { atlasScore } from "./facts.js";
 import { CMP_MAX, compared, countFavs, favHref, favs, keepCompared, keepFavs, keepLists, listNames, listSharer, picOf } from "./favs.js";
 import { readSheet } from "./game.js";
+import { fewText, mainTime, saidTime } from "./length.js";
 import { roundBack } from "./sheet.js";
 import { gameHref, miniRing } from "./platforms.js";
 import { favImage } from "./play.js";
@@ -144,6 +145,7 @@ export async function compareView(query) {
   const rows = [figure("atlas", t("x_atlas_score")), figure("score", t("x_score")), figure("critics", t("x_critics")), figure("players", t("x_players_rating")),
     [t("x_release"), facts.map((f) => (f.release ? el("span", { text: ymd(f.release) }) : el("span", { class: "dim", text: "–" }))),
       newest.map((v) => v > 0 && v === latest && newest.some((x) => x !== latest))],
+    ...(got.some((m) => mainTime(m.playtime)) ? [[t("x_length"), got.map((m) => { const time = mainTime(m.playtime), few = time ? fewText(m.playtime[3], t) : ""; return el("span", { class: time ? "" : "dim", text: time ? saidTime(time, LANG) : "–" }, few ? el("small", { class: "dim", text: ` · ${few}` }) : null); })]] : []),
     [t("x_by_platform"), got.map((m) => el("span", { text: names(m) }))],
     [t("x_genres"), got.map((m) => el("span", { class: "chips" }, ...((m.traits && m.traits.genres) || []).slice(0, 4).map((n) => chip("genres", n))))],
     [t("x_series"), got.map((m) => ((m.traits && m.traits.series) ? el("span", { text: labelOf("series", m.traits.series[0]) }) : el("span", { class: "dim", text: "–" })))]];

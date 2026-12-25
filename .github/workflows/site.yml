@@ -11,7 +11,7 @@ name: site
 on:
   push:
     branches: [ main ]
-    paths: [ "site/**", "tools/build_site.py", "tools/site_home.py", "tools/news.py", "tools/use_examples.py", "tools/site_data.py", "tools/game_pages.py", "tools/series.py", "tools/paths.py", "tools/nearby.py", "tools/given.py", "tools/homebrew.py", "tools/homebrew-games.json", "tools/tech.py", "tools/alike.py", "tools/sky.py", "tools/common.py", "tools/check_site.py", "library/boreale-site", ".github/workflows/site.yml", ".github/workflows/site-build.yml" ]
+    paths: [ "site/**", "tools/build_site.py", "tools/site_home.py", "tools/news.py", "tools/use_examples.py", "tools/site_data.py", "tools/game_pages.py", "tools/series.py", "tools/paths.py", "tools/nearby.py", "tools/given.py", "tools/homebrew.py", "tools/homebrew-games.json", "tools/playtime.py", "tools/tech.py", "tools/alike.py", "tools/sky.py", "tools/common.py", "tools/check_site.py", "library/boreale-site", ".github/workflows/site.yml", ".github/workflows/site-build.yml" ]
   workflow_run:
     workflows: [ build, daily ]
     types: [ completed ]
@@ -35,6 +35,9 @@ jobs:
     with:
       ref: ${{ github.event_name == 'workflow_run' && 'main' || '' }}
       pages_artifact: true
+    secrets:
+      IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+      IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
 
   deploy:
     needs: build

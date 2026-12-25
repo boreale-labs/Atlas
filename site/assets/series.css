@@ -10,6 +10,8 @@
 .se-sky .no { fill: var(--sky-1); stroke: var(--star); stroke-width: 1.4; }
 .se-sky line { opacity: 0.32; }
 .se-far { max-width: 52ch; color: var(--muted) !important; text-wrap: pretty; }
+.se-long { max-width: 60ch; margin-top: 4px; color: var(--text) !important; font-weight: 600; text-wrap: pretty; }
+.se-long[hidden] { display: none; }
 /* Before the script, and without it. */
 .se-page { width: var(--col); margin: 0 auto; padding: calc(110px + env(safe-area-inset-top)) 0 72px; }
 .se-head { min-height: 240px; }
@@ -62,6 +64,7 @@
 .se-what em { color: var(--accent); font-style: normal; font-weight: 600; font-size: 0.875rem; }
 .se-what em:empty { display: none; }
 .se-when { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.se-when small { display: block; font-size: 0.875rem; }
 .se-end { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .se-end a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .se-end [hidden] { display: none; }

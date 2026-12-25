@@ -69,6 +69,20 @@ class SiteData(unittest.TestCase):
         whole = self.read(f"x/u/{site_data.shard(found['qid'], self.read('x/u/meta.json')['shards'])}.json")[found["qid"]]
         return {**whole, **next(e for e in whole["platforms"] if e["p"] == platform), **found}
 
+    def test_how_long_a_game_takes(self):
+        """One time for every sheet of a game, the one most players answered for; none for a game without an end."""
+        times, few = [270, 600, 0, 12, "amber-lantern"], [300, 0, 0, 2, ""]
+        site_data.build(self.data, self.out, played={"Q900001": few, "steam/900010": times, "steam/900020": few})
+        self.assertEqual([self.sheet(p, g).get("playtime") for p, g in (("steam", "900010"), ("switch", "0100A1B2C3D4E000"), ("steam", "900020"), ("switch", "0100C0C0C0C0C000"))],
+                         [times, times, few, None])
+        with open(os.path.join(self.data, "platforms/steam/games.json"), encoding="utf-8") as f:
+            games = json.load(f)
+        games["tags"]["20"], games["tags"]["21"] = "PvP", "Multiplayer"
+        games["games"]["900010"]["tags"] = games["games"]["900020"]["tags"] = [20, 21]
+        put(self.data, "platforms/steam/games.json", games)
+        site_data.build(self.data, self.out, played={"Q900001": few, "steam/900010": times, "steam/900020": few})
+        self.assertEqual([self.sheet(p, g).get("playtime") for p, g in (("steam", "900010"), ("switch", "0100A1B2C3D4E000"), ("steam", "900020"))], [None] * 3)
+
     def test_platforms_and_lists(self):
         self.assertEqual(sorted(self.summary), ["steam", "switch"])
         lists = self.read("x/steam/lists.json")

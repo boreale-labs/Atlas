@@ -45,6 +45,7 @@ import game_pages
 import homebrew
 import nearby
 import paths
+import playtime
 import relations
 import series
 import shelf
@@ -61,6 +62,7 @@ DAY_LIST = 4            # games a day of the year holds in days.json
 PAGE = 5000             # games a page of the browse index holds
 FACETS = ("genres", "themes", "modes", "perspectives", "styles", "moods", "gameplay", "content", "access",
           "series", "developers", "publishers", "tags")
+LENGTHS = [key for key, _ in playtime.BANDS]
 FACET_VALUES = 300      # values a facet keeps (the most common), year aside
 FACET_MIN = 2           # games a value needs to be worth a filter
 SIMILAR = 12            # games a sheet lists as alike
@@ -296,11 +298,11 @@ def atlas_score(score: list, game) -> int:
     return int(sum(v * w for v, w in parts) / weights + 0.5)
 
 
-def browse(best: list, games: dict, names: dict, tags: dict, spelled: dict = None, pic=None) -> tuple:
+def browse(best: list, games: dict, names: dict, tags: dict, spelled: dict = None, pic=None, times=None) -> tuple:
     """The browse index of the named games in `best` ([(id, [score, trend, critics])],
     best first): (facets, pages), a row being [id, name, score, trend, critics, year, Atlas score, picture], and the facets as {facet: [[value, count]]} and
-    each page as {"games": rows, "facets": {facet: [[value number, row gaps]]}}."""
-    rows, found = [], {k: {} for k in (*FACETS, "year")}
+    each page as {"games": rows, "facets": {facet: [[value number, row gaps]]}}. `times`: a game's time to finish (tools/playtime.py), by its id."""
+    rows, found = [], {k: {} for k in (*FACETS, "length", "year")}
     for gid, score in [b for b in best if names.get(b[0])]:
         game = games.get(gid)
         year = 0
@@ -315,13 +317,17 @@ def browse(best: list, games: dict, names: dict, tags: dict, spelled: dict = Non
                     found[kind].setdefault(value, []).append(len(rows))
             if year:
                 found["year"].setdefault(str(year), []).append(len(rows))
+        long = playtime.band(playtime.main_time(times(gid))) if times else ""
+        if long:
+            found["length"].setdefault(long, []).append(len(rows))
         row = [gid, names[gid], *(list(score) + [0, 0, 0])[:3], year, atlas_score(list(score), game)]
         ref = pic(gid, False) if pic else ""
         rows.append(row + [ref] if ref else row)
     kept = {}
     for kind, values in found.items():
         chosen = [(v, at) for v, at in values.items() if len(at) >= FACET_MIN]
-        chosen.sort(key=(lambda x: -int(x[0])) if kind == "year" else (lambda x: (-len(x[1]), x[0])))
+        # The years go from the last, the lengths from the shortest, the others from the most common.
+        chosen.sort(key=(lambda x: -int(x[0])) if kind == "year" else (lambda x: LENGTHS.index(x[0])) if kind == "length" else (lambda x: (-len(x[1]), x[0])))
         if kind != "year":
             chosen = chosen[:FACET_VALUES]
         if chosen:
@@ -754,6 +760,9 @@ def unify(entries: dict) -> dict:
         if entries[p][1].get("wd"):
             out["wd"] = entries[p][1]["wd"]          # the game's, the same on every platform
             break
+    times = next((entries[p][1]["playtime"] for p in order if entries[p][1].get("playtime")), None)
+    if times:
+        out["playtime"] = times                 # the game's too
     traits = {}
     for p in order:
         gid, sheet = entries[p]
@@ -831,9 +840,10 @@ def sharded(base: str, folder: str, entries: dict) -> int:
     return shards
 
 
-def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_series=()) -> dict:
+def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_series=(), played=None) -> dict:
     """Writes x/ into out_dir; returns {platform: summary} for the pages. `then` is given what the games' pages
-    are made from (game_pages.build): every sheet, the editions, the games that get a page, the data's day. `given`: the items of the games that had one before; `given_series`: the same for the series'."""
+    are made from (game_pages.build): every sheet, the editions, the games that get a page, the data's day. `given`: the items of the games that had one before; `given_series`: the same for the series'.
+    `played`: tools/playtime.py's times, {a Wikidata item or "<platform>/<id>": …}."""
     links = reverse_links(read(os.path.join(data_dir, "links.json")))
     by_slug(links, (read(os.path.join(data_dir, "platforms", "gog", "games.json")) or {}).get("games") or {})
     summary = {}
@@ -867,6 +877,29 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
             if qid_on(platform, gid):
                 name_of_item.setdefault(qid_on(platform, gid), MACHINE_TAG.sub("", name) if platform == "xbox" else name)
     spelled = spelled_of(seen)
+    # How long a game takes: the one time of all its ids, the one most players answered for.
+    played, played_as = played or {}, {}
+    for key in played:
+        platform, _, gid = key.partition("/")
+        if gid and platform in files_of and qid_on(platform, gid):
+            played_as.setdefault(qid_on(platform, gid), []).append(key)
+
+    timed, modes_of = {k for k in played if "/" not in k} | set(played_as), {}
+
+    def modes(platform, game):
+        return trait_names(game, files_of[platform]["games"].get("tags") or {}, spelled).get("modes") or () if isinstance(game, dict) else ()
+    for platform in plats if timed else ():
+        for gid, game in (files_of[platform]["games"].get("games") or {}).items():
+            if qid_on(platform, gid) in timed:
+                modes_of.setdefault(qid_on(platform, gid), set()).update(modes(platform, game))
+
+    def times_on(platform, gid):
+        qid = qid_on(platform, gid)
+        if f"{platform}/{gid}" not in played and qid not in timed:
+            return None
+        if playtime.endless(modes_of.get(qid) if qid in modes_of else modes(platform, (files_of[platform]["games"].get("games") or {}).get(gid))):
+            return None
+        return playtime.times_of(played, (f"{platform}/{gid}", *((qid, *played_as.get(qid, ())) if qid else ())))
     every_platform = []     # each platform's headline figures, side by side (x/stats.json)
     bundles = set()         # (platform, id) of the products that are several games, by their store
     pool = {"popular": [], "trending": [], "upcoming": [], "recent": []}   # every platform's lists, for the first page of all
@@ -962,7 +995,7 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
         if known:
             write(os.path.join(base, "more.json"), found_by({g: names[g] for g in known}))
 
-        facets, pages = browse(best, games, names, tags, spelled, pic)
+        facets, pages = browse(best, games, names, tags, spelled, pic, lambda gid: times_on(platform, gid))
         rarity = {(kind, v): n for kind, values in facets.items() for v, n in values}
         generated = files["popular"].get("generated")
         figures = stats(platform, best, games, names, tags, spelled, pic, generated)
@@ -997,6 +1030,8 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
                         sheet[k] = game[k]
                 if isinstance(game.get("steam"), dict):
                     sheet["steam"] = game["steam"]
+            if times_on(platform, gid):
+                sheet["playtime"] = times_on(platform, gid)
             if gid in curves.get(platform, ()):
                 sheet["views"] = curves[platform][gid]
             if gid in reach:
