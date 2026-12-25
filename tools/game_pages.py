@@ -576,8 +576,9 @@ def resolver(out_dir: str, links: dict, one: dict, sheets_of: dict, switch2=None
         found = {i.lower(): q for q, ids in ((links or {}).get("games") or {}).items() if q in here for i in ids.get(store) or ()}
         if store == "gog":
             for gid, sheet in (sheets_of.get("gog") or {}).items():
-                if sheet.get("slug"):
-                    found.setdefault(sheet["slug"].lower(), item_of("gog", gid, sheet) or f"gog/{gid}")
+                # By its number and by its address's word, one with no Wikidata item too.
+                for own in filter(None, (gid, sheet.get("slug"))):
+                    found.setdefault(own.lower(), item_of("gog", gid, sheet) or f"gog/{gid}")
             found.update(several["gog"])
         write(os.path.join(out_dir, "x", "ids", f"{store}.json"), {"schema": IDS_SCHEMA, "store": store, "games": dict(sorted(found.items()))})
     for store in KEYED[1:]:
