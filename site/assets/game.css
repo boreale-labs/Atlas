@@ -91,7 +91,12 @@
 .gp-where li:last-child { border-bottom: 1px solid var(--line); }
 .gp-where span { color: var(--muted); }
 .gp-where li > a:not(.shop) { grid-column: 2 / -1; }
-.gp .few { margin-top: 12px; color: var(--muted); font-size: 0.9375rem; }
+.gp-where p { display: flex; flex-wrap: wrap; gap: 0 14px; grid-column: 1 / -1; margin: -6px 0 8px; color: var(--muted); font-size: 0.9375rem; }
+.gp-where p b { color: var(--accent); font-weight: 600; }
+.gp-mine { color: var(--accent); font-size: 0.875rem; white-space: nowrap; }
+.gp-tech dl div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 2px 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.gp-tech dt { color: var(--muted); }
+.gp-tech dd { margin: 0; overflow-wrap: anywhere; }
 .gp-where .shop { grid-column: 3; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .gp-where .shop:hover { text-decoration: underline; }
 .gp-where .shop span { color: inherit; }
@@ -124,6 +129,8 @@
   .gp-where li > b { grid-column: 1; }
   .gp-where li > span, .gp-where li > a:not(.shop) { grid-column: 1; }
   .gp-where .shop { grid-area: 1 / 2 / span 2; }
+  .gp-where li > p { grid-column: 1 / -1; }
+  .gp-tech dl div { grid-template-columns: minmax(0, 1fr); }
   .gp-use dl div { grid-template-columns: minmax(0, 1fr); padding-top: 12px; }
 }
 @media (prefers-color-scheme: light) {

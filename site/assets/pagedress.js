@@ -7,7 +7,7 @@ export function dressPage(page, root) {
   if (folder) {
     document.documentElement.lang = tag;
     const nf = new Intl.NumberFormat(tag, { notation: "compact", maximumSignificantDigits: 3 });
-    for (const e of all("[data-t]")) if (words[e.dataset.t]) e.textContent = say(e.dataset.t, { n: nf.format(Number(e.dataset.n || 0)) });
+    for (const e of all("[data-t]")) if (words[e.dataset.t]) e.textContent = say(e.dataset.t, { n: nf.format(Number(e.dataset.n || 0)), p: e.dataset.p });
     for (const e of all("[data-hint]")) { e.placeholder = say("find_hint"); e.setAttribute("aria-label", say("find_hint")); }
     for (const e of all("[data-store]")) e.setAttribute("aria-label", say("x_open_store", { store: e.dataset.store }));
     for (const a of all("[data-at]")) a.setAttribute("href", `${root}${folder}explore/${a.dataset.at}`);

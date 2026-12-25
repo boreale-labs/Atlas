@@ -7,14 +7,15 @@ import { LANG, PLATFORMS, S, el, icon, labelOf, realDay, sheet, t, ymd } from ".
 import { releaseButton } from "./calendar.js";
 import { trailerPlayer } from "./facts.js";
 import { keeper } from "./keeper.js";
-import { comparer, heart, noteRecent, share, sheetKey } from "./favs.js";
+import { comparer, heart, keysOf, noteRecent, share, sheetKey } from "./favs.js";
 import { calm } from "./home.js";
 import { landscape, namedCover } from "./land.js";
+import { ownedOn } from "./library.js";
 import { cover, gallery, headPicture, hueOf, pictures, tint, tintStart } from "./media.js";
 import { pathFrom } from "./path.js";
 import { dayOn, gameHref } from "./platforms.js";
 import { from, setStatus } from "./router.js";
-import { about, editions, figures, homebrew, howLong, inside, kin, outside, part, reading, seriesRow, sheetFacts, similarRow, standing, studioRow, traits, versions, whereToPlay } from "./sheetparts.js";
+import { about, editions, figures, homebrew, howLong, inside, kin, outside, part, reading, seriesRow, sheetFacts, similarRow, standing, studioRow, traits, whereToPlay } from "./sheetparts.js";
 import { keepScroll, pager, setKeepScroll } from "./sheetnav.js";
 import { render } from "./show.js";
 import { bars, countUp, setFlying } from "./tiles.js";
@@ -124,10 +125,10 @@ export function renderSheet(m, backHref, views) {
     });
     return a;
   } };
-  const trailers = ((m.wd || {}).yt || []).filter((id) => /^[\w-]{11}$/.test(id)), similar = similarRow(m), compared = multi ? versions(m, es) : null;
-  const main = el("div", { class: "g-main" }, ...[figures(es, views ? views.all : es), part("wide pics", "", gallery(shown.shots)), howLong(m), inside(m), compared, editions(m, es), homebrew(m), trailers.length ? part("film", "", trailerPlayer(trailers[0])) : null, about(m),
+  const trailers = ((m.wd || {}).yt || []).filter((id) => /^[\w-]{11}$/.test(id)), similar = similarRow(m);
+  const main = el("div", { class: "g-main" }, ...[figures(es, views ? views.all : es), part("wide pics", "", gallery(shown.shots)), howLong(m), inside(m), editions(m, es), homebrew(m), trailers.length ? part("film", "", trailerPlayer(trailers[0])) : null, about(m),
     seriesRow(m, es), similar, studioRow(m), wayOn(m, views ? views.all : es), reading(es), traits(m, es[0].p || from || PLATFORMS[0])].filter(Boolean));
-  const side = el("div", { class: "g-side" }, ...[whereToPlay(views ? views.all : es, on, key, !!compared, m.also, m.name), onMyBridge(views ? views.all : es), sheetFacts(m, es), ...kin(m, es), standing(es, multi), outside(m, es)].filter(Boolean));
+  const side = el("div", { class: "g-side" }, ...[whereToPlay(views ? views.all : es, on, key, m.also, m.name, () => ownedOn(keysOf(m, views ? views.all : es))), onMyBridge(views ? views.all : es), sheetFacts(m, es), ...kin(m, es), standing(es, multi), outside(m, es)].filter(Boolean));
   sheet.append(bar, head, el("div", { class: "g-cols" }, main, side));
 
   if (headSeen) headSeen.disconnect();

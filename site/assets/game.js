@@ -2,10 +2,10 @@
 // language, the search, the share, copy and calendar buttons.
 import { drawHomebrew, homebrewRows } from "./explore/homebrew.js";
 import { saveIcs } from "./explore/ics.js";
-import { ownedOn } from "./explore/library.js";
+import { LIB_CHANGED, library, ownedOn } from "./explore/library.js";
 import { showEditions } from "./explore/editions.js";
 import { lengthView } from "./explore/length.js";
-import { compareVersions } from "./explore/versions.js";
+import { node } from "./explore/node.js";
 import { dressPage } from "./pagedress.js";
 import { pageWords } from "./pagewords.js";
 
@@ -29,9 +29,10 @@ function useCodes(url, title, item) {
 const STORES = { steam: "Steam", gog: "GOG", xbox: "Xbox" };
 const root = "../../", { item, name } = document.body.dataset, all = (q) => document.querySelectorAll(q);
 useCodes(document.querySelector('link[rel="canonical"]').href, name, item);
-// The versions are compared from the game's data (g/<item>.json), in words the page has not in English either.
-const vs = document.querySelector(".vs:not(.eds)"), eds = document.querySelector(".eds"), facts = (vs || eds) && fetch(`../${item}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-const tf = document.querySelector("[data-tf]"), page = await pageWords(root, undefined, !!(vs || eds || tf)), { tag, folder, words, date, say } = page;
+// The editions are compared from the game's data (g/<item>.json), in words the page has not in English either;
+// a visitor with a library has their platforms marked from the same file.
+const eds = document.querySelector(".eds"), facts = (eds || library().length > 0) && fetch(`../${item}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const tf = document.querySelector("[data-tf]"), page = await pageWords(root, undefined, !!(eds || tf)), { tag, folder, words, date, say } = page;
 dressPage(page, root);
 for (const a of all("[data-sheet]")) a.setAttribute("href", `${root}${folder}explore/#game/${item}`);
 // How long it takes: the drawing, in the place of the lines.
@@ -43,15 +44,35 @@ if (tf && words.x_tf_title) {
 // The homebrew's words are Bivouac's own, in the visitor's language: the page has them in English.
 const hb = folder && document.querySelector("[data-hb]");
 if (hb) fetch("../homebrew.json").then((r) => (r.ok ? r.json() : null)).then((doc) => drawHomebrew(hb, homebrewRows(doc, hb.dataset.hb.split(" ").map((x) => x.split(":")), tag, folder), say), () => {});
+// The languages by their names, the visitor's own first.
+for (const e of all("[data-langs]")) {
+  const names = new Intl.DisplayNames([tag], { type: "language" }), own = tag.split("-")[0];
+  e.textContent = e.dataset.langs.split(" ").sort((a, b) => (b.split("-")[0] === own) - (a.split("-")[0] === own)).map((code) => { try { return names.of(code); } catch (x) { return code; } }).join(", ");
+}
+// The platforms the visitor has it on are marked as theirs.
+const rows = [...all(".gp-where [data-on]")];
+let keys = [`u/${item}`];
+function markMine() {
+  const mine = ownedOn(keys);
+  for (const li of rows) {
+    li.querySelector(".gp-mine")?.remove();
+    if (li.dataset.on.split(" ").some((p) => mine.includes(p))) li.querySelector("b").append(node("small", { class: "gp-mine" }, ` ✓ ${say("x_where_mine", null, "yours")}`));
+  }
+}
+if (rows.length > 1) {
+  document.addEventListener(LIB_CHANGED, markMine);
+  markMine();
+}
 const data = await facts;
+// It may be kept by its id at a store, from the days it was on that one alone.
+if (data && data.ids && rows.length > 1) {
+  keys = keys.concat(Object.entries(data.ids).flatMap(([p, ids]) => ids.map((id) => `${p}/${id}`)));
+  markMine();
+}
 if (eds && data && data.schema === 1 && data.editions && words.x_ed_hint) {
   eds.replaceChildren();
   const known = new Map(data.platforms.map((p) => [p.id, p.name]));
   showEditions(eds, data.editions, { say, tag, stores: (p) => STORES[p] || known.get(p) || p, link: (at) => `${root}${folder}explore/${at}` });
-}
-if (vs && data && data.schema === 1 && words.x_vs_hint) {
-  const plain = vs.querySelector("ul"), press = data.critics && data.critics.source !== "Metacritic";
-  if (compareVersions(vs, data.platforms, { say, tag, press, owned: () => ownedOn([`u/${item}`, ...Object.entries(data.ids).flatMap(([p, ids]) => ids.map((id) => `${p}/${id}`))]) })) plain.remove();
 }
 // A day that was to come when the page was made may be out by now: the date alone is always right.
 const today = new Date().toISOString().slice(0, 10);

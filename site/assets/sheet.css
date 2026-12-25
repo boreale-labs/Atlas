@@ -89,7 +89,7 @@ body.x-game { padding-bottom: 0; }
 .g-main, .g-side { display: contents; }
 .g-cols > * > * { order: 5; }
 .g-cols .g-figs { order: 1; } .g-cols .pics { order: 2; } .g-cols :is(.where, .bridge) { order: 3; }
-.g-cols :is(.vs, .film, .about) { order: 4; }
+.g-cols :is(.eds, .film, .about) { order: 4; }
 .g-cols .g-facts { order: 6; } .g-cols .standing { order: 7; } .g-cols .kin { order: 8; } .g-cols .links { order: 9; }
 .g-sheet .g-sec { margin-top: 36px; }
 .g-sheet .g-cols .pics { margin-top: 24px; }
@@ -130,6 +130,7 @@ body.x-game { padding-bottom: 0; }
 .g-rel li > a:first-child:hover { text-decoration: underline; }
 .g-rel a[aria-current] { color: var(--accent); }
 .g-rel .when { color: var(--muted); font-size: 0.9375rem; text-align: end; }
+.g-rel .notes:not(:has(> :not([hidden]))) { display: none; }
 .g-rel .notes { display: flex; flex-wrap: wrap; gap: 0 14px; grid-column: 1; color: var(--muted); font-size: 0.875rem; line-height: 1.5; }
 .g-rel .notes strong { color: var(--accent); font-weight: 600; }
 .g-rel .shop { display: inline-flex; grid-column: 2; align-items: center; justify-content: flex-end; min-height: 32px; font-weight: 500; font-size: 0.9375rem; text-decoration: none; color: var(--link); white-space: nowrap; }

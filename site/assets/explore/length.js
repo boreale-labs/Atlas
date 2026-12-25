@@ -1,7 +1,7 @@
 // How long a game takes to finish (tools/playtime.py: IGDB's players say it): the lengths a visitor asks for, a time in
 // their words, and the drawing of a game's sheet and page: its story, its extras and everything as three summits, the
 // longer the higher. It reads nothing and keeps nothing; on the explorer's pages and on those of g/ and s/.
-import { node } from "./versions.js";
+import { node } from "./node.js";
 
 // The lengths, from the shortest: [key, the minutes it goes up to] (tools/playtime.py, BANDS).
 export const LENGTHS = [["evening", 180], ["weekend", 600], ["weeks", 1500], ["month", 3600], ["long", Infinity]];
