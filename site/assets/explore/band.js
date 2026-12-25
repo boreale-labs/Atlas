@@ -24,12 +24,13 @@ const SCREENS = {
   stats: { title: "x_stats", kinds: ALL, says: true, on: true },
   statsall: { title: "x_stats", kinds: ALL, says: true },
   playall: { title: "x_play", kinds: ALL, says: true },
+  releases: { title: "x_releases", kinds: ["platform", "genre", "length"] },
   path: { title: "x_pa_title", kinds: [] },
   favorites: { title: "x_favorites", kinds: [] },
   compare: { title: "x_compare", kinds: [] },
 };
 // The screens that have every platform's games under all the filters, by the word of their address (skyHref()).
-const OVER = { browseall: "browse", stats: "stats", statsall: "stats", playall: "play" };
+const OVER = { browseall: "browse", stats: "stats", statsall: "stats", playall: "play", releases: "releases" };
 const NOTHING = { place: "all", q: "", platform: "", genre: "", length: "", range: null, among: null };
 const searching = (view) => view === "search" || view === "searchall";
 let now = { view: "", query: new URLSearchParams(), state: NOTHING }, lights = { order: [], match: null }, filtersOn = 0, title = "";
@@ -58,7 +59,7 @@ function withPlatform(view, query, value) {
 // The same games with all the filters, from a screen that has not their column.
 function inBrowse() {
   const params = new URLSearchParams(now.query);
-  params.delete("quiz");
+  for (const key of ["quiz", "week"]) params.delete(key);
   return now.view === "stats" ? browseHref(now.state.platform) : skyHref("browse", params);
 }
 function typed(words) {
@@ -90,11 +91,12 @@ function sayTitle() {
   $("ks-line").textContent = [state.q && `“${state.q}”`, ...(told ? [] : [state.platform && choiceName(state.platform), state.genre && labelOf("genres", state.genre), state.length && lengthName(state.length)])].filter(Boolean).join(", ");
 }
 // What a list found, once it is drawn: its count for a title; `filters`: how many are picked.
-// `found`: the games a list lights, as choose() gives them; `among`: those the filters' lists count (null for all).
-export function sayBand(text, filters = 0, found = null, among = null) {
+// `found`: the games a list lights, as choose() gives them; `among`: those the filters' lists count (null for all);
+// `per`: Map(platform or choice, its games here), when a game's own platforms do not say it.
+export function sayBand(text, filters = 0, found = null, among = null, per = null) {
   title = text || title;
   filtersOn = filters;
-  now.state.among = among;
+  Object.assign(now.state, { among, per });
   sayTitle();
   useBar(bandBar);
   if (found) lit(found);

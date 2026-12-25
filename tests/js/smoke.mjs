@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 const SITE = (process.env.SITE || "http://localhost:8000").replace(/\/$/, "");
 const ORIGIN = new URL(SITE).origin;
 const ROUTES = ["explore/#switch/browse", "explore/#steam/search/portal", "explore/#all/search/portal", "explore/#steam/stats", "explore/#steam/play", "explore/#all/play", "fr/explore/#all/play?family=nintendo&genres=puzzle", "fr/explore/#all/stats?family=nintendo&years=1990-2009",
-  "explore/#all/stats", "explore/#all/browse", "fr/explore/#all/browse?platform=steam.switch&modes=coop&sort=atlas", "fr/explore/#switch/browse?genres=puzzle", "fr/explore/#steam/browse?years=2010-2019&sort=year", "explore/#steam/favorites"];
+  "explore/#all/stats", "explore/#all/releases", "explore/#all/browse", "fr/explore/#all/browse?platform=steam.switch&modes=coop&sort=atlas", "fr/explore/#switch/browse?genres=puzzle", "fr/explore/#steam/browse?years=2010-2019&sort=year", "explore/#steam/favorites"];
 
 // axe-core, pinned in package.json; the page's CSP refuses a script added to it, so the context ignores the CSP for it.
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -17,7 +17,7 @@ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 // The pages that axe reads (WCAG 2.2 A and AA: names, contrasts, targets of 24 px at least) on a desktop and a phone.
 const AXE_ROUTES = ["", "status/", "explore/", "explore/#steam/home", "explore/#steam/upcoming", "explore/#switch/browse", "explore/#switch/browse?genres=puzzle&themes=scifi", "explore/#all/browse", "explore/#all/browse?family=nintendo&modes=coop", "explore/#steam/search/portal", "explore/#steam/stats", "explore/#steam/favorites",
   "explore/#game/Q279446", "explore/#steam/game/620", "explore/#game/Q1", "g/Q279446/", "embed/?Q279446", "open/",
-  "explore/#all/trending", "explore/#all/upcoming", "explore/#all/favorites", "explore/#all/play", "explore/#all/stats", "quiz/", "explore/#all/path?from=Q279446&to=Q17185964", "s/", "s/Q12393/"];
+  "explore/#all/trending", "explore/#all/upcoming", "explore/#all/favorites", "explore/#all/play", "explore/#all/stats", "explore/#all/releases", "news/", "quiz/", "explore/#all/path?from=Q279446&to=Q17185964", "s/", "s/Q12393/"];
 
 const problems = [];
 const watch = (page, label) => {
@@ -36,7 +36,7 @@ try {
   for (const route of ROUTES) {
     await page.goto(`${SITE}/${route}`, { waitUntil: "networkidle" });
     await page.locator("#x-status").waitFor({ state: "attached" });
-    if (!/favorites$/.test(route)) await page.locator(":is(#x-results .ks-row, #x-stats section, #x-play section):visible").first().waitFor();
+    if (!/favorites$/.test(route)) await page.locator(":is(#x-results .ks-row, #x-stats section, #x-play section, #x-releases .rel-weeks):visible").first().waitFor();
     assert.ok(await page.locator("body.x-band #ks-count").textContent(), `${route}: its title is over the scene`);
     assert.equal(await page.locator("#ks-q").isVisible(), true, `${route}: the search is there`);
   }
@@ -172,6 +172,18 @@ try {
     await up.locator("#ks-fam-pc button", { hasText: "Steam" }).first().click();
     await up.waitForURL((url) => (view === "stats" ? url.hash === "#steam/stats" : /^#all\/play\?platform=steam&quiz=[\w-]+$/.test(url.hash)));
   }
+  // The releases: a week leads to another, the platform chosen stays, and a filter keeps the week.
+  await up.locator('.top a[href$="#all/releases"]').first().click();
+  await up.locator(".rel-weeks [aria-current]").waitFor();
+  const weekShown = await up.locator(".rel-head strong").textContent();
+  await up.locator(".rel-way[data-go=prev]").click();
+  await up.waitForFunction((was) => document.querySelector(".rel-head strong").textContent !== was, weekShown);
+  assert.match(up.url(), /#all\/releases\?week=\d{4}-\d\d-\d\d$/, "the address says the week");
+  assert.equal(await up.evaluate(() => document.activeElement.dataset.go), "prev", "the button pressed keeps the focus");
+  await up.locator("#ks-platform").click();
+  await up.locator(".ks-fam > button").first().click();
+  await up.waitForURL((url) => /^#all\/releases\?week=[\d-]+&family=pc$/.test(url.hash));
+  await up.goto(`${SITE}/explore/#steam/stats`, { waitUntil: "networkidle" });
   await up.locator("#ks-q").fill("portal");
   await up.waitForURL((url) => url.hash === "#steam/search/portal");
   await up.locator("#x-results .ks-row").first().waitFor();
@@ -267,9 +279,9 @@ try {
     const small = await (await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })).newPage();
     watch(small, `band ${look} ${width}`);
     await small.addInitScript((name) => localStorage.setItem("atlas-look", name), look);
-    for (const route of ["#steam/browse", "#all/browse", "#steam/search/portal", "#steam/stats", "#all/stats", "#steam/play"]) {
+    for (const route of ["#steam/browse", "#all/browse", "#steam/search/portal", "#steam/stats", "#all/stats", "#steam/play", "#all/releases"]) {
       await small.goto(`${SITE}/fr/explore/?${route.slice(1)}${route}`, { waitUntil: "networkidle" });   // a page of its own, not the one before with another address
-      const bar = (await small.locator(".bottombar:visible").boundingBox()).y, content = small.locator(":is(#x-results .ks-row, .fig, .quiz header):visible").first();
+      const bar = (await small.locator(".bottombar:visible").boundingBox()).y, content = small.locator(":is(#x-results .ks-row, .fig, .quiz header, .rel-weeks):visible").first();
       await content.waitFor();
       assert.ok((await content.boundingBox()).y < bar, `${route}: something of it on the first screen of ${width}x${height}, ${look}`);
       assert.equal(await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${route} is no wider than ${width}, ${look}`);
@@ -381,7 +393,7 @@ try {
   await friend.locator(".q-dared").waitFor();
   const counted = await friend.evaluate(() => window.borealeSeen("event", { url: location.href, referrer: `${location.origin}/quiz/${location.hash}` }));
   assert.deepEqual([counted.url, counted.referrer], ["/fr/explore/#all/play", "/quiz/"], "the count is told the screen, not the quiz");
-  for (const [hash, screen] of [["#all/home?q=lamp", "#all/home"], ["#switch/browse?genres=lamp", "#switch/browse"], ["#game/Q1", "#game"], ["#xbox-og/stats", "#xbox-og/stats"], ["#lamp", ""], ["", ""]]) {
+  for (const [hash, screen] of [["#all/home?q=lamp", "#all/home"], ["#switch/browse?genres=lamp", "#switch/browse"], ["#game/Q1", "#game"], ["#xbox-og/stats", "#xbox-og/stats"], ["#all/releases?week=2026-11-02&platform=switch", "#all/releases"], ["#lamp", ""], ["", ""]]) {
     await friend.evaluate((to) => history.replaceState(history.state, "", to || location.pathname), hash);
     assert.equal(await friend.evaluate(() => window.atlasSeen("event", { url: "/fr/explore/", referrer: "" }).url), `/fr/explore/${screen}`, `the count of ${hash}`);
   }

@@ -38,3 +38,18 @@ test("main.js links and opens a view", async () => {
   assert.deepEqual(errors, []);
   assert.ok(w.document.getElementById("x-status"), "the page is there");
 });
+
+test("the releases: the week asked, the platforms and the genre, how many each platform has", async () => {
+  const { mondayOf, isoDay, weekIn, releasesOn, perPlace } = await import(pathToFileURL(`${DIR}releases.js`).href);
+  const day = (text) => Date.parse(`${text}T00:00:00Z`) / 864e5, from = day("2026-09-07"), to = day("2027-01-03"), today = day("2026-11-04");
+  assert.equal(isoDay(mondayOf(today)), "2026-11-02");
+  assert.equal(isoDay(mondayOf(day("2026-11-08"))), "2026-11-02");
+  for (const [asked, monday] of [["", "2026-11-02"], ["2026-11-12", "2026-11-09"], ["2026-02-31x", "2026-11-02"], ["2026-13-45", "2026-11-02"], ["1999-01-01", "2026-09-07"], ["2040-01-01", "2026-12-28"]]) {
+    assert.equal(isoDay(weekIn(asked, today, from, to)), monday, asked);
+  }
+  const all = [{ day: today, i: 0, on: ["steam", "gog"] }, { day: today, i: 1, on: ["switch"] }, { day: today + 2, i: 0, on: ["switch"] }];
+  assert.deepEqual(releasesOn(all, ["switch"], null).map((r) => r.i), [1, 0]);
+  assert.deepEqual(releasesOn(all, null, [1, 0]).map((r) => r.day - today), [0, 2]);
+  const per = perPlace(all, [["family:pc", ["steam", "gog"]], ["steam.switch", ["steam", "switch"]]]);
+  assert.deepEqual([...per].sort(), [["family:pc", 1], ["gog", 1], ["steam", 1], ["steam.switch", 2], ["switch", 2]]);
+});

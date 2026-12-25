@@ -45,6 +45,7 @@ read whole by a phone. In parts, so the stars show before their names:
     "length"   playtime.packed(): up to 60 tens of minutes, over it 10 hours and one more each; 255 at most
     "answers"  how many players say so, playtime.SOLID at most}
 
+- x/releases.json: the releases by day, of the weeks around this one (tools/releases.py).
 - x/sky/by/<kind>.json and x/sky/scores.json: what "Browse" sifts and sorts them by (tools/sift.py).
 
 A game's editions, and its entries the links do not tie together, are one star:
@@ -64,6 +65,7 @@ from pathlib import Path
 
 import platforms
 import playtime
+import releases
 import sift
 import taxonomy
 from alike import fold, is_game, licence
@@ -131,6 +133,16 @@ def elsewhere(group: list, sheets_of: dict) -> list:
     return [out[place] for place in sorted(out)]
 
 
+def own_days(mine: list, sheets: list) -> dict:
+    """{platform or shop: the day the game came or comes out there, "YYYY-MM-DD"}, the first of its entries' there."""
+    out = {}
+    for (platform, _), sheet in zip(mine, sheets):
+        if day := releases.own_day(platform, sheet):
+            for place in shops(platform, sheet):
+                out[place] = min(day, out.get(place, day))
+    return out
+
+
 def stars(sheets_of: dict, editions_of: dict, games, beside=()) -> list:
     """[{ref, name, pic, date, renown, trend, platforms, genres, length, answers, traits, critics, atlas}], the best known first."""
     out = []
@@ -153,6 +165,7 @@ def stars(sheets_of: dict, editions_of: dict, games, beside=()) -> list:
             "date": earliest([d for s in sheets for d in said(s)]),
             "renown": max((s[0] for s in scores), default=0), "trend": max(0, max((s[1] for s in scores), default=0)),
             "length": playtime.packed(playtime.main_time(times)), "answers": min(playtime.SOLID, times[3]) if times and playtime.main_time(times) else 0,
+            "days": own_days(mine, sheets),
             "coming": {on: day for (p, _), s in zip(mine, sheets) if (day := coming(s)) for on in shops(p, s)},
             "traits": {kind: {v for s in sheets for v in (s.get("traits") or {}).get(kind) or ()} for kind in sift.KINDS},
             "critics": int(sift.critics(home) + 0.5), "atlas": sift.score(home),
@@ -263,6 +276,7 @@ def build(out_dir: str, sheets_of: dict, editions_of: dict, games, generated: st
     for n in range(0, len(found), PAGE):
         write(f"sky/{n // PAGE}.json", {"schema": SKY_SCHEMA, "page": n // PAGE, "games": [
             row(s) for s in found[n:n + PAGE]]})
+    write("releases.json", releases.body(found, generated))
     if any(s["length"] for s in found):
         write("sky/times.json", times(found, generated))
     lit = sorted({p for s in found for p in s["platforms"]})
@@ -319,6 +333,6 @@ def errors(site) -> list:
                 lists[f"on/{name}"] = json.load(f)
         out += [f"x/{name}: a game that is not the star it says" for name, named in lists.items()
                 if any(refs[i:i + 1] != [ref] for i, ref, *_ in named["week"] + named["soon"])]
-        return out
+        return out + releases.errors(site, refs)
     except (OSError, ValueError, KeyError, TypeError) as error:
         return [f"x/sky.json: {type(error).__name__}: {error}"]
