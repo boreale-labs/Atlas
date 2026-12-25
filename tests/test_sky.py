@@ -72,6 +72,18 @@ class Sky(unittest.TestCase):
         self.assertEqual(named("genres", 2), {"platformer", "action"})                   # in the larger genre too
         self.assertEqual(named("genres", 1), set())
 
+    def test_the_shops_of_a_sheet(self):
+        self.assertEqual(sky.shops("steam", {"links": {"epic": "amber-lantern"}}), {"steam", "epic"})
+        self.assertEqual(sky.shops("xbox", {"devices": ["pc"]}), {"msstore"})
+        self.assertEqual(sky.shops("xbox", {"devices": ["pc", "xbox"]}), {"msstore", "xbox"})
+        self.assertEqual(sky.shops("xbox", {}), {"xbox"})                                # data from before `devices`
+
+    def test_a_family_counts_a_game_once(self):
+        got = sky.tally(self.sky, [("pc", "PC", ["steam", "gog"]), ("nintendo", "Nintendo", ["switch", "nes"]), ("sega", "Sega", ["saturn"])])
+        self.assertEqual(got, {"steam": 2, "switch": 2, "nes": 1, "family:pc": 2, "family:nintendo": 3})
+        both = sky.tally(self.sky, [("all", "All", ["steam", "switch", "nes"])])
+        self.assertEqual(both["family:all"], self.sky["games"])
+
     def test_the_places(self):
         """The week's games and the ones to come carry their names, and the star each is."""
         self.assertEqual(self.read("x/sky/places.json"), {

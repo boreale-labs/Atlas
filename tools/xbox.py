@@ -10,7 +10,8 @@
   - platforms/xbox/games.json: each game's name, release (first_release when it is from
     before the Xbox One), players' rating, Game Pass,
     Wikidata item and traits (developers, publishers, genres), the Xbox it is made for (consoles) and
-    those it only runs on through their compatibility (compatible), as the store says;
+    those it only runs on through their compatibility (compatible), whether it runs on a PC, an Xbox or
+    both (devices), as the store says;
   - platforms/xbox/gamepass.json: the games in the Game Pass, ["console", "pc"];
   - platforms/xbox/upcoming.json and platforms/xbox/similar.json.
 
@@ -45,6 +46,8 @@ GAMEPASS_LISTS = {"console": "f6f1f99f-9b49-4ccd-b3bf-4d9767a77f5e", "pc": "fdd9
 # The generations as the store names them, by Atlas' folder (tools/consoles.py). An Xbox 360's or first Xbox's game
 # is one of ConsoleGen8 too, since it runs there: its package's family says what it is.
 GENERATIONS = {"ConsoleGen8": "xboxone", "ConsoleGen9": "xboxseries"}
+# What a product's packages depend on, by what it then runs on.
+DEVICES = {"pc": {"Windows.Desktop", "Windows.Universal", "Windows.Windows8x"}, "xbox": {"Windows.Xbox"}}
 OLDER = "Xbox360BackwardCompatibil."
 QUERY = """
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
@@ -127,6 +130,18 @@ def generations(product):
     return sorted(made), sorted(runs - made)
 
 
+def devices(product, gamepass=()):
+    """["pc", "xbox"], or the one of them the product runs on: what its packages ask for, the Xbox it is made for, the
+    Game Pass's list it is in. Empty when the store says none (a phone's game, one not out yet)."""
+    asked = set((product.get("Properties") or {}).get("Platforms") or ())
+    out = {name for name, wanted in DEVICES.items() if asked & wanted}
+    if any(generations(product)) or "console" in gamepass:
+        out.add("xbox")
+    if "pc" in gamepass:
+        out.add("pc")
+    return sorted(out)
+
+
 def entry(product, qid=None, gamepass=()):
     local = (product.get("LocalizedProperties") or [{}])[0]
     out = {"name": (local.get("ProductTitle") or "")[:200]}
@@ -138,7 +153,7 @@ def entry(product, qid=None, gamepass=()):
     if is_older(product):
         out.pop("release", None)        # the day it began to run on the Xbox One is no release
     made, runs = generations(product)
-    out.update({k: v for k, v in (("consoles", made), ("compatible", runs)) if v})
+    out.update({k: v for k, v in (("consoles", made), ("compatible", runs), ("devices", devices(product, gamepass))) if v})
     r = rating(product)
     if r:
         out["rating"] = r

@@ -38,6 +38,7 @@ import platforms  # noqa: E402
 from common import REPORT_SCHEMA  # noqa: E402
 import site_data  # noqa: E402
 import site_home  # noqa: E402
+import sky  # noqa: E402
 import taxonomy  # noqa: E402
 import use_examples  # noqa: E402
 
@@ -58,16 +59,7 @@ SITE_URL = ATLAS.url
 GITHUB = "https://github.com/boreale-labs/Atlas"
 # The platforms, in their order: those the data has are live, the others coming.
 PLATFORMS = [(p[0], p[1]) for p in platforms.STORES + platforms.CONSOLES] + [(p[0], p[1]) for p in platforms.RETRO]
-STORE_IDS = {p[0] for p in platforms.STORES + platforms.CONSOLES}   # the first group of the platform picker
-# The old machines in the picker, by maker (brand names, not translated); the rest of RETRO is "Other".
-MAKERS = [
-    ("Nintendo", ["nes", "fds", "snes", "n64", "gamecube", "wii", "wiiu", "gb", "gbc", "gba", "nds"]),
-    ("PlayStation", ["ps1", "ps2", "ps3", "psp", "psv"]),
-    ("Xbox", ["xbox-og", "xbox360"]),
-    ("Sega", ["sms", "genesis", "segacd", "gamegear", "saturn", "dreamcast"]),
-    ("Atari", ["atari2600", "atarist"]),
-    ("x_plat_computers", ["c64", "amiga", "zxspectrum", "amstradcpc", "msx", "apple2", "dos"]),
-]
+STORE_IDS = {p[0] for p in platforms.STORES + platforms.CONSOLES}   # the status page has them first
 UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows", "minus", "plus",
             "sparkles", "flame", "calendar", "mountain", "text-quote", "gamepad-2"]
 MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
@@ -109,13 +101,9 @@ def day(text: str, language: str) -> str:
 
 
 def families(catalog: dict) -> list:
-    """The platforms by family, as [(title, ids)]: the stores and consoles of today, the old machines by maker
-    (MAKERS), the rest. The home page's directory and the explorer's picker both follow it."""
-    retro = [k for k, _ in PLATFORMS if k not in STORE_IDS]
-    placed = {k for _, keys in MAKERS for k in keys}
-    return ([(catalog["x_plat_current"], [k for k, _ in PLATFORMS if k in STORE_IDS])]
-            + [(catalog.get(maker, maker), keys) for maker, keys in MAKERS]
-            + [(catalog["x_plat_other"], [k for k in retro if k not in placed])])
+    """platforms.FAMILIES as [(id, title, ids)], the titles in the page's language. The home page's directory and the
+    explorer's lists follow it."""
+    return [(family, catalog.get(name, name), ids) for family, name, ids in platforms.FAMILIES]
 
 
 def platform_names(catalog: dict) -> dict:
@@ -124,6 +112,21 @@ def platform_names(catalog: dict) -> dict:
     if catalog.get("x_xbox_store"):
         names["xbox"] = catalog["x_xbox_store"]
     return names
+
+
+SHOPS = dict(platforms.SHOPS)
+
+
+def in_family(ids: list, summary: dict, drawn: dict) -> list:
+    """A family's platforms the data has, and the shops the sky has games of, as [(id, page in the explorer, games)]:
+    a shop has no page of its own, it is a filter of the page of all the games. The games are the sky's, as the
+    family's are; the Microsoft Store's folder counts its own, the Xbox's and the PC's."""
+    lit = drawn.get("lit") or {}
+
+    def games(k):
+        return lit[k] if k in lit and k != "xbox" else (summary.get(k) or {}).get("games")
+    return [(k, f"#all/home?platform={k}" if k in SHOPS else f"#{k}/home", games(k))
+            for k in ids if (k in lit if k in SHOPS else k in summary or not summary)]
 
 
 def home_values(language: str, catalog: dict, root: str, summary: dict, drawn: dict) -> dict:
@@ -149,28 +152,41 @@ def home_values(language: str, catalog: dict, root: str, summary: dict, drawn: d
         parts["trends_section"] = section("trends", "    " + site_home.trend_list(
             drawn["trends"], base, names, lambda share: percent(share, language)), more, " split")
     parts["platforms_section"] = section("platforms", "    " + site_home.directory(
-        families(catalog), base, names, summary, lambda n: number(n, language)))
+        [(family, title, in_family(ids, summary, drawn)) for family, title, ids in families(catalog)], base, {**names, **SHOPS},
+        catalog["x_fam_all"], drawn.get("lit") or {}, lambda n: number(n, language)))
     return parts
 
 
-def platform_picker(language: str, catalog: dict, summary: dict) -> str:
-    """The platform picker's groups: the stores and consoles, then the old machines by maker. A button each,
-    with its game count (the explorer's script presses the current one and closes the panel)."""
-    names = dict(PLATFORMS)
-    def group(title: str, keys: list) -> str:
-        keys = [k for k in keys if k in summary]
-        if not keys:
+def platform_picker(language: str, catalog: dict, summary: dict, drawn: dict) -> str:
+    """The platform picker's groups, a family each: a link to all its games, then a button a platform (the explorer's
+    script presses the current one and closes the panel) and a link a shop, with their games. On a phone a family
+    opens on its chevron."""
+    names = {**dict(PLATFORMS), **SHOPS}
+    lit = drawn.get("lit") or {}
+
+    def count(n) -> str:
+        return f"<small>{number(n, language)}</small>" if n else ""
+
+    def group(family: str, title: str, ids: list) -> str:
+        found = in_family(ids, summary, drawn) if summary else []
+        if not found:
             return ""
-        buttons = "".join(
-            f'<button type="button" data-platform="{k}"><span>{html.escape(names[k])}</span>'
-            f'<small>{number(summary[k]["games"], language)}</small></button>' for k in keys)
-        return f'        <section class="plat-group"><h3>{html.escape(title)}</h3><div class="plat-list">{buttons}</div></section>'
+        items = "".join(
+            (f'<a href="{page}">' if k in SHOPS else f'<button type="button" data-platform="{k}">')
+            + f"<span>{html.escape(names[k])}</span>{count(games)}" + ("</a>" if k in SHOPS else "</button>") for k, page, games in found)
+        n = lit.get(f"family:{family}")
+        name = f"<span>{html.escape(title)}</span>"
+        head = f'<a href="#all/home?family={family}">{name}{count(n)}</a>' if n else name
+        label = html.escape(catalog["x_fam_open"].replace("{name}", title), quote=True)
+        return (f'        <section class="plat-group" data-family="{family}"><h3>{head}<button type="button" class="plat-open" aria-expanded="false" '
+                f'aria-controls="x-fam-{family}" aria-label="{label}"><svg class="ico" aria-hidden="true" focusable="false">'
+                f'<use href="#i-ui-chevron-down"></use></svg></button></h3><div class="plat-list" id="x-fam-{family}">{items}</div></section>')
     # The first page of all the platforms (x/all/lists.json) is the first choice, ahead of the groups.
     everyone = ""
     if len(summary) > 1:
         everyone = (f'        <section class="plat-group"><div class="plat-list"><button type="button" data-platform="all">'
                     f'<span>{html.escape(catalog["x_search_all"])}</span></button></div></section>')
-    groups = [everyone] + [group(title, keys) for title, keys in families(catalog)]
+    groups = [everyone] + [group(*family) for family in families(catalog)]
     return "\n".join(g for g in groups if g)
 
 
@@ -502,6 +518,7 @@ def strings(catalog: dict, language: str, summary: dict) -> str:
     body["_platforms"] = {k: summary[k]["shards"] for k in summary}
     body["_all"] = len(summary) > 1       # x/all/lists.json: the first page of all the platforms
     body["_names"] = platform_names(catalog)
+    body["_families"] = {family: {"name": title, "ids": ids} for family, title, ids in families(catalog)}
     return json.dumps(body, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
@@ -540,7 +557,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "file_rows": file_rows(language, catalog, index) if page == "files" else "",
         "use_examples": use_examples.panels(catalog) if page == "home" else "",
         "ideas": landscape.rows((catalog[f"idea_{k}"], f'<code>{f}</code> {catalog[f"idea_{k}_text"]}') for k, f in IDEAS) if page == "home" else "",
-        "platform_picker": platform_picker(language, catalog, summary) if page == "explore" else "",
+        "platform_picker": platform_picker(language, catalog, summary, drawn or {}) if page == "explore" else "",
         "strings": strings(catalog, language, summary) if page == "explore" else "",
         # The explorer opens on its sky (sky.css, before any script): how many games are in it.
         "body_class": " x-sky" if page == "explore" else "",
@@ -600,8 +617,9 @@ def main() -> None:
         report = site_data.read(str(data / "report.json"), REPORT_SCHEMA) or {}
         # changes.json: one of another schema reads as none, and the page and the feed say nothing new.
         found = news.load(str(data), dict(PLATFORMS))
+        stars = site_home.read(out / "x" / "sky.json") or {}
         drawn = {"games": site_home.games(out), "trends": site_home.trends(out), "linked": site_home.linked(out),
-                 "sky": (site_home.read(out / "x" / "sky.json") or {}).get("games")}
+                 "sky": stars.get("games"), "lit": sky.tally(stars, platforms.FAMILIES[:-1]) if stars else {}}
     catalogs = boreale.catalogs(SITE / "i18n")
     template = (SITE / "template.html").read_text(encoding="utf-8")
     urls = []

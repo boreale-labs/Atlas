@@ -10,7 +10,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import alike  # noqa: E402
 import editions  # noqa: E402
 import schemas  # noqa: E402
+import platforms  # noqa: E402
 import site_data  # noqa: E402
+import sky  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 
@@ -517,9 +519,9 @@ class Build(unittest.TestCase):
                            capture_output=True)
             subprocess.run([sys.executable, os.path.join(ROOT, "tools/check_site.py"), out], check=True,
                            capture_output=True)
-            # The project page counts a platform's games as the explorer does: an edition is not one more.
-            with open(os.path.join(out, "x/stats.json"), encoding="utf-8") as f:
-                sizes = {row[0]: row[1] for row in json.load(f)["platforms"]}
+            # The project page counts a platform's games as the explorer's first page does.
+            with open(os.path.join(out, "x/sky.json"), encoding="utf-8") as f:
+                sizes = sky.tally(json.load(f), platforms.FAMILIES)
             with open(os.path.join(out, "index.html"), encoding="utf-8") as f:
                 self.assertIn(f'explore/#switch/home">Nintendo Switch <small>{sizes["switch"]}</small>', f.read())
             with open(os.path.join(out, "fr/explore/index.html"), encoding="utf-8") as f:
@@ -666,11 +668,15 @@ class HomePage(unittest.TestCase):
 
     def test_the_platforms_lead_to_the_explorer_with_their_games(self):
         import site_home
-        groups, names = [("Stores", ["switch", "steam"])], {"switch": "Nintendo Switch", "steam": "Steam"}
-        page = site_home.directory(groups, "../", names, {"switch": {"games": 10}}, str)
+        names = {"switch": "Nintendo Switch", "nes": "NES", "steam": "Steam"}
+        groups = [("nintendo", "Nintendo", [("switch", "#switch/home", 10), ("nes", "#nes/home", 4)]), ("pc", "PC", [("steam", "#steam/home", None)]),
+                  ("sega", "Sega", [])]
+        page = site_home.directory(groups, "../", names, "All games", {"family:nintendo": 12, "family:pc": 7}, str)
         self.assertIn('<a href="../explore/#switch/home">Nintendo Switch <small>10</small></a>', page)
-        self.assertNotIn("Steam", page)                     # no data yet: not offered
-        self.assertIn(">Steam</a>", site_home.directory(groups, "../", names, {}, str))   # a build without data names them all
+        self.assertIn('<a href="../explore/#all/home?family=nintendo">All games <small>12</small></a>', page)   # each once
+        self.assertIn(">Steam</a>", page)                   # a build without data names it, with no count
+        self.assertNotIn("family=pc", page)                 # one platform: the family says no more than it
+        self.assertNotIn("Sega", page)                      # nothing in it: not offered
 
     def test_a_star_a_date_and_score(self):
         import site_home

@@ -39,16 +39,23 @@ export function syncPlatform(platform) {
   $("x-platform-name").textContent = platform === "all" ? t("x_search_all") : (S._names && S._names[platform]) || platform;
   pBtn.style.setProperty("--tint", platform === "all" ? "#33bbff" : tintOf(platform));
 }
+// On a phone a family shows its platforms on its chevron's press (explorer.css): the current one's is open.
+function openGroup(g, on) {
+  g.classList.toggle("open", on);
+  g.querySelector(".plat-open").setAttribute("aria-expanded", String(on));
+}
 function filterPlatforms(q) {
   const f = fold(q.trim());
   let any = false;
   for (const g of pPanel.querySelectorAll(".plat-group")) {
+    const title = g.querySelector("h3"), whole = !!f && !!title && fold(title.textContent).includes(f);
     let seen = 0;
-    for (const b of g.querySelectorAll("button")) {
-      b.hidden = !!f && !fold(b.firstElementChild.textContent).includes(f) && !b.dataset.platform.includes(f);
+    for (const b of g.querySelectorAll(".plat-list > *")) {
+      b.hidden = !!f && !whole && !fold(b.firstElementChild.textContent).includes(f) && !(b.dataset.platform || "").includes(f);
       if (!b.hidden) seen += 1;
     }
     g.hidden = !seen;
+    if (title) openGroup(g, !!f || !!g.querySelector("[aria-pressed=true]"));
     any = any || !!seen;
   }
   pNone.hidden = any;
@@ -60,10 +67,14 @@ export function pickerOpen(on) {
   if (on) { pFind.value = ""; filterPlatforms(""); pFind.focus(); }
 }
 pBtn.addEventListener("click", () => pickerOpen(pPanel.hidden));
+pPanel.addEventListener("click", (e) => {
+  const b = e.target.closest(".plat-open"), g = b && b.closest(".plat-group");
+  if (g) openGroup(g, !g.classList.contains("open"));
+});
 pFind.addEventListener("input", () => filterPlatforms(pFind.value));
 pFind.addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
-  const first = pPanel.querySelector(".plat-list button:not([hidden])");
+  const first = pPanel.querySelector(".plat-list > :not([hidden])");
   if (first) { e.preventDefault(); first.click(); }
 });
 document.addEventListener("click", (e) => {

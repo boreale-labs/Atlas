@@ -1,6 +1,7 @@
 // The sky's games (tools/sky.py describes the files): the stars' columns, the names by page, and which games the visitor
 // asks for. No drawing here: the first page of the explorer (skyhome.js) and its scenes (sky.js…) read the same model.
 import { fold, get } from "./core.js";
+import { FAMILIES, membersOf } from "./platforms.js";
 import { near } from "./search.js";
 
 export const NO_DAY = -32768;
@@ -94,6 +95,9 @@ export async function findRefs(wanted, found, more) {
 export const namesFor = (ids) => Promise.all([...new Set(ids.map((i) => Math.floor(i / sky.page)))].map(readNames));
 export const pageCount = () => Math.max(1, Math.ceil(sky.n / sky.page));
 
+// What a choice stands for in a column: a genre's number, a platform's, or those of all a family's.
+const numbersOf = (kind, value) => (kind === "platforms" ? membersOf(value) : [value]).map((v) => sky.stars[kind].indexOf(v)).filter((k) => k >= 0);
+
 // The games asked for, in the order they are listed: { order, match } (`match`: 1 for a star that stays lit). A search
 // reads the names there are; it is asked again as the others come. The best known first, a name that starts with the
 // words before one that has them inside. `among`: these games only, listed in their order.
@@ -101,8 +105,8 @@ export function choose({ q = "", platform = "", genre = "", among = null }, clos
   const s = sky.stars, n = sky.n, match = new Uint8Array(n), words = fold(q.trim()), order = [], rank = [];
   const kept = (kind, value) => {
     if (!value || !s) return null;
-    const number = s[kind].indexOf(value);
-    return s.sets[kind].map((set) => set.includes(number));
+    const wanted = numbersOf(kind, value);
+    return s.sets[kind].map((set) => set.some((k) => wanted.includes(k)));
   };
   const okP = kept("platforms", platform), okG = kept("genres", genre);
   for (let k = 0; k < (among ? among.length : n); k++) {
@@ -120,13 +124,18 @@ export function choose({ q = "", platform = "", genre = "", among = null }, clos
   return { match, order: words ? rank.sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([i]) => i) : order };
 }
 
-// How many games each platform or genre has, the other filter kept: [[value, games]], the most first.
+// How many games each platform or genre has, the other filter kept: [[value, games]], the most first; with the platforms,
+// each family's ("family:<id>"), a game on several of its platforms counted once.
 export function counts(kind, state) {
   const s = sky.stars, other = kind === "platforms" ? "genres" : "platforms";
-  const want = kind === "platforms" ? state.genre : state.platform, number = want ? s[other].indexOf(want) : -1;
-  const ok = s.sets[other].map((set) => number < 0 || set.includes(number)), per = new Uint32Array(s.sets[kind].length), out = s[kind].map((v) => [v, 0]);
+  const want = kind === "platforms" ? state.genre : state.platform, wanted = want ? numbersOf(other, want) : null;
+  const ok = s.sets[other].map((set) => !wanted || set.some((k) => wanted.includes(k))), per = new Uint32Array(s.sets[kind].length), out = s[kind].map((v) => [v, 0]);
   const { among } = state;
   for (let k = 0; k < (among ? among.length : sky.n); k++) { const i = among ? among[k] : k; if (ok[s[`${other}Of`][i]]) per[s[`${kind}Of`][i]]++; }
   s.sets[kind].forEach((set, k) => { for (const v of set) out[v][1] += per[k]; });
+  if (kind === "platforms") for (const { value } of FAMILIES) {
+    const mine = value ? numbersOf(kind, value) : [];
+    if (mine.length) out.push([value, s.sets[kind].reduce((n, set, k) => n + (set.some((v) => mine.includes(v)) ? per[k] : 0), 0)]);
+  }
   return out.filter((r) => r[1]).sort((a, b) => b[1] - a[1]);
 }

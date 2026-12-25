@@ -1,17 +1,17 @@
 // The explorer's first page: the scene (sky.js), and beside it what finds a game, which every scene shares: the search,
 // the platform, the genre, the years, and the list that follows them. The address keeps what is asked:
-//   #all/home?q=<words>&platform=<id>&genre=<key>&years=<from>-<to>
+//   #all/home?q=<words>&platform=<id>&genre=<key>&years=<from>-<to>   (`family=<id>`: all of a family's platforms)
 // and which place of the sky: #all/home, #all/trending, #all/upcoming, #all/favorites (skyplaces.js), the last one with
 // `share=<code>` for a list someone else made.
 // The list and the search work on their own; the scene is asked once the list is drawn (`LOOKS`, skylooks.js).
-import { $, LANG, el, fold, icon, iconOf, labelOf, num, t, ymd } from "./core.js";
+import { $, PLATFORMS, el, fold, icon, iconOf, labelOf, num, t, ymd } from "./core.js";
 import { countFavs, decodeShare, favHref, favs, keepFavs, listSharer, picOf } from "./favs.js";
 import { namedCover } from "./land.js";
 import { cover, tileOrigins } from "./media.js";
-import { gameHref, shortName, storeName } from "./platforms.js";
+import { askedAs, choiceName, gameHref, membersOf, namedOn, storeName } from "./platforms.js";
 import { NO_DAY, choose, counts, dayOfYear, findRefs, namesFor, pageCount, readNames, readPlaces, readStars, sky, spanOf, yearOfDay } from "./skydata.js";
 import { LOOKS, allIn, keepLook, lineIn, lookNow } from "./skylooks.js";
-import { openPick, pickBox } from "./skypick.js";
+import { familyRows, openPick, pickBox } from "./skypick.js";
 import { countIn, figureIn, groupIn, lookOf, noteIn, titleIn } from "./skyplaces.js";
 import { MOTION, depart, plainClick } from "./tiles.js";
 import { FIRST_VISIT, PLACES, from, go } from "./router.js";
@@ -30,16 +30,17 @@ function keepAddress() {
   if (!atSky) return;
   const q = new URLSearchParams();
   if (state.q.trim()) q.set("q", state.q.trim());
-  if (state.platform) q.set("platform", state.platform);
+  if (state.platform) q.set(...askedAs(state.platform));
   if (state.genre) q.set("genre", state.genre);
   if (state.range) q.set("years", spanOf(state.range).join("-"));
   if (state.share) q.set("share", state.share);
   const text = q.toString(), hash = `${placeAddress(state.place)}${text ? `?${text}` : ""}`;
   if (location.hash !== hash && (text || location.hash || state.place !== "all")) history.replaceState(history.state, "", hash);
 }
+const familyIn = (id) => (id && askedAs(`family:${id}`)[0] === "family" ? `family:${id}` : "");
 function readAddress(query) {
   const y = /^(\d{4})-(\d{4})$/.exec(query.get("years") || ""), s = sky.stars, known = (kind, v) => (!v || (s && !s[kind].includes(v)) ? "" : v);
-  return { share: query.get("share") || "", q: query.get("q") || "", platform: known("platforms", query.get("platform")), genre: known("genres", query.get("genre")),
+  return { share: query.get("share") || "", q: query.get("q") || "", platform: familyIn(query.get("family")) || known("platforms", query.get("platform")), genre: known("genres", query.get("genre")),
     range: y && +y[1] <= +y[2] ? [dayOfYear(+y[1]), dayOfYear(+y[2] + 1)] : null };
 }
 
@@ -52,10 +53,10 @@ const coverOf = (i) => { const [kind, id] = refOf(i); return cover(tileOrigins(k
 function aboutOf(i) {
   const s = sky.stars;
   if (!s || i < 0) return i < 0 && refOf(i)[0] !== "u" ? storeName(refOf(i)[0]) : "";
-  const on = s.sets.platforms[s.platformsOf[i]].map((k) => shortName(s.platforms[k])), d = s.day[i];
+  const { named, more } = namedOn(s.sets.platforms[s.platformsOf[i]].map((k) => s.platforms[k]), state.platform), d = s.day[i];
   const date = new Date(d * 864e5), when = d === NO_DAY ? "" : d > sky.today && !s.precision[i]
     ? ymd(date.getUTCFullYear() * 10000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate()) : String(yearOfDay(d));
-  return [when, on.length > 3 ? `${on.slice(0, 2).join(", ")} + ${num(on.length - 2)}` : on.join(", ")].filter(Boolean).join(" · ");
+  return [when, named.join(", ") + (more ? ` + ${num(more)}` : "")].filter(Boolean).join(" · ");
 }
 function rowOf(i) {
   const a = el("a", { class: "ks-row", href: hrefOf(i), "data-i": String(i) }, coverOf(i), el("span", { class: "ks-t" }, el("span", { class: "name", text: nameAt(i) }), el("small", { text: aboutOf(i) })),
@@ -69,7 +70,7 @@ function itemsOf(list, start) {
 }
 // The loose ones follow, while nothing is asked that only a star can answer.
 const looseRows = () => (state.genre || state.range ? [] : state.loose.map((f, k) => [f, -2 - k])
-  .filter(([f]) => (!state.platform || f.k.startsWith(`${state.platform}/`)) && fold(f.name || f.k).includes(fold(state.q.trim()))).map(([, i]) => i));
+  .filter(([f]) => (!state.platform || membersOf(state.platform).includes(f.k.split("/")[0])) && fold(f.name || f.k).includes(fold(state.q.trim()))).map(([, i]) => i));
 // A look that says the years itself (skylooks.js) counts the games in them.
 const countNow = () => (LOOKS[lookNow()].asks ? inYears().length + looseRows().length : howMany());
 const howMany = () => found.order.length + looseRows().length;
@@ -92,10 +93,11 @@ async function drawRows(again) {
   $("ks-none").hidden = near.length > 0;
   $("ks-none").textContent = t(state.place === "mine" && !state.among.length && !state.loose.length ? "x_mine_empty" : "x_empty_hint");
   const facets = new URLSearchParams(state.genre ? [["genres", state.genre]] : []).toString(), all = $("ks-all");
-  all.hidden = !state.platform && !(words && state.place !== "all");
+  const paged = PLATFORMS.includes(state.platform);      // a family, or a shop with no page of its own, is this list
+  all.hidden = !paged && !(words && state.place !== "all");
   // What a place does not have, the whole sky may.
   if (words && state.place !== "all") { all.href = `#all/home?${new URLSearchParams([["q", words]])}`; all.textContent = `${allIn()} · “${words}”`; return; }
-  if (state.platform) { all.href = `#${state.platform}/browse${facets ? `?${facets}` : ""}`; all.textContent = `${t("x_empty_browse")} · ${storeName(state.platform)}`; }
+  if (paged) { all.href = `#${state.platform}/browse${facets ? `?${facets}` : ""}`; all.textContent = `${t("x_empty_browse")} · ${storeName(state.platform)}`; }
 }
 moreRows.addEventListener("click", async () => {
   const before = links().length;
@@ -135,17 +137,17 @@ function sayCount(n) {
   counting = requestAnimationFrame(step);
 }
 function sayAsked() {
-  const told = LOOKS[lookNow()].asks, words = [state.q.trim() && `“${state.q.trim()}”`, !told && state.platform && storeName(state.platform), !told && state.genre && labelOf("genres", state.genre)].filter(Boolean);
+  const told = LOOKS[lookNow()].asks, words = [state.q.trim() && `“${state.q.trim()}”`, !told && state.platform && choiceName(state.platform), !told && state.genre && labelOf("genres", state.genre)].filter(Boolean);
   const line = words.length ? [words.join(", ")] : state.share ? [t("x_fav_shared")] : lineIn(state.place);
   $("ks-line").replaceChildren(...(line.length > 1 ? line.map((text) => el("span", { text })) : line));
   // The way to the other places keeps the platform and the genre.
-  const kept = new URLSearchParams(["platform", "genre"].filter((k) => state[k]).map((k) => [k, state[k]])).toString();
+  const kept = new URLSearchParams(["platform", "genre"].filter((k) => state[k]).map((k) => (k === "platform" ? askedAs(state[k]) : [k, state[k]]))).toString();
   for (const a of document.querySelectorAll("[data-place]")) {
     a.setAttribute("href", `${placeAddress(a.dataset.place)}${kept ? `?${kept}` : ""}`);
     if (a.dataset.place === state.place) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
   $("ks-years").hidden = state.place === "soon";
-  for (const [id, on, text] of [["ks-platform", state.platform, storeName(state.platform)], ["ks-genre", state.genre, labelOf("genres", state.genre)], ["ks-years", state.range, state.range && yearsText(state.range)]]) {
+  for (const [id, on, text] of [["ks-platform", state.platform, choiceName(state.platform)], ["ks-genre", state.genre, labelOf("genres", state.genre)], ["ks-years", state.range, state.range && yearsText(state.range)]]) {
     const b = $(id);
     b.firstElementChild.textContent = on ? text : b.dataset.none;
     b.classList.toggle("on", !!on);
@@ -229,11 +231,12 @@ function pick(kind, button) {
       const range = [dayOfYear(y), dayOfYear(y + 10)];
       return line(range, yearsText(range), n, now === yearsText(range));
     }));
+  } else if (kind === "platform") {
+    const families = familyRows(new Map(counts("platforms", state)), state.platform, line);
+    list.append(line("", t("x_search_all"), null, !state.platform), ...families.rows);
+    find.addEventListener("input", () => { list.firstElementChild.hidden = !!find.value.trim(); families.find(find.value); });
   } else {
-    const all = counts(`${kind}s`, state), name = (v) => (kind === "platform" ? storeName(v) : labelOf("genres", v));
-    list.append(line("", kind === "platform" ? t("x_search_all") : t("x_all_genres"), null, !state[kind]),
-      ...all.map(([v, n]) => line(v, name(v), n, state[kind] === v, kind === "genre" ? iconOf("genres", v) : null)));
-    find.addEventListener("input", () => { const q = find.value.trim().toLocaleLowerCase(LANG); for (const li of list.children) li.hidden = !!q && !li.textContent.toLocaleLowerCase(LANG).includes(q); });
+    list.append(line("", t("x_all_genres"), null, !state.genre), ...counts("genres", state).map(([v, n]) => line(v, labelOf("genres", v), n, state.genre === v, iconOf("genres", v))));
   }
   dialog.addEventListener("close", () => { sheetBox = null; });
   openPick(dialog, button, panelBox, kind === "look");

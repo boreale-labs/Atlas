@@ -35,7 +35,7 @@ export const storePage = (e) => {
 };
 export const STORE_NAMES = { switch: "Nintendo Switch", steam: "Steam", ps: "PlayStation", ps_product: "PlayStation",
   ps4: "PlayStation 4", ps5: "PlayStation 5", "3ds": "Nintendo 3DS",
-  xbox: "Xbox", gog: "GOG", epic: "Epic Games" };
+  xbox: "Xbox", gog: "GOG", epic: "Epic Games", msstore: "Microsoft Store (PC)" };
 export const status = $("x-status"), results = $("x-results"), sheet = $("x-sheet");
 export const search = $("x-search");
 // The search box in reach: the first page's own under its sky (skyhome.js), else the controls'.

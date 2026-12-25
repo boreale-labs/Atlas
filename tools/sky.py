@@ -5,7 +5,9 @@ read whole by a phone. Three parts, so the stars show before their names:
     generated   the data's day
     games       how many, and `page`, how many a page of names holds
     epoch       the day the dates count from (1970-01-01)
-    platforms   the platforms' ids; genres: the genres' keys (tools/taxonomy.py)
+    platforms   the platforms' ids, and the shops that are no folder of the data (platforms.SHOPS: `epic`, and
+                `msstore`, the Microsoft Store's games that run on a PC; `xbox` is then those that run on
+                an Xbox); genres: the genres' keys (tools/taxonomy.py)
     sets        {"platforms": [[numbers], …], "genres": [[numbers], …]}: the
                 combinations there are, as numbers in the two lists above
     stars       {column: base64 of its values, one a game, little-endian}:
@@ -41,6 +43,7 @@ import gzip
 import json
 import os
 import sys
+from collections import Counter
 
 import taxonomy
 from alike import is_game, licence
@@ -78,6 +81,15 @@ def said(sheet: dict) -> list:
     return out
 
 
+def shops(platform: str, sheet: dict) -> set:
+    """Where a sheet puts its game: its platform, the Microsoft Store's on the PC, the Xbox or both, and Epic's store
+    when the links name it."""
+    out = {platform}
+    if platform == "xbox" and sheet.get("devices"):
+        out = {{"pc": "msstore"}.get(d, d) for d in sheet["devices"]}
+    return out | ({"epic"} if (sheet.get("links") or {}).get("epic") else set())
+
+
 def stars(sheets_of: dict, editions_of: dict, games) -> list:
     """[{ref, name, pic, date, renown, trend, platforms, genres}], the best known first."""
     out = []
@@ -98,7 +110,7 @@ def stars(sheets_of: dict, editions_of: dict, games) -> list:
             "date": earliest([d for s in sheets for d in said(s)]),
             "renown": max((s[0] for s in scores), default=0), "trend": max(0, max((s[1] for s in scores), default=0)),
             "series": {x for x in (lead.series, licence(lead.name)) if len(x) > 3},
-            "platforms": tuple(sorted({p for p, _ in mine})), "genres": tuple(g for g in GENRES if g in found)})
+            "platforms": tuple(sorted(set().union(*(shops(p, s) for (p, _), s in zip(mine, sheets))))), "genres": tuple(g for g in GENRES if g in found)})
     # Those of one renown by their date: the dates then grow in order, and weigh half as much once gzipped.
     out.sort(key=lambda s: (-s["renown"], s["date"], s["name"], s["ref"]))
     return out
@@ -132,6 +144,19 @@ def body(found: list, generated: str) -> dict:
         "genres": column("H", [number("genres", s["genres"]) for s in found])}
     return {"schema": SKY_SCHEMA, "generated": generated, "games": len(found), "page": PAGE, "epoch": EPOCH.isoformat(),
             "platforms": platforms, "genres": GENRES, "sets": {k: [list(x) for x in v] for k, v in sets.items()}, "stars": columns}
+
+
+def tally(sky: dict, families) -> dict:
+    """{platform, shop or "family:<id>": its games, each once} of x/sky.json, for the names of the pages' menus."""
+    values = array.array("H", base64.b64decode(sky["stars"]["platforms"]))
+    if sys.byteorder == "big":
+        values.byteswap()
+    out = {}
+    for number, games in Counter(values).items():
+        mine = {sky["platforms"][k] for k in sky["sets"]["platforms"][number]}
+        for name in mine | {f"family:{f}" for f, _, ids in families if mine & set(ids)}:
+            out[name] = out.get(name, 0) + games
+    return out
 
 
 def places(found: list, generated: str) -> dict:

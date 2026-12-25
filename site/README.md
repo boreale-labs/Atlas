@@ -63,8 +63,8 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `tiles.js` | A game as a row, a tile or a card; trend, critics, score, bars; the lean toward the pointer |
 | `skyhome.js` | The first page of all the platforms: the search, the filters, the list, the address, and the scene over it |
 | `skylooks.js` | The looks of the first page (`LOOKS`): which scene stands over the list, the one chosen, its words; what is asked, as a sentence (`sayingOf()`) |
-| `skypick.js` | The dialog the first page's lists open in |
-| `skydata.js` | The sky's data: the stars, the names, `choose()` and `counts()` |
+| `skypick.js` | The dialog the first page's lists open in; the platforms by family (`familyRows()`) |
+| `skydata.js` | The sky's data: the stars, the names, `choose()` and `counts()`, of a platform or of a family (`family:<id>`), each game once |
 | `skyplaces.js` | The sky's places: what each says, a game's figure and heading in its list, what it asks the scene to draw |
 | `skytrip.js` | What the scenes over the years share: the clock that draws only while something moves, the travelling (finger, wheel, keys), the line of the years |
 | `peaks.js` | The scene "mountains", loaded on demand: a platform a mountain |
@@ -108,7 +108,7 @@ Browse works like this:
 The first page of all the platforms (`#all/home`, or no address) opens on a sky where every star is a game: further right the newer, higher the better known, an aurora over the years many came out. The page is built with `x-sky` on `body` and its count in the heading, so it stands before any script.
 
 - **The panel** (`skyhome.js`) is what finds a game, and needs no scene: the search, the platform, the genre, the years, and the list, best known first. The list is drawn from the first names page; the stars' file brings the filters; the scene is asked last. On a phone the scene is a strip of 40 % of the height at most, so that the first games are on the first screen (the smoke test holds it).
-- **The address** keeps what is asked: `#all/home?q=<words>&platform=<id>&genre=<key>&years=<from>-<to>`. A sheet opened from the list or a star has the list in its pager, and the way back finds it as it was.
+- **The address** keeps what is asked: `#all/home?q=<words>&platform=<id>&genre=<key>&years=<from>-<to>`; `family=<id>` in place of `platform` asks all of a family's platforms, and `platform` also takes the shops that have no folder (`epic`, `msstore`). A sheet opened from the list or a star has the list in its pager, and the way back finds it as it was.
 - **The search** reads the 13 names pages at the first letter (some 1.4 MB gzipped, kept); the best known answer at once. A search with no match tries the names a letter or two away (`near()`).
 - **Moving about**: drag or a sideways wheel to travel, pinch or Ctrl+wheel to zoom, a press on the shore to go nearer; the arrows, `+`, `-` and `0` when the sky has the focus. The wheel alone scrolls the page. The years' button does the same without any gesture. On a phone a touched star shows its card, which opens the game.
 - **The places** (`PLACES` in `router.js`; `skyplaces.js`): four parts of the same page, in a row of tabs over the count, and in the bottom bar of a phone. Going from one to the other keeps the platform and the genre, and moves the sky without loading it again.
@@ -215,7 +215,7 @@ Under the sky are the platforms, then three doors: Browse, Stats and Play. On ea
 ### Controls and lists
 
 - **The controls** (`site/explore.html`, `explore/` `buildFacets()`, `browseUi()`, the picker's and the filters' panel code; `explorer.css`, "The explorer's controls"; `build_site.py` `platform_picker()`):
-  - One line holds the **platform picker**: a button with the platform's name and colour. Its panel groups the stores and consoles, then the old machines by maker (`MAKERS`), each with its game count and a box to find one. So there is no list of machines apart.
+  - One line holds the **platform picker**: a button with the platform's name and colour. Its panel groups them by family (`FAMILIES` in `tools/platforms.py`: PC, Nintendo, PlayStation, Xbox, Sega…), each with its game count (`tally()` in `tools/sky.py`: the games of the first page, once each) and a box to find one. A family's name leads to all its games (`#all/home?family=<id>`); on a phone its platforms open under its chevron. Epic Games and the Microsoft Store on the PC (`SHOPS`) have no folder: they lead to the first page, filtered.
   - The same line holds the **search**. `/` focuses it. "All platforms" is the scope, pressed while the search covers every platform, pressed again to go back; it is not there on the page of all the platforms. The featured game (`.stage`) is at most 320px tall, so the first rail shows under it on a desktop.
   - The lists are **tabs** under them (Favorites with its count).
   - In Browse, the **filters stand in a column** beside the games, sticky from 900px. A facet is a folded section (the first, Genres, is open) with the count of what is picked, its first 6 values, and a "See all n" with a box to find one when it has more than 8.

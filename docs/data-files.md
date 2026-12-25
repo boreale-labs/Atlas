@@ -91,13 +91,14 @@ place, keeping them as the last run's for the guard
 and the trends; `retro/` made way for a folder a machine.
 
 `platforms.json` is the platforms' registry, `{"platforms": {id: {name,
-qid, igdb, aurore, kind}}}`: its Wikidata item, its IGDB platform (slug),
+qid, igdb, aurore, kind, family}}}`: its Wikidata item, its IGDB platform (slug),
 [Aurore](https://github.com/boreale-labs/Aurore)'s id when Aurore runs there
 (`switch`, `3ds`, `psv`, `ps4`…: the same ids), and its kind: `store`, `console`
 (a folder of its own but no store's data: the 3DS, whose eShop closed; the
 PS4 and the PS5, whose store Atlas does not read; the Switch 2, the Xbox One
 and the Xbox Series X|S, by game rather than by store id)
-or `retro` (Wikidata alone). It has a
+or `retro` (Wikidata alone), and its family (`pc`, `nintendo`, `playstation`, `xbox`,
+`sega`, `atari`, `computers`, `other`), by which the site groups it. It has a
 `schema` like every file: a reader skips an entry's fields, and a kind, it
 does not know.
 
@@ -364,7 +365,8 @@ and the Game Pass's (some 6,700), from the store's catalog
   `"2008-10-28"`, for a day before the Xbox One's: a game of an older Xbox), `consoles`
   (the Xbox it is made for: `xboxone`, `xboxseries`) and `compatible` (those it only runs on;
   an Xbox 360's or first Xbox's game has both there, and no `release`: the day it began to run on the Xbox One is none), `rating` as `[count,
-  percent]`, its stars out of 5 into a percent, `gamepass`, `qid`, and its
+  percent]`, its stars out of 5 into a percent, `gamepass`, `devices` (where it runs, by its
+  packages: `["pc"]`, `["xbox"]` or both; not there when the store does not say), `qid`, and its
   traits as `[id, name]`: `developers`, `publishers`, `genres`),
   `platforms/xbox/gamepass.json` (the games in the Game Pass: `["console", "pc"]`, from
   its public lists), `platforms/xbox/upcoming.json`, `platforms/xbox/similar.json`,

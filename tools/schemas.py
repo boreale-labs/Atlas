@@ -62,6 +62,7 @@ KINDS = {
             "achievements": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 3, "maxItems": 3},
             "gamepass": {"type": "array", "items": {"enum": ["console", "pc"]}},
             "consoles": {"type": "array", "items": {"type": "string"}}, "compatible": {"type": "array", "items": {"type": "string"}},
+            "devices": {"type": "array", "items": {"enum": ["pc", "xbox"]}},
             "xbox": {"type": "array", "items": {"type": "string", "pattern": r"^[0-9A-Z]{12}$"}},
             "title_ids": {"type": "array", "items": {"type": "string", "pattern": r"^0400[0-9A-F]{9}000$"}},
             "ps": {"type": "array", "items": {"type": "string", "pattern": r"^[0-9]+$"}},
@@ -129,7 +130,7 @@ KINDS = {
     "platforms": file_schema("The platforms' registry", {
         "type": "object", "required": ["name", "kind"], "properties": {
             "name": {"type": "string"}, "qid": {"type": "string", "pattern": r"^Q\d+$"}, "igdb": {"type": "string"},
-            "aurore": {"type": "string"}, "kind": {"enum": ["store", "console", "retro"]}}}, key="platforms",
+            "aurore": {"type": "string"}, "kind": {"enum": ["store", "console", "retro"]}, "family": {"type": "string"}}}, key="platforms",
         required=("schema", "generated", "platforms")),
     "index": {"$schema": "https://json-schema.org/draft/2020-12/schema", "title": "Every file", "type": "object",
               "required": ["schema", "files"], "properties": {"schema": {"const": common.SCHEMA}, "files": {

@@ -190,14 +190,16 @@ def trend_list(rows: list, base: str, names: dict, percent) -> str:
         f'<span>{html.escape(LONG.get(row[0], names.get(row[0], row[0])))}</span></a><b>+{percent(row[4] / 100)}</b></li>' for row in rows) + "</ol>"
 
 
-def directory(groups: list, base: str, names: dict, summary: dict, number) -> str:
-    """The platforms by family, each a way into the explorer, with its games once the data is there: [(title, ids)].
+def directory(groups: list, base: str, names: dict, all_games: str, lit: dict, number) -> str:
+    """The platforms by family, [(id, title, [(platform, page in the explorer, games or None)])], each a way into the
+    explorer, with its games once the data is there; first all the family's, each game once (`lit`: tools/sky.py, tally()).
     On a phone, each family opens its own (boreale-site's `fold`)."""
     out = []
-    for title, ids in groups:
-        links = "".join(f'<li><a href="{base}explore/#{p}/home">{html.escape(names[p])}'
-                        + (f' <small>{number(summary[p]["games"])}</small>' if p in summary else "") + "</a></li>"
-                        for p in ids if p in summary or not summary)
+    for family, title, found in groups:
+        whole = lit.get(f"family:{family}")
+        rows = ([(all_games, f"#all/home?family={family}", whole)] if whole and len(found) > 1 else []) + [(names[p], page, n) for p, page, n in found]
+        links = "".join(f'<li><a href="{base}explore/{page}">{html.escape(name)}' + (f" <small>{number(n)}</small>" if n is not None else "") + "</a></li>"
+                        for name, page, n in rows)
         if links:
             out.append((html.escape(title), f"<ul>{links}</ul>"))
     return '<dl class="rows fold families">' + "".join(f"<div><dt>{t}</dt><dd>{d}</dd></div>" for t, d in out) + "</dl>"
