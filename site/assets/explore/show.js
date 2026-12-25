@@ -14,8 +14,8 @@ import { onStage } from "./stage.js";
 import { trail } from "./sheetnav.js";
 import { cards, flying, setCards, setFlying } from "./tiles.js";
 
-// The figures and the games to play are loaded when they are first opened: their places are here.
-export const statsBox = $("x-stats"), playBox = $("x-play"), tipBox = $("x-tip");
+// The figures, the games to play and the releases are loaded when they are first opened: their places are here.
+export const statsBox = $("x-stats"), playBox = $("x-play"), releasesBox = $("x-releases"), tipBox = $("x-tip");
 
 // Saved views: a name for a list's filters and sort, kept in this browser only (nothing leaves it).
 const VIEWS = "atlas-views";
@@ -91,6 +91,7 @@ export async function render() {
   setRestore(tr && tr.hash === location.hash && !["game", "ugame", "compare", "favorites"].includes(view) ? tr : null);
   statsBox.hidden = !view.startsWith("stats");
   playBox.hidden = view !== "playall";
+  releasesBox.hidden = view !== "releases";
   pathBox.hidden = view !== "path";
   if (!onSky) home.hidden = true;
   tipBox.hidden = true;
@@ -102,6 +103,7 @@ export async function render() {
     else if (view === "game") await game(platform, arg, query);
     else if (view === "stats" || view === "statsall") await (await import("./stats.js")).statsView(view === "stats" ? platform : "", query);
     else if (view === "playall") await (await import("./play.js")).playView(query);
+    else if (view === "releases") await (await import("./releases.js")).releasesView(query);
     else if (view === "path") await pathView(query);
     else if (view === "favorites") await favoritesView(query);
     else if (view === "compare") await compareView(query);

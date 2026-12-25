@@ -26,6 +26,9 @@ export function route() {
   // The games to play are of any choice of games: a platform's address of before is that choice.
   if (real && second === "play") query.set("platform", first);
   if ((first === "all" && ["browse", "stats"].includes(second)) || second === "play") return { platform: from || lastReal, view: `${second}all`, arg: "", query };
+  // So are the releases, week by week.
+  if (real && second === "releases") query.set("platform", first);
+  if ((first === "all" || real) && second === "releases") return { platform: from || lastReal, view: "releases", arg: "", query };
   if (first === "all" && second === "path") return { platform: from || lastReal, view: "path", arg: "", query };
   if (first === "game" && second) return { platform: from || lastReal, view: "ugame", arg: parts.slice(1).join("/"), query };
   const shared = second === "favorites" && query.has("share");

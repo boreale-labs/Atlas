@@ -631,7 +631,7 @@ class Build(unittest.TestCase):
                 self.assertEqual(f.read().strip(), "atlas.boreale.dev")
 
     def test_news_page_and_feed(self):
-        # What's new (news/) and its Atom feed, from changes.json: one entry per platform, a stable id, the games named.
+        # The week's releases (news/) and their Atom feed, from x/releases.json: an entry a day, a stable id.
         with tempfile.TemporaryDirectory() as tmp:
             data = os.path.join(tmp, "data")
             sample(data)
@@ -644,36 +644,30 @@ class Build(unittest.TestCase):
                 with open(os.path.join(out, path), encoding="utf-8") as f:
                     return f.read()
 
-            build()      # no changes.json: a note, a feed with no entries
-            self.assertIn("Nothing to report yet", read("news/index.html"))
+            build()      # nothing out near the data's day: a note, a feed with no entries
+            self.assertIn("No release known for this week.", read("news/index.html"))
             self.assertNotIn("<entry>", read("news/feed.xml"))
-            put(data, "changes.json", {"schema": 1, "generated": "2026-11-02", "future": 1, "platforms": {
-                "steam": {"new": ["900010", "900099"], "trends": [["900020", 10, 210]]},
-                "switch": {"out_today": ["0100C0C0C0C0C000"], "weird": ["x"]}, "nowhere": {"new": ["1"]}}})
+            put(data, "platforms/steam/games.json", {"schema": 1, "tags": {}, "games": {
+                "900010": {"name": "Amber Lantern", "qid": "Q900001", "release": 20261102}, "900020": {"name": "Moss & Märchen", "release": 20261031}}})
+            put(data, "platforms/switch/upcoming.json", {"schema": 1, "games": {"0100C0C0C0C0C000": [20261111, "Frost Harbor"]}})
             build()
             subprocess.run([sys.executable, os.path.join(ROOT, "tools/check_site.py"), out], check=True, capture_output=True)
             page, feed = read("news/index.html"), read("news/feed.xml")
-            self.assertIn("<h2>Steam</h2>", page)
-            self.assertIn('href="../explore/#steam/game/900010">Amber Lantern</a>', page)
-            self.assertNotIn("900099", page)                    # a game with no name is not listed
-            self.assertIn("Moss &amp; Märchen", page)
-            self.assertIn("+10% → +210%", page)
-            self.assertIn("Frost Harbor", page)                 # out today, named by upcoming.json
-            self.assertNotIn("nowhere", page)                   # a platform the site does not know is left out
-            self.assertLess(page.index("<h2>Nintendo Switch</h2>"), page.index("<h2>Steam</h2>"))   # the picker's order
-            self.assertIn('<generator uri="https://github.com/boreale-labs/Atlas" version="1">', feed)
-            self.assertEqual(feed.count("<entry>"), 2)
-            self.assertIn("<id>tag:atlas.boreale.dev,2026-11-02:steam</id>", feed)
-            self.assertIn("<updated>2026-11-02T00:00:00Z</updated>", feed)
+            self.assertIn('href="../g/Q900001/">Amber Lantern</a> <span class="on">Steam</span>', page)     # its own page
+            self.assertIn('href="../explore/#switch/game/0100C0C0C0C0C000">Frost Harbor</a>', page)         # none: its sheet
+            self.assertIn('href="../../explore/#switch/game/0100C0C0C0C0C000"', read("fr/news/index.html").replace("../../fr/", "../../"))
+            self.assertNotIn("Märchen", page)                   # last week's is the explorer's
+            self.assertLess(page.index("Amber Lantern"), page.index("Next week"))
+            self.assertLess(page.index("Next week"), page.index("Frost Harbor"))
+            self.assertIn('<generator uri="https://github.com/boreale-labs/Atlas" version="2">', feed)
+            self.assertEqual(feed.count("<entry>"), 2)          # what is out, not what is to come
+            self.assertIn("<id>tag:atlas.boreale.dev,2026-11-02:releases</id>", feed)
+            self.assertIn("<updated>2026-10-31T00:00:00Z</updated>", feed)
+            self.assertIn("#all/releases?week=2026-11-02", feed)
             self.assertIn("rel=\"alternate\" type=\"application/atom+xml\"", read("index.html"))
             ElementTree.fromstring(feed.encode("utf-8"))        # well formed
-            self.assertIn("Nouveaux jeux", read("fr/news/feed.xml"))
+            self.assertIn("Sorties du", read("fr/news/feed.xml"))
             self.assertIn('xml:lang="fr"', read("fr/news/feed.xml"))
-            # A changes.json of another schema (a later one) reads as none, and is not written over.
-            put(data, "changes.json", {"schema": 2, "generated": "2026-11-02", "platforms": {"steam": {"new": ["900010"]}}})
-            build()
-            self.assertIn("Nothing to report yet", read("news/index.html"))
-            self.assertNotIn("<entry>", read("news/feed.xml"))
 
     def test_status_page(self):
         # The data's status (status/): each source's and platform's state against the report's day.
@@ -776,11 +770,6 @@ class HomePage(unittest.TestCase):
         spots = site_home.place(points, ["GOG", "Steam", "Switch"], 560, 400)
         self.assertEqual(len(set(spots)), 3)
         self.assertEqual(spots[2][2] in ("start", "middle", "end"), True)
-
-    def test_a_trends_two_measures_have_their_sign(self):
-        import news
-        self.assertEqual(news.move(-54, 115), "−54% → +115%")
-        self.assertEqual(news.move(0, 5), "0% → +5%")
 
 
 class FilesPage(unittest.TestCase):

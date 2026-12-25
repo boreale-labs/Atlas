@@ -602,6 +602,7 @@ games, read the files above.
 | `https://atlas.boreale.dev/embed/?Q279446` | A card to frame in a page |
 | `https://atlas.boreale.dev/open/?steam=620` | Opens the game from a store's id |
 | `https://atlas.boreale.dev/calendar/all.ics` | The releases to come, for a calendar application |
+| `https://atlas.boreale.dev/news/feed.xml` | The last days' releases, as an Atom feed |
 
 - **The data** has `schema` (1), `generated`, `id`, `name`, `url`, and what is
   known of: `released` (a day, a month or a year), `genres`, `modes`,
@@ -669,6 +670,12 @@ games, read the files above.
 - **The calendars**: `calendar/<platform>.ics` is one platform's
   (`steam`, `ps5`, `switch2`…). Releases known to the day only, the 300 best
   known, and those of the last days.
+- **The releases**: `news/` is this week's and the next one's, day by day, in each
+  language, and `news/feed.xml` an Atom feed with an entry a day for the last seven
+  days that had one (`tag:atlas.boreale.dev,<day>:releases`). A game is there the
+  day it comes to a platform, even if it is out elsewhere. The feed's format is the
+  `version` of its `generator`: 2 since 2026-12-25 (1 was an entry a platform, of
+  what the last run changed).
 - **A badge**, with [shields.io](https://shields.io/badges/dynamic-json-badge)'s
   dynamic JSON:
   `https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fatlas.boreale.dev%2Fg%2FQ279446.json&query=%24.critics.score&label=critics`
@@ -761,11 +768,8 @@ Every run, once its files are made (`tools/changes.py`):
 The last run's files of another schema count as none (nothing is said new
 against them).
 
-The site turns `changes.json` into a page and an Atom feed in each language
-(`news/` and `news/feed.xml` on atlas.boreale.dev): one entry per platform and
-day, with a stable id. The feed's format is numbered too (`version` of its
-`generator`, 1 for now). A `changes.json` of another schema gives a feed with no
-entries.
+Until 2026-12-25 the site's `news/` page and its feed were made from `changes.json`.
+They are now the releases of the week (see [One game](#one-game), "The releases").
 
 Until 2026-10-30, `changes.json` also had by country the sales that started
 and ended and the new lowest prices (`sales`), and `history/<platform>/` each

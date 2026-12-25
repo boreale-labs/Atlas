@@ -72,7 +72,7 @@ export function readTimes() {
   return timesRead;
 }
 
-const call = (i, ref, name, pic, beside) => { sky.refs[i] = ref; sky.names[i] = name; sky.pics[i] = pic || ""; sky.folded[i] = keyOf(name); if (beside) sky.beside[i] = beside; };
+export const call = (i, ref, name, pic, beside) => { sky.refs[i] = ref; sky.names[i] = name; sky.pics[i] = pic || ""; sky.folded[i] = keyOf(name); if (beside) sky.beside[i] = beside; };
 
 // Whether words name an edition of a game: each starts a word of the two names, and one at least a word of the edition's own.
 const wordsOf = (text) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);

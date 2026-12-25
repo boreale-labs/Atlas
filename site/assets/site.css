@@ -193,18 +193,19 @@ time.late, .late-tag { color: var(--warn); }
 .retro-state { color: var(--muted); font: 400 1rem var(--body); letter-spacing: 0; }
 .retro-state.late { color: var(--warn); }
 
-/* ---- What's new: a platform, then what changed there. */
-.news-platform { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 6fr); gap: 16px 32px; padding-top: 28px; border-top: 1px solid var(--line); }
-@media (max-width: 56.25em) { .news-platform { grid-template-columns: minmax(0, 1fr); } }
-.news-platform h2 { font-size: 1.5rem; line-height: 1.3; letter-spacing: -0.03em; }
-.news-platform h3 { font-size: 1.125rem; line-height: 1.8; }
-.news-platform ul + h3 { margin-top: 28px; }
-.news-platform .count { margin-left: 6px; color: var(--muted); font: 400 1rem var(--body); letter-spacing: 0; }
-.news-platform ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 0 32px; margin-top: 6px; padding: 0; list-style: none; }
-.news-platform li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.news-platform li a { color: var(--text); text-decoration-color: transparent; }
-.news-platform .move { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
-.news-platform .rest { color: var(--muted); }
+/* ---- The releases: a week, then its days. */
+.news-week { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 6fr); gap: 16px 32px; padding-top: 28px; border-top: 1px solid var(--line); }
+@media (max-width: 56.25em) { .news-week { grid-template-columns: minmax(0, 1fr); } }
+.news-week h2 { font-size: 1.5rem; line-height: 1.3; letter-spacing: -0.03em; }
+.news-week h3 { font-size: 1.125rem; line-height: 1.8; }
+.news-week ul + h3 { margin-top: 28px; }
+.news-week h2 .count { display: block; margin-top: 4px; color: var(--muted); font: 400 1rem var(--body); letter-spacing: 0; }
+.news-week ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 0 32px; margin-top: 6px; padding: 0; list-style: none; }
+.news-week li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.news-week li a { color: var(--text); text-decoration-color: transparent; }
+.news-week .on { flex: none; max-width: 55%; color: var(--muted); font-size: 0.9375rem; text-align: end; }
+.news-week .rest a { color: var(--muted); }
+#news > .actions { margin: 0 0 36px; }
 
 @media (max-width: 56.25em) {
   .constellation { grid-template-columns: minmax(0, 1fr); }
@@ -223,7 +224,7 @@ time.late, .late-tag { color: var(--warn); }
 /* A finger's width on a touch screen; the links' underline under the pointer. */
 @media (hover: hover) {
   .choices > :hover:not([aria-selected="true"]), .tabs > :hover:not([aria-selected="true"]) { background: var(--hover); }
-  .trends li:hover strong, .families a:hover, .news-platform li a:hover { text-decoration: underline; text-decoration-color: currentcolor; }
+  .trends li:hover strong, .families a:hover, .news-week li a:hover { text-decoration: underline; text-decoration-color: currentcolor; }
   .copy:hover { background: var(--hover); }
   .rows dt a:hover { text-decoration-color: currentcolor; }
 }

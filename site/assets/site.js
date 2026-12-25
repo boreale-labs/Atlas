@@ -9,7 +9,7 @@
 // screen shown, `#all/stats` or `#switch/game`, by names of ours alone. Never
 // what follows them: a search, filters, a game, a quiz's code, a shared list.
 window.atlasSeen = function (kind, sent) {
-  const screen = /^#(?:(game)\/|([a-z0-9-]{2,16}\/(?:home|trending|upcoming|favorites|browse|search|game|stats|compare|play|path))(?:[/?]|$))/.exec(location.hash);
+  const screen = /^#(?:(game)\/|([a-z0-9-]{2,16}\/(?:home|trending|upcoming|favorites|browse|search|game|stats|compare|play|path|releases))(?:[/?]|$))/.exec(location.hash);
   if (!screen || sent.name || !/\/explore\/(\?|$)/.test(sent.url)) return sent;
   return Object.assign({}, sent, { url: `${sent.url}#${screen[1] || screen[2]}` });
 };

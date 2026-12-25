@@ -2,7 +2,7 @@
 // platform, the genre, the length, the years) that opens its list in a dialog. The screen in front gives a source
 // (`useBar`), and a filter changes that screen:
 //   kinds               the filters it has, among "platform", "genre", "length", "years"
-//   state()             { place, q, platform, genre, length, range, among }: what is asked now
+//   state()             { place, q, platform, genre, length, range, among, per }: what is asked now (band.js, sayBand())
 //   set(kind, value)    a filter was chosen
 //   typed(words)        the search changed; `wait`: how long after the last key (ms)
 //   order()             the games found, whose decades the years' list counts
@@ -63,6 +63,7 @@ box.addEventListener("keydown", (e) => {
 // How many games each platform has here. The week's and the coming ones are each platform's own (tools/sky.py): their
 // file says how many, for all the genres and lengths.
 async function perPlatform(state) {
+  if (state.per) return state.per;
   if (state.place !== "week" && state.place !== "soon") return new Map(counts("platforms", state));
   const { on } = await get("x/sky/places.json");
   return new Map(Object.entries(on).map(([id, n]) => [id.replace("family-", "family:"), n[state.place === "week" ? 0 : 1]]));
@@ -97,7 +98,7 @@ export async function pick(kind, button) {
     const families = familyRows(games, state.platform, line), own = myChoice(), placed = state.place === "week" || state.place === "soon";
     // The visitor's own first: said the first time, one press after.
     const heads = [line("", t("x_search_all"), null, !state.platform),
-      mineRow(line, own ? games.get(own) ?? (placed ? null : choose({ ...state, platform: own }).order.length) : null, state.platform, () => { dialog.close(); chooseMine(button, panelBox, new Set(sky.stars.platforms), (value) => mine.set("platform", value)); })];
+      mineRow(line, own ? games.get(own) ?? (state.per ? 0 : placed ? null : choose({ ...state, platform: own }).order.length) : null, state.platform, () => { dialog.close(); chooseMine(button, panelBox, new Set(sky.stars.platforms), (value) => mine.set("platform", value)); })];
     list.append(...heads, ...families.rows);
     find.addEventListener("input", () => { for (const row of heads) row.hidden = !!find.value.trim(); families.find(find.value); });
   } else if (kind === "length") {

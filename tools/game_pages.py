@@ -567,8 +567,10 @@ def choose(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, given=()
             refs += [row[0] for row in json.load(f)["games"]]
     with open(os.path.join(folder, "places.json"), encoding="utf-8") as f:
         places = json.load(f)
+    with open(os.path.join(out_dir, "x", "releases.json"), encoding="utf-8") as f:
+        released = [row for _, rows in json.load(f)["days"] for row in rows]
     found = {}
-    for ref in refs[:PAGES] + [row[1] for row in places["week"] + places["soon"]]:
+    for ref in refs[:PAGES] + [row[1] for row in places["week"] + places["soon"] + released]:
         if "/" in ref:
             platform, gid = ref.split("/", 1)
             sheet = sheets_of[platform][gid]

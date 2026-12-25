@@ -85,7 +85,7 @@ export async function homeView(platform) {
   const cut = new Date(Date.now() - 14 * 864e5), since = cut.getFullYear() * 10000 + (cut.getMonth() + 1) * 100 + cut.getDate();
   const out = (lists.recent || []).filter((r) => r[2] >= since).slice(0, 12).map(dated);
   // The pages that are no list, a door each: the filters, the figures, the duel and the quiz.
-  const doors = el("ul", { class: "doors" }, ...[["browse", "compass", ["x_genres", "x_themes", "x_tags"]], ["stats", "mountain", ["x_st_timeline", "x_st_map"]], ["play", "gamepad-2", ["x_duel", "x_quiz"]],
+  const doors = el("ul", { class: "doors" }, ...[["browse", "compass", ["x_genres", "x_themes", "x_tags"]], ["releases", "calendar", ["x_rel_this"]], ["stats", "mountain", ["x_st_timeline", "x_st_map"]], ["play", "gamepad-2", ["x_duel", "x_quiz"]],
     ["path", "orbit", ["x_pa_lead"]], ["series", "layers", ["x_se_order"]]]
     .map(([view, ico, says]) => el("li", {}, el("a", { href: view === "series" ? seriesHref("") : view === "path" ? "#all/path" : everywhere || view !== "browse" ? skyHref(view, everywhere ? {} : { platform }) : `#${platform}/browse` }, icon(`i-ui-${ico}`),
       el("span", {}, el("b", { text: t(view === "path" ? "x_pa_title" : `x_${view}`) }), el("small", { text: says.map((k) => t(k)).join(" · ") }))))));

@@ -34,7 +34,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 - The "Use it" examples of the project page are four ways to ask the same question (`tools/use_examples.py`: curl, Python, JavaScript, DuckDB), tabs made by `assets/site.js` (all four show without it), each code block with a copy button; `tests/test_use_examples.py` runs each against a fixture, so an example that breaks fails the tests.
 - `explore.html` is the explorer (`assets/explore/`: ES modules, `main.js` is the entry; see "The explorer's modules").
 - "Early preview" (the sites' rule for Atlas) is said under the project page's search box, in its questions, and in every page's footer. The links go to Status's `#early-preview` section (`preview_title`, `preview_text` of the catalogs).
-- `news.html` is what's new (`news_body()` in `build_site.py`, `tools/news.py`): from the data branch's `changes.json`, by platform, the games new since the last run, the ones out today and the trends that moved most (12 of each at most, named from the platform's files, "and N more" after them). Each language also has `news/feed.xml`, an Atom feed with one entry per platform and day (id `tag:<host>,<day>:<platform>`); its format is `FEED_SCHEMA` (the generator's `version`). The data branch keeps no history: a reader keeps the entries it has seen. A `changes.json` of another schema, or none, gives a note and a feed with no entries. Every page links the feed (`<link rel="alternate">`), and the header and the footer link the page.
+- `news.html` is the releases of this week and of the next one, day by day (`news_body()` in `build_site.py`, `tools/news.py`), from the built site's `x/releases.json` (`tools/releases.py`): the 12 best known of a day, then "and N more", which opens that week in the explorer. A game leads to its page, or to its sheet when it has none. Each language also has `news/feed.xml`, an Atom feed with an entry a day for the last seven days that had a release (id `tag:<host>,<day>:releases`); its format is `FEED_SCHEMA` (the generator's `version`). Every page links the feed (`<link rel="alternate">`), and the header and the footer link the page.
 - `status.html` is the data's status (`status_body()` in `build_site.py`, from the data branch's `report.json` and `index.json`): each source's and platform's last day, marked late past its rhythm (2 days or 9) against the report's day, and by `assets/site.js` against today. A "Branch sizes" table (`branches_section()`, from the report's `branches`) shows each branch against the 50 MB jsDelivr serves, marked from 80 %; an older report without it shows no table. A note appears when there is no report.
 - Each `{{key}}` is a text of `i18n/<language>.json`. The explorer's texts are the catalog's `x_` keys, put in the page as JSON data.
 - `build_site.py` publishes the data branch as it is under `data/`.
@@ -139,6 +139,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `readlist.js`, `bring.js` | A list brought in: what a file or a pasted text says, which games of Atlas those are; the dialog that shows it, and the copies saved |
 | `keeper.js`, `mygames.js` | The button on a sheet that says what a game is to the visitor; the parts of their place in the sky |
 | `favs.js`, `favorites.js`, `favimage.js` | The heart, sharing and comparing; the favourites view with its lists; its picture, made on demand |
+| `releases.js` | The releases, week by week, loaded on demand: the week asked, its days, the weeks around it |
 | `play.js`, `quiz.js`, `quizcode.js` | The games to play, loaded on demand: the duel; the quiz, its clues and what is kept of it; its link and the day's games, with no drawing. The last stands alone |
 | `gamepick.js` | The field that finds a game by its name, for the path and the quiz |
 | `chrome.js` | Toasts, the phone's thin bar, the help dialog, the Ctrl+K palette |
@@ -159,6 +160,7 @@ Tests: `tests/js/explore.test.mjs` runs the pure helpers (jsdom does not run mod
 - The way from one game to another: `#all/path?from=<game>&to=<game>`, a game being its Wikidata item or `<platform>/<id>`.
 - A game's sheet: `#<platform>/game/<id>`, or `#game/<Wikidata item>` for a game on several platforms.
 - **Browse**: `#<platform>/browse?genres=…&tags=…&length=…&years=<from>-<to>&sort=critics`. The genre, the length and the years are said as on the first page (`asked.js`), so that what is asked goes from one to the other. Over every platform it is `#all/browse?…`, with `platform=<id>`, `platform=<id>.<id>` for a few, or `family=<id>`.
+- The releases: `#all/releases?week=<day>&…` ("Releases", below).
 - The figures and the games to play: `#all/stats?…` and `#all/play?…`, with the same filters as `#all/browse?…` after them (`skyHref()`). One platform and nothing else is `#<platform>/stats`, the platform's own file. `#<platform>/play` is read as `#all/play?platform=<platform>`, and written so. `quiz=<code>` is a quiz ("Play", below).
 
 Browse works like this:
@@ -220,7 +222,7 @@ The first page of all the platforms (`#all/home`, or no address) opens on a sky 
 
 ### First page
 
-Under the sky are the platforms, then three doors: Browse, Stats and Play. With a platform asked, its own rows are there, and the doors lead to its screens:
+Under the sky are the platforms, then the doors: Browse, Releases, Stats, Play, the path and the series. With a platform asked, its own rows are there, and the doors lead to its screens:
 
 - Rows of covers that scroll sideways: seen recently, trending, coming soon, the best known. Each has "See all n" toward its list.
 - Coming soon is grouped by month, each game with how far away it is (`Intl.RelativeTimeFormat`).
@@ -498,6 +500,16 @@ What the visitor owns, plays, has finished or wants, in this browser only (`libr
 - `x/paths.json` (`tools/paths.py`, whose head describes the format) has the ties of the 20 000 best known games, some 460 kB gzipped, read on that page only. `check_site.py` holds it to the sky's games: each tie leads to a game that is there.
 - The way is the lightest (`findWay()`): a series weighs the least, a studio the most, and a little-known game on the way counts more. "Another way" makes the ties already met heavier. A game outside the ties starts from those its sheet names.
 - The address holds the two games, so that a way can be sent. "Two at random" picks among the best known. A sheet has a link that starts from its game.
+
+### Releases
+
+**Releases** (`#all/releases?week=<a day of it>&…`, `#x-releases`; `releases.js`, `releases.css`) is a week, day by day, with the platform, the genre and the length as filters. Without `week` it is this week, Monday to Sunday everywhere; a day outside the weeks held gives the nearest one.
+
+- `x/releases.json` (`tools/releases.py`) has the 8 weeks before this one and the 8 after, some 25 kB gzipped, read when the screen opens. Past them, "Coming soon" goes on by month.
+- **A day is a platform's own**, never the game's first one: a game out elsewhere since 2018 is there the week it reaches a new platform, and its line says "First released: 2018". Two stores a day apart are one release. A date known to the month alone is in no week.
+- A day to come with over `CROWD` games on one platform is a store's placeholder, left out as in the calendars. Epic and EA Play are known by a link or a subscription: the filters have them, no line says a game came out there.
+- The weeks over the days are the way from one to another, each as high as the root of its games, with what is asked applied. The platforms' list counts the week's own releases (`per`, `sayBand()`), not the platforms the games are on.
+- The scene lights the week's games.
 
 ### Play
 

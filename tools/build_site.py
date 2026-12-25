@@ -406,27 +406,26 @@ def status_body(language: str, catalog: dict, root: str, report: dict, index: di
 
 
 def news_body(language: str, catalog: dict, root: str, found: dict) -> str:
-    """What's new (news/), from the run's changes.json (tools/news.py): by platform, the games new since the last run,
-    the ones out today and the trends that moved most. Without any, a note."""
-    base = root + folder(language)
-    feed = f'<a href="{root}{folder(language)}news/feed.xml" type="application/atom+xml">{catalog["news_feed"]}</a>'
-    if not found or not found["platforms"]:
-        return (f'  <section id="news" class="section">\n    <p class="note empty">{catalog["news_none"]}</p>\n'
-                f'    <p class="note">{feed}</p>\n  </section>')
-    num = lambda n: number(n, language)   # noqa: E731
-    out = ['  <section id="news" class="section">',
-           f'    <p class="note">{catalog["news_run"].replace("{date}", day(found["generated"], language) or found["generated"])} {feed}</p>']
-    labels = {"new": catalog["news_new"], "out_today": catalog["news_out"], "trends": catalog["news_trends"]}
-    for entry in found["platforms"]:
-        out += [f'    <div class="news-platform" id="p-{html.escape(entry["id"], quote=True)}">',
-                f'      <h2>{html.escape(entry["name"])}</h2>', "      <div>"]
-        for kind in news.KINDS:
-            if entry[kind]:
-                out += [f'      <h3>{labels[kind]} <span class="count">{num(entry["totals"][kind])}</span></h3>',
-                        "      " + news.kind_list(entry, kind, base, catalog, num, lambda n: percent(n / 100, language)).replace("<li", "\n        <li").replace("</ul>", "\n      </ul>")]
-        out.append("      </div></div>")
-    out.append("  </section>")
-    return "\n".join(out)
+    """The week's releases and the next one's (news/), day by day (tools/news.py), and the ways to the other weeks, to
+    the calendar and to the feed."""
+    home = root + folder(language)
+    ways = (f'    <div class="actions"><a class="button primary" href="{home}explore/#all/releases">{catalog["news_open"]}</a>\n'
+            + (f'      <a class="button" href="{root}calendar/all.ics">{catalog["x_ics_follow"]}</a>\n' if found else "") +
+            f'      <a class="button" href="{home}news/feed.xml" type="application/atom+xml">{catalog["news_feed"]}</a></div>')
+    out = ['  <section id="news" class="section">', ways]
+    for (start, days), title in zip((found or {}).get("weeks") or [], ("x_place_week", "news_next")):
+        out += [f'    <div class="news-week" id="w-{news.iso(start)}">',
+                f'      <h2>{catalog[title]} <span class="count">{day(news.iso(start), language)} – {day(news.iso(start + 6), language)}</span></h2>', "      <div>"]
+        for number_of, games in days:
+            rest = len(games) - news.DAY_LIST
+            more = (f'<a href="{home}explore/#all/releases?week={news.iso(number_of)}">{catalog["news_more"].replace("{n}", number(rest, language))}</a>'
+                    if rest > 0 else "")
+            out += [f'      <h3><time datetime="{news.iso(number_of)}">{day(news.iso(number_of), language)}</time></h3>',
+                    "      " + news.games_list(games[:news.DAY_LIST], root, folder(language), more).replace("<li", "\n        <li").replace("</ul>", "\n      </ul>")]
+        out += [*([] if days else [f'      <p class="note empty">{catalog["x_rel_none"]}</p>']), "      </div></div>"]
+    if not (found or {}).get("weeks"):
+        out.append(f'    <p class="note empty">{catalog["x_rel_none"]}</p>')
+    return "\n".join([*out, "  </section>"])
 
 
 def hero(page: str, catalog: dict, root: str, language: str) -> str:
@@ -448,16 +447,16 @@ def hero(page: str, catalog: dict, root: str, language: str) -> str:
 
 
 def header(language: str, catalog: dict, root: str, path: str, page: str) -> str:
-    """The header: the project's links, "Explore" as its call to action, GitHub. The explorer's own has its two pages
-    that are no list, the figures and the games to play, beside the files and their status."""
+    """The header: the project's links, "Explore" as its call to action, GitHub. The explorer's own has its three pages
+    that are no list, the releases, the figures and the games to play, beside the files and their status."""
     home = root + folder(language)
-    own = [("x_stats", f"{home}explore/#all/stats"), ("x_play", f"{home}explore/#all/play")]
+    own = [("x_releases", f"{home}explore/#all/releases"), ("x_stats", f"{home}explore/#all/stats"), ("x_play", f"{home}explore/#all/play")]
     links = {"platforms": ("status_platforms_title", f"{home}#platforms"), "files": ("nav_files", f"{home}files/"),
-             "news": ("nav_news", f"{home}news/"), "status": ("nav_status", f"{home}status/")}
+             "news": ("x_releases", f"{home}news/"), "status": ("nav_status", f"{home}status/")}
     return landscape.header(ATLAS, language, catalog, root, path,
                             links=[*own, links["files"], links["status"]] if page == "explore" else list(links.values()),
                             cta=("nav_try", f"{home}explore/"), github=GITHUB, latest=VERSIONS,
-                            current={"explore": "nav_try", "files": "nav_files", "news": "nav_news", "status": "nav_status"}.get(page))
+                            current={"explore": "nav_try", "files": "nav_files", "news": "x_releases", "status": "nav_status"}.get(page))
 
 
 def footer(language: str, catalog: dict, root: str) -> str:
@@ -466,7 +465,7 @@ def footer(language: str, catalog: dict, root: str) -> str:
                             columns=[(catalog["nav_project"], [(catalog["nav_explore"], f"{home}explore/"),
                                                                (catalog["x_stats"], f"{home}explore/#all/stats"),
                                                                (catalog["x_play"], f"{home}explore/#all/play"),
-                                                               (catalog["nav_news"], f"{home}news/"),
+                                                               (catalog["x_releases"], f"{home}news/"),
                                                                (catalog["preview_badge"], f"{home}status/#early-preview"),
                                                                ("GitHub", GITHUB), (catalog["footer_issues"], f"{GITHUB}/issues")]),
                                      (catalog["footer_data"], [(catalog["nav_files"], f"{home}files/"),
@@ -535,7 +534,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "feed_link": f'<link rel="alternate" type="application/atom+xml" title="{html.escape(catalog["title_news"], quote=True)}" '
                      f'href="{root}{folder(language)}news/feed.xml">',
         # The explorer's own: its styles and its modules.
-        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "versions", "homebrew", "length", "sky", "screens", "library", "path", "quiz")) if page == "explore" else "",
+        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "versions", "homebrew", "length", "sky", "screens", "library", "path", "quiz", "releases")) if page == "explore" else "",
         "scripts": f'<script type="module" src="{root}assets/{SCRIPTS[page]}.js"></script>' if page in SCRIPTS else "",
         "audience": ATLAS.audience(root, before_send="atlasSeen"),      # assets/site.js
         "hero": hero(page, catalog, root, language),
@@ -615,8 +614,7 @@ def main() -> None:
         index = site_data.read(str(data / "index.json")) or {}
         # report.json has its own schema (common.REPORT_SCHEMA): one of another reads as none.
         report = site_data.read(str(data / "report.json"), REPORT_SCHEMA) or {}
-        # changes.json: one of another schema reads as none, and the page and the feed say nothing new.
-        found = news.load(str(data), dict(PLATFORMS))
+        found = news.load(str(out), {**dict(PLATFORMS), **SHOPS})
         stars = site_home.read(out / "x" / "sky.json") or {}
         drawn = {"games": site_home.games(out), "trends": site_home.trends(out), "linked": site_home.linked(out),
                  "sky": stars.get("games"), "lit": sky.tally(stars, platforms.FAMILIES[:-1]) if stars else {}}
@@ -633,7 +631,7 @@ def main() -> None:
         hreflang = next(h for c, _, _, h in LANGUAGES if c == language)
         (out / folder(language) / "news" / "feed.xml").write_text(
             news.feed(found, catalogs[language], SITE_URL, folder(language), hreflang, urlparse(SITE_URL).hostname or "atlas",
-                      lambda n: number(n, language), date.today().isoformat()), encoding="utf-8")
+                      lambda text: day(text, language), date.today().isoformat()), encoding="utf-8")
     (out / "embed").mkdir()
     (out / "embed" / "index.html").write_text(fill((SITE / "embed.html").read_text(encoding="utf-8"), {
         "theme": landscape.theme(), "audience": ATLAS.audience("../"), "title": catalogs["en-US"]["title_home"]}), encoding="utf-8")
