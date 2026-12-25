@@ -1,4 +1,5 @@
 // The explorer's entry (a module): it loads every screen, then draws the view the address asks for.
+import { bridgeAddress, bridgeLink, bridges, keepBridges, switchIds } from "./bridge.js";
 import { sorted } from "./browse.js";
 import { ROOT, fold, realDay, shard } from "./core.js";
 import "./favorites.js";
@@ -23,7 +24,7 @@ import "./play.js";
 import "./controls.js";
 
 // The tests (tests/js) read the pure helpers through this, when they ask for it before the script runs.
-if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { favs, listNames, sorted, encodeShare, decodeShare, within, near, fold, shard, realDay, figures, whereToPlay, choose, counts, sayingOf, setSky: (v) => Object.assign(sky, v) };
+if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { favs, listNames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, switchIds, near, fold, shard, realDay, figures, whereToPlay, choose, counts, sayingOf, setSky: (v) => Object.assign(sky, v) };
 window.addEventListener("hashchange", show);
 countFavs();
 show();

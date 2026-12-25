@@ -108,6 +108,16 @@ class SiteData(unittest.TestCase):
         self.assertEqual(self.sheet("switch", "0100F0F0F0F0F000")["edition_of"], ["0100A1B2C3D4E000", ""])
         self.assertEqual(self.sheet("steam", "900010")["traits"], {"genres": ["action"]})    # the tag "Action" is the genre
 
+    def test_a_switch_sheet_keeps_its_other_regions_ids(self):
+        # The same game's title ids in the other regions, for the link to a Bridge: an edition's is not one of them.
+        put(self.data, "links.json", {"schema": 1, "games": {"Q900001": {"switch": ["0100A1B2C3D4E000", "0100E0E0E0E0E000", "0100F0F0F0F0F000"], "steam": ["900010"]}}})
+        site_data.build(self.data, self.out)
+        self.assertEqual(self.sheet("switch", "0100A1B2C3D4E000")["regions"], ["0100E0E0E0E0E000"])
+        self.assertNotIn("regions", self.sheet("switch", "0100F0F0F0F0F000"))
+        meta = self.read("x/u/meta.json")
+        both = next(u for n in range(meta["shards"]) for q, u in self.read(f"x/u/{n}.json").items() if q == "Q900001")
+        self.assertEqual({e["p"]: e.get("regions") for e in both["platforms"]}, {"steam": None, "switch": ["0100E0E0E0E0E000"]})
+
     def test_a_gog_sheet_keeps_the_slug_for_its_store_page(self):
         # GOG's games are keyed by number; the store page wants the slug.
         with tempfile.TemporaryDirectory() as tmp:

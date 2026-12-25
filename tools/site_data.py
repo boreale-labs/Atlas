@@ -713,7 +713,7 @@ def unify(entries: dict) -> dict:
     for p in order:
         gid, sheet = entries[p]
         entry = {"p": p, "id": gid}
-        for k in ("name", "release", "upcoming", "popular", "reviews", "rating", "critics", "igdb_rating", "igdb_cover", "igdb_art", "views", "rise", "reach", "steam", "gamepass", "compatible", "devices", "xbox", "tech", "edition_of", "slug"):
+        for k in ("name", "release", "upcoming", "popular", "reviews", "rating", "critics", "igdb_rating", "igdb_cover", "igdb_art", "views", "rise", "reach", "steam", "gamepass", "compatible", "devices", "xbox", "tech", "edition_of", "slug", "regions"):
             if k in sheet:
                 entry[k] = sheet[k]
         out["platforms"].append(entry)
@@ -917,6 +917,10 @@ def build(data_dir: str, out_dir: str) -> dict:
             if link:
                 sheet["qid"] = sheet.get("qid") or link[0]
                 sheet["links"] = {p: ids for p, ids in link[1].items() if p != platform or ids not in ([gid], [sheet.get("slug")])}
+                if platform == "switch" and gid not in editions:       # the same game's title ids in the other regions
+                    regions = [i for i in link[1].get(platform) or () if i != gid and i not in editions]
+                    if regions:
+                        sheet["regions"] = regions
             if sheet.get("qid") in wd:
                 sheet["wd"] = wd[sheet["qid"]]
             if sheet.get("qid") in multi and gid not in editions:
