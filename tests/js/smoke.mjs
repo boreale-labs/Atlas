@@ -245,7 +245,7 @@ try {
   const data = await (await visitor.request.get(`${SITE}/g/Q279446.json`)).json();
   assert.equal(await visitor.locator("h1").textContent(), data.name);
   await visitor.goto(`${SITE}/open/?steam=${data.ids.steam[0]}`);
-  await visitor.waitForURL(/explore\/#game\/Q279446$/, { timeout: 10000 });
+  await visitor.waitForURL(/\/fr\/explore\/#game\/Q279446$/, { timeout: 10000 });   // in the browser's language, chosen or not
   await visitor.goto(`${SITE}/open/?epic=no-such-game`, { waitUntil: "networkidle" });
   assert.match(visitor.url(), /open\/\?epic=no-such-game$/, "a link nobody knows stays where one is pasted");
   await visitor.goto(`${SITE}/explore/#all/search/${encodeURIComponent(data.platforms.find((p) => p.id === "steam").store)}`);
