@@ -75,6 +75,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `browse.js`, `controls.js` | The browse view (facets, sort, pages); the layout, platform picker and filters panel |
 | `sheet.js`, `game.js` | A game's sheet: its bar, its head and its order (`renderSheet()`); one sheet a game, and one platform's side of it |
 | `sheetparts.js` | The sheet's sections: figures, where to play, the rows of games, interest, traits, facts, standing, editions, links |
+| `bridge.js` | The game on the visitor's own Bridge: the address it keeps, the link, the section |
 | `land.js` | What is drawn when there is no picture, and the sky: the landscape, the cover with the game's name, the releases as stars, the interest curve |
 | `facts.js`, `media.js`, `platforms.js`, `sheetnav.js` | What a sheet says (technical facts, trailer, distribution, score); its pictures and their colour, the screenshots' viewer; its platforms' dates and stores; its pager and back to top |
 | `stats.js` | A platform's figures |
@@ -247,10 +248,18 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - **The page takes the game's colour** (`--h`, `--c`, read by `tint()` from the wide picture, else the cover, else worked out from the id). The picture is asked at 32 x 18 through wsrv.nl with its CORS header, its pixels averaged with the vivid ones counting most.
   - The name has three sizes (`l`, `xl`) by its length; it is never cut by a hyphen of ours.
 - **The players on the sheet of a console whose store Atlas has no reviews of** (the PlayStation's, the Switch's): Steam's share of good reviews for the same game and IGDB's rating (20 ratings or more) make one figure out of 100, with each source and its count under it. Steam weighs 2 × n / (n + 100) and IGDB n / (n + 30), as in the Atlas score. With one of the two only, that one is shown alone.
-- **The order on a phone**: the figures (critics, players, renown), the screenshots, where to play, the trailer, the text, the series, the games alike, the studio's, the interest, the traits, the facts, the standing, the editions, the links. `order` in `sheet.css` sets it. From 1000px, two columns: the game on the left, where to play and the facts on the right.
+- **The order on a phone**: the figures (critics, players, renown), the screenshots, where to play, the visitor's Bridge, the trailer, the text, the series, the games alike, the studio's, the interest, the traits, the facts, the standing, the editions, the links. `order` in `sheet.css` sets it. From 1000px, two columns: the game on the left, where to play and the facts on the right.
 - **Where to play** (`whereToPlay()`, `smallSky()`): a small sky, a star a platform placed by its date, joined in order. It is drawn only when the releases are more than 60 days apart. Under it, a line a platform: its date, its reviews, Game Pass, Steam Deck, its store. PlayStation 4 and 5 with the same date and score are one line.
   - Wikidata gives one first date for every machine when it names none, so a date **before the platform's launch** is left off (`LAUNCH`).
   - The platform's name leads to what it says of the game (`?p=`, below).
+- **The game on one's own Bridge** (`onMyBridge()` in `bridge.js`, the section `.bridge`), on a game the Switch has:
+  - Whoever has given no address sees one folded line under "Where to play", nothing else. It opens on what a Bridge is and a field for its address.
+  - With an address, a button opens `https://<server>/.well-known/lantern-title?platform=switch&title_id=ID[,ID…]` in a new tab ([Lantern spec](https://github.com/boreale-labs/lantern) § 24.1), and the server's name is said beside it. The visitor signs in there, then asks for the game or adds it to their wishes. An older Bridge answers "not found": the form says to update it.
+  - The ids are the game's own, eight at most: the sheet's first, then those of its other regions (`regions`, which `site_data.py` puts on the `switch` entry from `links.json`), never an edition's.
+  - The address is typed by the visitor and comes from nowhere else, never a link or a file: a trapped link could lead to a false server. `https://` only, with no name or password; only its origin is kept (`bridgeAddress()`).
+  - It is kept in `localStorage` (`atlas-bridges`: `{"schema": 1, "bridges": [{"url": "https://…"}]}`), a list for the day there are several: each has its button. A higher `schema` reads as none and is never written over; an unknown field stays. "Forget this address" takes it away.
+  - Atlas asks the Bridge nothing (no `fetch`, no frame; the Content-Security-Policy is unchanged) and learns nothing back. The address is in no address of the site and no figure of the audience, and the link says not where it comes from (`noreferrer`).
+  - Texts `x_bridge_*`: machine-translated in the languages other than English and French, not proofread.
 - **Screenshots** slide sideways. One opens in a `<dialog>`: its place among them ("3 / 6"), and the next one fetched ahead (`openViewer()`). Arrows, Escape, swipe; the large picture is fetched only then. A middle or Ctrl click still opens it in a tab.
 - **The interest curve** reads the week under the pointer (`x_read_week`, `x_views_ago`), and folds the languages where the game is read.
 - **What moves**: the picture settles, the name comes up, the sky is joined star by star and the curve drawn once they are looked at, the picture leaves slower than the page. All of it is under `prefers-reduced-motion: no-preference`.

@@ -56,7 +56,7 @@ export async function game(platform, id, query) {
 // The sheet of one platform's game, as renderSheet and the comparison take it.
 export function platformSheet(platform, id, g) {
   const entry = { p: platform, id };
-  for (const k of ["release", "upcoming", "popular", "reviews", "rating", "critics", "igdb_rating", "igdb_cover", "igdb_art", "views", "rise", "reach", "steam", "gamepass", "eaplay", "devices", "tech", "edition_of", "slug"]) if (g[k]) entry[k] = g[k];
+  for (const k of ["release", "upcoming", "popular", "reviews", "rating", "critics", "igdb_rating", "igdb_cover", "igdb_art", "views", "rise", "reach", "steam", "gamepass", "eaplay", "devices", "tech", "edition_of", "slug", "regions"]) if (g[k]) entry[k] = g[k];
   return { name: g.name, id, qid: g.qid, unified: g.unified ? g.qid : "", wd: g.wd, platforms: [entry], traits: g.traits,
     similar: (g.similar || []).map(([o, name, s, pic, shared]) => [platform, o, name, s, pic, shared]),
     studio: (g.studio || []).map((r) => [platform, ...r]), first_release: g.first_release,

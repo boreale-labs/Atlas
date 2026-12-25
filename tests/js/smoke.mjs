@@ -235,6 +235,40 @@ try {
   assert.ok(await phone.locator(".g-back").isVisible(), "a game that is not there has its way back");
   await phone.context().close();
 
+  // The game on one's own Bridge: a folded line until there is an address, which stays in this browser; then a plain link.
+  const [bridged, onSwitch] = Object.entries(await (await page.request.get(`${SITE}/x/u/0.json`)).json()).find(([, u]) => u.platforms.some((e) => e.p === "switch"));
+  for (const width of [1280, 320]) {
+    const home = await (await browser.newContext({ viewport: { width, height: 800 }, bypassCSP: true, reducedMotion: "reduce" })).newPage(), asked = [];
+    watch(home, `bridge ${width}`);
+    home.on("request", (r) => asked.push(r.url()));
+    await home.goto(`${SITE}/explore/#game/${bridged}`, { waitUntil: "networkidle" });
+    assert.equal(await home.locator(".bridge form").isVisible(), false, "nothing is asked of who has no Bridge");
+    await home.locator(".bridge summary").click();
+    await home.locator(".bridge input").fill("http://bridge.example.org");
+    await home.keyboard.press("Enter");
+    assert.match(await home.locator(".bridge [role=alert]").textContent(), /https/, "http is refused, and why");
+    await home.evaluate(AXE);
+    const clean = () => home.evaluate((tags) => window.axe.run(document.querySelector(".bridge"), { runOnly: { type: "tag", values: tags } }).then((r) => r.violations.map((v) => v.id)), AXE_TAGS);
+    assert.deepEqual(await clean(), [], `axe ${width}px the Bridge's address`);
+    await home.locator(".bridge input").fill("bridge.example.org/account");
+    await home.keyboard.press("Enter");
+    const out = home.locator(".bridge a.go");
+    const ids = onSwitch.platforms.find((e) => e.p === "switch");
+    assert.equal(await out.getAttribute("href"), `https://bridge.example.org/.well-known/lantern-title?platform=switch&title_id=${[ids.id, ...(ids.regions || [])].join(",")}`);
+    assert.deepEqual([await out.getAttribute("target"), await out.getAttribute("rel")], ["_blank", "noopener noreferrer"]);
+    assert.ok(await out.evaluate((a) => a === document.activeElement), "the focus goes on to the link");
+    assert.deepEqual(await clean(), [], `axe ${width}px the Bridge's button`);
+    await home.reload({ waitUntil: "networkidle" });
+    assert.equal(await home.locator(".bridge b").textContent(), "bridge.example.org", "the address is kept, and said");
+    assert.equal(await home.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `no wider than ${width}`);
+    assert.ok(!home.url().includes("bridge") && !asked.some((u) => u.includes("bridge.example.org")), "it is in no address and no request");
+    await home.locator(".bridge .quiet").click();
+    await home.locator(".bridge .acts .quiet").last().click();
+    assert.equal(await home.evaluate(() => localStorage.getItem("atlas-bridges")), null, "forgotten");
+    await home.locator(".bridge summary").waitFor();
+    await home.context().close();
+  }
+
   // A favourite: from a game's sheet, kept across a reload, listed, shared, read back by someone else, removed.
   await page.goto(`${SITE}/explore/#switch/popular`, { waitUntil: "networkidle" });
   await page.locator("#x-results li a").first().click();
