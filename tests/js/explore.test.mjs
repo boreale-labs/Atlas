@@ -239,10 +239,35 @@ test("the link to a Bridge: the game's Switch ids of the right form, its own fir
   assert.equal(api.bridgeLink("https://bridge.example.org", [own, other]), `https://bridge.example.org/.well-known/lantern-title?platform=switch&title_id=${own},${other}`);
 });
 
+test("the games on a Bridge: kept with their day, read as none when they are not a list, and gone with the address", () => {
+  const { api } = load();
+  const url = "https://bridge.example.org", own = "0100ABCD00020000";
+  const games = { day: "2026-12-24", ids: [own], complete: true };
+  assert.deepEqual(api.gamesOn({ url, games }), { day: 20261224, ids: [own] });
+  for (const bad of [undefined, null, 5, [], {}, { day: "2026-12-24" }, { ids: [own] }, { day: 20261224, ids: [own] }, { day: "24/12/2026", ids: [own] }, { day: "2026-12-24", ids: own }]) assert.equal(api.gamesOn({ url, games: bad }), null, JSON.stringify(bad));
+  assert.deepEqual(load({ storage: { "atlas-bridges": { schema: 1, bridges: [{ url, games }] } } }).api.bridges(), [{ url, games }]);
+});
+
+test("the list a Bridge sends: only its page's own message, for this time, whole, and nothing of it when one id is wrong", () => {
+  const { api } = load();
+  const page = {}, state = "n5Yw0Kq2Zr8Tb1Lx7cVd3f", url = "https://bridge.example.org", ids = ["0100ABCD00020000", "0100ABCD000A0000"];
+  const data = { schema: 1, lantern: "titles", state, platform: "switch", title_ids: ids, complete: true };
+  const read = (more = {}, event = {}) => api.listFrom({ origin: url, source: page, data: { ...data, ...more }, ...event }, { url, page, state });
+  assert.deepEqual(read(), { ids, complete: true });
+  assert.deepEqual(read({ title_ids: [], complete: false, later: 1 }), { ids: [], complete: false }, "an empty one is one, a field to come is passed over");
+  for (const event of [{ origin: "https://other.example.org" }, { origin: "http://bridge.example.org" }, { source: {} }, { source: null }, { data: null }, { data: "titles" }]) assert.equal(read({}, event), null, JSON.stringify(event));
+  for (const more of [{ schema: 2 }, { schema: true }, { lantern: "title" }, { state: "another" }, { state: undefined }, { platform: "android" }, { complete: 1 }, { title_ids: ids[0] }, { title_ids: [...ids, ids[0]] },
+    { title_ids: [...ids, "<b>"] }, { title_ids: [...ids, 5] }, { title_ids: ["0100ABCD00020800"] }, { title_ids: ["0100abcd00020000"] },
+    { title_ids: Array.from({ length: 50001 }, (_, i) => `0100${(i * 2).toString(16).toUpperCase().padStart(9, "0")}000`) }]) assert.equal(read(more), null, JSON.stringify(more).slice(0, 80));
+  assert.equal(api.shareLink(url, "https://atlas.example.org", state), `${url}/.well-known/lantern-share?platform=switch&origin=https%3A%2F%2Fatlas.example.org&state=${state}`);
+});
+
 test("every language says on which Bridge the game opens", () => {
   const dir = new URL("../../site/i18n/", import.meta.url);
   for (const f of readdirSync(dir)) {
     const c = JSON.parse(readFileSync(new URL(f, dir), "utf8"));
-    assert.equal(c.x_bridge_opens.split("{host}").length, 2, f);
+    for (const key of ["x_bridge_opens", "x_bridge_there"]) assert.equal(c[key].split("{host}").length, 2, `${f}: ${key}`);
+    assert.match(c.x_bridge_listed.replace("{date}", "").replace("{n}", ""), /^[^{}]+$/, f);
+    assert.ok(/\{date\}/.test(c.x_bridge_listed) && /\{n\}/.test(c.x_bridge_listed), f);
   }
 });

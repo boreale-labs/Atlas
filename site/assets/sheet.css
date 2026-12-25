@@ -146,6 +146,12 @@ body.x-game { padding-bottom: 0; }
 .g-bridge .card + .card { margin-top: 12px; }
 .g-bridge .card p { margin-top: 12px; color: var(--muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
 .g-bridge .card p b { color: var(--text); font-weight: 600; }
+.g-sheet .g-bridge .card .here { display: flex; gap: 10px; align-items: center; margin: 0 0 14px; color: var(--text); font: 600 1.1875rem/1.25 var(--display); letter-spacing: -0.02em; }
+.g-bridge .here .ico { flex: none; width: 26px; height: 26px; padding: 5px; border-radius: 999px; background: var(--accent); color: var(--g-solid); stroke-width: 3; }
+.g-bridge .list { margin-top: 14px; border-top: 1px solid var(--edge); }
+.g-bridge .list .acts { gap: 4px 16px; }
+.g-bridge .list .acts .quiet { min-height: 32px; padding-inline: 0; }
+.g-bridge .said:empty { display: none; }
 .bridge .go { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 22px; border: 0; border-radius: 999px; background: var(--action); color: var(--action-text); font: 600 1rem/1.3 var(--body); text-align: center; text-decoration: none; cursor: pointer; }
 .bridge form { display: grid; gap: 8px; }
 .bridge label { font-weight: 600; font-size: 0.9375rem; }
