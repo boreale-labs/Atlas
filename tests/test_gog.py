@@ -45,6 +45,30 @@ class Gog(unittest.TestCase):
         got = gog.read_catalog(fetch, workers=1, pause=0)
         self.assertEqual([(p["id"], rank) for p, rank in got], [("900010", 1), ("900011", 2), ("900012", 3)])
 
+    def test_read_contents(self):
+        def page(title, kind, *made):
+            return {"_embedded": {"productType": kind, "product": {"title": title}},
+                    "_links": {"includesGames": [{"href": f"https://api.gog.com/v2/games/{i}?locale=en-US"} for i in made]}}
+        pages = {"1": page("Amber Lantern Gold", "PACK", 2, 3), "3": page("Night Outfit", "DLC"), "4": page("Amber Bundle", "PACK", 5),
+                 "5": page("Amber Pack", "PACK", 3)}
+        asked = []
+
+        def fetch(url):
+            asked.append(url.split("/")[-1].split("?")[0])
+            return pages.get(asked[-1])
+        catalog = {"1": {"productType": "pack"}, "2": {"productType": "game"}, "4": {"productType": "pack"}, "6": {"productType": "pack"}}
+        got = gog.read_contents(catalog, {}, fetch, 1, workers=1)
+        self.assertEqual(got["1"], {"type": "pack", "title": "Amber Lantern Gold", "includes": ["2", "3"]})
+        self.assertEqual(sorted(got), ["1", "3", "4", "5"])          # not the catalog's own game, nor the page GOG does not have
+        self.assertEqual(sorted(asked), ["1", "3", "4", "5", "6"])
+        # Known, each is asked again one week in four, and keeps its last answer when GOG gives none.
+        weeks = []
+        for week in range(gog.REFRESH):
+            asked.clear()
+            self.assertEqual(gog.read_contents(catalog, got, lambda url: fetch(url) and None, week, workers=1), got)
+            weeks += [i for i in asked if i != "6"]
+        self.assertEqual(sorted(weeks), ["1", "4"])
+
     def test_slug_of(self):
         self.assertEqual(gog.slug_of("game/Amber_Lantern"), "amber_lantern")
         self.assertIsNone(gog.slug_of(""))

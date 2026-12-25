@@ -25,8 +25,8 @@ is kept and said (common.publish_source).
 - steam-achievements (weekly): apps.json, how many players have each achievement of the best known Steam games,
   as [count, mean percent, rare count] by app id.
 - gog (weekly): catalog/US.json, the catalog's products by product id in its
-  trending order.
-- msstore (weekly): products.json and gamepass.json.
+  trending order; contents.json, what each pack is made of.
+- msstore (weekly): products.json, gamepass.json and contents.json (what its bundles are made of).
 - igdb (weekly, with its keys): games.json and popularity.json, IGDB's records
   of the Switch's games; others.json, of every other platform's games
   Wikidata links to IGDB (tools/igdb.py); visits (daily): visits.json, how much more each game is
@@ -401,6 +401,12 @@ def collect_gog(what, out_dir, previous_dir, fresh, today, report):
     common.publish_source(out_dir, f"{common.SOURCES}/gog/catalog/US.json", payload(
         "gog", today, "GOG's catalog (catalog.gog.com), in its trending order", "GOG's terms of use",
         country="US", games=games), previous_dir, report)
+    # What each pack is made of (tools/relations.py): a game with its DLCs, or several games.
+    kept = (common.source(f"{common.SOURCES}/gog/contents.json", previous_dir) or {}).get("games") or {} if previous_dir else {}
+    contents = gog.read_contents(games, kept, lambda url: common.fetch(url, tries=2, patient=False, timeout=30), today.isocalendar()[1])
+    common.publish_source(out_dir, f"{common.SOURCES}/gog/contents.json", payload(
+        "gog", today, "GOG's product pages (api.gog.com): what each pack is made of", "GOG's terms of use", games=contents),
+        previous_dir, report)
 
 
 MS_IMAGES = "//store-images.s-microsoft.com/image/"
@@ -454,6 +460,9 @@ def ms_product(p):
                         for d in k.get("PlatformDependencies") or [] if isinstance(d, dict) and d.get("PlatformName")})
     if platforms:
         out["Properties"]["Platforms"] = platforms
+    includes = xbox.included(p)
+    if includes:
+        out["Properties"]["Bundled"] = includes
     images = ms_images(local.get("Images"))
     if images:
         out["LocalizedProperties"][0]["Images"] = images
@@ -475,6 +484,10 @@ def collect_msstore(what, out_dir, previous_dir, fresh, today, report):
     common.publish_source(out_dir, f"{base}/products.json", payload(
         "msstore", today, store, terms, country="US",
         games={pid: ms_product(p) for pid, p in found.items()}), previous_dir, report)
+    # What the bundles are made of, for the products not among those (tools/relations.py).
+    contents = xbox.read_contents(found, lambda ids: xbox.read_products(ids, "US", fetch))
+    common.publish_source(out_dir, f"{base}/contents.json", payload(
+        "msstore", today, store + ": what its bundles are made of", terms, country="US", games=contents), previous_dir, report)
 
 
 def collect_igdb(what, out_dir, previous_dir, fresh, today, report, client=None):

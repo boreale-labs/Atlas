@@ -84,6 +84,16 @@ class Xbox(unittest.TestCase):
         got = xbox.read_products([A, B], "JP", fetch, workers=1, pause=0)
         self.assertEqual(list(got), [A])
 
+    def test_what_a_bundle_is_made_of(self):
+        def bundle(pid, title, *made):
+            sku = {"Sku": {"Properties": {"BundledSkus": [{"BigId": i} for i in made]}}}
+            return dict(product(pid, title), DisplaySkuAvailabilities=[sku, sku, {"Sku": {}}])
+        self.assertEqual(xbox.included(bundle(A, "Amber Lantern Gold", B, A, "nope", C)), [B, C])
+        self.assertEqual(xbox.included(product(A, "Amber Lantern")), [])
+        store = {B: bundle(B, "Amber Pack", C), C: product(C, "Night Outfit", "Durable")}
+        got = xbox.read_contents({A: bundle(A, "Amber Lantern Gold", B)}, lambda ids: {i: store[i] for i in ids})
+        self.assertEqual(got, {B: {"type": "game", "title": "Amber Pack", "includes": [C]}, C: {"type": "durable", "title": "Night Outfit"}})
+
     def test_read_gamepass(self):
         lists = {"f6f1f99f": [{"siglId": "f6f1f99f"}, {"id": A}, {"id": B}], "fdd9e2a7": [{"siglId": "fdd9e2a7"}, {"id": A}]}
         got = xbox.read_gamepass(lambda url: lists[url.split("id=")[1][:8]])

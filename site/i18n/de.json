@@ -32,6 +32,7 @@
   "file_similar": "Die Spiele, die jedem am ähnlichsten sind",
   "file_upcoming": "Die Spiele, die im nächsten Jahr erscheinen",
   "file_editions": "Jede Edition mit dem Spiel, zu dem sie gehört",
+  "file_relations": "Jedes Paket: Edition eines Spiels, mehrere Spiele oder Zusatzinhalte",
   "file_links": "Die IDs eines Spiels in jedem Store, nach seinem Wikidata-Objekt; die, die ein Titel verknüpft, sind als inferred markiert",
   "file_links-review": "Titelverknüpfungen, die zu unsicher zum Veröffentlichen sind, zur Prüfung von Hand",
   "file_index": "Jede Datei mit Tag, Größe und Hash",

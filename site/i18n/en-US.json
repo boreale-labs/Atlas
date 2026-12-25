@@ -32,6 +32,7 @@
   "file_similar": "The games most like each one",
   "file_upcoming": "The games coming out in the next year",
   "file_editions": "Each edition with the game it is one of",
+  "file_relations": "Each pack: an edition of a game, several games, or extra content",
   "file_links": "A game's ids on every store, by its Wikidata item; the ones a title ties are marked inferred",
   "file_links-review": "Title ties too uncertain to publish, to check by hand",
   "file_index": "Every file with its day, size and hash",

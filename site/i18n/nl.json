@@ -32,6 +32,7 @@
   "file_similar": "De games die het meest op elk lijken",
   "file_upcoming": "De games die het komende jaar uitkomen",
   "file_editions": "Elke editie met de game waarvan ze een versie is",
+  "file_relations": "Elk pakket: een editie van een game, meerdere games of extra content",
   "file_links": "De id's van een game in elke winkel, per Wikidata-item; die een titel koppelt zijn als inferred gemarkeerd",
   "file_links-review": "Titelkoppelingen die te onzeker zijn om te publiceren, om met de hand na te kijken",
   "file_index": "Elk bestand met zijn dag, grootte en hash",
