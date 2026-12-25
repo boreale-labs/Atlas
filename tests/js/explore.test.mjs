@@ -129,7 +129,7 @@ test("sheet: the critics and the players say whose they are and how many reviews
 
 test("sheet: an Xbox is said for itself, the one a game only runs on is said as such, the store has no date", () => {
   const { window: w } = load({ platforms: ["switch", "switch2", "xbox", "xboxone", "xboxseries"], texts: { x_also_runs: "runs on {platforms}", x_no_day: "no day", x_reviews: "{n} reviews" } });
-  const rows = (es) => [...w.__ATLAS_TEST__.api.whereToPlay(es).querySelectorAll("li")].map((li) => [li.querySelector("b").textContent, li.querySelector(".when").textContent, ...[...li.querySelectorAll(".notes > *")].map((x) => x.textContent), (li.querySelector("a.shop") || { href: "" }).href.slice(-12)]);
+  const rows = (es) => [...w.__ATLAS_TEST__.api.whereToPlay(es).querySelectorAll("li")].map((li) => [li.querySelector("b").textContent, li.querySelector(".when").textContent, ...[...li.querySelectorAll(".notes > :not([hidden])")].map((x) => x.textContent), (li.querySelector("a.shop") || { href: "" }).href.slice(-12)]);
   const store = { p: "xbox", id: "9ZZZZZZZZZZ1", release: 20180201, rating: [50, 80], compatible: ["xboxseries"] };
   assert.deepEqual(rows([store, { p: "xboxone", id: "Q1", release: 20180201, xbox: ["9ZZZZZZZZZZ1"], compatible: ["xboxseries"] }]),
     [["xboxone", "Feb 1, 2018", "runs on xboxseries", "9ZZZZZZZZZZ1"], ["xbox", "", "50 reviews", ""]]);
@@ -343,7 +343,7 @@ test("every language says on which Bridge the game opens", () => {
 test("where to play: the platforms a game is on as another entry are links to it, named when its name is another", () => {
   const { window: w } = load({ platforms: ["steam", "wii", "switch"] });
   const also = [["switch", "switch", "0100", "Moss Deluxe"], ["wii", "u", "Q5", "Moss"]];
-  const box = w.__ATLAS_TEST__.api.whereToPlay([{ p: "steam", id: "1" }], null, "", false, also, "Moss");
+  const box = w.__ATLAS_TEST__.api.whereToPlay([{ p: "steam", id: "1" }], null, "", also, "Moss");
   assert.deepEqual([...box.querySelectorAll(".also a")].map((a) => [a.getAttribute("href"), a.textContent]),
     [["#switch/game/0100", "Nintendo Switch (Moss Deluxe)"], ["#game/Q5", "wii"]]);
 });

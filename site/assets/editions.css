@@ -1,0 +1,67 @@
+/* A game's editions (explore/editions.js), on its sheet and on its page: a line a thing, an edition a column, the one that
+   has everything in a column of light; the ones no store compares, in a list. */
+.eds { --ed-soft: color-mix(in srgb, var(--accent) 13%, transparent); }
+.eds :is(p, table, ul) { margin: 0; }
+.ed-said { max-width: 58ch; line-height: 1.5; text-wrap: pretty; }
+.ed-scroll { overflow-x: auto; margin-top: 8px; scrollbar-width: thin; }
+.eds table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.9375rem; line-height: 1.3; }
+.eds :is(th, td) { height: 48px; padding: 4px 2px; border: 0; border-bottom: 1px solid var(--edge); background: none; color: inherit; font: inherit; text-align: center; vertical-align: middle; }
+.eds tbody tr:last-child > * { border-bottom-color: transparent; }
+.eds thead > tr > * { padding: 12px 4px 10px; vertical-align: top; }
+.eds thead :is(a, b) { display: block; color: inherit; font: 600 0.9375rem/1.25 var(--display); letter-spacing: -0.01em; overflow-wrap: anywhere; hyphens: auto; }
+.eds thead a { min-height: 24px; }
+.eds :is(td, thead th) { min-width: 58px; }
+.eds small { display: block; color: var(--muted); font-size: 0.8125rem; font-weight: 400; line-height: 1.25; }
+.eds tbody th { width: 40%; min-width: 118px; padding: 8px 8px 8px 0; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; text-align: start; }
+.eds .yes { color: var(--accent); font-weight: 700; font-size: 1.125rem; }
+.eds .no { color: var(--muted); }
+.eds .won { background: var(--ed-soft); }
+.eds thead .won { border-radius: 14px 14px 0 0; }
+.eds tbody tr:last-child .won { border-radius: 0 0 14px 14px; }
+.ed-n { display: inline-block; margin-top: 6px; padding: 1px 9px; border-radius: 99px; background: var(--hover); font-weight: 600; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.won .ed-n { background: var(--accent); color: var(--bg); }
+.ed-notes { display: grid; gap: 6px; margin-top: 14px; color: var(--muted); font-size: 0.9375rem; }
+.ed-notes p { max-width: 64ch; text-wrap: pretty; }
+/* Without the script, on the game's page: a line an edition. */
+.eds > ul:not(.ed-list) { padding: 0; list-style: none; }
+.eds > ul:not(.ed-list) > li { padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); }
+.eds > ul:not(.ed-list) > li > b { display: block; color: var(--text); }
+.eds h3 { margin: 28px 0 4px; font: 600 1.0625rem/1.3 var(--display); }
+.eds a { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
+.eds a:hover { text-decoration-color: currentColor; }
+.eds [aria-current] { color: var(--accent); }
+.ed-more { display: flex; align-items: center; justify-content: center; min-height: 47px; margin-top: 12px; padding: 0 20px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: inherit; font: 600 0.9375rem/1.25 var(--body); cursor: pointer; }
+.ed-more:hover { background: var(--hover); }
+.eds .ed-list { padding: 0; list-style: none; }
+.ed-list > li { padding: 14px 0; border-bottom: 1px solid var(--edge); }
+.ed-list > li:last-child { border: 0; }
+.ed-list > li > :is(a, b) { display: inline-block; min-height: 24px; color: var(--text); font: 600 1.0625rem/1.35 var(--display); overflow-wrap: anywhere; }
+.ed-list > li > [aria-current] { color: var(--accent); }
+.ed-on { display: flex; flex-wrap: wrap; gap: 2px 18px; color: var(--muted); font-size: 0.9375rem; }
+.ed-on > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.ed-on a { display: inline-flex; align-items: center; min-height: 28px; color: var(--link); font-weight: 500; text-decoration: none; }
+.ed-on a:hover { text-decoration: underline; }
+.eds .ed-adds { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; padding: 0; list-style: none; }
+.ed-adds > li { max-width: 100%; padding: 4px 12px; border-radius: 14px; background: var(--ed-soft); font-size: 0.875rem; line-height: 1.4; overflow-wrap: anywhere; }
+.ed-adds > li:not(.rest)::before { content: "+\00a0" / ""; color: var(--accent); font-weight: 700; }
+.ed-adds summary { min-width: 24px; min-height: 20px; cursor: pointer; font-weight: 600; list-style: none; }
+.ed-adds summary::-webkit-details-marker { display: none; }
+.ed-adds details[open] summary { display: none; }
+/* Three editions or more on a phone: the thing on a line of its own, its answers under it. */
+@media (max-width: 30em) {
+  .eds .many { display: block; }
+  .eds .many :is(thead, tbody) { display: block; }
+  .eds .many tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: 6px; border-bottom: 1px solid var(--edge); }
+  .eds .many.n3 tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .eds .many.n5 tr { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .eds .many.n6 tr { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .eds .many tbody tr:last-child { border: 0; }
+  .eds .many tr > * { display: block; height: auto; min-width: 0; border: 0; }
+  .eds .many thead td { display: none; }
+  .eds .many tbody th { grid-column: 1 / -1; width: auto; padding: 10px 0 2px; }
+  .eds .many td { padding: 4px 2px; }
+  .eds .many :is(thead, tbody tr, tbody tr:last-child) .won { border-radius: 12px; }
+}
+@media (min-width: 37.5em) {
+  .eds :is(td, thead th) { min-width: 84px; }
+}

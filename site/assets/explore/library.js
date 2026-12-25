@@ -51,6 +51,9 @@ function moveOld() {
   }
 }
 moveOld();
+// What the visitor marked in the comparison of a game's versions, which is gone (this line goes after 2027-06-30,
+// plans/atlas/suivi.md of the workbench).
+try { localStorage.removeItem("atlas-picks"); } catch (e) { /* no storage */ }
 // Another tab changed it.
 window.addEventListener("storage", (e) => { if (e.key === LIB_KEY || e.key === null) { libDoc = libByKey = null; libStamp++; document.dispatchEvent(new Event(LIB_CHANGED)); } });
 
@@ -67,7 +70,7 @@ export function gameOf(keys) {
   for (const k of keys) if (libByKey.has(k)) return libByKey.get(k);
   return null;
 }
-// The platforms a game is owned on, for the versions' table (versions.js).
+// The platforms a game is owned on, for "Where to play".
 export const ownedOn = (keys) => { const g = gameOf(keys); return g && g.s && g.s !== "wanted" ? g.on || [] : []; };
 const worthKeeping = (g) => g.fav || STATES.includes(g.s);
 // The games as they should be; one with neither a heart nor a state is no longer there. `changes`: how many of them a

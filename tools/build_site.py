@@ -534,7 +534,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "feed_link": f'<link rel="alternate" type="application/atom+xml" title="{html.escape(catalog["title_news"], quote=True)}" '
                      f'href="{root}{folder(language)}news/feed.xml">',
         # The explorer's own: its styles and its modules.
-        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "versions", "homebrew", "length", "sky", "screens", "library", "path", "quiz", "releases")) if page == "explore" else "",
+        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "editions", "homebrew", "length", "sky", "screens", "library", "path", "quiz", "releases")) if page == "explore" else "",
         "scripts": f'<script type="module" src="{root}assets/{SCRIPTS[page]}.js"></script>' if page in SCRIPTS else "",
         "audience": ATLAS.audience(root, before_send="atlasSeen"),      # assets/site.js
         "hero": hero(page, catalog, root, language),

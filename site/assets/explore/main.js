@@ -22,7 +22,7 @@ import { saidLength, saidTime } from "./length.js";
 import "./router.js";
 import "./tiles.js";
 import "./home.js";
-import "./facts.js";
+import { ownLanguage, techRows } from "./facts.js";
 import { pictures, unpacked } from "./media.js";
 import { asChoice, choiceName } from "./platforms.js";
 import "./sheetnav.js";
@@ -30,12 +30,11 @@ import "./chrome.js";
 import "./sheet.js";
 import { figures, whereToPlay } from "./sheetparts.js";
 import { sideBySide } from "./editions.js";
-import { factsOf, pickVersionBy, picksNow, versionsOf, weigh } from "./versions.js";
 import "./game.js";
 import "./controls.js";
 
 // The tests (tests/js) read the pure helpers through this, when they ask for it before the script runs.
-if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { nextOf, placed, startedOf, seriesNamed, sideBySide, besideText, editionAsked, factsOf, pickVersionBy, picksNow, versionsOf, weigh, favs, listNames, library, setGame, renameGames, bareRef, ownedOn, joinLibrary, libraryFile, libraryTable, copyDue, readList, matchGames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, onMyBridge, switchIds, gamesOn, listFrom, shareLink, near, worded, fits, keyOf, fold, shard, realDay, figures, whereToPlay, choose, counts, lengthCounts, saidTime, saidLength, sayingOf, sift, asChoice, choiceIn, choiceName, joinPlaces, myPlatforms, keepPlatforms, myChoice, unpacked, firstNames, pictures, icsOf, parseLink, askedOf, linkHash, setSky: (v) => Object.assign(sky, v) };
+if (window.__ATLAS_TEST__) window.__ATLAS_TEST__.api = { nextOf, placed, startedOf, seriesNamed, sideBySide, besideText, editionAsked, ownLanguage, techRows, favs, listNames, library, setGame, renameGames, bareRef, ownedOn, joinLibrary, libraryFile, libraryTable, copyDue, readList, matchGames, sorted, encodeShare, decodeShare, within, bridgeAddress, bridges, keepBridges, bridgeLink, onMyBridge, switchIds, gamesOn, listFrom, shareLink, near, worded, fits, keyOf, fold, shard, realDay, figures, whereToPlay, choose, counts, lengthCounts, saidTime, saidLength, sayingOf, sift, asChoice, choiceIn, choiceName, joinPlaces, myPlatforms, keepPlatforms, myChoice, unpacked, firstNames, pictures, icsOf, parseLink, askedOf, linkHash, setSky: (v) => Object.assign(sky, v) };
 window.addEventListener("hashchange", show);
 countFavs();
 show();

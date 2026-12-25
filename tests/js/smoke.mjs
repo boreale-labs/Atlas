@@ -428,29 +428,21 @@ try {
   await visitor.waitForURL(/#\w+\/game\//, { timeout: 10000 });
   await visitor.context().close();
 
-  // Which version to pick: what is marked brings its versions first, is kept for the other games and on the game's own page.
-  const compared = Object.entries(await (await page.request.get(`${SITE}/x/u/0.json`)).json()).filter(([, u]) => u.page && ["steam", "gog"].every((p) => u.platforms.some((e) => e.p === p && (e.tech || {}).os)));
+  // Where to play on a sheet and on a game's page: a platform the visitor has it on is marked, and the page has its facts.
+  const several = Object.entries(await (await page.request.get(`${SITE}/x/u/0.json`)).json()).find(([, u]) => u.page && ["steam", "gog"].every((p) => u.platforms.some((e) => e.p === p && (e.tech || {}).os)));
   for (const [width, scheme] of [[1280, "light"], [320, "dark"]]) {
-    const chooser = await (await browser.newContext({ viewport: { width, height: 800 }, bypassCSP: true, reducedMotion: "reduce", colorScheme: scheme })).newPage();
-    watch(chooser, `versions ${width}`);
-    await chooser.goto(`${SITE}/explore/#game/${compared[0][0]}`, { waitUntil: "networkidle" });
-    const first = chooser.locator(".vs:not(.eds) tbody button").first(), asked = await first.getAttribute("data-ask");
-    await first.focus();
-    await chooser.keyboard.press("Enter");
-    assert.equal(await chooser.evaluate(() => document.activeElement.dataset.ask), asked, "the focus stays on what was marked");
-    assert.equal(await chooser.locator(`.vs [data-ask="${asked}"]`).getAttribute("aria-pressed"), "true");
-    const counts = await chooser.locator(".vs:not(.eds) .vs-n").allTextContents();
-    assert.deepEqual(counts, [...counts].sort().reverse(), "the versions that have it come first");
-    const clean = async (where) => {
-      await chooser.evaluate(AXE);
-      assert.deepEqual(await chooser.evaluate((tags) => window.axe.run(document.querySelector(".vs:not(.eds)"), { runOnly: { type: "tag", values: tags } }).then((r) => r.violations.map((v) => v.id)), AXE_TAGS), [], `axe ${width}px ${where}`);
-      assert.equal(await chooser.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${where}: no wider than ${width}`);
-    };
-    await clean("the versions on a sheet");
-    await chooser.goto(`${SITE}/g/${compared[1][0]}/`, { waitUntil: "networkidle" });
-    assert.equal(await chooser.locator(`.vs [data-ask="${asked}"]`).getAttribute("aria-pressed"), "true", "asked of every game");
-    await clean("the versions on a game's page");
-    await chooser.context().close();
+    const owner = await (await browser.newContext({ viewport: { width, height: 800 }, bypassCSP: true, reducedMotion: "reduce", colorScheme: scheme })).newPage();
+    watch(owner, `where to play ${width}`);
+    await owner.addInitScript((k) => localStorage.setItem("atlas-library", JSON.stringify({ schema: 1, games: [{ k, s: "owned", on: ["gog"] }], lists: [], copy: { n: 0 } })), `u/${several[0]}`);
+    for (const [at, box, mark] of [[`explore/#game/${several[0]}`, ".where", ".notes strong:not([hidden])"], [`g/${several[0]}/`, ".gp-body", ".gp-mine"]]) {
+      await owner.goto(`${SITE}/${at}`, { waitUntil: "networkidle" });
+      assert.equal(await owner.locator(`${box} ${mark}`).filter({ hasText: "yours" }).count(), 1, `${at}: the visitor's platform`);
+      await owner.evaluate(AXE);
+      assert.deepEqual(await owner.evaluate(([one, tags]) => window.axe.run(document.querySelector(one), { runOnly: { type: "tag", values: tags } }).then((r) => r.violations.map((v) => v.id)), [box, AXE_TAGS]), [], `axe ${width}px ${at}`);
+      assert.equal(await owner.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${at}: no wider than ${width}`);
+    }
+    assert.ok(await owner.locator(".gp-tech dt").count(), "the facts are on the game's page");
+    await owner.context().close();
   }
 
   // Which edition to pick: side by side where a store tells them apart, each a link to its own sheet, on a sheet as on a

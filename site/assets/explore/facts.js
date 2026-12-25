@@ -1,7 +1,6 @@
 // What a sheet says of a game: the technical block, the trailer, the distribution, the Atlas score and
 // its recipe.
 import { LANG, SVG, el, num, t, ymd } from "./core.js";
-import { sameLanguage } from "./versions.js";
 
 // The technical details of a game (tools/tech.py): where it runs, how the Steam Deck takes it, who can play together,
 // what it offers, its languages and its age ratings; each store's, put together.
@@ -16,7 +15,12 @@ export const languageName = (code) => {
   } catch (e) { return code; }
 };
 
-export const ownLanguage = (code) => sameLanguage(code, LANG);      // whether a game's language is the visitor's
+// Whether a game's language is the visitor's (tools/tech.py's matches()): the same language, and the same region or
+// script unless one of the two names none ("pt" is "pt-BR" for the visitor, "zh-Hans" is not "zh-Hant").
+export const ownLanguage = (code, tag = LANG) => {
+  const a = code.split("-"), b = tag.split("-");
+  return a[0] === b[0] && (a.length === 1 || b.length === 1 || a[1] === b[1]);
+};
 
 // The rows of the facts: [label, values, how many show before the fold].
 export function techRows(es, wd) {
@@ -29,7 +33,9 @@ export function techRows(es, wd) {
   const deck = techs.map((x) => x.deck).find(Boolean);
   if (deck) rows.push(["Steam Deck", [t(`x_deck_${deck}`)]]);
   const most = (key) => Math.max(0, ...techs.map((x) => (x.players && x.players[key]) || 0));
-  rows.push([t("x_players"), [most("local") ? t("x_players_local", { n: most("local") }) : "", most("online") ? t("x_players_online", { n: most("online") }) : ""].filter(Boolean)]);
+  // How many, or that there are several when the store does not count them.
+  const together = (key, i) => (most(key) ? t(`x_players_${key}`, { n: most(key) }) : techs.some((x) => x.play && x.play[i]) ? t(`x_m_${key}`) : "");
+  rows.push([t("x_players"), [together("local", 0), together("online", 1)].filter(Boolean)]);
   // The newest version the eShop served (tools/tech.py's `ver`: [version, day]).
   const ver = techs.map((x) => x.ver).find(Boolean);
   if (ver) rows.push([t("x_version_latest"), [`v${ver[0]} · ${ymd(ver[1])}`]]);

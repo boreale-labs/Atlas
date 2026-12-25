@@ -33,6 +33,7 @@ from urllib.parse import quote
 import homebrew
 import platforms
 import playtime
+import tech
 
 GAME_SCHEMA = 1
 GIVEN_SCHEMA = 1
@@ -57,17 +58,23 @@ SHORT = {"switch": "Switch", "switch2": "Switch 2", "xboxone": "Xbox One", "xbox
          "sms": "Master System", "turbografx16": "PC Engine", "c64": "C64", "zxspectrum": "Spectrum", "amstradcpc": "CPC",
          "gbc": "GBC", "gba": "GBA", "segacd": "Mega-CD", "fds": "Famicom Disk", "cdi": "CD-i", "dos": "DOS"}
 OS = {"windows": "Windows", "mac": "macOS", "linux": "Linux"}
-# The texts of the versions compared (explore/versions.js).
-VERSIONS = tuple(f"x_vs_{k}" for k in ("title", "hint", "texts", "voices", "couch", "online", "handheld", "sub", "full", "part", "none", "same", "silent",
-                                       "critics", "yes", "no", "unknown", "of", "few", "mine"))
-# Those of the editions (explore/editions.js) and of what the game goes with.
-EDITIONS = ("x_editions", "x_ed_which", "x_ed_hint", "x_ed_whole", "x_ed_nothing", "x_ed_all_things", "x_ed_bundles", "x_ed_bundle", "x_ed_inside", "x_ed_remake_of", "x_ed_remakes")
+# The languages of the stores in English (tools/tech.py's codes); one that is not here is named by game.js alone.
+TONGUES = {"ar": "Arabic", "bg": "Bulgarian", "cs": "Czech", "da": "Danish", "de": "German", "el": "Greek", "en": "English", "es": "Spanish",
+           "es-419": "Latin American Spanish", "fi": "Finnish", "fr": "French", "hu": "Hungarian", "id": "Indonesian", "it": "Italian", "ja": "Japanese",
+           "ko": "Korean", "nl": "Dutch", "no": "Norwegian", "pl": "Polish", "pt": "Portuguese", "pt-BR": "Brazilian Portuguese", "ro": "Romanian",
+           "ru": "Russian", "sv": "Swedish", "th": "Thai", "tr": "Turkish", "uk": "Ukrainian", "vi": "Vietnamese", "zh": "Chinese",
+           "zh-Hans": "Simplified Chinese", "zh-Hant": "Traditional Chinese"}
+DECK = {1: "unsupported", 2: "playable", 3: "verified"}
+# The texts of the editions (explore/editions.js) and of what the game goes with.
+EDITIONS = ("x_editions", "x_ed_which", "x_ed_hint", "x_ed_whole", "x_ed_nothing", "x_ed_all_things", "x_ed_yes", "x_ed_no", "x_ed_of", "x_ed_same", "x_ed_bundles", "x_ed_bundle", "x_ed_inside", "x_ed_remake_of", "x_ed_remakes")
 ADDS = 6                # things an edition adds the page names without its script
 # The texts game.js reads, beside the genres' (x_g_…): keys of the site's catalogs.
 TEXTS = ("x_search", "find_hint", "x_critics", "x_players_rating", "x_score", "x_review_count", "x_where", "x_no_day", "x_coming", "x_first_out", "x_store",
          "x_open_store", "x_same_series", "x_similar", "x_share", "x_link_copied", "x_links", "x_official_site", "x_ics", "use_copy", "use_copied",
          "gp_sheet", "gp_use", "gp_use_text", "gp_link", "gp_card", "gp_data", "preview_badge", "footer_trademarks", "chrome_legal", "gp_sky",
-         "x_f_cloud", "x_f_crossplay", "x_f_achievements", "x_hb_title", "x_hb_what", *(f"x_hb_{k}" for k in homebrew.KINDS), "x_count", "x_ed_bundle", "x_series", "x_more", "x_sort", "x_undo", "x_lib_finished", "x_lib_owned", "x_lib_playing", "x_lib_wanted", *VERSIONS, *EDITIONS)
+         "x_hb_title", "x_hb_what", *(f"x_hb_{k}" for k in homebrew.KINDS), "x_count", "x_ed_bundle", "x_series", "x_more", "x_sort", "x_undo", "x_lib_finished", "x_lib_owned", "x_lib_playing", "x_lib_wanted", 
+         "x_reviews", "x_where_mine", "x_tech", "x_runs_on_pc", "x_players", "x_players_local", "x_players_online", "x_m_local", "x_m_online", "x_languages", "x_voices",
+         "x_features", *(f"x_f_{k}" for k in tech.FEATURES), *(f"x_deck_{k}" for k in (2, 3)), *EDITIONS)
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -137,12 +144,9 @@ def players(entries: list, name: dict):
     return (voted[0], voted[1], "IGDB") if voted else None
 
 
-DECK = {1: "unsupported", 2: "playable", 3: "verified"}
-
-
 def facts(entry: dict) -> dict:
     """What a platform's own store says of the game there, for g/<item>.json: a fact no source gives is not in it, and a
-    false or an empty one is what the store does not list (explore/versions.js compares them, and its factsOf() is the same)."""
+    false or an empty one is what the store does not list."""
     told, found = entry.get("tech") or {}, next((r for r in (entry.get("reviews"), entry.get("rating")) if r and r[0]), None)
     out = {"players": found and {"score": rounded(found[1]), "reviews": found[0]},
            "languages": told.get("langs"), "voices": told.get("voices"), "systems": told.get("os"), "steam_deck": DECK.get(told.get("deck")),
@@ -152,13 +156,6 @@ def facts(entry: dict) -> dict:
     if entry["p"] == "xbox":        # the only store whose subscriptions Atlas has the lists of
         out["subscriptions"] = [name for key, name in (("gamepass", "Game Pass"), ("eaplay", "EA Play")) if entry.get(key)]
     return out
-
-
-def compared(rows: list) -> list:
-    """The platforms of g/<item>.json that can be compared, their stores saying something of the game, the best known first
-    (explore/versions.js, versionsOf): from two on they are."""
-    known = [p for p in rows if p.keys() & {"players", "languages", "systems", "features", "multiplayer"}]
-    return sorted(known, key=lambda p: -p.get("renown", 0))
 
 
 def store_page(entry: dict, links: dict) -> str:
@@ -377,7 +374,8 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
     # The Microsoft Store's own entry says nothing its consoles' do not, but its page.
     if on & {"xboxone", "xboxseries"}:
         shop = next((p.get("store", "") for _, k, p in rows if k == "xbox"), "")
-        rows = [(d, k, {**p, "store": p.get("store") or shop} if k in ("xboxone", "xboxseries") and shop else p) for d, k, p in rows if k != "xbox"]
+        said_there = next(({f: p[f] for f in ("players", "subscriptions") if p.get(f)} for _, k, p in rows if k == "xbox"), {})
+        rows = [(d, k, {**p, **said_there, **({"store": p.get("store") or shop} if shop else {})} if k in ("xboxone", "xboxseries") else p) for d, k, p in rows if k != "xbox"]
     rows.sort(key=lambda r: (r[0] or "9999", -r[2].get("renown", 0)))
     genre = (body.get("genres") or [""])[0]
     maker = (body.get("developers") or body.get("publishers") or [""])[0]
@@ -403,28 +401,39 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
     def place(day, platform, p):
         shop = (f'<a class="shop" href="{esc(p["store"])}" rel="noreferrer noopener" aria-label="{esc(said("x_open_store", catalog, store=p["name"]))}" data-store="{esc(p["name"])}">'
                 f'<span data-t="x_store">{esc(catalog["x_store"])}</span> ↗</a>') if p.get("store") else ""
-        return f'<li><b>{esc(p["name"])}</b><span>{when(day, generated, catalog)}</span>{shop}</li>'
+        rated, deck = p.get("players"), next((k for k, word in DECK.items() if k > 1 and word == p.get("steam_deck")), 0)
+        notes = [f'<span data-t="x_reviews" data-n="{rated["reviews"]}" data-p="{rated["score"]}">{esc(said("x_reviews", catalog, n=compact(rated["reviews"]), p=rated["score"]))}</span>' if rated else "",
+                 *(f"<b>{esc(x)}</b>" for x in p.get("subscriptions") or ()), f'<span>Steam Deck · <span data-t="x_deck_{deck}">{esc(catalog[f"x_deck_{deck}"])}</span></span>' if deck else ""]
+        noted = "".join(notes)
+        return f'<li data-on="{platform}{" xbox" if platform in ("xboxone", "xboxseries") else ""}"><b>{esc(p["name"])}</b><span>{when(day, generated, catalog)}</span>{shop}{f"<p>{noted}</p>" if noted else ""}</li>'
 
     def version(place, kind, ref, label):
         """A platform it is on as another entry (sky.elsewhere()): a link to that one's sheet."""
         at = f"#game/{ref}" if kind == "u" else f'#{kind}/game/{quote(ref, safe="")}'
         return f'<li><b>{esc(names().get(place) or dict(platforms.SHOPS)[place])}</b><a data-at="{esc(at)}" href="../../explore/{esc(at)}">{esc(label)}</a></li>'
 
-    def told(p):
-        """What a store says of its version, in English: game.js puts the comparison in its place (explore/versions.js)."""
-        play, most = p.get("multiplayer") or {}, p.get("most_players") or {}
-        said = [f'{p["players"]["score"]}% of {compact(p["players"]["reviews"])} reviews are good' if p.get("players") else "",
-                f'{len(p["languages"])} language{"s" * (len(p["languages"]) > 1)}' if p.get("languages") else "",
-                f'voices in {len(p["voices"])}' if p.get("voices") else "",
-                f'up to {most["local"]} on one screen' if most.get("local") else "several on one screen" if play.get("local") else "",
-                "online play" if play.get("online") else "", f'Steam Deck: {p["steam_deck"]}' if p.get("steam_deck") else "",
-                *[OS[o] for o in p.get("systems") or () if o in OS], *(p.get("subscriptions") or ()), "cloud saves" if "cloud" in (p.get("features") or ()) else ""]
-        return f'<li><b>{esc(p["name"])}</b> {esc(", ".join(x for x in said if x))}</li>'
-    versions = compared(body["platforms"])
-    silent = {p["id"] for p in body["platforms"]} - {p["id"] for p in versions} - ({"xboxone", "xboxseries"} if "xbox" in on else set())
-    which = (f'<section class="vs"><h2 data-t="x_vs_title">{esc(catalog["x_vs_title"])}</h2><ul>{"".join(map(told, versions))}</ul></section>\n') if len(versions) > 1 else ""
-    # Of one version alone something is known: said, rather than left to be wondered at.
-    few = f'<p class="few" data-t="x_vs_few">{esc(catalog["x_vs_few"])}</p>' if len(versions) == 1 and silent else ""
+    def about_it():
+        """The facts, its platforms' put together, in English: game.js names the languages in the visitor's."""
+        def every(key):
+            return list(dict.fromkeys(x for p in body["platforms"] for x in p.get(key) or ()))
+
+        def together(key):
+            most = max((p["most_players"].get(key, 0) for p in body["platforms"] if p.get("most_players")), default=0)
+            if most:
+                return f'<span data-t="x_players_{key}" data-n="{most}">{esc(said(f"x_players_{key}", catalog, n=most))}</span>'
+            return worded(f"x_m_{key}") if any((p.get("multiplayer") or {}).get(key) for p in body["platforms"]) else ""
+
+        def worded(key):
+            return f'<span data-t="{key}">{esc(catalog[key])}</span>'
+
+        def tongues(key):
+            codes = every(key)
+            return f'<span data-langs="{esc(" ".join(codes))}">{esc(", ".join(TONGUES.get(c, c) for c in codes))}</span>' if codes else ""
+        lines = [("x_runs_on_pc", ", ".join(OS[o] for o in every("systems") if o in OS)), ("x_players", ", ".join(x for x in (together("local"), together("online")) if x)),
+                 ("x_languages", tongues("languages")), ("x_voices", tongues("voices")),
+                 ("x_features", ", ".join(worded(f"x_f_{f}") for f in tech.ordered(every("features"))))]
+        told = "".join(f'<div><dt data-t="{key}">{esc(catalog[key])}</dt><dd>{text}</dd></div>' for key, text in lines if text)
+        return f'<section class="gp-tech"><h2 data-t="x_tech">{esc(catalog["x_tech"])}</h2><dl>{told}</dl></section>\n' if told else ""
 
     def brew(h):
         """A line of explore/homebrew.js, in English."""
@@ -470,7 +479,7 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
             return f'<li><a data-at="{esc(at)}" href="../../explore/{esc(at)}">{esc(g["name"])}{more}</a></li>'
         return (f'<section><h2 data-t="{title_key}">{esc(catalog[title_key])}</h2><ul class="gp-near">{"".join(map(one, found))}</ul></section>\n') if found else ""
     name_of, sold_as = names(), body.get("editions") or []
-    editions = (f'<section class="vs eds"><h2 data-t="x_editions">{esc(catalog["x_editions"])}</h2><ul>{"".join(map(edition, sold_as))}</ul></section>\n') if sold_as else ""
+    editions = (f'<section class="eds"><h2 data-t="x_editions">{esc(catalog["x_editions"])}</h2><ul>{"".join(map(edition, sold_as))}</ul></section>\n') if sold_as else ""
 
     wd, more = sheet.get("wd") or {}, []
     if re.match(r"^https?://", wd.get("web") or ""):
@@ -510,14 +519,14 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
             f'<p class="gp-acts"><a class="button primary" data-sheet href="../../explore/#game/{item}" data-t="gp_sheet">{esc(catalog["gp_sheet"])}</a>'
             f'<button type="button" class="button" data-share data-t="x_share" hidden>{esc(catalog["x_share"])}</button>'
             f'{remind}</p>\n{figs}'
-            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}{"".join(version(*r) for r in sheet.get("also") or ())}</ul>{few}</section>\n{finish(sheet["playtime"]) if sheet.get("playtime") else ""}{which}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}{brews}'
-            f'{beside("remake_of", "x_ed_remake_of")}{beside("remakes", "x_ed_remakes")}{linked("in_series", "x_same_series", whole)}{linked("similar", "x_similar")}'
+            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}{"".join(version(*r) for r in sheet.get("also") or ())}</ul></section>\n{finish(sheet["playtime"]) if sheet.get("playtime") else ""}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}{brews}'
+            f'{beside("remake_of", "x_ed_remake_of")}{beside("remakes", "x_ed_remakes")}{linked("in_series", "x_same_series", whole)}{linked("similar", "x_similar")}{about_it()}'
             f'<section><h2 data-t="x_links">{esc(catalog["x_links"])}</h2><ul class="gp-near">{outside}</ul></section>\n'
             f'<section class="gp-use"><h2 data-t="gp_use">{esc(catalog["gp_use"])}</h2><p data-t="gp_use_text">{esc(catalog["gp_use_text"])}</p><dl></dl></section>\n'
             f'</div>\n</main>\n{frame["foot"]}')
 
 
-GAME_STYLES = ("boreale", "landscape", "game", "versions", "homebrew", "length")
+GAME_STYLES = ("boreale", "landscape", "game", "editions", "homebrew", "length")
 
 
 def framed(atlas, theme: str, catalog: dict, root: str = "../../", styles=GAME_STYLES, script: str = "game") -> dict:

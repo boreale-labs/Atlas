@@ -1,9 +1,9 @@
 // A series' page (s/<Wikidata item>/, tools/series.py) and the list of them all (s/), which are whole without this
 // script: here the games in order with what the visitor has finished of them (the library of this browser), what comes
 // next, and the series' sky, in the visitor's language. Nothing is sent.
-import { node } from "./explore/versions.js";
 import { LIB_CHANGED, askToKeep, gameOf, library, setGame } from "./explore/library.js";
 import { fewText, saidTime } from "./explore/length.js";
+import { node } from "./explore/node.js";
 import { keysOfSeries, nextOf, placed, startedOf, seriesState } from "./explore/seriesnext.js";
 import { dressPage } from "./pagedress.js";
 import { pageWords } from "./pagewords.js";

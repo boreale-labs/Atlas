@@ -159,36 +159,42 @@ class GamePages(unittest.TestCase):
         self.assertEqual(self.read("g/i18n/fr.json")["gp_sheet"], CATALOGS["fr"]["gp_sheet"])
 
 
-class Versions(unittest.TestCase):
-    """What the stores say of their versions; tests/js/versions.test.mjs reads the same cases."""
-    CASES = json.loads((Path(__file__).parent / "versions.json").read_text(encoding="utf-8"))
+class Facts(unittest.TestCase):
+    """What the stores say of a game, in its data and on its page."""
+    CASES = json.loads((Path(__file__).parent / "facts.json").read_text(encoding="utf-8"))
 
     def page(self, rows):
         body = {"id": "Q900001", "name": "Amber Lantern", "url": "https://atlas.boreale.dev/g/Q900001/", "generated": "2026-12-25", "ids": {},
                 "platforms": rows, "in_series": [], "similar": [], "terms": ""}
         return game_pages.page(body, {"platforms": [{"p": p["id"], "id": "1"} for p in rows]}, CATALOGS["en-US"], game_pages.framed(build_site.ATLAS, landscape.theme(), CATALOGS["en-US"]))
 
-    def test_the_facts_are_the_explorers(self):
+    def line(self, text, platform):
+        return re.sub(r"<[^>]+>", "|", re.search(rf'<li data-on="{platform}[ "].*?</li>', text).group(0))
+
+    def test_the_facts_of_a_store(self):
         for case in self.CASES:
             of = {k: case["platform"][k] for k in ("id", "name", "release", "renown")}
             self.assertEqual({**of, **game_pages.facts(case["entry"])}, case["platform"])
 
-    def test_the_versions_compared(self):
-        self.assertEqual([p["id"] for p in game_pages.compared([c["platform"] for c in self.CASES])], ["steam", "switch", "gog", "xbox"])
+    def test_where_to_play_says_what_is_a_platforms_own(self):
+        steam, gog, xbox, _, ps5 = (c["platform"] for c in self.CASES)
+        text = self.page([steam, gog, xbox, ps5])
+        self.assertIn("48.2K reviews, 97 % positive", self.line(text, "steam"))
+        self.assertIn("Steam Deck · |Verified", self.line(text, "steam"))
+        self.assertIn("1.2K reviews, 88 % positive", self.line(text, "gog"))
+        self.assertIn("|Game Pass|", self.line(text, "xbox"))
+        self.assertNotIn("<p>", re.search(r'<li data-on="ps5".*?</li>', text).group(0))
+        consoles = self.page([xbox, {"id": "xboxone", "name": "Xbox One"}])
+        self.assertIn("|Game Pass|", self.line(consoles, "xboxone"), "the Microsoft Store speaks for the console")
 
-    def test_they_are_on_the_page_when_there_are_two(self):
-        steam, gog, _, _, ps5 = (c["platform"] for c in self.CASES)
-        text = self.page([steam, gog, ps5])
-        self.assertIn('<section class="vs"><h2 data-t="x_vs_title">', text)
-        self.assertIn("97% of 48.2K reviews are good, 3 languages, voices in 1, up to 4 on one screen, online play, Steam Deck: verified, Windows, Linux, cloud saves", text)
-        self.assertNotIn("x_vs_few", text)
-
-    def test_one_known_alone_is_said_to_be(self):
-        steam, _, xbox, _, ps5 = (c["platform"] for c in self.CASES)
-        text = self.page([steam, ps5])
-        self.assertIn('data-t="x_vs_few"', text)
-        self.assertNotIn('class="vs"', text)
-        self.assertNotIn("x_vs_few", self.page([xbox, {"id": "xboxone", "name": "Xbox One"}]))      # its store speaks for the console
+    def test_the_facts_are_the_platforms_together(self):
+        text = self.page([c["platform"] for c in self.CASES])
+        told = dict(re.findall(r'<dt data-t="(\w+)">.*?</dt><dd>(.*?)</dd>', text[text.index("gp-tech"):]))
+        plain = {k: re.sub(r"<[^>]+>", "", v) for k, v in told.items()}
+        self.assertEqual(plain, {"x_runs_on_pc": "Windows, Linux, macOS", "x_players": "Up to 4 locally, Online", "x_languages": "English, French, Simplified Chinese, Japanese",
+                                 "x_voices": "English", "x_features": "Achievements, Cloud saves, Cross-play"})
+        self.assertIn('data-langs="en fr zh-Hans ja"', told["x_languages"])
+        self.assertNotIn("gp-tech", self.page([self.CASES[4]["platform"]]))      # nothing is known: no empty section
 
 
 class Parts(unittest.TestCase):
