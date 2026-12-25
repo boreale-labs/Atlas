@@ -4,7 +4,25 @@ import { saveIcs } from "./explore/ics.js";
 import { parseLink } from "./explore/storelink.js";
 import { pageWords } from "./pagewords.js";
 
+// The codes to use the game elsewhere: its address, its card (embed/), its data. Made here, being buttons to copy: written
+// on the page they were a tenth of what all the games' pages weigh.
+function useCodes(url, title, item) {
+  const site = new URL("../../", url).href, card = Object.assign(document.createElement("iframe"), { src: `${site}embed/?${item}`, width: "420", height: "200", title, loading: "lazy" });
+  card.style.border = "0";
+  const codes = [["gp_link", "Link", url], ["gp_card", "Card", card.outerHTML], ["gp_data", "Data", `${site}g/${item}.json`]];
+  document.querySelector(".gp-use dl").replaceChildren(...codes.map(([key, english, code]) => {
+    const row = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd"), copy = document.createElement("button");
+    dt.append(english);
+    dt.dataset.t = key;
+    dd.append(Object.assign(document.createElement("code"), { tabIndex: 0, textContent: code }), copy);
+    Object.assign(copy, { type: "button", className: "gp-copy", textContent: "Copy" }).dataset.t = "use_copy";
+    row.append(dt, dd);
+    return row;
+  }));
+}
+
 const root = "../../", { item, name } = document.body.dataset, all = (q) => document.querySelectorAll(q);
+useCodes(document.querySelector('link[rel="canonical"]').href, name, item);
 const { tag, folder, words, date, say } = await pageWords(root);
 if (folder) {
   document.documentElement.lang = tag;

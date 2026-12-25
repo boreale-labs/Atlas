@@ -20,6 +20,8 @@ import html
 import re
 import unicodedata
 
+import common
+
 # Letter of a notion's catalog keys and the kind its games are filed under.
 KINDS = {"g": "genres", "t": "themes", "m": "modes", "p": "perspectives", "y": "styles", "o": "moods",
          "h": "gameplay", "c": "content", "a": "access"}
@@ -440,7 +442,7 @@ _SPACES = re.compile(r"[\s ​‌‍﻿]+")
 def clean_title(name: str) -> str:
     """A name as the games' own: the trademark signs gone, one space between words, Unicode
     in its composed form, no dash or colon left at the ends."""
-    name = unicodedata.normalize("NFC", html.unescape(str(name)))
+    name = unicodedata.normalize("NFC", common.clean_name(name, None))
     name = _MARKS.sub("", name)
     name = _SPACES.sub(" ", name).strip()
     return name.strip(" :-–—,").strip()

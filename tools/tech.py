@@ -11,10 +11,11 @@ category numbers, GOG's slugs, Microsoft's capabilities); the sheet has one set.
      "players": {"local": 4, "online": 8},     # the most players the store says
      "age": [["PEGI", "16"], ["ESRB", "M"]],
      "ver": [393216, 20250625],                # the Switch's newest version the eShop served: [version, day]
-     "img": {"h": …, "v": …, "t": …, "s": […]}}    # horizontal, vertical, thumbnail, screenshots: the store's names
+     "img": {"h": …, "v": …, "s": […]}}    # horizontal, vertical, screenshots: the store's names
 
 Every key is left out when the store says nothing of it. Python's standard library only.
 """
+import base64
 import re
 
 import common
@@ -75,7 +76,7 @@ def steam(item: dict) -> dict:
         "os": [name for key, name in (("windows", "windows"), ("mac", "mac"), ("steamos_linux", "linux")) if platforms.get(key)],
         "deck": deck if deck in (1, 2, 3) else 0, "langs": langs, "voices": voices, "feat": ordered(found),
         "access": [name for number, name in STEAM_ACCESS.items() if number in every],
-        "img": clean({"h": assets.get("header"), "t": assets.get("small_capsule"), "s": item.get("screenshots")})})
+        "img": clean({"h": assets.get("header"), "s": item.get("screenshots")})})
 
 
 def gog(product: dict) -> dict:
@@ -118,6 +119,42 @@ def ms(product: dict) -> dict:
     return clean({
         "os": [o for o, p in (("windows", "Windows.Desktop"), ("xbox", "Windows.Xbox")) if p in platforms],
         "feat": ordered(found), "players": players, "age": age, "img": pictures})
+
+
+# A store names a picture after its hash, in hexadecimal: 40 or 64 letters, twenty times on a sheet.
+_HASH = re.compile(r"[0-9a-f]{64}|[0-9a-f]{40}")
+_SHOT = re.compile(r"^(?:([0-9a-f]{40})/)?ss_([0-9a-f]{40})\.jpg$")
+
+
+def packed(name: str) -> str:
+    """A picture's name as the sheets write it, a third shorter: a hash is "~" and its bytes in base64url (27 or 43
+    letters), Steam's "ss_<hash>.jpg" is "~<hash>!" and "<hash>/ss_<hash>.jpg" "~<hash>+". unpacked() of
+    explore/media.js, and here, read it back."""
+    def short(text):
+        return "~" + base64.urlsafe_b64encode(bytes.fromhex(text)).decode().rstrip("=")
+    shot = _SHOT.match(name)
+    if shot and shot[1] in (None, shot[2]):
+        return short(shot[2]) + ("+" if shot[1] else "!")
+    return name if "~" in name else _HASH.sub(lambda m: short(m[0]), name)
+
+
+_PACKED = re.compile(r"~([\w-]{43}|[\w-]{27})")
+
+
+def unpacked(name: str) -> str:
+    """The store's name of a picture, from packed()'s."""
+    def long(text):
+        return base64.urlsafe_b64decode(text + "=").hex()
+    if name[:1] == "~" and name[-1:] in ("!", "+") and len(name) == 29:
+        text = long(name[1:-1])
+        return f"{text}/ss_{text}.jpg" if name[-1] == "+" else f"ss_{text}.jpg"
+    return _PACKED.sub(lambda m: long(m[1]), name)
+
+
+def slim(sheet: dict) -> dict:
+    """A sheet's `tech` with its pictures' names packed()."""
+    img = sheet.get("img")
+    return {**sheet, "img": {k: [packed(n) for n in v] if isinstance(v, list) else packed(v) for k, v in img.items()}} if img else sheet
 
 
 def matches(lang: str, locale: str) -> bool:

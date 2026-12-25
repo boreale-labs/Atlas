@@ -40,6 +40,7 @@ lists every file, whatever its branch. Each platform has a folder of its own in 
 | `platforms/switch/also.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/also.json` |
 | `platforms/steam/popular.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/steam/popular.json` |
 | `platforms/steam/games.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/steam/games.json` |
+| `platforms/steam/names.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/steam/names.json` |
 | `platforms/steam/upcoming.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/steam/upcoming.json` |
 | `platforms/steam/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/steam/similar.json` |
 | `platforms/gog/popular.json`, `platforms/gog/games.json`, `platforms/gog/upcoming.json`, `platforms/gog/similar.json`, `platforms/gog/relations.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data-stores/platforms/gog/popular.json`… |
@@ -330,6 +331,8 @@ Monday by `tools/steam.py` in a job of its own:
                         "series": [["franchise:lantern", "Lantern"]], "developers": [["clan:77", "Lantern Works"]],
                         "publishers": [["name:tiny owl", "Tiny Owl"]], "tags": [19, 492]}}}
   ```
+- `platforms/steam/names.json`: `{app id: name}` of the games `popular.json` ranks and `games.json` does not hold (some
+  55,000): the two files together name every ranked game.
 - `platforms/steam/upcoming.json`: `[YYYYMMDD, name]` of the games out in the next year.
 - `platforms/steam/similar.json`: the 12 most similar, `[app id, 1..100]`, of the 30,000
   best known games, by their traits as the Switch's (a tag weighs as a genre).
@@ -389,7 +392,9 @@ and the Game Pass's and EA Play's (some 6,750), from the store's catalog
   `platforms/xbox/games.json` (each game's `name`, `release` (`first_release` instead,
   `"2008-10-28"`, for a day before the Xbox One's: a game of an older Xbox), `consoles`
   (the Xbox it is made for: `xboxone`, `xboxseries`) and `compatible` (those it only runs on;
-  an Xbox 360's or first Xbox's game has both there, and no `release`: the day it began to run on the Xbox One is none), `rating` as `[count,
+  an Xbox 360's or first Xbox's game has both there, and no `release`: the day it began to run on the Xbox One is none;
+  where the store's day is over 30 days after the game's on the console by Wikidata or IGDB, `release` is the
+  console's: the store dates a page, and dates it again when the page is made again), `rating` as `[count,
   percent]`, its stars out of 5 into a percent, `gamepass`, `eaplay`, `devices` (where it runs, by its
   packages: `["pc"]`, `["xbox"]` or both; not there when the store does not say), `qid`, and its
   traits as `[id, name]`: `developers`, `publishers`, `genres`),

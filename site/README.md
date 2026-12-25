@@ -37,11 +37,14 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 - `build_site.py` publishes the data branch as it is under `data/`.
 - `site_data.py` cuts the data for the explorer under `x/<platform>/`:
   - `lists.json`: the best known, the trending, the coming soon.
-  - `names.json`: for the search.
+  - `names.json`: for the search. `more.json`: the names of the games known by their name and renown alone (Steam's past the 40 000 of its `games.json`, some 55 000), which the search asks for when it found few games. They have a sheet, and are in no list, nor the browse view, the figures and the sky.
   - `facets.json`: each facet (genre, mode, series, developer, publisher, theme, perspective, tag and year), with its values and their game counts. It feeds the filters' menus and weighs some 26 kB.
   - `browse/<page>.json`: every named game, best known first, 5 000 a page of some 380 kB, with the rows of the page that have each facet value. The explorer fetches the next page only when it needs more.
-  - `u/<shard>.json` with `u/meta.json`: one sheet for each game on several of the platforms the data has, by its Wikidata item. It holds the platforms' figures side by side, the traits' union, the games alike and the other stores. A platform's own sheet says `unified`, and the explorer goes to it.
+  - `u/<shard>.json` with `u/meta.json`: one sheet for each game on several of the platforms the data has, by its Wikidata item. It holds the platforms' figures side by side, the traits' union, the games alike and the other stores. In the platform's own file the game is only `{"unified": true, "qid": …}`, a pointer to it (`readSheet()` of `explore/game.js` follows it).
   - `g/<shard>.json`: each game's sheet, what every file says of it, its ids on the other stores.
+  - The pictures' names are packed (`packed()` in `tools/tech.py`, `unpacked()` in `explore/media.js`): a store names them by a hash in hexadecimal, twenty on a sheet, written here in base64url.
+  - A game a store sells as several products has one entry on its sheet, the same at each build (`main_entries()`): the best known one that is the game itself. The others lead to it.
+  - `tools/quality.py` (run by `check_site.py`) keeps it clean: names without markup, lists of games only, each with its name, days that exist.
   - `x/sky.json` and `x/sky/<page>.json` (`tools/sky.py`, whose head describes the format): every game of every platform once, for the sky the explorer opens on ("The sky", below).
     - `sky.json` is the stars, best known first, as columns of numbers: date and its precision, renown, trend, platforms, genres. Some 64 000 games, 1 170 kB, 313 kB gzipped; `check_site.py` stops past 400 kB gzipped (`BUDGET`).
     - A page holds 5 000 games' sheet, name and picture, in the same order: some 240 kB, 108 kB gzipped.
@@ -56,6 +59,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 `tools/game_pages.py` writes what a game has outside the explorer; `docs/data-files.md` ("One game") is the contract for those who read it.
 
 - **`g/<Wikidata item>/`**, one page a game, for the `PAGES` best known and every game of "This week" and "Coming soon". `choose()` picks them and marks their sheets `page: 1`, which is how the explorer knows that a game has one.
+  - Sixteen thousand of them weigh more than anything else on the site: what is the same on all goes to `game.css` (the faint stars) and `game.js` (the codes to use the game elsewhere).
   - Its sky is the game's own constellation: a star a year it came out, the platforms of that year on it. Three labels at most on a phone.
   - It is written once, in English, and `assets/game.js` puts the visitor's language in it from `g/i18n/<language>.json` (the platforms, the traits, the dates and the figures too): fifteen pages a game would not fit GitHub Pages' 1 GB. Without script it reads in English.
   - Its head holds the preview's picture and schema.org's `VideoGame`. No `aggregateRating`: the figures are other sites', and search engines ask that a rating be the page's own.
@@ -230,7 +234,7 @@ Under the sky are the platforms, then three doors: Browse, Stats and Play. On ea
   - A search or a Browse that finds nothing shows a box with the next step: clear filters, search every platform, browse with filters.
 - **Search over every platform** (`explore/`): the "All platforms" button next to the search box (`#all/search/<words>`; shown on a platform only, since the picker already says it on the page of all the platforms; the choice is kept for the visit in `sessionStorage` `atlas-scope`) asks every platform's names list (`x/<platform>/names.json`, about 5 MB for the 45, only when asked). It lists the best known matches first, 200 at most, each with its platform. A game on several platforms appears once for each.
 - The search finds an edition by its name and opens its game (`names.json` rows point at the game).
-- **Ctrl+K** (`explore/` `openPalette()`): opens a box to jump to a view, a platform or a game of the platform being looked at (names.json, 6 at most). Arrows and Enter; Escape closes.
+- **Ctrl+K** (`explore/` `openPalette()`): opens a box to jump to a view, a platform or a game: of the platform being looked at (`names.json`), or of all of them from their page, each game once with its year (the sky's names, `x/sky/<page>.json`, a page at a time until there are enough). 6 at most, the best known first. Arrows and Enter; Escape closes.
 
 ### Controls and lists
 
@@ -298,6 +302,8 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - A remake by Wikidata, a "Bundle" with no other word, and an edition out five years or more before the game are left apart.
   - The game is the one with no edition word in its name. A plain name is never an edition (two "Resident Evil 4" are two games). An edition with no such game stays apart.
   - Editions are out of the lists, the browse view, the figures, the alike lists (an edition becomes its game, the game itself and its own editions are dropped, once each) and the series strip.
+  - A demo, a prologue or a soundtrack is out of them too, on its game's side where the platform has the game (`companions()`), and so is what is no game (`is_game()` in `tools/alike.py`: a season pass, a toolkit). The search still finds them. A prologue whose game is not there is a game.
+  - A Microsoft Store name loses what it says of the machine ("(Xbox Series X|S)", "for Windows 10"), but where two games would then have one name (`off_machine()`).
   - The game's sheet lists them (`editions`). An edition's sheet says it is one (`edition_of`) and is not part of the sheet of all platforms.
   - Steam is the least covered: 25 here, since its editions often come from another publisher. Real DLC is not in the data.
 - **Entry points** (`explore/`): each genre, theme, mode, perspective, style, mood, gameplay, content, access, series, developer and publisher chip on a sheet links to the sheet's platform browse view, filtered by it (`#<platform>/browse?developers=<value>`). That is a studio's, a series' or a genre's page. A value too rare for the platform's facets (`FACET_MIN`) shows no game there. A search across all platforms at once is not done: each platform has its own list of names.

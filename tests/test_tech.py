@@ -7,6 +7,24 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import tech  # noqa: E402
 
 
+class Pictures(unittest.TestCase):
+    def test_a_name_goes_and_comes_back(self):
+        a, b = "0123456789" * 4, "abcdef0123456789" * 4
+        cases = {f"ss_{a}.jpg": 29, f"{a}/ss_{a}.jpg": 29, f"{a}/header.jpg": 39, b: 44, f"{b}_product.jpg": 56, "header.jpg": 10,
+                 f"{a}/ss_{a[::-1]}.jpg": None, "a~b.jpg": 7, "0000000814.jpg": 14}
+        for name, length in cases.items():
+            with self.subTest(name):
+                short = tech.packed(name)
+                self.assertEqual(tech.unpacked(short), name)
+                if length:
+                    self.assertEqual(len(short), length)
+
+    def test_a_sheet_keeps_the_rest(self):
+        sheet = {"os": ["windows"], "img": {"h": "header.jpg", "s": ["ss_" + "0" * 40 + ".jpg"]}}
+        self.assertEqual(tech.slim(sheet), {"os": ["windows"], "img": {"h": "header.jpg", "s": ["~" + "A" * 27 + "!"]}})
+        self.assertEqual(tech.slim({"os": []}), {"os": []})
+
+
 class Steam(unittest.TestCase):
     ITEM = {"appid": 900001, "platforms": {"windows": True, "mac": False, "steamos_linux": True, "steam_deck_compat_category": 3},
             "categories": {"supported_player_categoryids": [2, 27], "feature_categoryids": [22, 23, 8], "controller_categoryids": [18]},
@@ -20,7 +38,7 @@ class Steam(unittest.TestCase):
         self.assertEqual(sheet["langs"], ["en", "fr"])               # 99 is no language of ours, "en" once
         self.assertEqual(sheet["voices"], ["en"])
         self.assertEqual(sheet["feat"], ["achievements", "cloud", "controller_partial", "crossplay"])
-        self.assertEqual(sheet["img"], {"h": "ab/header.jpg", "t": "cd/capsule_231x87.jpg", "s": ["ss_1.jpg", "ss_2.jpg"]})
+        self.assertEqual(sheet["img"], {"h": "ab/header.jpg", "s": ["ss_1.jpg", "ss_2.jpg"]})
 
     def test_accessibility(self):
         item = {"categories": {"feature_categoryids": [79, 22, 13, 65, 999], "supported_player_categoryids": [2], "controller_categoryids": [64]}}

@@ -61,6 +61,16 @@ export async function game(platform, id, query) {
   renderSheet(platformSheet(platform, id, g), backTo(platform));
 }
 
+// What one platform says of a game, as platformSheet() gives it, null for no such game. The sheet of a game with one for
+// all its platforms is there only: the platform's file points to it.
+export async function readSheet(platform, id, lists) {
+  const { shards } = lists || await get(`x/${platform}/lists.json`);
+  const g = (await get(`x/${platform}/g/${shard(id, shards)}.json`))[id];
+  if (!g || !g.unified) return g ? platformSheet(platform, id, g) : null;
+  const u = (await get(`x/u/${shard(g.qid, (await get("x/u/meta.json")).shards)}.json`))[g.qid];
+  return u ? { ...u, platforms: u.platforms.filter((e) => e.p === platform) } : null;
+}
+
 // The sheet of one platform's game, as renderSheet and the comparison take it.
 export function platformSheet(platform, id, g) {
   const entry = { p: platform, id };

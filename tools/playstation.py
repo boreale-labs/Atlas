@@ -119,7 +119,7 @@ def machines_of(src, name="playstation", machines=None):
     <name>-dates.json) of `machines` ({folder: (Wikidata item, the prefix of its PlayStation Store products)})."""
     machines = machines or MACHINES
     rows = common.bindings(src(f"wikidata/{name}.json").get("rows") or [])
-    found = retro.games_of(rows)
+    found = retro.games_of(rows, retro.labels(src))
     traits = traits_of(src, name)
     dates = common.bindings(src(f"wikidata/{name}-dates.json").get("rows") or [])
     first = retro.first_releases(dates)

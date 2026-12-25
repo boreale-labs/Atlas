@@ -35,6 +35,27 @@ class Retro(unittest.TestCase):
             "Q900002": {"name": "Pebble Pilots", "platforms": [["Q206261", ""]]},
             "Q900003": {"name": "Tiny Owl", "platforms": [["Q206261", ""]]}})
 
+    def test_a_game_named_in_another_language_only(self):
+        rows = [row("Q900001", "Q172742", "Amber Lantern"), row("Q900002", "Q172742"), row("Q900003", "Q172742"), row("Q900003", "Q186437")]
+        self.assertEqual(retro.nameless(rows), {"Q900002", "Q900003"})
+        asked = []
+
+        def ask(text):
+            asked.append(text)
+            return []
+        retro.read_labels([rows, rows[:2]], ask)
+        self.assertEqual(len(asked), 1)
+        self.assertIn("wd:Q900002 wd:Q900003 }", asked[0])
+        self.assertNotIn("Q900001", asked[0])
+        self.assertEqual(retro.read_labels([], ask), [])
+
+        def label(game, lang, text):
+            return {"tid": E + game, "label": text, "lang": lang}
+        named = retro.labels(lambda name: {"rows": [label("Q900002", "ja", "琥珀"), label("Q900002", "fr", "Lanterne d'ambre"),
+                                                    label("Q900003", "ja", "苔"), label("Q900003", "ar", "x")]})
+        self.assertEqual(named, {"Q900002": "Lanterne d'ambre", "Q900003": "苔"})       # a Latin alphabet first, then its own
+        self.assertEqual([g["name"] for g in retro.games_of(rows, named).values()], ["Amber Lantern", "Lanterne d'ambre", "苔"])
+
     def test_first_releases(self):
         def on(game, day, precision):
             return {"tid": {"value": E + game}, "date": {"value": f"{day}T00:00:00Z"}, "precision": {"value": precision}}

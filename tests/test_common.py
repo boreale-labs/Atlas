@@ -29,6 +29,14 @@ class Common(unittest.TestCase):
     def payload(self, n):
         return {"schema": common.SCHEMA, "games": {str(900000 + i): [1, 0, 0] for i in range(n)}}
 
+    def test_a_name_is_only_a_name(self):
+        for name, want in (("Moss: <br>Black Tide", "Moss: Black Tide"), ("Moss<br/>2", "Moss 2"), ("<b>Moss</b> &amp; Reed", "Moss & Reed"),
+                           ("\u200eMoss\u00a0 2\t", "Moss 2"), ("Moss\u200b2", "Moss 2"), ("Moss &amp;amp; Reed", "Moss & Reed"), ("Moss™", "Moss™"),
+                           ("Me <3 You", "Me <3 You"), ("<Something>", "<Something>"), (None, "")):
+            with self.subTest(name):
+                self.assertEqual(common.clean_name(name), want)
+        self.assertEqual(len(common.clean_name("a" * 300)), 200)
+
     def test_write_leaves_no_temporary_file(self):
         path = os.path.join(self.tmp.name, "a.json")
         common.write(path, self.payload(3))

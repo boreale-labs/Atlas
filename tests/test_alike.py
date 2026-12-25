@@ -22,6 +22,8 @@ CASES = [
     ("Amber Lantern (Xbox Series X|S)", "Amber Lantern"),
     ("Amber Lantern 10th Anniversary Edition", "Amber Lantern"),
     ("Amber Lantern + Soundtrack", "Amber Lantern"),
+    ("Amber Lantern + Expansion", "Amber Lantern"),
+    ("Amber Lantern - Digital Deluxe Edition with Soundtrack", "Amber Lantern"),
     ("Amber Lantern & Original Soundtracks", "Amber Lantern"),
     ("Amber Lantern - Digital Supporter Edition", "Amber Lantern"),
     ("Amber Lantern Soundtrack Edition", "Amber Lantern"),
@@ -73,8 +75,16 @@ class Reading(unittest.TestCase):
                      "Amber Lantern - Expansion Pack", "Amber Lantern Digital Artbook", "Amber Lantern Dedicated Server", "Amber Lantern: DLC Bundle",
                      "Amber Lantern Costume Pack Bundle", "Amber Lantern - Complete Edition Upgrade Bundle", ""):
             self.assertFalse(alike.is_game(name), name)
-        for name in ("Amber Lantern", "Amber Lantern + Soundtrack", "Demolition Yard", "Ghost Post"):
+        for name in ("Amber Lantern - Free Demo", "Amber Lantern Demo Version", "Amber Lantern (Demo)", "Amber Lantern OST", "Amber Lantern DLC"):
+            self.assertFalse(alike.is_game(name), name)
+        for name in ("Amber Lantern", "Amber Lantern + Soundtrack", "Demolition Yard", "Ghost Post", "DLC Quest", "Expansion Yard", "Moss 4: Prologue", "Der Ost",
+                     "Doko Demo Moss", "Demo", "Prologue"):
             self.assertTrue(alike.is_game(name), name)
+
+    def test_the_game_a_demo_goes_with(self):
+        for name, game in (("Amber Lantern - Demo", "Amber Lantern"), ("Amber Lantern: Prologue", "Amber Lantern"), ("Amber Lantern (Free Demo)", "Amber Lantern"),
+                           ("Amber Lantern Original Soundtrack", "Amber Lantern"), ("Amber Lantern", ""), ("Demo", ""), ("Demolition Yard", "")):
+            self.assertEqual(alike.companion_of(name), game, name)
 
     def test_the_licence(self):
         self.assertEqual(alike.licence("The Iron Vale 3: Wild Marsh - Gold Edition"), "iron vale")

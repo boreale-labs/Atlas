@@ -84,6 +84,10 @@ TITLEDB_FIELDS = ("id", "name", "releaseDate", "isDemo", "publisher", "category"
 TITLEDB_SHORT = ("id", "name", "releaseDate", "isDemo")
 
 
+# The weekly queries whose games are named from their Wikidata label.
+NAMING = ("retro", "playstation", consoles.NAME, pcstores.NAME)
+
+
 def payload(name, today, source, licence, **records):
     return {"source_id": name, "generated": today.isoformat(), "source": source,
             "license": licence, **records, "schema": common.SOURCE_SCHEMA}
@@ -121,8 +125,9 @@ def wikidata_weekly():
 
 
 def collect_wikidata(what, out_dir, previous_dir, fresh, today, report):
+    named = []          # the rows that name the games of a machine, for the last query
     if what == "weekly":
-        asked = wikidata_weekly()
+        asked = wikidata_weekly() + [("labels", lambda: retro.read_labels(named))]
     else:
         # Each platform's best known games' pages (tools/trends.py's PLATFORMS).
         def pages(platform, prop):
@@ -135,10 +140,13 @@ def collect_wikidata(what, out_dir, previous_dir, fresh, today, report):
                  for platform, prop, _ in trends.PLATFORMS]
     for name, ask in asked:       # the queries are spaced by common.PACING (Wikidata's own manners)
         try:
-            rows = common.rows_of(ask())
+            found = ask()
+            rows = common.rows_of(found)
         except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as e:
             print(f"wikidata: {name}: {e}, the last run's kept", file=sys.stderr)
             continue
+        if name in NAMING:
+            named.append(found)
         print(f"wikidata: {name}: {len(rows)} rows", file=sys.stderr)
         common.publish_source(out_dir, f"{common.SOURCES}/wikidata/{name}.json",
                               payload("wikidata", today, "Wikidata", "CC0-1.0", rows=rows), previous_dir, report)

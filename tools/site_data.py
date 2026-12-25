@@ -27,6 +27,7 @@ other editions are sorted out by tools/alike.py.
 
 Python's standard library only. Usage: see tools/build_site.py.
 """
+import collections
 import datetime
 import json
 import math
@@ -47,6 +48,7 @@ import trends
 import wdfacts
 
 LIST = 200              # games a list holds
+NAMED_ONLY = ("steam",) # platforms whose names.json names the games games.json leaves out (tools/steam.py)
 RECENT_DAYS = 60        # days back the "just out" list reaches (the page shows the last week or two of them)
 RECENT_LIST = 40        # games it holds
 DAY_LIST = 4            # games a day of the year holds in days.json
@@ -378,6 +380,58 @@ def edition_map(platform: str, names: dict, games: dict, known: dict, item=str, 
     return by_store(out, names, store, lambda g: item(g) if item(g) != g else "") if store else out
 
 
+# What a Microsoft Store name says of the machine, after the game's: "Moss (Xbox Series X|S)", "Moss for Windows 10",
+# "Moss - Xbox One Edition", "Moss (Game Preview)". A word that may end a game's name ("Windows") needs a sign before it.
+_MACHINE = r"(?:xbox(?:\s*one(?:\s+x)?|\s*series(?:\s+x(?:\s*\|\s*s)?)?)?|windows(?:\s*1[01])?|win|pc|console)"
+_MACHINES = rf"{_MACHINE}(?:\s*(?:&|\+|,|/|and)\s*{_MACHINE})*"
+MACHINE_TAG = re.compile(rf"\s*(?:[(\[]\s*(?:for\s+)?(?:{_MACHINES}(?:\s*(?:version|edition))?|game preview)\s*[)\]]"
+                         rf"|(?:\s[-–—]\s*|:\s*|\bfor\s+){_MACHINES}(?:\s+(?:version|edition))?|(?<=\s){_MACHINES}\s+(?:version|edition)"
+                         rf"|(?<=\s)xbox\s+(?:one|series\s+x(?:\s*\|\s*s)?)(?:\s*(?:&|and|,|/)\s*{_MACHINE})*)\s*$", re.I)
+
+
+def off_machine(names: dict, editions: dict, seconds: set) -> dict:
+    """The names without what they say of the machine: its platform is on the page already. Two games that would then
+    have one name keep theirs; of a game sold twice, the entry that stands for it has the plain name, not `seconds`."""
+    short = {g: clean_title(MACHINE_TAG.sub("", n)) or n for g, n in names.items()}
+    alone = collections.Counter(alike.fold(n) for g, n in short.items() if g not in editions and g not in seconds)
+    return {g: short[g] if g in editions or g not in seconds and alone[alike.fold(short[g])] == 1 else n for g, n in names.items()}
+
+
+def companions(names: dict, games: dict, editions: dict) -> dict:
+    """{a demo's, a prologue's or a soundtrack's id: its game's}, where the platform has a game of that name one of
+    whose companies it shares, or says nothing of its companies."""
+    def makers(gid):
+        game = games.get(gid)
+        return {company_key(c[1]) for kind in COMPANIES for c in (game.get(kind) if isinstance(game, dict) else None) or ()}
+    of, by_key = {g: alike.companion_of(n) for g, n in names.items()}, {}
+    for g in sorted(names):
+        if g not in editions and not of[g]:
+            by_key.setdefault(alike.key(names[g]), []).append(g)
+    out = {}
+    for g, name in of.items():
+        if name and g not in editions:
+            mine = makers(g)
+            found = [o for o in by_key.get(alike.key(name), ()) if not mine or not makers(o) or mine & makers(o)]
+            if found:
+                out[g] = min(found, key=lambda o: (alike.fold(names[o]) != alike.fold(name), o))
+    return out
+
+
+def main_entries(items: dict, scores: dict, names: dict, games: dict) -> dict:
+    """{Wikidata item: the entry that stands for it on a platform}, of the entries of each (`items`: {id: item}): a store
+    may sell a game twice. A game before a demo, the best known first, a name with no edition in it, the entry that says
+    the most, then the first id: the same one at every build."""
+    def order(gid):
+        name = names.get(gid, "")
+        return (not alike.is_game(name), -(scores.get(gid) or [0])[0], alike.fold(name) != alike.key(name),
+                -len(json.dumps(games.get(gid) or {})), gid)
+    out = {}
+    for gid, item in items.items():
+        if item not in out or order(gid) < order(out[item]):
+            out[item] = gid
+    return out
+
+
 def by_store(named: dict, names: dict, store: dict, item=lambda gid: "") -> dict:
     """`named` ({edition: game}, by their names) with what the store says: several games are no edition and have none; an
     edition is of the game in it. `item(id)`: its Wikidata item, "" when unknown. Two entries of one name and two items
@@ -504,7 +558,7 @@ def others(me, rows: list, editions: list, games, platform: str = "") -> dict:
     family += kin
     said = {}
     for e in editions + games.editions(me, platform):
-        if not e.name or alike.is_game(e.name):         # not a season pass: it is out of the lists, and no edition
+        if not e.name or (alike.is_game(e.name) and not alike.companion_of(e.name)):         # not a season pass: it is out of the lists, and no edition
             said.setdefault(alike.fold(e.name) or e.ref, e)
     if said:
         out["editions"] = [[*([e.home[platform]] if platform else e.ref), e.name] for e in said.values()]
@@ -739,6 +793,18 @@ def names_of(files: dict) -> dict:
     return {gid: n for gid, n in cleaned.items() if n}
 
 
+def slim(sheet: dict) -> dict:
+    """A sheet as its file holds it. That of a game with one sheet for all its platforms is on each of them a pointer
+    to it, and its pictures' names are written short."""
+    if sheet.get("unified"):
+        return {"unified": True, "qid": sheet["qid"]}
+    if sheet.get("tech"):
+        return {**sheet, "tech": tech.slim(sheet["tech"])}
+    if any(e.get("tech") for e in sheet.get("platforms") or ()):
+        return {**sheet, "platforms": [{**e, "tech": tech.slim(e["tech"])} if e.get("tech") else e for e in sheet["platforms"]]}
+    return sheet
+
+
 def sharded(base: str, folder: str, entries: dict) -> int:
     """Writes entries over base/folder/<i>.json by shard(), SHARD_BYTES each
     on average; returns how many shards."""
@@ -768,7 +834,7 @@ def build(data_dir: str, out_dir: str, then=None) -> dict:
         for qid, _ in (links.get(platform) or {}).values():
             where.setdefault(qid, set()).add(platform)
     multi = {q for q, ps in where.items() if len(ps) > 1}
-    kept, sheets_of, editions_of, similar_of, rarity_of, pics, lists_of = {}, {}, {}, {}, {}, {}, {}
+    kept, sheets_of, editions_of, outside_of, similar_of, rarity_of, pics, lists_of = {}, {}, {}, {}, {}, {}, {}, {}
     wd = wdfacts.facts(common.reader(data_dir))      # what Wikidata says of a game: its site, ratings, team, engine, trailers
     for qid, texts in (common.reader(data_dir)("wikipedia/extracts.json").get("items") or {}).items():
         about = {l: t for l, t in texts.items() if l in extracts.LANGS and isinstance(t, str) and t} if isinstance(texts, dict) else {}
@@ -777,24 +843,39 @@ def build(data_dir: str, out_dir: str, then=None) -> dict:
     remakes = wdfacts.remakes(common.reader(data_dir))
     curves = trends.curves(common.reader(data_dir))  # the best known games' Wikipedia views a week
     seen = {}      # the names of studios and publishers of every platform, so a company is written one way on all
-    for platform in plats:
-        found = read(os.path.join(data_dir, "platforms", platform, "games.json")) or {}
+    files_of, names_on, name_of_item = {}, {}, {}
+
+    def qid_on(platform, gid):
+        game = (files_of[platform]["games"].get("games") or {}).get(gid)
+        return (game.get("qid") if isinstance(game, dict) else "") or ((links.get(platform) or {}).get(gid) or [""])[0] or (gid if re.match(r"^Q\d+$", gid) else "")
+    for platform in sorted(plats, key=lambda p: (PRIORITY.index(p) if p in PRIORITY else len(PRIORITY), p)):
+        files = files_of[platform] = platform_files(data_dir, platform)
+        found = files["games"]
         tally(found.get("games") or {}, found.get("tags") or {}, seen)
+        names_on[platform] = names_of(files)
+        for gid, name in names_on[platform].items():
+            if qid_on(platform, gid):
+                name_of_item.setdefault(qid_on(platform, gid), MACHINE_TAG.sub("", name) if platform == "xbox" else name)
     spelled = spelled_of(seen)
     every_platform = []     # each platform's headline figures, side by side (x/stats.json)
     bundles = set()         # (platform, id) of the products that are several games, by their store
     pool = {"popular": [], "trending": [], "upcoming": [], "recent": []}   # every platform's lists, for the first page of all
     everyone = {}           # each game once, its scores on every platform it is on (x/all/stats.json)
     for platform in plats:
-        files = platform_files(data_dir, platform)
+        files = files_of[platform]
         scores = files["popular"].get("games") or {}
         games = files["games"].get("games") or {}
         tags = files["games"].get("tags") or {}
-        names = names_of(files)
+        names = names_on[platform]
         upcoming = files["upcoming"].get("games") or {}
         similar = files["similar"].get("games") or {}
         rising = (read(os.path.join(data_dir, "platforms", platform, "trending.json")) or {}).get("games") or {}
         reach = reach_of(read(os.path.join(data_dir, "platforms", platform, "reach.json")) or {})
+        # A game its own source leaves without a name has the one of another platform.
+        every = sorted(set(scores) | set(games) | set(upcoming) | set(similar))
+        for gid in every:
+            if gid not in names and qid_on(platform, gid) in name_of_item:
+                names[gid] = name_of_item[qid_on(platform, gid)]
         # A game's other editions are one game with it, not games of their own: titledb's (the Switch) and the ones the
         # names give (a name plus edition words, a company in common).
         own_links = links.get(platform) or {}
@@ -806,6 +887,22 @@ def build(data_dir: str, out_dir: str, then=None) -> dict:
         store = files["relations"].get("games") or {}
         bundles |= {(platform, g) for g, r in store.items() if r.get("kind") == "bundle"}
         editions = edition_map(platform, names, games, files["editions"].get("games") or {}, item, remakes, store)
+        if platform in MODERN:
+            editions = {**companions(names, games, editions), **editions}
+
+        def qid_of(gid):
+            return qid_on(platform, gid)
+        stand = main_entries({g: qid_of(g) for g in every if qid_of(g) in multi and g not in editions}, scores, names, games)
+        seconds = {g for g in every if stand.get(qid_of(g), g) != g}
+        if platform == "xbox":
+            names = off_machine(names, editions, seconds)
+        # The games known by their name and their renown alone (Steam's past the first 40,000): the search finds them, they
+        # have a sheet, and they are in nothing else.
+        known = {g for g in names if g not in games and g not in upcoming} if platform in NAMED_ONLY else set()
+        # In no list, nor the browse view, the figures, the sky and the calendars: what is on its game's sheet, what is no
+        # game, and what has no name to show.
+        outside_of[platform] = aside = {g for g in every if g in editions or g in known or not names.get(g)
+                                        or (platform in MODERN and not alike.is_game(names[g])) or g in seconds}
         base = os.path.join(out_dir, "x", platform)
         os.makedirs(base, exist_ok=True)
 
@@ -818,17 +915,16 @@ def build(data_dir: str, out_dir: str, then=None) -> dict:
             ref = pic(gid, long_ok)
             return row + [ref] if ref else row
 
-        # Not in the lists nor the browse view (nor the figures): they are on their game's sheet.
-        best = sorted(((g, s) for g, s in scores.items() if g not in editions), key=lambda kv: (-kv[1][0], kv[0]))
-        trending = sorted(((g, s) for g, s in scores.items() if s[1] > 0 and g not in editions), key=lambda kv: (-kv[1][1], -kv[1][0], kv[0]))
-        soon = sorted(((g, r) for g, r in upcoming.items() if g not in editions), key=lambda kv: (kv[1][0], kv[0]))
-        recent, days = by_release(scores, games, editions, files["popular"].get("generated"))
+        best = sorted(((g, s) for g, s in scores.items() if g not in aside), key=lambda kv: (-kv[1][0], kv[0]))
+        trending = sorted(((g, s) for g, s in scores.items() if s[1] > 0 and g not in aside), key=lambda kv: (-kv[1][1], -kv[1][0], kv[0]))
+        soon = sorted(((g, r) for g, r in upcoming.items() if g not in aside), key=lambda kv: (kv[1][0], kv[0]))
+        recent, days = by_release(scores, games, aside, files["popular"].get("generated"))
         lists = {
             "platform": platform,
             "generated": files["popular"].get("generated"),
-            "popular": [with_pic([g, names.get(g, ""), *(list(s) + [0, 0, 0])[:3]], g) for g, s in best[:LIST]],
-            "trending": [with_pic([g, names.get(g, ""), *(list(s) + [0, 0, 0])[:3]], g) for g, s in trending[:LIST]],
-            "upcoming": [with_pic([g, names.get(g, ""), r[0], r[2] if len(r) > 2 else 0], g) for g, r in soon[:LIST]],
+            "popular": [with_pic([g, names[g], *(list(s) + [0, 0, 0])[:3]], g) for g, s in best[:LIST]],
+            "trending": [with_pic([g, names[g], *(list(s) + [0, 0, 0])[:3]], g) for g, s in trending[:LIST]],
+            "upcoming": [with_pic([g, names[g], r[0], r[2] if len(r) > 2 else 0], g) for g, r in soon[:LIST]],
             "recent": [with_pic([g, names[g], r, scores[g][0]], g) for g, r in recent if names.get(g)][:RECENT_LIST],
         }
         for kind in pool:
@@ -837,9 +933,14 @@ def build(data_dir: str, out_dir: str, then=None) -> dict:
                 pool[kind].append(((own_links.get(row[0]) or [""])[0] or (row[0] if re.match(r"^Q\d+$", row[0]) else f"{platform}:{row[0]}"), platform, row))
         write(os.path.join(base, "days.json"), {"platform": platform, "days": {
             day: [with_pic([g, names[g], r, scores[g][0]], g) for g, r in rows if names.get(g)] for day, rows in days.items()}})
+
+        def found_by(some):
+            return sorted(([editions.get(g, g), n, (scores.get(editions.get(g, g)) or [0])[0]] for g, n in some.items()), key=lambda x: (-x[2], x[1], x[0]))
         write(os.path.join(base, "names.json"),
               # (an edition is found by its name, and opens its game)
-              sorted(([editions.get(g, g), n, (scores.get(editions.get(g, g)) or [0])[0]] for g, n in names.items()), key=lambda x: (-x[2], x[1])))
+              found_by({g: n for g, n in names.items() if g not in known}))
+        if known:
+            write(os.path.join(base, "more.json"), found_by({g: names[g] for g in known}))
 
         facets, pages = browse(best, games, names, tags, spelled, pic)
         rarity = {(kind, v): n for kind, values in facets.items() for v, n in values}
@@ -860,7 +961,6 @@ def build(data_dir: str, out_dir: str, then=None) -> dict:
                "games": sum(len(p["games"]) for p in pages), "facets": facets})
 
         sheets = {}
-        every = set(scores) | set(games) | set(upcoming) | set(similar)
         for gid in every:
             sheet = {}
             if names.get(gid):
@@ -901,13 +1001,16 @@ def build(data_dir: str, out_dir: str, then=None) -> dict:
                 sheet["wd"] = wd[sheet["qid"]]
             if sheet.get("qid") in multi and gid not in editions:
                 sheet["unified"] = True
-                kept.setdefault(sheet["qid"], {})[platform] = (gid, sheet)
+                if stand[sheet["qid"]] == gid:
+                    kept.setdefault(sheet["qid"], {})[platform] = (gid, sheet)
             sheets[gid] = sheet
             pics[platform, gid] = pic(gid)
         sheets_of[platform], editions_of[platform], rarity_of[platform], lists_of[platform] = sheets, editions, rarity, lists
         similar_of[platform] = {gid: without_editions(gid, pairs, editions) for gid, pairs in similar.items()}
         lists["games"] = len(sheets)
         lists["named"] = len(names)
+        if known:
+            lists["more"] = len(known)      # the names of more.json
         summary[platform] = {"games": len(sheets), "named": len(names), "popular": len(scores),
                              "upcoming": len(upcoming), "similar": len(similar), "browse": sum(len(p["games"]) for p in pages), "pages": len(pages),
                              "generated": files["popular"].get("generated")}
@@ -943,17 +1046,17 @@ def build(data_dir: str, out_dir: str, then=None) -> dict:
         for gid, sheet in sheets.items():
             sheet.update(others(home[platform, gid], rows_of(platform, gid), mine.get((platform, gid), []), games, platform))
     generated = max((summary[k].get("generated") or "" for k in summary), default="")
-    sky.build(out_dir, sheets_of, editions_of, games, generated)
+    sky.build(out_dir, sheets_of, outside_of, games, generated)
     paged = game_pages.choose(out_dir, one, sheets_of, editions_of)      # a sheet says when its game has a page
     game_pages.resolver(out_dir, read(os.path.join(data_dir, "links.json")), one, sheets_of)
     for platform, sheets in sheets_of.items():
         base = os.path.join(out_dir, "x", platform)
-        lists_of[platform]["shards"] = summary[platform]["shards"] = sharded(base, "g", sheets)
+        lists_of[platform]["shards"] = summary[platform]["shards"] = sharded(base, "g", {g: slim(s) for g, s in sheets.items()})
         write(os.path.join(base, "lists.json"), lists_of[platform])
     os.makedirs(os.path.join(out_dir, "x", "u"), exist_ok=True)
-    write(os.path.join(out_dir, "x", "u", "meta.json"), {"shards": sharded(os.path.join(out_dir, "x"), "u", one), "games": len(one)})
+    write(os.path.join(out_dir, "x", "u", "meta.json"), {"shards": sharded(os.path.join(out_dir, "x"), "u", {q: slim(s) for q, s in one.items()}), "games": len(one)})
     if then:
-        then(one, sheets_of, editions_of, paged, generated)
+        then(one, sheets_of, outside_of, paged, generated)
     return summary
 
 

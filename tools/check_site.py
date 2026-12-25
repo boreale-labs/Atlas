@@ -21,6 +21,8 @@
   and names (x/sky.json, tools/sky.py: every game once, within its weight);
 - the games' pages (g/, tools/game_pages.py): each with its data, its own address, links to games that have one, and the
   calendars whole;
+- its games (tools/quality.py): names without markup, lists of games only, each with its name, days that exist, and a
+  warning when many sheets have no name;
 - its size: GitHub Pages takes a site of 1 GB at most; past SIZE_WARN a
   warning in the run (time to cut data/ or x/), past SIZE_MAX an error.
 """
@@ -35,6 +37,7 @@ sys.path.insert(0, str(ROOT / "library" / "boreale-site"))
 import boreale_site as boreale  # noqa: E402
 from boreale_site import check  # noqa: E402
 import game_pages  # noqa: E402
+import quality  # noqa: E402
 import sky  # noqa: E402
 
 SIZE_WARN = 500 * 1000 ** 2   # bytes: half of what Pages takes
@@ -151,6 +154,10 @@ def main() -> None:
         errors += unified_errors(site)
         errors += sky.errors(site)
         errors += game_pages.errors(site)
+        wrong, doubts = quality.check(site)
+        errors += wrong
+        for doubt in doubts:
+            print(f"::warning::check_site: {doubt}")
 
     total = size(site)
     if total > SIZE_MAX:

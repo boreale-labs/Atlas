@@ -83,8 +83,7 @@ def platforms(directory):
         mine = linked_ids.get(pid, set())
         by_slug = {g for g, e in games.items() if isinstance(e, dict) and e.get("slug") in mine}
         linked = mine | by_slug | {g for g in ids if g.startswith("Q") and g in links}
-        out[pid] = {"games": len(games), "names": len(names) or sum(1 for e in games.values()
-                                                                    if isinstance(e, dict) and e.get("name")),
+        out[pid] = {"games": len(games), "names": len(set(names) | {g for g, e in games.items() if isinstance(e, dict) and e.get("name")}),
                     "popular": len(popular.get("games") or {}), "linked": share(linked),
                     "reviewed": share(reviewed),
                     "generated": max(popular.get("generated") or "", read(os.path.join(folder, "games.json")).get(

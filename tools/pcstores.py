@@ -138,7 +138,7 @@ def machines_of(src):
                 info = item.get("basic_info") or {}
                 named = {k: [[f"name:{c['name'].lower()}", c["name"][:120]] for c in info.get(k) or [] if c.get("name")]
                          for k in ("developers", "publishers")}
-                new[game] = dict(everywhere.get(game) or {"name": (item.get("name") or "")[:200],
+                new[game] = dict(everywhere.get(game) or {"name": common.clean_name(item.get("name")),
                                                           **{k: v for k, v in named.items() if v}})
             (new.get(game) or out[pid][game])["steam_account"] = sorted(ids, key=int)
         igdb.complete(new, igdb.others(src))

@@ -33,11 +33,14 @@ import time
 import urllib.error
 import urllib.parse
 
+import alike
 import build
 import common
 import critics
 import features
 import igdb
+import platforms
+import playstation
 import relations
 
 XBOX = "xbox"
@@ -69,6 +72,7 @@ BATCH = 200
 DEPTH = 4                # a bundle in a bundle in a bundle
 WORKERS = 3
 PAUSE = 0.3
+LATE_DAYS = 30           # a store's day this far behind the console's own is not the game's: the store dated a new page of it
 UPCOMING_DAYS = 365
 
 
@@ -174,7 +178,7 @@ def devices(product, lists=()):
 
 def entry(product, qid=None, gamepass=(), eaplay=()):
     local = (product.get("LocalizedProperties") or [{}])[0]
-    out = {"name": (local.get("ProductTitle") or "")[:200]}
+    out = {"name": common.clean_name(local.get("ProductTitle"))}
     if qid:
         out["qid"] = qid
     day = day_of(((product.get("MarketProperties") or [{}])[0]).get("OriginalReleaseDate"))
@@ -270,6 +274,51 @@ def store_games(src, rows, known):
                       if p.get("ProductKind") == "Game" and pid not in pairs and (pid in known or pid in gamepass or pid in lists)}
 
 
+def console_days(src):
+    """{Wikidata item: {"xboxone": YYYYMMDD, "xboxseries": …}}: each game's day on those consoles, as Wikidata, else IGDB,
+    says it."""
+    rows = common.bindings(src("wikidata/consoles-dates.json").get("rows") or [])
+    said, registry, out = igdb.releases(src), platforms.registry()["platforms"], {}
+    for pid in GENERATIONS.values():
+        days = {game: d[registry[pid]["igdb"]] for game, d in said.items() if registry[pid].get("igdb") in d}
+        for game, day in {**days, **playstation.releases(rows, registry[pid]["qid"])}.items():
+            if day >= LAUNCH:
+                out.setdefault(game, {})[pid] = day
+    return out
+
+
+def _date(day):
+    try:
+        return datetime.date(day // 10000, day // 100 % 100, day % 100)
+    except ValueError:
+        return None
+
+
+def set_days(games, days):
+    """Gives its day on the console to each game the store dates LATE_DAYS after it: the store dates a page, and a game
+    whose page was made again (a new edition, a free update) says that day. A product of one console is measured against
+    that console's day only, one of the PC alone against none. A game the store has at its day keeps its other products as
+    they are: those are later editions; one it has at none has the earliest of them put right, and the ones that are no
+    edition. Returns how many were wrong."""
+    late, right = {}, set()
+    for pid, g in games.items():
+        mine = [day for console, day in (days.get(g.get("qid")) or {}).items() if console in (g.get("consoles") or ())]
+        day, store = _date(min(mine)) if mine else None, _date(g.get("release") or 0)
+        if day and store and (store - day).days > LATE_DAYS:
+            late.setdefault(g["qid"], []).append((store, pid, min(mine)))
+        elif day and store:
+            right.add(g["qid"])
+    wrong = 0
+    for item, found in late.items():
+        if item in right:
+            continue
+        for n, (_, pid, day) in enumerate(sorted(found)):
+            if not n or alike.plain(games[pid]["name"]) == games[pid]["name"]:
+                games[pid]["release"] = day
+                wrong += 1
+    return wrong
+
+
 def views_known(src):
     """{bigId: (sitelinks, English page)} of the games whose views count."""
     rows, known = known_of(src)
@@ -281,6 +330,7 @@ def catalog(src, out_dir, previous_dir, today):
     report = []
     rows, known = known_of(src)
     gamepass, games = store_games(src, rows, known)
+    print(f"xbox: {set_days(games, console_days(src))} games the store dates after their day on the console", file=sys.stderr)
     print(f"xbox: IGDB's traits or rating for {igdb.complete(games, igdb.others(src))} games", file=sys.stderr)
     print(f"xbox: {len(games)} games, {sum(1 for g in games.values() if 'gamepass' in g)} in the Game Pass, "
           f"{sum(1 for g in games.values() if 'eaplay' in g)} in EA Play", file=sys.stderr)
