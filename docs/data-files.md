@@ -654,12 +654,53 @@ games, read the files above.
 - **`open/`** takes `steam`, `gog`, `epic`, `ps`, `ps_product`, `xbox`,
   `switch` or `wikidata` with an id, or `url` with a store's whole address
   (encoded). A game it does not know shows the page where a link is pasted.
+- **`x/ids/<store>.json`** is made for the website and read by it alone: `schema`
+  (1), `store` and `games`, a store's ids (small letters) with the game's item, or
+  `<platform>/<id>`. For `steam`, `xbox` and `switch`, only the games that are on
+  several platforms, the others having the store's own id. It may change without
+  notice: to join lists, use `g/<item>.json` and `links.json`.
 - **The calendars**: `calendar/<platform>.ics` is one platform's
   (`steam`, `ps5`, `switch2`…). Releases known to the day only, the 300 best
   known, and those of the last days.
 - **A badge**, with [shields.io](https://shields.io/badges/dynamic-json-badge)'s
   dynamic JSON:
   `https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fatlas.boreale.dev%2Fg%2FQ279446.json&query=%24.critics.score&label=critics`
+
+## A visitor's library
+
+The website keeps the games a visitor marks in their browser, and nowhere else.
+"Save a copy" writes them to a file, which the website reads back and which any
+other tool may read or write. It is the visitor's file, not one of the data's.
+
+```json
+{ "schema": 1, "format": "atlas-library", "day": "2026-12-25", "lists": ["Winter"],
+  "games": [
+    { "name": "Amber Lantern", "key": "u/Q900001", "status": "playing", "favorite": true,
+      "list": "Winter", "platforms": ["steam", "switch"], "url": "https://atlas.boreale.dev/explore/#game/Q900001" } ] }
+```
+
+| Field | What it is |
+|---|---|
+| `schema`, `format` | `1` and `atlas-library`. A newer `schema` is not read, and the visitor is told so |
+| `lists` | The names of the visitor's lists, 12 at most. Not there without any |
+| `key` | `u/<Wikidata item>` for a game on several platforms, else `<platform>/<id>` as in `platforms/` |
+| `status` | `wanted`, `owned`, `playing` or `finished`. Not there for a favorite alone |
+| `favorite`, `list` | The heart, and the list the game is in (not there: the first) |
+| `platforms` | Where the visitor has it, by Atlas's platform ids |
+| `name`, `url` | For a reader; the website goes by `key` |
+
+- The browser's own document is under `atlas-library` (`localStorage`): `schema`,
+  `games` (`k`, `name`, `pic`, `fav`, `l`, `s`, `on`, `at` the day it was added),
+  `lists` and `copy` (the changes since the last file). Fields it does not know are
+  kept; a newer `schema` is left alone and never written over.
+- "Save as a table" has the same as CSV: `name`, `status`, `favorite`, `list`,
+  `platforms` (a space between two), `key`, `url`.
+- **Other lists are read too**: a list of objects in a JSON file or a CSV with a
+  column for the name, and if there is one for the status and the platform, under
+  their usual names in English and in the site's main languages. That is what Pulka's
+  and PlayGuard's exports are (`rows`). A cell with a store's address, or a
+  Switch title id as in Pulka's, finds the game by it; a name alone is shown to be
+  checked.
 
 ## What changed
 

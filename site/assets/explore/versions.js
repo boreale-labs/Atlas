@@ -105,8 +105,8 @@ function star() {
 }
 
 // The table and its words, in `box`, or false when there are not two versions to compare. `say(key, values)`: the texts;
-// `tag`: the visitor's language; `press`: whether the game has a critics' average, which is no version's own.
-export function compareVersions(box, platforms, { say, tag, press }) {
+// `tag`: the visitor's language; `owned`: the platforms they have the game on (library.js), said over their versions; `press`: whether the game has a critics' average, which is no version's own.
+export function compareVersions(box, platforms, { say, tag, press, owned = () => [] }) {
   const count = versionsOf(platforms).known.length;
   if (count < 2) return false;
   const list = (names) => new Intl.ListFormat(tag, { type: "conjunction" }).format(names), short = (p) => NAMES[p.id] || p.name;
@@ -130,12 +130,13 @@ export function compareVersions(box, platforms, { say, tag, press }) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function draw() {
+    const mine = owned(), has = (p) => mine.includes(p.id) || (p.id === "xbox" && CONSOLES.some((x) => mine.includes(x)));
     const w = weigh(platforms, picksNow(), tag), names = list(w.best.map(short)), won = (p) => w.best.includes(p);
     said.textContent = !w.asked ? say("x_vs_hint") : !w.most ? say("x_vs_none")
       : w.most === w.asked ? say("x_vs_full", { names }) : say("x_vs_part", { names, n: nf.format(w.most), all: nf.format(w.asked) });
     const cell = (p, ...inside) => node("td", { role: "cell", class: won(p) ? "won" : null, "data-v": p.id }, ...inside);
     table.replaceChildren(node("thead", { role: "rowgroup" }, node("tr", { role: "row" }, node("td", { role: "cell" }), ...w.columns.map(({ p, n }) => node("th", { scope: "col", role: "columnheader", class: won(p) ? "won" : null, "data-v": p.id },
-      node("b", {}, short(p)), p.year ? node("small", {}, p.year) : null,
+      node("b", {}, short(p)), p.year ? node("small", {}, p.year) : null, has(p) ? node("span", { class: "vs-mine" }, `✓ ${say("x_vs_mine")}`) : null,
       w.asked ? node("span", { class: "vs-n", role: "img", "aria-label": say("x_vs_of", { n: nf.format(n), all: nf.format(w.asked) }) }, `${nf.format(n)}/${nf.format(w.asked)}`) : null)))),
     node("tbody", { role: "rowgroup" },
       w.columns.some(({ p }) => p.players) ? node("tr", { role: "row" }, node("th", { scope: "row", role: "rowheader" }, node("span", {}, say("x_players_rating"))), ...w.columns.map(({ p }) => cell(p, ...(p.players
@@ -163,6 +164,8 @@ export function compareVersions(box, platforms, { say, tag, press }) {
       press ? node("p", {}, say("x_vs_critics")) : null,
       node("p", { class: "vs-key" }, sign("no", "–", "x_vs_no"), sign("dunno", "?", "x_vs_unknown"))].filter(Boolean));
   }
+  const again = () => { if (box.isConnected) draw(); else document.removeEventListener("atlas-library", again); };
+  document.addEventListener("atlas-library", again);
   draw();
   box.append(said, node("div", { class: "vs-scroll" }, table), notes);
   return true;

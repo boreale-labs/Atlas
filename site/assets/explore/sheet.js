@@ -5,6 +5,7 @@ import { openPalette } from "./chrome.js";
 import { LANG, PLATFORMS, S, el, icon, labelOf, realDay, sheet, t, ymd } from "./core.js";
 import { releaseButton } from "./calendar.js";
 import { trailerPlayer } from "./facts.js";
+import { keeper } from "./keeper.js";
 import { comparer, heart, noteRecent, share } from "./favs.js";
 import { calm } from "./home.js";
 import { landscape, namedCover } from "./land.js";
@@ -92,7 +93,7 @@ export function renderSheet(m, backHref, views) {
   document.title = `${name} · Atlas`;
 
   const shown = pictures(es);
-  const bar = el("div", { class: "g-bar" }, backLink(backHref), pager(es), el("p", { class: "g-title", "aria-hidden": "true", text: name }), ...tools(m, es), heart(m, es));
+  const bar = el("div", { class: "g-bar" }, backLink(backHref), pager(es), el("p", { class: "g-title", "aria-hidden": "true", text: name }), ...tools(m, es), heart(m, views ? views.all : es));
 
   // With no wide picture (or until it comes) the landscape takes the colour of the cover.
   tintStart();
@@ -102,7 +103,7 @@ export function renderSheet(m, backHref, views) {
   const lines = [[genre ? labelOf("genres", genre) : "", when(m, es)].filter(Boolean).join(" · "), (tr.developers || tr.publishers || [])[0],
     !multi ? S._names[es[0].p] || es[0].p : "", m.name ? "" : t("x_no_name")].filter(Boolean);
   const title = el("h1", { tabindex: "-1", class: name.length > 34 ? "xl" : name.length > 18 || /\S{10}/.test(name) ? "l" : "", text: name });
-  const head = el("header", { class: "g-head" }, el("div", { class: "g-scene" }, landscape(key), art), el("div", { class: "g-who" }, ownCover, el("div", {}, title, ...lines.map((text) => el("p", { text })))));
+  const head = el("header", { class: "g-head" }, el("div", { class: "g-scene" }, landscape(key), art), el("div", { class: "g-who" }, ownCover, el("div", {}, title, ...lines.map((text) => el("p", { text })), keeper(m, views ? views.all : es))));
 
   // One platform's word on a game of several: the same sheet and the same address, but for `?p=`. The place in the page
   // is kept, and the address is replaced, so that the way back leaves the sheet in one step.
@@ -118,7 +119,7 @@ export function renderSheet(m, backHref, views) {
     });
     return a;
   } };
-  const trailers = ((m.wd || {}).yt || []).filter((id) => /^[\w-]{11}$/.test(id)), similar = similarRow(m), compared = multi ? versions(es) : null;
+  const trailers = ((m.wd || {}).yt || []).filter((id) => /^[\w-]{11}$/.test(id)), similar = similarRow(m), compared = multi ? versions(m, es) : null;
   const main = el("div", { class: "g-main" }, ...[figures(es, views ? views.all : es), part("wide pics", "", gallery(shown.shots)), inside(m), compared, editions(m, es), homebrew(m), trailers.length ? part("film", "", trailerPlayer(trailers[0])) : null, about(m),
     seriesRow(m, es), similar, studioRow(m), reading(es), traits(m, es[0].p || from || PLATFORMS[0])].filter(Boolean));
   const side = el("div", { class: "g-side" }, ...[whereToPlay(views ? views.all : es, on, key, !!compared), onMyBridge(views ? views.all : es), sheetFacts(m, es), ...kin(m, es), standing(es, multi), outside(m, es)].filter(Boolean));

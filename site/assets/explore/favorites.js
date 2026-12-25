@@ -1,4 +1,5 @@
 // The favourites view: the lists, the share link, the image, the comparison.
+import { openBring } from "./bring.js";
 import { leaveBrowse } from "./browse.js";
 import { toast } from "./chrome.js";
 import { PLATFORMS, S, chip, el, get, labelOf, num, results, shard, sheet, t, ymd } from "./core.js";
@@ -37,12 +38,8 @@ export async function favoritesView(query) {
   });
   add.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addBtn.click(); } });
   const tabs = el("li", { class: "fav-tabs" }, tab("", t("x_favorites")), ...names.map((n) => tab(n, n)), add, addBtn);
-  // From a sheet's "Compare with…": that game is on the list, ticked, whether it is a favourite or not.
-  // A list saved by "Export" (JSON with a `schema`): read here, the games it names joined to the list. A newer
-  // `schema` than this page knows is left alone, and what it does not know of a game is skipped.
-  const importIn = el("input", { type: "file", accept: "application/json,.json", hidden: "" });
-  const importBtn = el("button", { type: "button", class: "compare", text: t("x_fav_import") });
-  importBtn.addEventListener("click", () => importIn.click());
+  const bring = el("button", { type: "button", class: "compare", text: t("x_lib_bring") });
+  bring.addEventListener("click", () => openBring(bring));
   // Dropping a list keeps its games: they go back to the first list.
   const delList = () => {
     if (!here) return "";
@@ -54,42 +51,12 @@ export async function favoritesView(query) {
     });
     return b;
   };
-  importIn.addEventListener("change", async () => {
-    const file = importIn.files && importIn.files[0];
-    if (!file) return;
-    try {
-      const doc = JSON.parse(await file.text());
-      if (!doc || !Number.isInteger(doc.schema) || doc.schema > 1 || !Array.isArray(doc.games)) throw new Error("schema");
-      const have = new Set(favs().map((f) => f.k));
-      const add = doc.games.filter((g) => g && typeof g.key === "string" && /^(u|[a-z0-9-]+)\/[^/\s]+$/.test(g.key) && !have.has(g.key) && (g.key.startsWith("u/") || PLATFORMS.includes(g.key.split("/")[0])))
-        .map((g) => ({ k: g.key, name: typeof g.name === "string" ? g.name.slice(0, 120) : "", l: typeof g.list === "string" ? g.list.trim().slice(0, 24) : "" }));
-      const known = new Set(listNames());
-      for (const g of add) if (g.l && !known.has(g.l) && known.size < 12) known.add(g.l);
-      keepLists([...known]);
-      keepFavs(favs().concat(add.map((g) => { const { l, ...rest } = g; return g.l && known.has(g.l) ? g : rest; })));
-      countFavs();
-      await favoritesView();
-      setStatus(t("x_fav_imported", { n: num(add.length) }));
-    } catch (e) { setStatus(t("x_fav_import_bad")); }
-  });
   if (!list.length) {
-    results.replaceChildren(tabs, el("li", { class: "fav-bar" }, el("span", { class: "dim", text: t("x_fav_empty") }), el("span", { class: "fav-actions" }, delList(), importBtn, importIn)));
+    results.replaceChildren(tabs, el("li", { class: "fav-bar" }, el("span", { class: "dim", text: t("x_fav_empty") }), el("span", { class: "fav-actions" }, delList(), bring)));
     setStatus("");
     return;
   }
   const picked = new Set(), boxes = [], inCompare = new Set(compared().map((c) => c.k));
-  const exportBtn = el("button", { type: "button", class: "compare", text: t("x_fav_export") });
-  exportBtn.addEventListener("click", () => {
-    // A document read elsewhere carries its `schema` (an integer, as the data's formats do).
-    const base = location.origin + location.pathname;
-    const doc = { schema: 1, games: every.map((f) => ({ name: f.name || "", key: f.k, ...(f.l ? { list: f.l } : {}), url: base + favHref(f.k) })) };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }));
-    const a = el("a", { href: url, download: "atlas-favorites.json" });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
   const shareBtn = listSharer(list, { class: "compare" });
   const imageBtn = el("button", { type: "button", class: "compare", text: t("x_fav_image") });
   imageBtn.addEventListener("click", () => favImage(list, imageBtn));
@@ -126,7 +93,7 @@ export async function favoritesView(query) {
     return el("li", { class: "fav-item" }, box, el("a", { href: favHref(f.k) }, tile(kind, ref, f.name, true, picOf(f)), nameOf(ref, f.name)), move, drop);
   });
   sync();
-  results.replaceChildren(tabs, el("li", { class: "fav-bar" }, el("span", { class: "dim", text: t("x_fav_note") }), el("span", { class: "fav-actions" }, delList(), importBtn, importIn, exportBtn, shareBtn, imageBtn, compare)), ...items);
+  results.replaceChildren(tabs, el("li", { class: "fav-bar" }, el("span", { class: "dim", text: t("x_fav_note") }), el("span", { class: "fav-actions" }, delList(), bring, shareBtn, imageBtn, compare)), ...items);
   setStatus(`${t("x_favorites")} · ${num(list.length)}`);
 }
 

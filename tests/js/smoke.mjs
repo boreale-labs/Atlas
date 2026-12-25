@@ -385,7 +385,7 @@ try {
   await page.locator("#x-results li a").first().click();
   await page.locator("#x-sheet button.fav").waitFor();
   await page.locator("#x-sheet button.fav").click();
-  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("atlas-favs") || "[]"));
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("atlas-library")).games);
   assert.equal(kept.length, 1, "the heart keeps one favourite");
 
   await page.reload({ waitUntil: "networkidle" });
@@ -406,14 +406,52 @@ try {
   assert.equal(await other.locator(".ks-row").count(), 1, "the shared list opens in the sky for someone else");
   await other.locator("#ks-acts button").click();
   await other.waitForURL((url) => url.hash === "#all/favorites");
-  assert.equal(await other.evaluate(() => JSON.parse(localStorage.getItem("atlas-favs") || "[]").length), 1, "and joins their own stars");
+  assert.equal(await other.evaluate(() => JSON.parse(localStorage.getItem("atlas-library")).games.length), 1, "and joins their own stars");
   // An address shared before the sky had it goes there too.
   await other.goto(`${SITE}/explore/#switch/favorites?share=!!not-a-list`, { waitUntil: "networkidle" });
   await other.waitForURL((url) => url.hash.startsWith("#all/favorites?share="));
   assert.equal(await other.locator(".ks-row").count(), 0, "a broken code lists nothing");
 
+  // The visitor's own games: a list brought by a file and by a drop, seen in the sky, a state said on a sheet, a file saved.
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 700 }]) {
+    const own = await (await browser.newContext({ viewport, bypassCSP: true })).newPage(), wide = viewport.width > 900;
+    watch(own, `library ${viewport.width}`);
+    await own.goto(`${SITE}/explore/#all/favorites`, { waitUntil: "networkidle" });
+    await own.locator("#ks-acts button").first().click();
+    const list = JSON.stringify({ rgOwnedApps: [620, 400, 999999999], rgWishlist: [413150] });
+    if (wide) await own.setInputFiles(".lib-box input[type=file]", { name: "userdata.json", mimeType: "application/json", buffer: Buffer.from(list) });
+    else {
+      await own.keyboard.press("Escape");
+      await own.locator(".lib-box").waitFor({ state: "detached" });
+      await own.evaluate((text) => { const d = new DataTransfer(); d.items.add(new File([text], "userdata.json")); document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: d, bubbles: true, cancelable: true })); }, list);
+    }
+    await own.locator(".lib-count").waitFor();
+    await own.addScriptTag({ content: AXE });
+    const seen = await own.evaluate(async (tags) => (await window.axe.run(".lib-box", { runOnly: tags })).violations.map((v) => `${v.id}: ${v.nodes[0].target}`), AXE_TAGS);
+    assert.deepEqual(seen, [], "the dialog reads well");
+    await own.locator(".lib-acts .go").click();
+    await own.locator(".ks-row").nth(2).waitFor();
+    assert.deepEqual(await own.evaluate(() => JSON.parse(localStorage.getItem("atlas-library")).games.map((g) => g.s).sort()), ["owned", "owned", "wanted"]);
+    assert.ok(await own.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing wider than the screen");
+    assert.deepEqual(await own.evaluate(async (tags) => (await window.axe.run("#ks-panel", { runOnly: tags })).violations.map((v) => `${v.id}: ${v.nodes[0].target}`), AXE_TAGS), [], "nor the place");
+    await own.locator("#ks-parts button").last().click();
+    await own.waitForURL((url) => url.hash === "#all/favorites?in=wanted");
+    await own.locator(".ks-row").nth(1).waitFor({ state: "detached" });
+    await own.locator(".ks-row").first().click();
+    await own.locator(".g-keep").click();
+    await own.locator('.lib-states button[aria-pressed="false"]').first().click();
+    await own.keyboard.press("Escape");
+    assert.ok(await own.evaluate(() => JSON.parse(localStorage.getItem("atlas-library")).games.some((g) => g.s === "playing")), "the sheet says it is being played");
+    await own.goto(`${SITE}/explore/#all/favorites`);
+    await own.locator("#ks-acts button").filter({ hasText: /import/i }).click();
+    const [file] = await Promise.all([own.waitForEvent("download"), own.locator(".lib-copy .lib-acts button").first().click()]);
+    const saved = JSON.parse(readFileSync(await file.path(), "utf8"));
+    assert.deepEqual([saved.schema, saved.format, saved.games.length], [1, "atlas-library", 3]);
+    await own.context().close();
+  }
+
   await page.locator("#x-results li.fav-item button, #x-results li.fav-item .remove").first().click();
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("atlas-favs") || "[]").length), 0, "the favourite is removed");
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("atlas-library")).games.length), 0, "the favourite is removed");
 } finally {
   await browser.close();
 }

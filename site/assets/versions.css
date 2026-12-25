@@ -60,6 +60,9 @@
   .vs :is(td, th) { transition: background-color 0.3s; }
 }
 
+/* The version of a platform the visitor has the game on (versions.js). */
+.vs-mine { display: block; margin-top: 4px; color: var(--accent); font-weight: 600; font-size: 0.8125rem; }
+
 /* The editions (explore/editions.js): the same table, an edition a column; the ones no store compares, in a list. */
 .eds .vs-said { min-height: 0; }
 .eds h3 { margin: 28px 0 4px; font: 600 1.0625rem/1.3 var(--display); }

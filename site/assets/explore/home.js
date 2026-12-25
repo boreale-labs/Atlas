@@ -2,8 +2,9 @@
 import { leaveBrowse } from "./browse.js";
 import { tintOf } from "./controls.js";
 import { $, LANG, PLATFORMS, countGames, el, get, icon, num, realDay, results, sheet, t, ymd } from "./core.js";
-import { favHref, favs, picOf, recents } from "./favs.js";
+import { favHref, picOf, recents } from "./favs.js";
 import { drawnTile } from "./land.js";
+import { library } from "./library.js";
 import { STORE_PICTURES, proxied } from "./media.js";
 import { dayOf, isPartial, shortName, storeName } from "./platforms.js";
 import { FIRST_VISIT, pressed, setStatus } from "./router.js";
@@ -193,8 +194,8 @@ export async function homeView(platform) {
   const doors = el("ul", { class: "doors" }, ...[["browse", "compass", ["x_genres", "x_themes", "x_tags"]], ["stats", "mountain", ["x_st_timeline", "x_st_map"]], ["play", "gamepad-2", ["x_duel", "x_quiz"]]]
     .filter(([view]) => everywhere || view !== "browse").map(([view, ico, says]) => el("li", {}, el("a", { href: `#${platform}/${view}` }, icon(`i-ui-${ico}`),
       el("span", {}, el("b", { text: t(`x_${view}`) }), el("small", { text: says.map((k) => t(k)).join(" · ") }))))));
-  // The favourites that come out soon (the coming-soon list of the platform being looked at).
-  const mine = new Set(favs().map((f) => f.k));
+  // The visitor's games, a heart's or wanted, that come out soon (the coming-soon list of the platform being looked at).
+  const mine = new Set(library().filter((g) => g.fav || g.s === "wanted").map((g) => g.k));
   const mineSoon = (lists.upcoming || []).filter((r) => mine.has(`${of(r)}/${r[0]}`)).slice(0, 12).map(dated);
   // A favourite out today: a line above everything and a burst of paper, the first time that day.
   const dn = new Date(), today = dn.getFullYear() * 10000 + (dn.getMonth() + 1) * 100 + dn.getDate();

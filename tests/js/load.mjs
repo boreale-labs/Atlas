@@ -70,7 +70,8 @@ export function load({ platforms = ["switch", "steam", "gog"], hash = "", storag
   // What comes out is copied into this realm's own arrays and objects, so deepStrictEqual compares them with ours.
   const api = Object.fromEntries(Object.entries(w.__ATLAS_TEST__.api || {}).map(([k, f]) => [k, (...a) => {
     const r = f(...a);
-    return r === undefined ? r : JSON.parse(JSON.stringify(r));
+    const copy = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+    return r && typeof r.then === "function" ? r.then(copy) : copy(r);
   }]));
   return { window: w, api, errors };
 }

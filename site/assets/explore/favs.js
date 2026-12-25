@@ -1,30 +1,29 @@
-// What the visitor keeps in this browser (favourites, lists, recent, compared), the heart, sharing and comparing.
+// The favourites, their heart and their lists (in the library, library.js), what was seen or compared last, and sharing.
 import { toast } from "./chrome.js";
 import { $, PLATFORMS, ROOT, el, icon, num, t } from "./core.js";
 import { calm } from "./home.js";
+import { LIB_CHANGED, dayNow, gameOf, keepLibrary, keepListNames, library, listsKept, setGame } from "./library.js";
 import { gameHref } from "./platforms.js";
 import { go, route } from "./router.js";
 
-// Favourites: games marked with a heart, kept in this browser only (a key "<platform>/<id>", or "u/<Wikidata item>"
-// for a game on several platforms, and its name).
-const FAVS = "atlas-favs";
-export const favs = () => {
-  try {
-    const list = JSON.parse(localStorage.getItem(FAVS) || "[]");
-    // A status and a note (`s`, `n`) were kept on a favourite until 2026-11; they are dropped as the list is read, so the next write clears them (remove this with the next release).
-    return Array.isArray(list) ? list.filter((f) => f && typeof f.k === "string" && f.k.includes("/")).map(({ s, n, ...f }) => f) : [];
-  } catch (e) { return []; }
-};
-// Lists of its own (a name each, 12 at most): a favourite carries the name of the one it is in (`l`), none for the first.
-const LISTS = "atlas-lists";
-export const listNames = () => {
-  try {
-    const l = JSON.parse(localStorage.getItem(LISTS) || "[]");
-    return Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === "string" && x && x.length <= 24))].slice(0, 12) : [];
-  } catch (e) { return []; }
-};
-export const keepLists = (l) => { try { localStorage.setItem(LISTS, JSON.stringify(l.slice(0, 12))); } catch (e) { /* not kept */ } };
-export const keepFavs = (list) => { try { localStorage.setItem(FAVS, JSON.stringify(list.slice(-60))); } catch (e) { /* no storage: nothing kept */ } };
+// Favourites: the games of the library (library.js) with a heart (a key "<platform>/<id>", or "u/<Wikidata item>" for a
+// game on several platforms, and its name). A favourite carries the name of the list it is in (`l`), none for the first.
+export const favs = () => library().filter((g) => g.fav);
+export const listNames = listsKept;
+export const keepLists = keepListNames;
+// These are the favourites now: a game that is no longer one stays in the library while it has a state there.
+export function keepFavs(list) {
+  const next = new Map(list.map((f) => [f.k, f])), had = library();
+  const stay = had.filter((g) => g.fav || !next.has(g.k)).map((g) => {
+    const f = next.get(g.k);
+    if (f) { next.delete(g.k); return { ...f, s: g.s, on: g.on }; }
+    const { fav, l, ...rest } = g;
+    return rest;
+  });
+  // A game with a state that takes a heart goes last, with the new ones: the lists show the latest first.
+  const states = new Map(had.map((g) => [g.k, g]));
+  keepLibrary(stay.concat([...next.values()].map((f) => ({ at: dayNow(), ...states.get(f.k), ...f, fav: 1 }))));
+}
 // A shared list in the address (`?share=`): [key, name] pairs as JSON, in base64 the address allows (- and _ for + and /,
 // no padding). Read back, what is not a game of a platform the data has is left out (60 at most); a code that is no list
 // gives none.
@@ -69,10 +68,10 @@ export const recents = () => {
     return Array.isArray(list) ? list.filter((f) => f && typeof f.k === "string" && f.k.includes("/")) : [];
   } catch (e) { return []; }
 };
-const sheetKey = (m, es) => (es.length > 1 ? (m.qid ? `u/${m.qid}` : "") : `${es[0].p}/${es[0].id}`);
+export const sheetKey = (m, es) => (es.length > 1 ? (m.qid ? `u/${m.qid}` : "") : `${es[0].p}/${es[0].id}`);
 // The picture a sheet's card can be drawn with later, with nothing fetched for it (tileOrigin): Steam's header of the game
 // ("s<app>"), else IGDB's cover ("i<id>"), kept beside a viewed or favourite game's name; "" when the sheet has neither.
-function picRefOf(es) {
+export function picRefOf(es) {
   const steamApp = es.find((e) => e.p === "steam" && /^\d+$/.test(String(e.id)));
   if (steamApp) return `s${steamApp.id}`;
   const cover = es.find((e) => /^\w+$/.test(e.igdb_cover || ""));
@@ -87,29 +86,34 @@ export function noteRecent(m, es) {
 export const favHref = (k) => { const at = k.indexOf("/"); return gameHref(k.slice(0, at), k.slice(at + 1)); };
 const favButton = $("x-fav");
 export const countFavs = () => {
-  const n = favs().length;
-  favButton.replaceChildren(t("x_favorites"), n ? el("span", { class: "n", text: num(n) }) : "");
+  const n = library().length;
+  favButton.replaceChildren(t("x_place_mine"), n ? el("span", { class: "n", text: num(n) }) : "");
   for (const b of document.querySelectorAll("[data-favs]")) b.textContent = n ? num(n) : "";
 };
+document.addEventListener(LIB_CHANGED, countFavs);
+// `draw` at each change of the library, as long as `node` is on the page.
+export function whileThere(node, draw) {
+  const sync = () => { if (node.isConnected) draw(); else document.removeEventListener(LIB_CHANGED, sync); };
+  document.addEventListener(LIB_CHANGED, sync);
+}
+// The keys a sheet's game may be kept with, its own first: it may have been on one platform the day it was.
+export const keysOf = (m, es) => [...new Set([sheetKey(m, es), ...es.map((e) => `${e.p}/${e.id}`), m.qid && `u/${m.qid}`].filter(Boolean))];
 export function heart(m, es) {
-  const k = sheetKey(m, es);
-  if (!k) return null;
-  const b = el("button", { type: "button", class: "fav fab" }, icon("i-ui-heart"));
-  const sync = () => { if (b.isConnected) draw(); else document.removeEventListener("atlas-favs", sync); };
-  document.addEventListener("atlas-favs", sync);
+  const keys = keysOf(m, es);
+  if (!sheetKey(m, es)) return null;
+  const b = el("button", { type: "button", class: "fav fab" }, icon("i-ui-heart")), name = m.name || m.id || "";
   const draw = () => {
-    const on = favs().some((f) => f.k === k), label = t(on ? "x_fav_remove" : "x_fav_add");
+    const on = !!gameOf(keys)?.fav, label = t(on ? "x_fav_remove" : "x_fav_add");
     b.classList.toggle("on", on);
-        b.title = label;
+    b.title = label;
     b.setAttribute("aria-label", label);
   };
+  whileThere(b, draw);
   b.addEventListener("click", () => {
-    const before = favs(), had = before.some((f) => f.k === k), name = m.name || m.id || "";
-    keepFavs(had ? before.filter((f) => f.k !== k) : before.concat({ k, name, pic: picRefOf(es) }));
-    draw();
-    countFavs();
+    const was = gameOf(keys), had = !!was?.fav;
+    setGame(keys, { name, pic: picRefOf(es), fav: had ? null : 1, l: null });
     if (!had && !calm()) { b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); }
-    toast(t(had ? "x_fav_removed" : "x_fav_added", { name }), () => { keepFavs(before); draw(); countFavs(); document.dispatchEvent(new Event("atlas-favs")); });
+    toast(t(had ? "x_fav_removed" : "x_fav_added", { name }), () => setGame(keys, { name, pic: picRefOf(es), fav: had ? 1 : null, l: was?.l }));
   });
   draw();
   return b;
