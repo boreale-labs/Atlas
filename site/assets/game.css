@@ -68,7 +68,9 @@
   .gp-sky.one { height: 150px; }
   .gp-who { gap: 16px; }
   .gp-acts .button { flex: 1 1 auto; padding-inline: 20px; }
-  .gp-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 16px 14px; }
+  .gp-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 0 14px; }
+  .gp-figs > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; }     /* a label on two lines keeps the figures in a row */
+  .gp-figs dt { align-self: end; }
   .gp-figs b { font-size: 2.125rem; }
   .gp-where li { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0; }
   .gp-where li > b { grid-column: 1; }
