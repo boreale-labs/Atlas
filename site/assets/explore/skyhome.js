@@ -14,8 +14,8 @@ import { closePick, sayBar, useBar } from "./filterbar.js";
 import { homeView } from "./home.js";
 import { askedAs, choiceName, membersOf, storeName } from "./platforms.js";
 import { LIB_CHANGED, library } from "./library.js";
-import { drawCopy, drawParts, gamesIn, lineOfMine, markOf, mineStamp, minesActs, partIn } from "./mygames.js";
-import { choose, findRefs, namesFor, pageCount, readNames, readPlaces, readStars, sky, spanOf } from "./skydata.js";
+import { drawCopy, drawParts, gamesIn, lineOfMine, markOf, mineStamp, minesActs, partIn, starsOf } from "./mygames.js";
+import { choose, namesFor, pageCount, readNames, readPlaces, readStars, sky, spanOf } from "./skydata.js";
 import { TONIGHT, drawTonight, lengthActs, lengthIn, lengthName, timeFigure, timesFor, withTimes } from "./skylength.js";
 import { allIn, lineIn } from "./skylooks.js";
 import { climb, climbedTo, countIn, figureIn, groupIn, lookOf, noteIn, titleIn } from "./skyplaces.js";
@@ -225,7 +225,7 @@ async function gather() {
     return run === gathering;
   }
   keptThen = mineStamp();
-  const list = state.share ? decodeShare(state.share) : await gamesIn(state.part), at = [], places = new Map(list.map((f, k) => [f.k.replace(/^u\//, ""), k]));
+  const list = state.share ? decodeShare(state.share) : await gamesIn(state.part), at = [];
   const put = () => { state.among = at.filter((i) => i !== undefined); state.loose = list.filter((f, k) => at[k] === undefined); setLoose(state.loose); };
   if (run !== gathering) return false;
   state.games = list;
@@ -233,7 +233,7 @@ async function gather() {
   // The best known are on the first page of names; the others light up as their page is read.
   let waiting = true;
   await new Promise((resolve) => {
-    findRefs(places.keys(), (i, ref) => { at[places.get(ref)] = i; }, () => {
+    starsOf(list, at, !state.share, () => {
       if (run !== gathering) return;
       put();
       if (waiting) { waiting = false; resolve(); } else if (atSky) ask({ tell: false });

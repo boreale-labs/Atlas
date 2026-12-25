@@ -71,7 +71,7 @@ class Reading(unittest.TestCase):
         self.assertEqual(found["source"]["home"], "https://homebrew.example.org/")
 
     def test_the_address_is_written_once(self):
-        """Bivouac will have its own subdomain: one line to change."""
+        """Bivouac moved once already: one line to change."""
         root, seen = os.path.join(os.path.dirname(__file__), ".."), []
         for folder in ("tools", "site", ".github"):
             for base, _, files in os.walk(os.path.join(root, folder)):

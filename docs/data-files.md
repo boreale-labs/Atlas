@@ -607,7 +607,7 @@ games, read the files above.
   known of: `released` (a day, a month or a year), `genres`, `modes`,
   `developers`, `publishers`, `series`, `renown`, `critics` and `players`
   (`score`, `reviews`, `source`), `platforms` (each with its `id`, `name`,
-  `release`, `renown` and `store`), `ids`, `cover`, `homebrew`, `series_pages` (each series it is in,
+  `release`, `renown` and `store`), `also_on`, `ids`, `cover`, `homebrew`, `series_pages` (each series it is in,
   with its `id`, `name`, `games`: how many, and `url`), `in_series` (the games
   next to it there), `similar` and `terms`. A
   field that is not known is not there. As in the other files, a field that
@@ -623,6 +623,10 @@ games, read the files above.
   what the store does not list, a field left out is what Atlas does not know:
   the two are not the same. Steam, GOG, the Microsoft Store and Nintendo's say
   the most; of a PlayStation version Atlas has the date alone.
+- **`also_on`** is the platforms it is on as another version, which has an entry
+  of its own: `platform` (or a shop: `epic`, `msstore`, `eaplay`), the version's
+  `name` and, when it has one, its Wikidata item (`id`). With `platforms`, it is
+  every platform the website names for the game.
 - **What stands beside the game**: `editions`, each with its whole `name`, its
   own (`label`: "Deluxe Edition"), `main` when it is this very entry, `id` when
   it has a Wikidata item, and `on`, what each store that sells it says:

@@ -7,9 +7,9 @@ import { starsButton } from "./calendar.js";
 import { el, get, icon, num, t } from "./core.js";
 import { listSharer } from "./favs.js";
 import { stateIcon, stateName } from "./keeper.js";
-import { STATES, copyDue, copyNow, dayNow, gameOf, keepCopy, library, libraryStamp } from "./library.js";
+import { STATES, copyDue, copyNow, dayNow, gameOf, keepCopy, library, libraryStamp, renameGames } from "./library.js";
 import { FIRST_VISIT, from } from "./router.js";
-import { sky } from "./skydata.js";
+import { bareRef, findRefs, sky } from "./skydata.js";
 import { leftToFinish, pickButton } from "./skylength.js";
 
 const PARTS = ["", "fav", ...STATES, "server"], SHARED = 60;
@@ -28,6 +28,20 @@ export async function gamesIn(part) {
   const keys = ids.map((id) => { const to = games[id.toLowerCase()]; return !to ? `switch/${id}` : to.includes("/") ? to : `u/${to}`; });
   return [...new Set(keys)].map((k) => ({ k, name: k.split("/")[1] }));
 }
+// The stars of these games, put in `at` in their order, page after page (skydata.js, findRefs()). One kept as its one
+// platform's that has a sheet of all its platforms since is found too, and `mine` (not a list shared) takes its new key.
+export async function starsOf(list, at, mine, more) {
+  const places = new Map(), moved = new Map();
+  list.forEach((f, k) => places.set(bareRef(f.k), [...(places.get(bareRef(f.k)) || []), k]));
+  await findRefs(places.keys(), (i, ref) => {
+    for (const k of places.get(bareRef(ref))) {
+      at[k] = i;
+      if (list[k].k !== favKey(ref)) moved.set(list[k].k, favKey(ref));
+    }
+  }, more);
+  if (mine) renameGames(moved);
+}
+const favKey = (ref) => (ref.includes("/") ? ref : `u/${ref}`);
 // A number that changes when what the place shows does.
 export const mineStamp = () => `${libraryStamp()} ${serverIds().length}`;
 

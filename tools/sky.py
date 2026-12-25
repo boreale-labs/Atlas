@@ -60,7 +60,7 @@ from collections import Counter
 import platforms
 import playtime
 import taxonomy
-from alike import is_game, licence
+from alike import fold, is_game, licence
 from common import earliest
 
 SKY_SCHEMA = 1
@@ -111,6 +111,20 @@ def shops(platform: str, sheet: dict) -> set:
     return out | ({"epic"} if (sheet.get("links") or {}).get("epic") else set())
 
 
+def elsewhere(group: list, sheets_of: dict) -> list:
+    """[[place, kind, ref, name], …]: the platforms and the shops (shops()) a game is on by other entries than the first of
+    its group (alike.Games), whose sheet has no word of them: another item's of Wikidata, or a store's no source ties to
+    it. For each place, the entry that has the game's very name, else the best known; no demo nor soundtrack. The sheet
+    of the first has them (`also`), so it names every platform its star does (tools/quality.py)."""
+    lead, out = group[0], {}
+    here = set().union(*(shops(p, sheets_of[p][gid]) for p, gid in lead.home.items()))
+    for e in sorted((e for e in group[1:] if is_game(e.name)), key=lambda e: fold(e.name) != fold(lead.name)):
+        for p, gid in e.home.items():
+            for place in sorted(shops(p, sheets_of[p][gid]) - here):
+                out.setdefault(place, [place, *e.ref, sheets_of[p][gid].get("name") or e.name])
+    return [out[place] for place in sorted(out)]
+
+
 def stars(sheets_of: dict, editions_of: dict, games, beside=()) -> list:
     """[{ref, name, pic, date, renown, trend, platforms, genres, length, answers}], the best known first."""
     out = []
@@ -134,7 +148,7 @@ def stars(sheets_of: dict, editions_of: dict, games, beside=()) -> list:
             "length": playtime.packed(playtime.main_time(times)), "answers": min(playtime.SOLID, times[3]) if times and playtime.main_time(times) else 0,
             "coming": {on: day for (p, _), s in zip(mine, sheets) if (day := coming(s)) for on in shops(p, s)},
             "series": {x for x in (lead.series, licence(lead.name)) if len(x) > 3},
-            "platforms": tuple(sorted(set().union(*(shops(p, s) for (p, _), s in zip(mine, sheets))))), "genres": tuple(g for g in GENRES if g in found)})
+            "platforms": tuple(sorted({row[0] for row in elsewhere(group, sheets_of)}.union(*(shops(p, sheets_of[p][gid]) for p, gid in lead.home.items())))), "genres": tuple(g for g in GENRES if g in found)})
     # Those of one renown by their date: the dates then grow in order, and weigh half as much once gzipped.
     out.sort(key=lambda s: (-s["renown"], s["date"], s["name"], s["ref"]))
     return out

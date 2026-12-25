@@ -302,3 +302,11 @@ test("every language says on which Bridge the game opens", () => {
     assert.ok(/\{date\}/.test(c.x_bridge_listed) && /\{n\}/.test(c.x_bridge_listed), f);
   }
 });
+
+test("where to play: the platforms a game is on as another entry are links to it, named when its name is another", () => {
+  const { window: w } = load({ platforms: ["steam", "wii", "switch"] });
+  const also = [["switch", "switch", "0100", "Moss Deluxe"], ["wii", "u", "Q5", "Moss"]];
+  const box = w.__ATLAS_TEST__.api.whereToPlay([{ p: "steam", id: "1" }], null, "", false, also, "Moss");
+  assert.deepEqual([...box.querySelectorAll(".also a")].map((a) => [a.getAttribute("href"), a.textContent]),
+    [["#switch/game/0100", "Nintendo Switch (Moss Deluxe)"], ["#game/Q5", "wii"]]);
+});
