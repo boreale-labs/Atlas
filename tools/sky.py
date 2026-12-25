@@ -1,5 +1,5 @@
 """The explorer's sky: every game of every platform once, small enough to be
-read whole by a phone. Three parts, so the stars show before their names:
+read whole by a phone. In parts, so the stars show before their names:
 
 - x/sky.json (SKY_SCHEMA, `schema`): the stars, best known first, as columns.
     generated   the data's day
@@ -10,8 +10,7 @@ read whole by a phone. Three parts, so the stars show before their names:
                 an Xbox; and `eaplay`, EA Play's games of the PC); genres: the genres' keys (tools/taxonomy.py)
     sets        {"platforms": [[numbers], …], "genres": [[numbers], …]}: the
                 combinations there are, as numbers in the two lists above
-    stars       {column: base64 of its values, one a game, little-endian}; `length` and `answers` only when IGDB's
-                times are there (tools/playtime.py):
+    stars       {column: base64 of its values, one a game, little-endian}:
       day        int16   days since `epoch`; NO_DAY (-32768): no date, so no
                          place in the sky, only in the search and the list
       precision  uint8   0 to the day, 1 to the month, 2 to the year (`day` is
@@ -20,9 +19,7 @@ read whole by a phone. Three parts, so the stars show before their names:
       trend      uint8   its rise this week in %, 255 at most, 0 for none
       platforms  uint16  its number in sets.platforms
       genres     uint16  its number in sets.genres
-      length     uint8   how long its story takes (playtime.packed): 0 not known, up to 60 tens of minutes, over it
-                         10 hours and one more each; 255 at most
-      answers    uint8   how many players say so, MANY at most
+    timed       how many have a time in x/sky/times.json; not there without IGDB's times (tools/playtime.py)
 - x/sky/<page>.json: {"schema", "page", "games": [[ref, name, picture, beside], …]}, in
   the stars' order, PAGE a page. `beside`, where there is something: the names of its editions without its own
   (["Deluxe Edition"], for the search), or how many games it has, when it is a bundle. `ref` is "Q123" for a game with one sheet for
@@ -35,6 +32,12 @@ read whole by a phone. Three parts, so the stars show before their names:
              head, are the first of their series (the others come after)
     "soon": [[star, ref, name, picture], …]        out on `generated` or later}
   `star` is the game's place in the stars' columns.
+
+- x/sky/times.json: how long their story takes, read when a visitor asks for a length or opens their own games, so that
+  the first screen does not wait for it: {"schema", "generated", and three lists with a value for each star that has a time:
+    "after"    how many stars without one stand between it and the one before
+    "length"   playtime.packed(): up to 60 tens of minutes, over it 10 hours and one more each; 255 at most
+    "answers"  how many players say so, playtime.SOLID at most}
 
 A game's editions, and its entries the links do not tie together, are one star:
 the oldest date, all the platforms, the renown of the best known.
@@ -62,10 +65,8 @@ NO_DAY = -32768
 FIRST_YEAR, LAST_YEAR = 1950, 2050      # a date out of these is a mistake or a store's "no date"
 GENRES = [key for letter, key, *_ in taxonomy.CONCEPTS if letter == "g"]
 BUDGET = 400_000        # bytes, gzipped
-LENGTHS = ("length", "answers")
 RISE = 10               # %: under it a game is read as much as ever
 WEEK = 300              # games
-MANY = 5                # players past which how many they are is not told apart
 
 
 def day_of(text: str) -> tuple:
@@ -120,7 +121,7 @@ def stars(sheets_of: dict, editions_of: dict, games, beside=()) -> list:
             "pic": "" if lead.ref[0] == "steam" else lead.pic,
             "date": earliest([d for s in sheets for d in said(s)]),
             "renown": max((s[0] for s in scores), default=0), "trend": max(0, max((s[1] for s in scores), default=0)),
-            "length": playtime.packed(playtime.main_time(times)), "answers": min(MANY, times[3]) if times and playtime.main_time(times) else 0,
+            "length": playtime.packed(playtime.main_time(times)), "answers": min(playtime.SOLID, times[3]) if times and playtime.main_time(times) else 0,
             "series": {x for x in (lead.series, licence(lead.name)) if len(x) > 3},
             "platforms": tuple(sorted(set().union(*(shops(p, s) for (p, _), s in zip(mine, sheets))))), "genres": tuple(g for g in GENRES if g in found)})
     # Those of one renown by their date: the dates then grow in order, and weigh half as much once gzipped.
@@ -154,10 +155,16 @@ def body(found: list, generated: str) -> dict:
         "renown": column("B", [s["renown"] for s in found]), "trend": column("B", [min(255, s["trend"]) for s in found]),
         "platforms": column("H", [number("platforms", s["platforms"]) for s in found]),
         "genres": column("H", [number("genres", s["genres"]) for s in found])}
-    if any(s["length"] for s in found):
-        columns.update({k: column("B", [s[k] for s in found]) for k in LENGTHS})
-    return {"schema": SKY_SCHEMA, "generated": generated, "games": len(found), "page": PAGE, "epoch": EPOCH.isoformat(),
+    timed = sum(1 for s in found if s["length"])
+    return {"schema": SKY_SCHEMA, "generated": generated, "games": len(found), "page": PAGE, **({"timed": timed} if timed else {}), "epoch": EPOCH.isoformat(),
             "platforms": platforms, "genres": GENRES, "sets": {k: [list(x) for x in v] for k, v in sets.items()}, "stars": columns}
+
+
+def times(found: list, generated: str) -> dict:
+    """x/sky/times.json of stars()."""
+    at = [i for i, s in enumerate(found) if s["length"]]
+    return {"schema": SKY_SCHEMA, "generated": generated, "after": [i - before - 1 for before, i in zip([-1, *at], at)],
+            "length": [found[i]["length"] for i in at], "answers": [found[i]["answers"] for i in at]}
 
 
 def tally(sky: dict, families) -> dict:
@@ -205,6 +212,8 @@ def build(out_dir: str, sheets_of: dict, editions_of: dict, games, generated: st
         write(f"sky/{n // PAGE}.json", {"schema": SKY_SCHEMA, "page": n // PAGE, "games": [
             row(s) for s in found[n:n + PAGE]]})
     write("sky/places.json", places(found, generated))
+    if any(s["length"] for s in found):
+        write("sky/times.json", times(found, generated))
 
 
 def errors(site) -> list:
@@ -218,8 +227,7 @@ def errors(site) -> list:
         weight = len(gzip.compress(raw, 6))
         if weight > BUDGET:
             out.append(f"x/sky.json: {weight} bytes gzipped, more than {BUDGET}")
-        for name, kind in (("day", "h"), ("precision", "B"), ("renown", "B"), ("trend", "B"), ("platforms", "H"), ("genres", "H"),
-                           *((name, "B") for name in LENGTHS if name in sky["stars"])):
+        for name, kind in (("day", "h"), ("precision", "B"), ("renown", "B"), ("trend", "B"), ("platforms", "H"), ("genres", "H")):
             values = array.array(kind, base64.b64decode(sky["stars"][name]))
             if sys.byteorder == "big":
                 values.byteswap()
@@ -230,6 +238,12 @@ def errors(site) -> list:
         for name, found in sky["sets"].items():
             if any(not 0 <= n < len(sky[name]) for numbers in found for n in numbers):
                 out.append(f"x/sky.json: a set of {name} points at nothing")
+        if sky.get("timed"):
+            with open(os.path.join(site, "x", "sky", "times.json"), encoding="utf-8") as f:
+                timed = json.load(f)
+            after, *said = (timed[k] for k in ("after", "length", "answers"))
+            if {len(after), *map(len, said)} != {sky["timed"]} or min(after) < 0 or sum(after) + len(after) > sky["games"] or not all(map(all, said)):
+                out.append(f"x/sky/times.json: its lists are not {sky['timed']} stars' times")
         refs = []
         for n in range(-(-sky["games"] // sky["page"])):
             with open(os.path.join(site, "x", "sky", f"{n}.json"), encoding="utf-8") as f:

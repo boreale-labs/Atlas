@@ -48,7 +48,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
   - The pictures' names are packed (`packed()` in `tools/tech.py`, `unpacked()` in `explore/media.js`): a store names them by a hash in hexadecimal, twenty on a sheet, written here in base64url.
   - A game a store sells as several products has one entry on its sheet, the same at each build (`main_entries()`): the best known one that is the game itself. The others lead to it.
   - `tools/quality.py` (run by `check_site.py`) keeps it clean: names without markup, lists of games only, each with its name, days that exist, links from a game to its editions that open.
-  - `x/sky.json` and `x/sky/<page>.json` (`tools/sky.py`, whose head describes the format): every game of every platform once, for the sky the explorer opens on ("The sky", below).
+  - `x/sky.json` and `x/sky/<page>.json` (`tools/sky.py`, whose head describes the format): every game of every platform once, for the sky the explorer opens on ("The sky", below). `x/sky/times.json`: how long their stories take, read at the first length asked for or at "My games", not with the first screen.
     - `sky.json` is the stars, best known first, as columns of numbers: date and its precision, renown, trend, platforms, genres. Some 64 000 games, 1 170 kB, 313 kB gzipped; `check_site.py` stops past 400 kB gzipped (`BUDGET`).
     - A page holds 5 000 games' sheet, name and picture, in the same order: some 240 kB, 108 kB gzipped.
     - The games with no date (some 2 900) are there with no day: for the search and the list, not the sky.

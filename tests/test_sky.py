@@ -81,13 +81,19 @@ class Sky(unittest.TestCase):
         self.assertEqual(sky.shops("xbox", {}), {"xbox"})                                # data from before `devices`
 
     def test_how_long_the_games_take(self):
-        """Two more columns, there only when a time is: the story's in a byte, and how many say so, five at most."""
-        self.assertNotIn("length", self.sky["stars"])
+        """A file of their own, there only when a time is: the story's in a byte, and how many say so, three at most."""
+        self.assertNotIn("timed", self.sky)
+        self.assertFalse(os.path.exists(os.path.join(self.out, "x/sky/times.json")))
         data = os.path.join(self.tmp.name, "data")
         site_data.build(data, self.out, played={"Q900001": [270, 600, 0, 40, "amber-lantern"], "steam/900020": [0, 1200, 0, 1, ""], "nes/Q900005": [0, 0, 900, 9, ""]})
         self.sky = self.read("x/sky.json")
-        self.assertEqual((self.column("length", "B"), self.column("answers", "B")), ([27, 70, 0, 0], [5, 1, 0, 0]))
+        self.assertEqual(self.sky["timed"], 2)
+        said = {"schema": sky.SKY_SCHEMA, "generated": "2026-11-02", "after": [0, 0], "length": [27, 70], "answers": [3, 1]}
+        self.assertEqual(self.read("x/sky/times.json"), said)
+        self.assertEqual(sky.times([{"length": n, "answers": 1} for n in (0, 0, 9, 0, 5)], "")["after"], [2, 1])
         self.assertEqual(sky.errors(self.out), [])
+        put(self.out, "x/sky/times.json", {**said, "length": [27]})
+        self.assertIn("times.json", sky.errors(self.out)[0])
 
     def test_a_family_counts_a_game_once(self):
         got = sky.tally(self.sky, [("pc", "PC", ["steam", "gog"]), ("nintendo", "Nintendo", ["switch", "nes"]), ("sega", "Sega", ["saturn"])])

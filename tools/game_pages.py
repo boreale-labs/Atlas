@@ -552,7 +552,7 @@ def choose(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, given=()
     known first, then those of `given` (the items that had one); their sheets say so (`page`), for the explorer's share button. Writes x/q/ (see the top)."""
     folder = os.path.join(out_dir, "x", "sky")
     refs = []
-    for n in range(len(os.listdir(folder)) - 1):
+    for n in range(sum(name[:-5].isdigit() for name in os.listdir(folder))):
         with open(os.path.join(folder, f"{n}.json"), encoding="utf-8") as f:
             refs += [row[0] for row in json.load(f)["games"]]
     with open(os.path.join(folder, "places.json"), encoding="utf-8") as f:

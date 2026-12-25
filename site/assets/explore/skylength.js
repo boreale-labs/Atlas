@@ -6,13 +6,16 @@ import { roulette } from "./home.js";
 import { LENGTHS, SOLID, fewText, lengthKey, saidLength, saidTime } from "./length.js";
 import { gameOf } from "./library.js";
 import { go } from "./router.js";
-import { lengthCounts, sky, timeOf } from "./skydata.js";
+import { lengthCounts, readTimes, sky, timeOf } from "./skydata.js";
 
 export const TONIGHT = LENGTHS[0][0];
 const DRAWN_AMONG = 400;      // the best known games one is drawn among
-export const timesThere = () => !!(sky.stars && sky.stars.lengths);
+export const timesThere = () => !!(sky.stars && sky.stars.timed);
+// The times, where what is asked needs them; without them, the visitor's own games still show.
+export const timesFor = ({ length, place }) => (length || place === "mine" ? readTimes().catch((e) => { if (length) throw e; }) : null);
+export const withTimes = (then) => readTimes().then(then, () => { $("ks-note").textContent = t("x_error"); });
 // A length of the address, "" for one that is none, or when there are no times.
-export const lengthIn = (key) => (LENGTHS.some(([k]) => k === key) && (!sky.stars || sky.stars.lengths) ? key : "");
+export const lengthIn = (key) => (LENGTHS.some(([k]) => k === key) && (!sky.stars || sky.stars.timed) ? key : "");
 export const lengthName = (key) => S[`x_len_${key}`] || key;
 // The lengths of the dialog, each with its hours; `line(value, name, count, on, icon)` makes a choice.
 export const lengthRows = (state, line) => [line("", t("x_all_lengths"), null, !state.length),
@@ -35,9 +38,9 @@ export function pickButton(among) {
   });
   return b;
 }
-// The way to the short games, after the filters: there while no length is asked and some of these games are short.
+// The way to the short games, after the filters: there while no length is asked and some of these games are short (or may be: the times are read at the first press).
 export function drawTonight(state, orderOf) {
-  const b = $("ks-tonight"), there = timesThere() && state.place === "all" && !state.length && !state.q.trim() && orderOf().some((i) => lengthKey(timeOf(i)) === TONIGHT);
+  const b = $("ks-tonight"), there = timesThere() && state.place === "all" && !state.length && !state.q.trim() && (!sky.stars.lengths || orderOf().some((i) => lengthKey(timeOf(i)) === TONIGHT));
   if (there && !b.querySelector("svg")) b.prepend(icon("i-ui-moon"));
   if (!there && document.activeElement === b) $("ks-length").focus({ preventScroll: true });
   b.hidden = !there;
@@ -51,7 +54,7 @@ export function lengthActs(state, order) {
 
 // What is left to finish of the visitor's games: "" when no time of theirs is known.
 export function leftToFinish(among) {
-  if (!timesThere()) return "";
+  if (!timesThere() || !sky.stars.lengths) return "";
   const open = (among || []).filter((i) => { const g = i >= 0 && sky.refs[i] && gameOf([sky.refs[i].includes("/") ? sky.refs[i] : `u/${sky.refs[i]}`]); return g && (g.s === "owned" || g.s === "playing"); });
   const known = open.filter(timeOf), sum = known.reduce((n, i) => n + timeOf(i), 0);
   return sum ? t("x_tf_mine", { h: saidTime(sum, LANG), k: num(known.length), n: num(open.length) }) : "";

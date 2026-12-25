@@ -14,7 +14,7 @@ import { askedAs, choiceName, gameHref, membersOf, namedOn, storeName } from "./
 import { LIB_CHANGED, library } from "./library.js";
 import { drawCopy, drawParts, gamesIn, lineOfMine, markOf, mineStamp, minesActs, partIn } from "./mygames.js";
 import { NO_DAY, besideText, choose, counts, dayOfYear, findRefs, namesFor, pageCount, readNames, readPlaces, readStars, sky, spanOf, yearOfDay } from "./skydata.js";
-import { TONIGHT, drawTonight, lengthActs, lengthIn, lengthName, lengthRows, timeFigure, timesThere } from "./skylength.js";
+import { TONIGHT, drawTonight, lengthActs, lengthIn, lengthName, lengthRows, timeFigure, timesFor, timesThere, withTimes } from "./skylength.js";
 import { LOOKS, allIn, keepLook, lineIn, lookNow } from "./skylooks.js";
 import { familyRows, lookRows, openPick, pickBox } from "./skypick.js";
 import { climb, climbedTo, countIn, figureIn, groupIn, lookOf, noteIn, titleIn } from "./skyplaces.js";
@@ -235,7 +235,7 @@ function pick(kind, button) {
   openPick(dialog, button, panelBox, kind === "look");
   if (NARROW.matches) list.querySelector("[aria-pressed='true']").focus();
 }
-for (const [kind, b] of [["platform", $("ks-platform")], ["genre", $("ks-genre")], ["length", $("ks-length")], ["years", $("ks-years")], ["look", $("ks-look")]]) b.addEventListener("click", () => pick(kind, b));
+for (const [kind, b] of [["platform", $("ks-platform")], ["genre", $("ks-genre")], ["length", $("ks-length")], ["years", $("ks-years")], ["look", $("ks-look")]]) b.addEventListener("click", () => (kind === "length" ? withTimes(() => atSky && pick(kind, b)) : pick(kind, b)));
 
 /* ---- The scene. */
 function travelled() {
@@ -302,7 +302,7 @@ for (const [on, off] of [["pointerover", "pointerleave"], ["focusin", "focusout"
   rows.addEventListener(on, (e) => { const a = e.target.closest("a"); if (a && scene && e.pointerType !== "touch") scene.point(+a.dataset.i); });
   rows.addEventListener(off, () => { if (scene) scene.point(-1); });
 }
-$("ks-tonight").addEventListener("click", () => { state.length = TONIGHT; ask(); });
+$("ks-tonight").addEventListener("click", () => withTimes(() => { if (!atSky) return; state.length = TONIGHT; ask(); }));
 $("ks-in").addEventListener("click", () => { if (scene) scene.zoom(0.5); });
 $("ks-out").addEventListener("click", () => { if (scene) scene.zoom(2); });
 $("ks-whole").addEventListener("click", () => { state.range = null; if (scene) scene.years(null); travelled(); stage.focus({ preventScroll: true }); });
@@ -366,7 +366,8 @@ let gathering = 0, keptThen = "";
 async function gather() {
   const run = ++gathering;
   Object.assign(state, { among: null, loose: [], games: [] });
-  if (state.place === "all") return true;
+  await timesFor(state);
+  if (state.place === "all") return run === gathering;
   if (state.place !== "mine") {
     state.among = [];
     await readPlaces();

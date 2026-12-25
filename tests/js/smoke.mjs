@@ -93,6 +93,7 @@ try {
   assert.ok(await up.locator(".ks-row").count() > 0, "there are short games");
   assert.equal(await up.locator(".ks-row:not(:has(.ks-n.time))").count(), 0, "each says how long it takes");
   await up.goto(`${SITE}/explore/#game/Q279446`);
+  await up.locator(".tf .tf-land dd").first().waitFor();
   assert.equal(await up.locator(".tf .tf-land dd").count(), 3);
   assert.equal(await up.locator(".tf-by a[href^='https://www.igdb.com/games/']").count(), 1, "IGDB.com is credited, with a link");
   // Another look over the same games: chosen by its button, it keeps what is asked, and is there again at the next visit.
