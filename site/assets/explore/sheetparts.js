@@ -83,13 +83,14 @@ export function homebrew(m) {
 }
 
 // Where and when: a row a platform, the oldest first; the ones nothing is known of but that they have the game share one.
-// `apart`: the versions are compared beside it, and their reviews, subscriptions and Steam Deck are said there.
-export function whereToPlay(all, views, key, apart = false) {
+// `apart`: the versions are compared beside it, and their reviews, subscriptions and Steam Deck are said there. `also`: the
+// platforms it is on as another entry, a link to that one's sheet each (tools/sky.py, elsewhere()).
+export function whereToPlay(all, views, key, apart = false, also = [], whole = "") {
   const joined = joinedPlay(all), shopOnly = storeOnly(all), paged = all.some((e) => e !== shopOnly && e.xbox);
   const rows = all.filter((e) => e !== joined).map((e) => ({ e, day: e === shopOnly ? 0 : dayOn(e), rev: e.reviews || e.rating }))
     .sort((x, y) => (x.day || 99999999) - (y.day || 99999999) || ((y.e.popular || [0])[0] - (x.e.popular || [0])[0]));
   // A game of one platform: its name and its day are in the head already.
-  if (rows.length === 1 && !(rows[0].rev || rows[0].e.gamepass || rows[0].e.eaplay || rows[0].e.compatible || storePage(rows[0].e))) return null;
+  if (rows.length === 1 && !also.length && !(rows[0].rev || rows[0].e.gamepass || rows[0].e.eaplay || rows[0].e.compatible || storePage(rows[0].e))) return null;
   const today = Number(new Date().toISOString().slice(0, 10).replace(/-/g, ""));
   const title = (e) => (joined && e.p === "ps5" ? "PlayStation 4 · 5" : e.p === "xbox" && e.devices && !e.devices.includes("xbox") ? storeName("msstore") : S._names[e.p] || e.p);
   const name = (e) => (views ? views.link(e.p, title(e)) : el("b", { text: title(e) }));
@@ -102,7 +103,8 @@ export function whereToPlay(all, views, key, apart = false) {
     return el("li", {}, name(e), el("span", { class: "when", text: e === shopOnly ? "" : !day ? t("x_no_day") : e.release && day <= today ? ymd(day) : t("x_coming", { date: ymd(day) }) }),
       notes.length ? el("p", { class: "notes" }, ...notes) : null,
       shop ? el("a", { class: "shop", href: shop, rel: "noreferrer noopener", referrerpolicy: "no-referrer", target: "_blank", "aria-label": t("x_open_store", { store }), title: t("x_open_store", { store }) }, `${t("x_store")} ↗`) : null);
-  }), folded.length ? el("li", { class: "also" }, el("span", { text: t("x_also") }), ...folded.map(({ e }) => name(e))) : null);
+  }), folded.length || also.length ? el("li", { class: "also" }, el("span", { text: t("x_also") }), ...folded.map(({ e }) => name(e)),
+    ...also.map(([p, kind, ref, called]) => el("a", { href: gameHref(kind, ref), text: called === whole ? storeName(p) : `${storeName(p)} (${called})` }))) : null);
   const dated = rows.filter((r) => r.day).map(({ e, day }) => ({ p: e.p, day, known: e.popular ? e.popular[0] : 0 }));
   // One store alone says something of its version: the others cannot be weighed against it, and that is said.
   const { known, silent } = versionsOf(all.map((e) => factsOf(e, "", "")));

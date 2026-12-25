@@ -6,9 +6,12 @@ import os
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+import alike  # noqa: E402
+import quality  # noqa: E402
 import sky  # noqa: E402
 import site_data  # noqa: E402
 from test_site import put, sample  # noqa: E402
@@ -40,6 +43,7 @@ class Sky(unittest.TestCase):
             "Q900005": {"name": "Owl Quest", "first_release": "1986", "genres": [["Q1", "platformer"]]},
             "Q900006": {"name": "Unranked"}}})
         site_data.build(data, self.out)
+        self.data = data
         self.sky = self.read("x/sky.json")
         self.names = self.read("x/sky/0.json")["games"]
 
@@ -91,6 +95,29 @@ class Sky(unittest.TestCase):
         self.assertEqual(self.read("x/sky/places.json"), {
             "schema": sky.SKY_SCHEMA, "generated": "2026-11-02", "series": 1,
             "week": [[0, "Q900001", "Amber Lantern", "s900010", 12]], "soon": [[3, "switch/0100C0C0C0C0C000", "Frost Harbor", ""]]})
+
+    def test_an_older_machine_is_on_the_sheet_of_all_the_platforms(self):
+        # links.json has no word of the NES: its game's id is the item.
+        amber = {"name": "Amber Lantern", "first_release": "1986"}
+        put(self.data, "platforms/nes/popular.json", {"schema": 1, "generated": "2026-11-02", "games": {"Q900001": [30, 0, 0], "Q900007": [20, 0, 0]}})
+        put(self.data, "platforms/nes/games.json", {"schema": 1, "games": {"Q900001": amber, "Q900007": {"name": "Tin Boat"}}})
+        put(self.data, "platforms/snes/popular.json", {"schema": 1, "generated": "2026-11-02", "games": {"Q900007": [20, 0, 0]}})
+        put(self.data, "platforms/snes/games.json", {"schema": 1, "games": {"Q900007": {"name": "Tin Boat"}}})
+        site_data.build(self.data, self.out)
+        whole = self.read("x/u/0.json")
+        self.assertEqual({e["p"] for e in whole["Q900001"]["platforms"]}, {"steam", "switch", "nes"})
+        self.assertEqual({e["p"] for e in whole["Q900007"]["platforms"]}, {"nes", "snes"})      # and one of older machines only
+        self.assertEqual(self.read("x/nes/g/0.json")["Q900001"], {"unified": True, "qid": "Q900001"})
+        self.assertEqual(quality.platforms_errors(Path(self.out)), [])
+
+    def test_a_game_is_elsewhere_by_another_entry(self):
+        def made(ref, name, **home):
+            return alike.Entry(ref, home or {ref[0]: ref[1]}, name, "moss")
+        sheets = {"steam": {"1": {"name": "Moss"}}, "gog": {"2": {"name": "Moss Gold"}, "3": {"name": "Moss"}}, "wii": {"Q5": {}},
+                  "xbox": {"4": {"name": "Moss Soundtrack", "devices": ["pc"]}}}
+        group = [made(("steam", "1"), "Moss"), made(("gog", "2"), "Moss Gold"), made(("gog", "3"), "Moss"), made(("wii", "Q5"), "Moss"), made(("xbox", "4"), "Moss Soundtrack")]
+        self.assertEqual(sky.elsewhere(group, sheets), [["gog", "gog", "3", "Moss"], ["wii", "wii", "Q5", "Moss"]])
+        self.assertEqual(sky.elsewhere(group[:1], sheets), [])
 
     def test_the_first_of_a_series_leads(self):
         def star(name, trend, date="", series=()):

@@ -89,6 +89,14 @@ class GamePages(unittest.TestCase):
         self.assertEqual(self.read("x/ids/steam.json"), {"schema": 1, "store": "steam", "games": {"900010": "Q900001"}})    # the others are known by their own id
         self.assertEqual(self.read("x/ids/switch.json")["games"]["0100a1b2c3d4e000"], "Q900001")
 
+    def test_the_platforms_it_is_on_as_another_version(self):
+        sheet = {"name": "Moss", "platforms": [{"p": "steam", "id": "1"}], "also": [["epic", "u", "Q5", "Moss <Gold>"], ["wii", "gog", "7", "Moss"]]}
+        body = game_pages.game("Q1", sheet, "2026-11-02", "https://atlas.boreale.dev/", lambda rows: [], game_pages.names())
+        self.assertEqual(body["also_on"], [{"platform": "epic", "name": "Moss <Gold>", "id": "Q5"}, {"platform": "wii", "name": "Moss"}])
+        page = game_pages.page(body, sheet, CATALOGS["en-US"], dict.fromkeys(("head", "top", "foot", "share"), ""))
+        self.assertIn('<li><b>Epic Games</b><a data-at="#game/Q5" href="../../explore/#game/Q5">Moss &lt;Gold&gt;</a></li>', page)
+        self.assertIn('data-at="#gog/game/7"', page)
+
     def test_the_calendars(self):
         steam = self.text("calendar/steam.ics")
         self.assertIn("SUMMARY:Frost Harbor\\, <Deluxe>\r\n", Path(self.out, "calendar/steam.ics").read_bytes().decode())

@@ -838,12 +838,6 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
     by_slug(links, (read(os.path.join(data_dir, "platforms", "gog", "games.json")) or {}).get("games") or {})
     summary = {}
     plats = platforms(data_dir)
-    # The games on several of the platforms the data has (by Wikidata item): each has one sheet for all.
-    where = {}
-    for platform in plats:
-        for qid, _ in (links.get(platform) or {}).values():
-            where.setdefault(qid, set()).add(platform)
-    multi = {q for q, ps in where.items() if len(ps) > 1}
     kept, sheets_of, editions_of, outside_of, similar_of, rarity_of, pics, lists_of = {}, {}, {}, {}, {}, {}, {}, {}
     wd = wdfacts.facts(common.reader(data_dir))      # what Wikidata says of a game: its site, ratings, team, engine, trailers
     for qid, texts in (common.reader(data_dir)("wikipedia/extracts.json").get("items") or {}).items():
@@ -866,6 +860,17 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
         for gid, name in names_on[platform].items():
             if qid_on(platform, gid):
                 name_of_item.setdefault(qid_on(platform, gid), MACHINE_TAG.sub("", name) if platform == "xbox" else name)
+    # The games on several of the platforms the data has (by Wikidata item): each has one sheet for all. links.json has the
+    # stores' ids and today's consoles only: the older machines' games say their item themselves.
+    where = {}
+    for platform in plats:
+        for qid, _ in (links.get(platform) or {}).values():
+            where.setdefault(qid, set()).add(platform)
+        for kind in ("popular", "games", "upcoming", "similar"):
+            for gid in files_of[platform][kind].get("games") or ():
+                if qid_on(platform, gid):
+                    where.setdefault(qid_on(platform, gid), set()).add(platform)
+    multi = {q for q, ps in where.items() if len(ps) > 1}
     spelled = spelled_of(seen)
     every_platform = []     # each platform's headline figures, side by side (x/stats.json)
     bundles = set()         # (platform, id) of the products that are several games, by their store
@@ -1017,6 +1022,8 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
                     regions = [i for i in link[1].get(platform) or () if i != gid and i not in editions]
                     if regions:
                         sheet["regions"] = regions
+            if qid_of(gid) in multi:
+                sheet["qid"] = qid_of(gid)          # an older machine's game too, whose id is its item
             if sheet.get("qid") in wd:
                 sheet["wd"] = wd[sheet["qid"]]
             if sheet.get("qid") in multi and gid not in editions:
@@ -1042,6 +1049,10 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
         write(os.path.join(out_dir, "x", "all", "lists.json"), dict(all_lists(pool), generated=max((summary[k].get("generated") or "" for k in summary), default="")))
     one = {q: dict(unify(entries), qid=q) for q, entries in kept.items()}
     games, home = entries_of(sheets_of, one, editions_of, pics, remakes, bundles)
+    for group in games.all:
+        also, (kind, ref) = sky.elsewhere(group, sheets_of), group[0].ref
+        if also:        # the platforms it is on as another entry: its sheet names them, as its star does
+            (one[ref] if kind == "u" else sheets_of[kind][ref])["also"] = also
     beside = shelf.Shelf(games, home, sheets_of, editions_of, {p: f["relations"] for p, f in files_of.items()})
 
     beyond = nearby.Nearby(games, sheets_of, outside_of)        # the games like a game, whoever made them

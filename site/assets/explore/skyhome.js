@@ -11,9 +11,9 @@ import { decodeShare, favHref, listJoiner, picOf } from "./favs.js";
 import { namedCover } from "./land.js";
 import { cover, tileOrigins } from "./media.js";
 import { askedAs, choiceName, gameHref, membersOf, namedOn, storeName } from "./platforms.js";
-import { LIB_CHANGED, library } from "./library.js";
+import { LIB_CHANGED, library, renameGames } from "./library.js";
 import { drawCopy, drawParts, gamesIn, lineOfMine, markOf, mineStamp, minesActs, partIn } from "./mygames.js";
-import { NO_DAY, besideText, choose, counts, dayOfYear, findRefs, namesFor, pageCount, readNames, readPlaces, readStars, sky, spanOf, yearOfDay } from "./skydata.js";
+import { NO_DAY, bareRef, besideText, choose, counts, dayOfYear, findRefs, namesFor, pageCount, readNames, readPlaces, readStars, sky, spanOf, yearOfDay } from "./skydata.js";
 import { LOOKS, allIn, keepLook, lineIn, lookNow } from "./skylooks.js";
 import { familyRows, openPick, pickBox } from "./skypick.js";
 import { climb, climbedTo, countIn, figureIn, groupIn, lookOf, noteIn, titleIn } from "./skyplaces.js";
@@ -371,7 +371,7 @@ async function gather() {
     return run === gathering;
   }
   keptThen = mineStamp();
-  const list = state.share ? decodeShare(state.share) : await gamesIn(state.part), at = [], places = new Map(list.map((f, k) => [f.k.replace(/^u\//, ""), k]));
+  const list = state.share ? decodeShare(state.share) : await gamesIn(state.part), at = [], places = new Map(list.map((f, k) => [bareRef(f.k), k])), moved = new Map();
   const put = () => { state.among = at.filter((i) => i !== undefined); state.loose = list.filter((f, k) => at[k] === undefined); };
   if (run !== gathering) return false;
   state.games = list;
@@ -379,11 +379,15 @@ async function gather() {
   // The best known are on the first page of names; the others light up as their page is read.
   let waiting = true;
   await new Promise((resolve) => {
-    findRefs(places.keys(), (i, ref) => { at[places.get(ref)] = i; }, () => {
+    findRefs(places.keys(), (i, ref) => {
+      const k = places.get(bareRef(ref)), now = ref.includes("/") ? ref : `u/${ref}`;
+      at[k] = i;
+      if (list[k].k !== now) moved.set(list[k].k, now);
+    }, () => {
       if (run !== gathering) return;
       put();
       if (waiting) { waiting = false; resolve(); } else if (atSky) ask({ tell: false });
-    }).then(resolve, resolve);
+    }).then(() => { if (!state.share && moved.size) renameGames(moved); }).then(resolve, resolve);
   });
   return run === gathering;
 }
