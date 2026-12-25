@@ -490,6 +490,7 @@
   "x_value": "값",
   "x_empty_hint": "필터를 줄이거나 다른 철자로 검색해 보세요.",
   "x_empty_all": "모든 플랫폼에서 검색",
+  "x_search_full": "모든 게임 이름에서 검색",
   "x_empty_browse": "필터로 둘러보기",
   "x_trailer": "트레일러",
   "x_trailer_play": "트레일러 재생",

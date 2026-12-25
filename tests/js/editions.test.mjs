@@ -23,14 +23,6 @@ test("editions: no table without two that differ, and none said to have it all w
   assert.equal(sideBySide([edition("Gold", ["Thing 1"]), edition("All", long)], "gog").whole, -1, "a list cut at 40 may hide something");
 });
 
-test("editions: a search says the edition it found a game by, else how many there are", () => {
-  const { window } = load({ texts }), said = window.__ATLAS_TEST__.api.besideOf([["1", "Moss", 80], ["1", "Moss: Gold", 80, "Gold"], ["2", "Green Bundle", 9, 3], ["3", "Fern", 5]], new Set(["1", "2", "3"]));
-  assert.deepEqual({ ...said("1", "Moss: Gold", "Gold") }, { name: "Moss", note: "Gold" });
-  assert.deepEqual({ ...said("1", "Moss") }, { name: "Moss", note: "1 edition" });
-  assert.deepEqual({ ...said("2", "Green Bundle", 3) }, { name: "Green Bundle", note: "Bundle of 3 games" });
-  assert.deepEqual({ ...said("3", "Fern") }, { name: "Fern", note: "" });
-});
-
 test("editions: the sky knows a game by its edition's words", () => {
   const { api } = load({ texts });
   assert.equal(api.editionAsked("moss gold", "moss", "Gold Edition"), true);
@@ -43,9 +35,9 @@ test("editions: the sky knows a game by its edition's words", () => {
 });
 
 test("editions: the words of a name are found whatever stands between them", () => {
-  const { worded } = load().api;
-  assert.equal(worded("moss gold", "Moss: Gold Edition"), true);
-  assert.equal(worded("gold mos", "Moss - Gold Edition"), true);
-  assert.equal(worded("moss silver", "Moss: Gold Edition"), false);
-  assert.equal(worded("moss", "Moss: Gold Edition"), false, "one word is asked for as it is typed");
+  const { worded, keyOf } = load().api, has = (words, name) => worded(keyOf(words), keyOf(name));
+  assert.equal(has("moss gold", "Moss: Gold Edition"), true);
+  assert.equal(has("gold mos", "Moss - Gold Edition"), true);
+  assert.equal(has("moss silver", "Moss: Gold Edition"), false);
+  assert.equal(has("moss", "Moss: Gold Edition"), false, "one word is asked for as it is typed");
 });

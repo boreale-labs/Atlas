@@ -12,8 +12,8 @@
 import { $, PLATFORMS, el, get, icon, iconOf, labelOf, num, t } from "./core.js";
 import { yearsText } from "./asked.js";
 import { choiceName } from "./platforms.js";
-import { NO_DAY, counts, dayOfYear, readStars, sky, yearOfDay } from "./skydata.js";
-import { lengthName, lengthRows, timesFor, timesThere } from "./skylength.js";
+import { NO_DAY, choose, columnsFor, counts, dayOfYear, readStars, sky, yearOfDay } from "./skydata.js";
+import { lengthName, lengthRows, timesThere } from "./skylength.js";
 import { familyRows, openPick, pickBox } from "./skypick.js";
 
 const box = $("ks-q"), panelBox = $("ks-panel"), fine = $("ks-fine");
@@ -67,10 +67,15 @@ async function perPlatform(state) {
   const { on } = await get("x/sky/places.json");
   return new Map(Object.entries(on).map(([id, n]) => [id.replace("family-", "family:"), n[state.place === "week" ? 0 : 1]]));
 }
+// With words asked, the lists count the games they find, when they find some.
+function countedOf(state) {
+  const found = state.q.trim() && !state.among ? choose({ q: state.q }).order : [];
+  return found.length ? { ...state, among: found } : state;
+}
 export async function pick(kind, button) {
   const mine = source;
-  try { await readStars(); await timesFor({ length: kind === "length" || mine.state().length }); } catch (e) { $("ks-note").textContent = t("x_error"); return; }
-  const state = mine.state(), games = kind === "platform" ? await perPlatform(state) : null;
+  try { await readStars(); await columnsFor({ genre: kind === "genre" || mine.state().genre, length: kind === "length" || mine.state().length }); } catch (e) { $("ks-note").textContent = t("x_error"); return; }
+  const state = countedOf(mine.state()), games = kind === "platform" ? await perPlatform(state) : null;
   if (mine !== source || open) return;
   const find = el("input", { type: "search", autocomplete: "off", spellcheck: "false", placeholder: t("x_plat_find"), "aria-label": t("x_plat_find") });
   const list = el("ul", {}), dialog = open = pickBox(button, kind === "platform" ? [find, list] : [list]);

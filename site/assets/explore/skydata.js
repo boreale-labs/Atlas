@@ -1,15 +1,15 @@
 // The sky's games (tools/sky.py describes the files): the stars' columns, the names by page, and which games the visitor
 // asks for. No drawing here: the first page of the explorer (skyhome.js) and its scenes (sky.js…) read the same model.
-import { fold, get, num, t } from "./core.js";
+import { get, keyOf, num, t } from "./core.js";
 import { LENGTHS, lengthKey, minutesOf } from "./length.js";
 import { FAMILIES, membersOf } from "./platforms.js";
-import { near } from "./search.js";
+import { fits, near } from "./names.js";
 
 export const NO_DAY = -32768;
 export const DAY_MS = 864e5;
 // `week` and `soon`: the stars of these two places, in their order; `rise`: how much more the week's are read, in %;
 // `mates`: those that come after the first of their series.
-export const sky = { stars: null, week: null, soon: null, rise: new Map(), mates: new Set(), n: 0, page: 5000, names: [], folded: [], beside: [], pics: [], refs: [], today: Math.floor(Date.now() / DAY_MS) };
+export const sky = { stars: null, week: null, soon: null, rise: new Map(), mates: new Set(), n: 0, page: 5000, names: [], folded: [], beside: [], aka: [], pics: [], refs: [], today: Math.floor(Date.now() / DAY_MS) };
 
 function column(text, Kind) {
   const raw = atob(text), bytes = new Uint8Array(raw.length);
@@ -25,10 +25,10 @@ export const dayOfYear = (y, month = 0) => Date.UTC(y, month, 1) / DAY_MS;
 let starsRead = null;
 export function readStars() {
   starsRead = starsRead || get("x/sky.json").then((d) => {
-    const s = { platforms: d.platforms, genres: d.genres, sets: d.sets, generated: d.generated };
+    const s = { platforms: d.platforms, genres: d.genres, sets: { platforms: d.sets.platforms }, generated: d.generated };
     s.day = column(d.stars.day, Int16Array);
     for (const k of ["precision", "renown", "trend"]) s[k] = column(d.stars[k], Uint8Array);
-    for (const k of ["platforms", "genres"]) s[`${k}Of`] = column(d.stars[k], Uint16Array);
+    s.platformsOf = column(d.stars.platforms, Uint16Array);
     s.timed = d.timed || 0;
     // A store writes "this quarter" as its last day: a crowd on one day to come is spread over the weeks before it.
     const crowd = new Map();
@@ -47,6 +47,17 @@ export function readStars() {
   return starsRead;
 }
 
+// Their genres (x/sky/genres.json), as a column and its sets more: read when one is asked for, being as heavy as the stars.
+let genresRead = null;
+export function readGenres() {
+  genresRead = genresRead || Promise.all([get("x/sky/genres.json"), readStars()]).then(([d, s]) => { s.sets.genres = d.sets; s.genresOf = column(d.stars, Uint16Array); })
+    .catch((e) => { genresRead = null; throw e; });
+  return genresRead;
+}
+// The columns that what is asked needs. Without the times, the visitor's own games still show.
+export const columnsFor = ({ genre, length, place }) => Promise.all([genre ? readGenres() : null, length || place === "mine" ? readTimes().catch((e) => { if (length) throw e; }) : null]);
+export const columnsThere = ({ genre, length }) => !!sky.stars && (!genre || !!sky.stars.genresOf) && (!length || !!sky.stars.lengths || !sky.stars.timed);
+
 // How long they take (x/sky/times.json), as two columns more, `lengths` and `answers`: read when a length is asked for or
 // the visitor's own games are opened, not with the first screen.
 let timesRead = null;
@@ -61,19 +72,19 @@ export function readTimes() {
   return timesRead;
 }
 
-const call = (i, ref, name, pic, beside) => { sky.refs[i] = ref; sky.names[i] = name; sky.pics[i] = pic || ""; sky.folded[i] = fold(name); if (beside) sky.beside[i] = beside; };
+const call = (i, ref, name, pic, beside) => { sky.refs[i] = ref; sky.names[i] = name; sky.pics[i] = pic || ""; sky.folded[i] = keyOf(name); if (beside) sky.beside[i] = beside; };
 
 // Whether words name an edition of a game: each starts a word of the two names, and one at least a word of the edition's own.
 const wordsOf = (text) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 export function editionAsked(words, name, label) {
-  const own = wordsOf(fold(label)), game = wordsOf(name), asked = wordsOf(words), starts = (all, w) => all.some((x) => x.startsWith(w));
+  const own = wordsOf(keyOf(label)), game = wordsOf(name), asked = wordsOf(words), starts = (all, w) => all.some((x) => x.startsWith(w));
   return asked.some((w) => starts(own, w) && !starts(game, w)) && asked.every((w) => starts(own, w) || starts(game, w));
 }
 // What a row says beside its game (`beside`: its editions' own names, or how many games a bundle has): the edition the words
 // asked name, else how many there are. `name`: the game's, folded.
 export function besideText(beside, words = "", name = "") {
   if (!beside || !beside.length) return beside > 0 ? t("x_ed_bundle", { n: num(beside) }) : "";
-  return (words.trim() && beside.find((l) => editionAsked(fold(words.trim()), name, l))) || (beside.length === 1 ? t("x_ed_one") : t("x_ed_n", { n: num(beside.length) }));
+  return (words.trim() && beside.find((l) => editionAsked(keyOf(words), name, l))) || (beside.length === 1 ? t("x_ed_one") : t("x_ed_n", { n: num(beside.length) }));
 }
 
 // The games of the week and the ones to come, with their names: one small file. The ones to come go month by month, the
@@ -101,6 +112,8 @@ export function readPlaces(choice = "") {
 
 // The names, a page at a time: the first is the best known games.
 const pages = new Map();
+let every = null;
+export const readEvery = () => { every = every || readStars().then(() => Promise.all(Array.from({ length: pageCount() }, (_, p) => readNames(p)))).catch((e) => { every = null; throw e; }); return every; };
 export function readNames(page) {
   if (!pages.has(page)) {
     const p = get(`x/sky/${page}.json`).then((d) => {
@@ -141,28 +154,31 @@ const longOf = (i) => (sky.stars.lengths ? sky.stars.lengths[i] : 0);
 // The games asked for, in the order they are listed: { order, match } (`match`: 1 for a star that stays lit). A search
 // reads the names there are; it is asked again as the others come. The best known first, a name that starts with the
 // words before one that has them inside. `among`: these games only, listed in their order.
+// (`rank`: [star, how well it answers the words], as they are listed.)
 export function choose({ q = "", platform = "", genre = "", length = "", among = null }, close = false) {
-  const s = sky.stars, n = sky.n, match = new Uint8Array(n), words = fold(q.trim()), order = [], rank = [];
+  const s = sky.stars, n = sky.n, match = new Uint8Array(n), words = q.trim() && keyOf(q), order = [], rank = [];
   const kept = (kind, value) => {
     if (!value || !s) return null;
+    if (!s.sets[kind]) return [];           // not read yet: none is known to have it
     const wanted = numbersOf(kind, value);
     return s.sets[kind].map((set) => set.some((k) => wanted.includes(k)));
   };
   const okP = kept("platforms", platform), okG = kept("genres", genre), okL = asLong(length);
   for (let k = 0; k < (among ? among.length : n); k++) {
     const i = among ? among[k] : k;
-    if ((okP && !okP[s.platformsOf[i]]) || (okG && !okG[s.genresOf[i]]) || (okL && !okL[longOf(i)])) continue;
+    if ((okP && !okP[s.platformsOf[i]]) || (okG && !(s.genresOf && okG[s.genresOf[i]])) || (okL && !okL[longOf(i)])) continue;
     if (words) {
       const name = sky.folded[i];
       if (name === undefined) continue;
-      const at = name.indexOf(words);
-      const edition = at < 0 && Array.isArray(sky.beside[i]) && sky.beside[i].some((l) => editionAsked(words, name, l));
-      if (at < 0 && !edition && !(close && near(words, name))) continue;
-      rank.push([i, (s ? s.renown[i] : 100 - i / 50) + (name === words ? 72 : at === 0 ? 12 : (at > 0 && name[at - 1] !== " ") || at < 0 ? -25 : 0)]);
+      let fit = fits(words, name);
+      if (fit === null && ((Array.isArray(sky.beside[i]) && sky.beside[i].some((l) => editionAsked(words, name, l))) || (sky.aka[i] && sky.aka[i].some((l) => fits(words, keyOf(l)) !== null)) || (close && near(words, name)))) fit = -25;
+      if (fit === null) continue;
+      rank.push([i, (s ? s.renown[i] : 100 - i / 50) + fit]);
     } else order.push(i);
     match[i] = 1;
   }
-  return { match, order: words ? rank.sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([i]) => i) : order };
+  rank.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  return { match, rank, order: words ? rank.map(([i]) => i) : order };
 }
 
 // How many games each platform or genre has, the other filters kept: [[value, games]], the most first; with the platforms,
@@ -170,9 +186,9 @@ export function choose({ q = "", platform = "", genre = "", length = "", among =
 export function counts(kind, state) {
   const s = sky.stars, other = kind === "platforms" ? "genres" : "platforms";
   const want = kind === "platforms" ? state.genre : state.platform, wanted = want ? numbersOf(other, want) : null;
-  const ok = s.sets[other].map((set) => !wanted || set.some((k) => wanted.includes(k))), per = new Uint32Array(s.sets[kind].length), out = s[kind].map((v) => [v, 0]);
+  const ok = wanted && s.sets[other].map((set) => set.some((k) => wanted.includes(k))), per = new Uint32Array(s.sets[kind].length), out = s[kind].map((v) => [v, 0]);
   const { among } = state, okL = asLong(state.length);
-  for (let k = 0; k < (among ? among.length : sky.n); k++) { const i = among ? among[k] : k; if (ok[s[`${other}Of`][i]] && !(okL && !okL[longOf(i)])) per[s[`${kind}Of`][i]]++; }
+  for (let k = 0; k < (among ? among.length : sky.n); k++) { const i = among ? among[k] : k; if ((!ok || ok[s[`${other}Of`][i]]) && !(okL && !okL[longOf(i)])) per[s[`${kind}Of`][i]]++; }
   s.sets[kind].forEach((set, k) => { for (const v of set) out[v][1] += per[k]; });
   if (kind === "platforms") for (const { value } of FAMILIES) {
     const mine = value ? numbersOf(kind, value) : [];

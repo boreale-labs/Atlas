@@ -80,6 +80,13 @@ export const shard = (id, shards) => {
 // eslint-disable-next-line no-control-regex
 const PLAIN = /^[\x00-\x7f]*$/;
 export const fold = (s) => (PLAIN.test(s) ? s : s.normalize("NFD").replace(/[̀-ͯ]/g, "")).toLowerCase();
+// A name for finding it, in any script: no accents, case nor signs, "and" for "&", a figure for a Roman one ("Final Fantasy
+// VII"), as tools/alike.py's fold(). A name that is all signs stays as it is.
+const ROMAN = { ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16 };
+export const keyOf = (s) => {
+  const low = fold(s), bare = /[^a-z0-9 ]/.test(low) ? low.normalize("NFC").replace(/['’`™®©℠]/g, "").replace(/&/g, " and ").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim() : low.trim();
+  return bare.replace(/(?<![^ ])[xvi]{2,4}(?![^ ])/g, (w) => ROMAN[w] || w) || low;
+};
 // The notions the data names once for every source (genres, themes, modes, perspectives, styles, moods,
 // gameplay, content, access) have a
 // name in the page's language and an icon (x_<letter>_<key>, #i-<letter>-<key>); the other

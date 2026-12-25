@@ -490,6 +490,7 @@
   "x_value": "Value",
   "x_empty_hint": "Try fewer filters or another spelling.",
   "x_empty_all": "Search every platform",
+  "x_search_full": "Search every name",
   "x_empty_browse": "Browse with filters",
   "x_trailer": "Trailer",
   "x_trailer_play": "Play the trailer",

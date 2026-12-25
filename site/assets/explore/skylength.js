@@ -11,8 +11,6 @@ import { lengthCounts, readTimes, sky, timeOf } from "./skydata.js";
 export const TONIGHT = LENGTHS[0][0];
 const DRAWN_AMONG = 400;      // the best known games one is drawn among
 export const timesThere = () => !!(sky.stars && sky.stars.timed);
-// The times, where what is asked needs them; without them, the visitor's own games still show.
-export const timesFor = ({ length, place }) => (length || place === "mine" ? readTimes().catch((e) => { if (length) throw e; }) : null);
 export const withTimes = (then) => readTimes().then(then, () => { $("ks-note").textContent = t("x_error"); });
 // A length of the address, "" for one that is none, or when there are no times.
 export const lengthIn = (key) => (LENGTHS.some(([k]) => k === key) && (!sky.stars || sky.stars.timed) ? key : "");

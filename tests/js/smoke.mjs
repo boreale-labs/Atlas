@@ -178,6 +178,27 @@ try {
   await up.locator("#ks-platform").click();
   await up.locator(".ks-pick li button").first().click();
   await up.waitForURL((url) => url.hash === "#all/search/portal");
+  // Every name, a game once: each row another sheet, its platforms on it; the filters stay with the words, and their lists
+  // count what the words find.
+  await up.locator("#x-results .ks-row[data-i]").first().waitFor();
+  await up.waitForFunction(() => document.getElementById("x-status").textContent === "");
+  const lines = await up.locator("#x-results > li > a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+  assert.equal(new Set(lines).size, lines.length, "a game has one line");
+  assert.match(await up.locator("#x-results .ks-row small").first().textContent(), /, /, "with its platforms");
+  await up.locator("#ks-genre").click();
+  const kind = up.locator(".ks-pick li button").nth(1), told = +(await kind.locator("small").textContent()).replace(/\D/g, "");
+  assert.ok(told > 0 && told <= lines.length, "a filter's list counts the games found");
+  await kind.click();
+  await up.waitForURL((url) => /^#all\/search\/portal\?genre=\w+$/.test(url.hash));
+  await up.waitForFunction((n) => document.querySelectorAll("#x-results > li > a").length === n, told);
+  await up.locator("#ks-platform").click();
+  await up.locator("[aria-controls=ks-fam-nintendo]").waitFor();
+  await up.keyboard.press("Escape");
+  await up.goto(`${SITE}/explore/#all/search/portal?family=pc&years=2000-2009`);
+  await up.waitForFunction(() => { const all = [...document.querySelectorAll("#x-results > li:not(.skeleton) small")]; return all.length && all.every((s) => /^200\d/.test(s.textContent)); });
+  // The first page leads there with what is asked.
+  await up.goto(`${SITE}/explore/#all/home?q=portal&genre=puzzle`);
+  await up.locator("#ks-all[href='#all/search/portal?genre=puzzle']").waitFor();
   // An address of before the sky had it: a platform's lists are its places.
   for (const [old, now] of [["#switch/popular", "#all/home?platform=switch"], ["#steam/trending", "#all/trending?platform=steam"], ["#steam/upcoming", "#all/upcoming?platform=steam"]]) {
     await up.goto(`${SITE}/explore/${old}`);

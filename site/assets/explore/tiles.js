@@ -58,10 +58,11 @@ export function card(href, kind, ref, name, meta, pic, extra) {
 // is there for. `i`: its star, when it has one.
 export const line = (href, cov, name, about, end = [], i = null) => el("a", { class: "ks-row", href, "data-i": i === null ? null : String(i) }, cov,
   el("span", { class: "ks-t" }, typeof name === "string" ? el("span", { class: "name", text: name }) : name, about ? el("small", { text: about }) : null), ...end);
-// The same from a platform's list, as a line or, when the visitor asked for pictures, as its cover on a wall.
+// The same in a screen's list, as a line or, when the visitor asked for pictures, as its cover on a wall.
+export const listed = (href, cov, said, about, figure, i = null) => el("li", {}, cards
+  ? el("a", { class: "ks-wall", href, "data-i": i === null ? null : String(i) }, cov, el("span", { class: "ks-t" }, said, about ? el("small", { text: about }) : null), figure) : line(href, cov, said, about, [figure], i));
 export function row(platform, id, name, { about = "", figure = null, pic = "" }) {
-  const href = `#${platform}/game/${encodeURIComponent(id)}`, cov = cover(tileOrigins(platform, id, pic), () => namedCover(id, name || id)), said = nameOf(id, name, platform);
-  return el("li", {}, cards ? el("a", { class: "ks-wall", href }, cov, el("span", { class: "ks-t" }, said, about ? el("small", { text: about }) : null), figure) : line(href, cov, said, about, [figure]));
+  return listed(`#${platform}/game/${encodeURIComponent(id)}`, cover(tileOrigins(platform, id, pic), () => namedCover(id, name || id)), nameOf(id, name, platform), about, figure);
 }
 // The figure at the end of a line: what the list is sorted by.
 const FIGURES = { popular: "x_score", atlas: "x_atlas_score", trending: "x_trend", critics: "x_critics", year: "x_release" };

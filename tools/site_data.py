@@ -20,7 +20,9 @@ holds them cut for a phone, one platform a folder:
   it, its ids on the other platforms), the games spread over shards by
   shard() so a sheet costs one small file;
 - x/sky.json and x/sky/<page>.json: every game of every platform once, for
-  the explorer's sky (tools/sky.py).
+  the explorer's sky (tools/sky.py);
+- x/all/names.json: the names the sky does not have, for the search of
+  every platform at once, a game once (tools/named.py).
 
 A sheet names each game once: its alike games, the games of its series and its
 other editions are sorted out by tools/alike.py.
@@ -43,6 +45,7 @@ from editions import MODERN, by_name as editions_by_name
 import extracts
 import game_pages
 import homebrew
+import named
 import nearby
 import paths
 import playtime
@@ -908,6 +911,7 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
     every_platform = []     # each platform's headline figures, side by side (x/stats.json)
     bundles = set()         # (platform, id) of the products that are several games, by their store
     pool = {"popular": [], "trending": [], "upcoming": [], "recent": []}   # every platform's lists, for the first page of all
+    called, apart = {}, {}  # every platform's names, and those of its more.json, for the search of them all (tools/named.py)
     everyone = {}           # each game once, its scores on every platform it is on (x/all/stats.json)
     for platform in plats:
         files = files_of[platform]
@@ -993,12 +997,14 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
                     out.append(len({alike.key(relations.short(names.get(o) or sold.get(o) or o)) for o in store[g]["of"]}))
                 return out
             return sorted((row(g, n) for g, n in some.items()), key=lambda x: (-x[2], x[1], x[0]))
+        called[platform] = [(g, n, editions.get(g, g)) for g, n in sorted(names.items()) if g not in known]
         write(os.path.join(base, "names.json"),
               # (an edition is found by its name, and opens its game; a 4th value is the edition's own part of the name, or
               # how many games a bundle has)
               found_by({g: n for g, n in names.items() if g not in known}))
         if known:
             write(os.path.join(base, "more.json"), found_by({g: names[g] for g in known}))
+            apart[platform] = [(g, names[g], editions.get(g, g)) for g in sorted(known)]
 
         facets, pages = browse(best, games, names, tags, spelled, pic, lambda gid: times_on(platform, gid))
         rarity = {(kind, v): n for kind, values in facets.items() for v, n in values}
@@ -1123,7 +1129,8 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
             if shelves.get(me.ref) and not sheet.get("unified"):
                 sheet["shelf"] = shelves[me.ref]
     generated = max((summary[k].get("generated") or "" for k in summary), default="")
-    sky.build(out_dir, sheets_of, outside_of, games, generated, {ref: beside.said(s) for ref, s in shelves.items() if s})
+    found = sky.build(out_dir, sheets_of, outside_of, games, generated, {ref: beside.said(s) for ref, s in shelves.items() if s})
+    write(os.path.join(out_dir, "x", "all", "names.json"), named.body(called, apart, found, games, home, sheets_of, qid_on, generated))
     paged = game_pages.choose(out_dir, one, sheets_of, editions_of, given)      # a sheet says when its game has a page
     raw = {p: {g: s["series"] for g, s in (f["games"].get("games") or {}).items() if isinstance(s, dict) and s.get("series")} for p, f in files_of.items()}
     whole = series.build(out_dir, games, one, sheets_of, outside_of, raw, bundles, paged, generated, given_series)

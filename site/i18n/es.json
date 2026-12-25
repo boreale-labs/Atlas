@@ -490,6 +490,7 @@
   "x_value": "Valor",
   "x_empty_hint": "Prueba con menos filtros u otra ortografía.",
   "x_empty_all": "Buscar en todas las plataformas",
+  "x_search_full": "Buscar en todos los nombres",
   "x_empty_browse": "Explorar con filtros",
   "x_trailer": "Tráiler",
   "x_trailer_play": "Reproducir el tráiler",

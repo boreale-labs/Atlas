@@ -5,7 +5,8 @@ import { $, PLATFORMS, S, WIDE, el, fold, get, results, search, t } from "./core
 import { pick } from "./filterbar.js";
 import { from, go, route } from "./router.js";
 import { gameHref } from "./platforms.js";
-import { firstNames, moreNames } from "./search.js";
+import { firstNames } from "./names.js";
+import { moreNames } from "./search.js";
 import { NO_DAY, choose, pageCount, readNames, readStars, sky, yearOfDay } from "./skydata.js";
 import { readSeries, seriesHref, seriesNamed } from "./seriesfind.js";
 import { MOTION } from "./tiles.js";

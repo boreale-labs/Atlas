@@ -9,7 +9,7 @@ import { playView } from "./play.js";
 import { openLink } from "./links.js";
 import { pathBox, pathView } from "./path.js";
 import { go, route, setStatus } from "./router.js";
-import { find, findAll } from "./search.js";
+import { findNames } from "./search.js";
 import { leaveSky, skyView } from "./skyhome.js";
 import { onStage } from "./stage.js";
 import { trail } from "./sheetnav.js";
@@ -83,7 +83,8 @@ export async function render() {
   classList.toggle("x-sky", onSky);
   classList.toggle("x-band", !onSky && !onSheet);
   if (!onSky) leaveSky();
-  if (onSheet) onStage(null); else if (!onSky) openBand({ view, platform, query, arg });
+  if (onSheet) onStage(null);
+  const asked = onSheet || onSky ? null : openBand({ view, platform, query, arg });
   for (const a of document.querySelectorAll(".top a[href*='#all/']")) {
     if (a.getAttribute("href").endsWith(`#all/${view}`)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
@@ -107,8 +108,7 @@ export async function render() {
     else if (view === "favorites") await favoritesView(query);
     else if (view === "compare") await compareView(query);
     else if (await openLink(arg)) return;
-    else if (view === "searchall") await findAll(arg);
-    else await find(platform, arg);
+    else await findNames(asked);
     // Back to a list a sheet was opened from: where it was scrolled.
     if (restore) { const y = restore.y; requestAnimationFrame(() => window.scrollTo(0, y)); }
   } catch (e) {

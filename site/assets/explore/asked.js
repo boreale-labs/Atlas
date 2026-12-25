@@ -19,5 +19,11 @@ export const placeHref = (place, { q = "", platform = "", genre = "", length = "
   ["q", q.trim()], platform ? askedAs(platform) : ["platform", ""], ["genre", genre], ["length", length], ["years", spanText(range)], ["share", share], ["in", part]]);
 export const browseHref = (platform, { genre = "", length = "", range = null, sort = "" } = {}) => withQuery(`#${platform}/browse`, [
   ["genres", genre], ["length", length], ["years", spanText(range)], ["sort", sort]]);
-// The search by name has a list a platform, and one of them all.
-export const searchHref = (platform, words) => `#${PLATFORMS.includes(platform) ? platform : "all"}/search/${encodeURIComponent(words.trim())}`;
+// The search of every name has a list a platform, and one of them all, which a family or a shop is a part of.
+export function searchHref(platform, words, { genre = "", length = "", range = null } = {}) {
+  const real = PLATFORMS.includes(platform);
+  return withQuery(`#${real ? platform : "all"}/search/${encodeURIComponent(words.trim())}`, [platform && !real ? askedAs(platform) : ["platform", ""], ["genre", genre], ["length", length], ["years", spanText(range)]]);
+}
+// The family, the shop or the platform an address asks for after its "?".
+export const familyIn = (id) => (id && askedAs(`family:${id}`)[0] === "family" ? `family:${id}` : "");
+export const choiceIn = (query) => familyIn(query.get("family")) || query.get("platform") || "";
