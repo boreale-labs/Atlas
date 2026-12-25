@@ -2,7 +2,7 @@
    the shared look. Its parts are drawn with Boréale's brand names (the night,
    the abyss under it, the snow of the words); here they follow the theme: the
    night in the dark, white and ink in the light. What lies over a picture
-   (a card's words, the big picture of the first page, the viewer) stays at
+   (a card's words, the viewer) stays at
    night in both. A game's sheet has its own file, sheet.css. */
 body > :not(.sky, .footer) {
   --night: var(--surface);
@@ -19,22 +19,14 @@ body > :not(.sky, .footer) {
 @media (prefers-color-scheme: light) {
   body > :not(.sky, .footer) { --ice: #0079ad; --gold: #855600; --low: #b3261e; --heart: #bd2453; }
 }
-body > :not(.sky, .footer) :is(.cardgrid a.card, .stage, .cover, .bubble, .shots a[data-more]), body > .viewer {
+body > :not(.sky, .footer) :is(.cardgrid a.card, .cover, .bubble, .shots a[data-more]), body > .viewer {
   --night: #101d36; --abyss: #0b1424; --snow: #eef3fb; --mist: #b9c6db; --night-line: #243655; --aurora: #3fe0bd; --ice: #33bbff; --gold: #ffc857; --low: #ff9090;
   color: var(--snow); color-scheme: dark;
 }
 
-/* The page around it: a short heading, so that the controls come up the
-   screen; the header stays at the top of the page, whose edge is the
-   explorer's own bars' (.xmini). */
+/* The header stays at the top of the page, whose edge is the explorer's own bars' (.xmini). */
 .top.live { position: absolute; }
 .top.live::before { opacity: 0; }
-.hero-inner { gap: 8px; padding-block: clamp(20px, 3vw, 36px) clamp(8px, 1.4vw, 16px); }
-.hero-inner h1 { max-width: none; font-size: clamp(1.75rem, 3.4vw, 2.5rem); }
-.hero-inner .lede { margin-top: 0; font-size: 1.125rem; color: var(--muted); }
-.x-on-sheet .hero-inner { padding-block: clamp(16px, 3vw, 24px) 0; }
-.x-on-sheet .hero-inner h1 { font-size: clamp(1.25rem, 3vw, 1.5rem); }
-.x-on-sheet .hero-inner .lede { display: none; }
 /* Its own spacing, not a page's sections'. */
 .section.explorer { padding-top: clamp(12px, 2vw, 20px); }
 .explorer > * + * { margin-top: 0; }
@@ -42,7 +34,6 @@ body > :not(.sky, .footer) :is(.cardgrid a.card, .stage, .cover, .bubble, .shots
 
 /* ---- Its frame and its lists. */
 .explorer { display: grid; gap: 18px; padding-block: clamp(24px, 4vw, 40px) clamp(32px, 5vw, 56px); }
-.controls { display: grid; gap: 12px; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ico { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .facet { border-bottom: 1px solid var(--night-line); }
@@ -77,28 +68,7 @@ body > :not(.sky, .footer) :is(.cardgrid a.card, .stage, .cover, .bubble, .shots
 }
 .more:hover { border-color: var(--mist); }
 .status { color: var(--mist); font-size: 0.9375rem; }
-.results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: rank; }
-.results[hidden] { display: none; }
-.results li { counter-increment: rank; }
-.results a {
-  display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 2px 10px; align-items: baseline; padding: 10px 14px;
-  border-radius: 14px; background: var(--night); border: 1px solid var(--night-line); color: var(--snow); text-decoration: none;
-}
-.results a::before { content: counter(rank); grid-row: span 2; font: 500 0.875rem var(--body); color: var(--mist); text-align: right; }
-/* A row: its rank, a small picture (Steam's header, else the drawn cover), the name and the figures under it; side by
-   side from a tablet's width. */
-.results:not(.cards) a { grid-template-columns: 2.2rem 64px minmax(0, 1fr); align-items: center; gap: 2px 12px; padding: 8px 12px; }
-.results:not(.cards) a::before { align-self: center; }
-.cover.thumb { grid-row: span 2; width: 64px; border-radius: 6px; border: 0; }
-@media (min-width: 47.5em) {
-  .results:not(.cards) a { grid-template-columns: 2.4rem 80px minmax(0, 1fr) auto; gap: 12px 16px; }
-  .results:not(.cards) a::before, .results:not(.cards) .cover.thumb { grid-row: auto; }
-  .cover.thumb { width: 80px; }
-  .results:not(.cards) .meta { justify-content: flex-end; }
-}
-.results a:hover { border-color: var(--mist); }
 .name { font-weight: 600; overflow-wrap: anywhere; }
-.noted small { display: block; margin-top: 1px; color: var(--mist); font-size: 0.875rem; }
 .name.none { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-weight: 500; }
 .name.none small { color: var(--mist); font-size: 0.875rem; font-weight: 400; }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 0.875rem; color: var(--mist); }
@@ -148,35 +118,16 @@ a.chip:hover, a.chip:focus-visible { background: color-mix(in srgb, var(--ice) 2
 
 /* Cards: the similar games and editions of a sheet, and the lists when asked. */
 .cardgrid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
-.results.cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 a.card { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; align-content: start; gap: 6px; padding: 0 0 10px; overflow: hidden; border-radius: 14px; background: var(--night); border: 1px solid var(--night-line); color: var(--snow); text-decoration: none; transition: transform 0.15s ease, border-color 0.15s ease; }
 a.card:hover, a.card:focus-visible { border-color: var(--mist); transform: translateY(-2px); }
 a.card > .name, a.card > .meta { padding-inline: 12px; }
 a.card .cover { border: 0; border-radius: 0; width: 100%; aspect-ratio: 460 / 215; }
 .cover.tile figcaption { display: none; }
-.results.cards a.card::before { content: none; }
-.results.cards li { counter-increment: none; }
 @media (prefers-reduced-motion: reduce) { a.card { transition: none; } a.card:hover, a.card:focus-visible { transform: none; } }
 
 /* Grid items keep to their column: a wide table scrolls in its box. */
 .explorer, .explorer > *, .sheet > *, .xbody > *, .xmain > * { min-width: 0; }
 .explorer, .sheet { grid-template-columns: minmax(0, 1fr); }
-
-/* ---- The explorer on a phone: the platforms and the lists in one row each, scrolled sideways, rather than five rows
-   of buttons above the games. */
-@media (max-width: 43.75em) {
-  .results.cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
-}
-
-/* The values picked, above the list, each one removed by a click. */
-.active { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.active[hidden] { display: none; }
-.chip.mine { background: color-mix(in srgb, var(--aurora) 10%, transparent); border-color: color-mix(in srgb, var(--aurora) 40%, transparent); }
-.chip.on { min-height: 32px; padding: 2px 8px 2px 10px; background: color-mix(in srgb, var(--aurora) 10%, transparent); border-color: color-mix(in srgb, var(--aurora) 40%, transparent); }
-.chip.on:hover, .chip.on:focus-visible { background: color-mix(in srgb, var(--aurora) 20%, transparent); }
-.chip .x { color: var(--mist); font-size: 1.0625rem; line-height: 1; }
-.active .clear { display: inline-flex; align-items: center; min-height: 32px; padding: 0 6px; font-size: 0.875rem; }
-.status { font-size: 0.875rem; }
 
 /* A store's reviews in the figures: the share of good ones large, the sentence under it. */
 .pct.high { color: var(--aurora); }
@@ -190,243 +141,11 @@ a.badge:hover, a.badge:focus-visible { color: var(--snow); border-color: var(--m
 .viewer-count { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; margin: 0; padding: 4px 12px; border-radius: 99px; background: rgb(14 22 40 / 0.85); font: 500 0.875rem var(--body); color: var(--snow); }
 .viewer.single .viewer-btn.prev, .viewer.single .viewer-btn.next, .viewer.single .viewer-count { display: none; }
 
-/* ---- The explorer's controls: the platform picker and the search on one line, the lists as tabs; in Browse the
-   filters stand in a column beside the games (a panel rising from the bottom on a phone). */
-.controls { gap: 14px; grid-template-columns: minmax(0, 1fr); }
-.xc-top { min-width: 0; }
-.xc-top { display: flex; gap: 10px; align-items: stretch; }
-.picker { position: relative; flex: none; }
-#x-platform-btn, .searchbar, .tabs button, .filters-btn, .sortbox select, button.layout, .menu summary, .plat-panel input, .apply {
-  min-height: 48px; border-radius: 14px; border: 1px solid var(--night-line); background: var(--night); color: var(--snow);
-  font: 600 0.9375rem var(--body);
-}
-#x-platform-btn { display: inline-flex; align-items: center; gap: 10px; padding: 0 14px 0 16px; cursor: pointer; max-width: 100%; }
-#x-platform-btn:hover, #x-platform-btn[aria-expanded="true"] { border-color: var(--tint, var(--mist)); }
-#x-platform-btn .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tint, var(--aurora)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint, var(--aurora)) 25%, transparent); }
-#x-platform-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16rem; }
-#x-platform-btn[aria-expanded="true"] .ico { rotate: 180deg; }
-.plat-panel {
-  position: absolute; z-index: 30; inset-inline-start: 0; top: calc(100% + 8px); width: min(40rem, calc(100vw - 32px)); max-height: min(70vh, 34rem); overflow: auto;
-  display: grid; gap: 12px; padding: 12px; border-radius: 16px; border: 1px solid var(--night-line); background: var(--night); box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.7);
-}
-.plat-panel[hidden] { display: none; }
-.plat-panel input { width: 100%; padding: 0 14px; font-weight: 400; font-size: 1rem; background: var(--abyss); position: sticky; top: 0; }
-.plat-groups { display: grid; gap: 14px; }
-.plat-group h3 { display: flex; align-items: center; min-height: 32px; margin: 0 0 4px; font: 600 0.9375rem var(--body); color: var(--snow); }
-.plat-group h3 a, .plat-group h3 > span { display: flex; align-items: baseline; gap: 8px; min-height: 24px; color: inherit; text-decoration: none; }
-.plat-group h3 a:hover span { text-decoration: underline; text-underline-offset: 3px; }
-.plat-group h3 small { font: 500 0.875rem var(--body); color: var(--mist); }
-.plat-open { display: none; }
-.plat-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap: 6px; }
-.plat-list > * { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 12px; text-align: start; border-radius: 12px; border: 1px solid transparent; background: var(--abyss); color: var(--snow); font: 500 0.9375rem var(--body); text-decoration: none; cursor: pointer; }
-.plat-list span { min-width: 0; line-height: 1.25; }
-.plat-list small { flex: none; font: 500 0.875rem var(--body); color: var(--mist); }
-.plat-list > :hover { border-color: var(--mist); }
-.plat-list button[aria-pressed="true"] { border-color: transparent; background: var(--action); color: var(--action-text); }
-.plat-list button[aria-pressed="true"] small { color: var(--action-text); }
-.plat-list > [hidden], .plat-group[hidden] { display: none; }
-.searchbar { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 16px; background: var(--abyss); }
-.searchbar:focus-within { border-color: var(--aurora); }
-.searchbar .ico { color: var(--mist); }
-.searchbar input { flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 0; border: 0; outline: 0; background: none; color: var(--snow); font: 400 1rem var(--body); }
-.searchbar input::-webkit-search-cancel-button { display: none; }
-.searchbar kbd { flex: none; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--night-line); color: var(--mist); font: 500 0.875rem var(--body); }
-.searchbar:focus-within kbd { display: none; }
-.searchbar button { flex: none; min-height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--night-line); background: var(--night); color: var(--mist); font: 600 0.875rem var(--body); cursor: pointer; white-space: nowrap; }
-.searchbar button:hover { color: var(--snow); border-color: var(--mist); }
-.searchbar button[aria-pressed="true"] { color: var(--abyss); background: var(--snow); border-color: var(--snow); }
-
-.explorer .tabs { flex-wrap: nowrap; gap: 4px; border-bottom: 1px solid var(--night-line); overflow-x: auto; scrollbar-width: none; }
-.tabs::-webkit-scrollbar { display: none; }
-.tabs button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; background: none; color: var(--mist); font: 600 0.9375rem var(--body); cursor: pointer; white-space: nowrap; }
-.tabs button:hover { color: var(--snow); }
-.tabs button[aria-pressed="true"] { color: var(--snow); border-bottom-color: var(--aurora); }
-.tabs button .n { margin-inline-start: 6px; padding: 0 6px; border-radius: 99px; background: var(--night-line); font: 500 0.875rem var(--body); }
-
-.xbody { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
-.xmain { display: grid; gap: 12px; align-content: start; }
-.rbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
-.rbar .status { margin: 0; flex: 1 1 14rem; color: var(--snow); font-weight: 500; }
-.rbar .status:empty { display: none; }
-.rtools { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
-.rtools[hidden], .b-only[hidden] { display: none; }
-.sortbox { display: inline-flex; align-items: center; gap: 8px; color: var(--mist); font: 500 0.875rem var(--body); }
-.sortbox select { padding: 0 12px; font-weight: 500; font-size: 0.9375rem; cursor: pointer; }
-.filters-btn { display: none; align-items: center; gap: 8px; padding: 0 14px; cursor: pointer; white-space: nowrap; flex: none; }
-button.layout { width: 48px; display: inline-grid; place-items: center; padding: 0; cursor: pointer; color: var(--mist); }
-button.layout:hover, .menu summary:hover, .filters-btn:hover, .tabs button:hover { border-color: var(--mist); }
-button.layout:hover { color: var(--snow); }
-.menu { position: relative; }
-.menu summary { width: 48px; display: grid; place-items: center; cursor: pointer; list-style: none; color: var(--mist); }
-.menu summary::-webkit-details-marker { display: none; }
-.menu[open] summary { color: var(--snow); border-color: var(--mist); }
-.menu-list { position: absolute; z-index: 20; inset-inline-end: 0; top: calc(100% + 6px); min-width: 14rem; display: grid; padding: 6px; border-radius: 14px; border: 1px solid var(--night-line); background: var(--night); box-shadow: 0 20px 50px -12px rgb(0 0 0 / 0.7); }
-.menu-list button { min-height: 44px; padding: 0 12px; text-align: start; border: 0; border-radius: 10px; background: none; color: var(--snow); font: 500 0.9375rem var(--body); cursor: pointer; }
-.menu-list button:hover { background: var(--abyss); }
-.menu-list button[hidden] { display: none; }
-.foot { margin: 0; font-size: 0.875rem; }
-.foot:empty { display: none; }
-
-.xc-side { display: none; }
-.side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--night-line); }
-.side-head h2 { margin: 0; font: 600 1.0625rem var(--display); }
-.xc-side .xc-close, .xc-side .apply { display: none; }
-.xc-side .xc-note { margin: 12px 0 0; font-size: 0.875rem; }
-.xc-side .saved { margin-top: 14px; }
-.xc-side .facet-body input[type="search"] { min-height: 40px; }
-@media (min-width: 56.25em) {
-  .xbody:has(> .xc-side:not([hidden])) { grid-template-columns: 17rem minmax(0, 1fr); gap: 28px; }
-  .xc-side:not([hidden]) { display: block; position: sticky; top: 88px; max-height: calc(100vh - 108px); overflow: auto; padding-inline-end: 6px; scrollbar-width: thin; }
-}
-@media (max-width: 56.1875em) {
-  .filters-btn:not([hidden]) { display: inline-flex; }
-  .xc-side:not([hidden]) {
-    display: none; position: fixed; z-index: 60; inset: auto 0 0 0; max-height: 86vh; overflow: auto; padding: 14px 16px 0;
-    border-radius: 20px 20px 0 0; border: 1px solid var(--night-line); border-bottom: 0; background: var(--night); box-shadow: 0 -20px 60px rgb(0 0 0 / 0.6);
-  }
-  .xc-side.open:not([hidden]) { display: block; }
-  .xc-side .xc-close { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--snow); cursor: pointer; }
-  .xc-side .apply { display: block; position: sticky; bottom: 0; width: calc(100% + 32px); margin: 12px -16px 0; min-height: 56px; border-radius: 0; border-width: 1px 0 0; background: var(--action); color: var(--action-text); cursor: pointer; }
-  .scrim { position: fixed; z-index: 55; inset: 0; background: rgb(5 8 16 / 0.7); }
-  .scrim[hidden] { display: none; }
-  html.x-lock { overflow: hidden; }
-}
-@media (min-width: 56.25em) { .scrim { display: none; } }
-@media (max-width: 43.75em) {
-  .xc-top { flex-direction: column; }
-  #x-platform-btn { width: 100%; }
-  #x-platform-name { max-width: none; flex: 1; text-align: start; }
-  .plat-panel { width: 100%; }
-  .plat-groups { gap: 4px; }
-  .plat-group h3 { gap: 4px; margin: 0; }
-  .plat-group h3 a, .plat-group h3 > span { flex: 1; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 12px; }
-  .plat-open { display: grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--mist); cursor: pointer; }
-  .open > h3 .plat-open .ico { rotate: 180deg; }
-  .plat-group[data-family]:not(.open) .plat-list { display: none; }
-  .plat-group.open .plat-list { padding: 2px 0 10px; }
-  .searchbar { padding: 0 8px 0 12px; }
-  .searchbar kbd { display: none; }
-  .rtools { margin-inline-start: 0; width: 100%; }
-  .sortbox { flex: 1 1 auto; min-width: 0; }
-  .sortbox span { display: none; }
-  .sortbox select { width: 100%; }
-}
-
-/* On a phone a row's picture is its backdrop, under a shade that darkens toward the rank and the name, a little
-   blurred: the left column it took is the name's and the figures'. */
-@media (max-width: 43.75em) {
-  .results:not(.cards) li:not(.fav-item) > a { position: relative; isolation: isolate; overflow: hidden; grid-template-columns: 2rem minmax(0, 1fr); min-height: 76px; padding: 12px 14px 12px 8px; }
-  .results:not(.cards) li:not(.fav-item) > a .cover.thumb { position: absolute; inset: 0; z-index: -2; grid-row: auto; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
-  .results:not(.cards) li:not(.fav-item) > a .cover.thumb :is(img, svg) { filter: blur(2px) saturate(1.1); transform: scale(1.08); }
-  .results:not(.cards) li:not(.fav-item) > a::after {
-    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--night) 97%, transparent) 0%, color-mix(in srgb, var(--night) 88%, transparent) 60%, color-mix(in srgb, var(--night) 60%, transparent) 100%);
-  }
-  .results:not(.cards) li:not(.fav-item) > a .name { text-shadow: 0 1px 8px rgb(0 0 0 / 0.8); }
-  .results:not(.cards) li:not(.fav-item) > a { min-height: 64px; padding-block: 10px; }
-  .results:not(.cards) li:not(.fav-item) > a .meta { flex-wrap: nowrap; gap: 4px 10px; }
-  .results:not(.cards) li:not(.fav-item) > a .meta .bar { width: 52px; }
-  .results:not(.cards) li:not(.fav-item) > a .meta :is(.trend, .crit) { min-width: 0; }
-  .results:not(.cards) li:not(.fav-item) > a .meta .crit { gap: 5px; padding-inline: 6px; }
-}
-
-/* Cards in a list: all the same size. The picture has one ratio, the name two lines (clamped, the room kept when it
-   takes one), and the figures two rows pinned to the bottom, each in its own place whatever the game lacks: the renown
-   bar and the trend on the first, the critics' badge and the year on the second. */
-.results.cards { align-items: stretch; }
-.results.cards > li { display: flex; }
-.results.cards a.card { flex: 1; width: 100%; grid-template-rows: auto auto 1fr; align-content: stretch; gap: 8px; padding-bottom: 12px; }
-.results.cards a.card > .name {
-  font-size: 0.9375rem; line-height: 1.3; min-height: 2.6em; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.results.cards a.card > .meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 22px 24px; align-content: end; align-items: center; gap: 6px 8px; }
-.results.cards a.card > .meta > .score { grid-column: 1; grid-row: 1; }
-.results.cards a.card > .meta > .trend { grid-column: 2; grid-row: 1; justify-self: end; }
-.results.cards a.card > .meta > .crit { grid-column: 1; grid-row: 2; justify-self: start; }
-.results.cards a.card > .meta > .dim { grid-column: 2; grid-row: 2; justify-self: end; }
-.results.cards a.card > .meta > .date { grid-column: 1 / -1; grid-row: 1; }
-.results.cards a.card > .meta .bar { width: 100%; max-width: 64px; }
-.results.cards a.card > .meta .crit { min-width: 0; }
-
-/* The podium: the first three of a ranking (explore/ sets `.podium`) wear a trophy in gold, silver and bronze, in the
-   rank's place on a row and on the picture's corner on a card, and a tinted outline. */
-.results.podium > li:nth-child(1) { --medal: var(--gold); }
-.results.podium > li:nth-child(2) { --medal: #cdd6e2; }
-.results.podium > li:nth-child(3) { --medal: #e0955a; }
-.results.podium > li:nth-child(-n+3) > a { border-color: color-mix(in srgb, var(--medal) 55%, var(--night-line)); }
-.results.podium:not(.cards) > li:nth-child(-n+3) > a { background: linear-gradient(90deg, color-mix(in srgb, var(--medal) 16%, var(--night)), var(--night) 60%); }
-.results.podium:not(.cards) > li:nth-child(-n+3) > a::before {
-  content: ""; justify-self: center; width: 1.5rem; height: 1.5rem; background: var(--medal);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978'/%3E%3Cpath d='M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978'/%3E%3Cpath d='M18 9h1.5a1 1 0 0 0 0-5H18'/%3E%3Cpath d='M4 22h16'/%3E%3Cpath d='M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z'/%3E%3Cpath d='M6 9H4.5a1 1 0 0 1 0-5H6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978'/%3E%3Cpath d='M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978'/%3E%3Cpath d='M18 9h1.5a1 1 0 0 0 0-5H18'/%3E%3Cpath d='M4 22h16'/%3E%3Cpath d='M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z'/%3E%3Cpath d='M6 9H4.5a1 1 0 0 1 0-5H6'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.results.podium.cards > li:nth-child(-n+3) > a.card { position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--medal) 55%, transparent), 0 10px 26px -12px var(--medal); }
-.results.podium.cards > li:nth-child(-n+3) > a.card::before {
-  content: ""; position: absolute; z-index: 1; top: 8px; inset-inline-start: 8px; width: 34px; height: 34px; border-radius: 50%;
-  inset-block-end: auto; inset-inline-end: auto; padding: 0; opacity: 1; transition: none; -webkit-mask: none; mask: none;   /* boreale-site's `.card::before` is an invisible outline: not this */
-  background: rgb(8 14 30 / 0.82); box-shadow: 0 0 0 1.5px var(--medal), 0 4px 12px rgb(0 0 0 / 0.5);
-}
-.results.podium.cards > li:nth-child(-n+3) > a.card::after {
-  content: ""; position: absolute; z-index: 2; top: 8px; inset-inline-start: 8px; width: 34px; height: 34px; background: var(--medal);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978'/%3E%3Cpath d='M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978'/%3E%3Cpath d='M18 9h1.5a1 1 0 0 0 0-5H18'/%3E%3Cpath d='M4 22h16'/%3E%3Cpath d='M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z'/%3E%3Cpath d='M6 9H4.5a1 1 0 0 1 0-5H6'/%3E%3C/svg%3E") center / 58% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978'/%3E%3Cpath d='M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978'/%3E%3Cpath d='M18 9h1.5a1 1 0 0 0 0-5H18'/%3E%3Cpath d='M4 22h16'/%3E%3Cpath d='M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z'/%3E%3Cpath d='M6 9H4.5a1 1 0 0 1 0-5H6'/%3E%3C/svg%3E") center / 58% no-repeat; pointer-events: none;
-}
-
 /* A row's figures: the renown bar, the trend as an arrow, the critics' average as a badge coloured by its value. */
 .trend { display: inline-flex; align-items: center; gap: 2px; }
 .trend.up::before { content: none; }
 .trend .ico { width: 0.875rem; height: 0.875rem; }
-.results:not(.cards) .meta .trend { min-width: 4.25rem; justify-content: flex-end; }
-.results:not(.cards) .meta .crit { min-width: 6.75rem; justify-content: space-between; }
-.crit { display: inline-flex; align-items: baseline; gap: 6px; padding: 1px 8px; border-radius: 8px; border: 1px solid var(--night-line); font: 600 0.875rem var(--body); color: var(--snow); }
-.crit small { font: 500 0.875rem var(--body); color: var(--mist); }
-.crit.high { border-color: color-mix(in srgb, var(--aurora) 45%, transparent); color: var(--aurora); }
-.crit.mid { border-color: color-mix(in srgb, var(--gold) 45%, transparent); color: var(--gold); }
-.crit.low { border-color: color-mix(in srgb, var(--low) 45%, transparent); color: var(--low); }
 
-/* On a sheet the explorer's heading folds to its title on one short line. */
-.x-on-sheet .hero-inner { padding-block: clamp(16px, 3vw, 24px) 0; gap: 4px; }
-.x-on-sheet .hero-inner h1 { font-size: clamp(1.25rem, 3vw, 1.5rem); max-width: none; }
-.x-on-sheet .hero-inner .lede { display: none; }
-
-/* ---- The figures of a platform (#<platform>/stats): headline numbers, columns, horizontal bars. One hue, Boréale's
-   ice, for every series; text in the text colours; marks with 4px rounded ends from their baseline, 2px apart. */
-.figures-view { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
-.figures-view > * { min-width: 0; }
-.figures-view[hidden] { display: none; }
-.figures-view section h3 { font-size: 1.0625rem; margin-bottom: 12px; }
-.figs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
-.fig { display: grid; gap: 4px; padding: 16px 18px; border-radius: 16px; background: var(--night); border: 1px solid var(--night-line); }
-.fig b { font: 600 clamp(1.75rem, 4vw, 2.25rem)/1.1 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.fig span { font: 0.875rem var(--body); color: var(--mist); }
-.colchart { display: flex; align-items: stretch; gap: 2px; height: 180px; padding: 12px 12px 0; border-radius: 16px; background: var(--night); border: 1px solid var(--night-line); }
-.col { flex: 1 1 0; min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) 22px; cursor: default; }
-.colbar { display: flex; align-items: flex-end; border-bottom: 1px solid var(--night-line); }
-.colbar i { display: block; width: 100%; height: 0; border-radius: 4px 4px 0 0; background: var(--ice); opacity: 0.85; }
-.col:hover .colbar i { opacity: 1; background: var(--ice); }
-.col small { font: 0.875rem var(--body); color: var(--mist); text-align: center; white-space: nowrap; overflow: visible; padding-top: 4px; }
-.as-table { margin-top: 8px; }
-.as-table summary { cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; color: var(--link); font-size: 0.875rem; }
-.as-table table { margin-top: 6px; max-width: 420px; }
-.fig-grid { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; }
-.hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.hbars a, .hbars li > div {
-  display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 4.5rem minmax(0, 7.5rem); align-items: center; gap: 10px;
-  min-height: 36px; padding: 2px 8px; border-radius: 10px; color: var(--snow); text-decoration: none;
-}
-.hbars a:hover, .hbars a:focus-visible { background: color-mix(in srgb, var(--ice) 8%, transparent); }
-.hb-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.9375rem; }
-.hb-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hb-name .ico { color: var(--mist); width: 1rem; height: 1rem; }
-.hb-bar { height: 10px; }
-.hb-bar i { display: block; height: 100%; width: 0; border-radius: 0 4px 4px 0; background: var(--ice); }
-.hb-n { font: 500 0.875rem var(--body); text-align: right; font-variant-numeric: tabular-nums; }
-.hb-aside { font-size: 0.875rem; color: var(--mist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 37.5em) {
-  .hbars a, .hbars li > div { grid-template-columns: minmax(0, 1fr) 3.5rem; gap: 2px 10px; padding: 6px 8px; }
-  .hb-bar { grid-column: 1 / -1; grid-row: 2; }
-  .hb-aside { grid-column: 1 / -1; }
-  .hb-aside:empty { display: none; }
-  .colchart { height: 150px; padding-inline: 6px; }
-}
 .tip {
   position: fixed; z-index: 50; pointer-events: none; max-width: 260px; padding: 6px 10px; border-radius: 8px;
   background: var(--abyss); border: 1px solid var(--night-line); box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
@@ -439,15 +158,11 @@ button.layout:hover { color: var(--snow); }
    figures count up (explore/), a sheet's backdrop drifts, a card's picture leans in. */
 @media (prefers-reduced-motion: no-preference) {
   .bar i, .hb-bar i { transition: width 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
-  .colbar i { transition: height 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.15s ease; }
-  .results li { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 18ms); }
   .fig { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
   .unveil { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .unveil.seen { opacity: 1; transform: none; }
   a.card .cover img { transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
   a.card:hover .cover img, a.card:focus-visible .cover img { transform: scale(1.06); }
-  .results a { transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease; }
-  .results:not(.cards) a:hover { transform: translateX(3px); background-color: color-mix(in srgb, var(--snow) 4%, var(--night)); }
   .viewer[open] img { animation: zoom-in 0.25s ease both; }
 }
 @keyframes ring-in { from { stroke-dasharray: 0 100; } }
@@ -547,29 +262,6 @@ a.step:hover { border-color: var(--mist); }
 .fav.on { color: var(--heart); border-color: color-mix(in srgb, var(--heart) 50%, transparent); background: color-mix(in srgb, var(--heart) 10%, transparent); }
 @media (prefers-reduced-motion: no-preference) { .fav.on { animation: beat 0.35s ease-out; } @keyframes beat { 40% { transform: scale(1.25); } } }
 
-/* The favourites, and two or three of them side by side. */
-.results li.fav-bar { counter-increment: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.results li.fav-item { display: flex; align-items: center; gap: 10px; }
-.fav-item > a { flex: 1; min-width: 0; }
-.fav-item input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: var(--ice); }
-.unfav { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--night-line); background: var(--abyss); color: var(--mist); font-size: 1.125rem; cursor: pointer; }
-.unfav:hover { color: var(--snow); border-color: var(--mist); }
-button.compare { min-height: 44px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--night-line); background: var(--night); color: var(--snow); font: 600 0.9375rem var(--body); cursor: pointer; }
-button.compare:hover:not(:disabled) { border-color: var(--mist); }
-button.compare:disabled { opacity: 0.5; cursor: not-allowed; }
-.fav-bar .dim { font-size: 0.875rem; }
-.compare-wrap { overflow-x: auto; }
-table.compare { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 520px; }
-table.compare th, table.compare td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--night-line); }
-table.compare thead th { font-weight: 600; }
-table.compare thead a { display: grid; gap: 8px; color: var(--snow); text-decoration: none; }
-table.compare tbody th { font-weight: 500; color: var(--mist); width: 8rem; font-size: 0.875rem; }
-table.compare .corner { color: var(--mist); font-size: 0.875rem; font-weight: 500; vertical-align: bottom; }
-table.compare .cv { display: inline-flex; align-items: center; gap: 8px; }
-table.compare .lead { color: var(--gold); }
-table.compare td.win { background: color-mix(in srgb, var(--gold) 14%, transparent); }
-table.compare .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-
 /* The way back from a sheet: a round button kept in the corner of the window. */
 .back.fab { position: fixed; z-index: 25; left: clamp(12px, 2vw, 28px); bottom: clamp(14px, 3vh, 28px); display: inline-grid; place-items: center; width: 48px; height: 48px; min-height: 0; border-radius: 50%; background: color-mix(in srgb, var(--abyss) 90%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--night-line); color: var(--snow); font-size: 1.375rem; line-height: 1; text-decoration: none; box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); transition: border-color 0.15s ease, transform 0.15s ease; }
 .back.fab:hover, .back.fab:focus-visible { border-color: var(--mist); transform: translateX(-2px); }
@@ -584,37 +276,7 @@ table.compare .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .recipe .score { display: inline-flex; align-items: center; gap: 8px; }
 .recipe p { margin: 0; font-size: 0.875rem; }
 
-/* On a sheet the game comes first: the platforms, machines and views fold behind one button; the search stays. */
-.x-on-sheet #x-views { display: none; }
-
-/* Placeholders while a list is read (explore/ adds them after a beat): same footprint as a row, or a card. */
-.results li.skeleton { counter-increment: none; list-style: none; min-height: 64px; border-radius: 14px; border: 1px solid var(--night-line); background: var(--night); overflow: hidden; }
-.results.cards li.skeleton { min-height: 0; aspect-ratio: 200 / 190; }
-.results li.skeleton span { display: block; height: 100%; min-height: inherit; background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--snow) 7%, transparent) 50%, transparent 80%) 0 0 / 200% 100%; }
-.results.cards li.skeleton span { aspect-ratio: inherit; }
-@media (prefers-reduced-motion: no-preference) {
-  .results li.skeleton span { animation: sweep 1.4s linear infinite; }
-  @keyframes sweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-  /* The podium comes in one place after the other. */
-  .results.podium > li:nth-child(-n+3) > a { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-  .results.podium > li:nth-child(2) > a { animation-delay: 0.08s; }
-  .results.podium > li:nth-child(3) > a { animation-delay: 0.16s; }
-  @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
-}
-
-/* Nothing found: say so, and offer the next step. */
-.empty { margin-top: 16px; padding: 20px; border-radius: 14px; border: 1px dashed var(--night-line); background: var(--night); }
-.empty[hidden] { display: none; }
-.empty p { margin: 0; }
-.empty-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px !important; }
-.empty-actions a.chip { text-decoration: none; }
-
-/* The suggestions under the search box. */
-.searchbar { position: relative; }
-.suggest { position: absolute; z-index: 20; inset-inline: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; border-radius: 14px; border: 1px solid var(--night-line); background: var(--night); box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.6); }
-.suggest[hidden] { display: none; }
-.suggest li { padding: 10px 12px; border-radius: 9px; cursor: pointer; color: var(--snow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.suggest li:hover, .suggest li[aria-selected="true"] { background: color-mix(in srgb, var(--aurora) 16%, transparent); }
+@keyframes sweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 
 /* On a phone, the thin bar that stays once the controls are scrolled away. */
 .xmini { position: fixed; z-index: 30; top: 0; inset-inline: 0; display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: color-mix(in srgb, var(--abyss) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--night-line); }
@@ -628,13 +290,7 @@ table.compare .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (min-width: 56.25em) { .xmini { display: none !important; } }
 @media (prefers-reduced-motion: no-preference) { .xmini:not([hidden]) { animation: drop 0.2s ease-out; } @keyframes drop { from { transform: translateY(-100%); } to { transform: none; } } }
 
-/* A sheet: the controls shrink to the search (the platform is the sheet's), the line under the title, the figures in
-   one even row, and the Atlas score's recipe as a quiet link rather than a bar. */
-@media (max-width: 56.1875em) {
-  .x-on-sheet .picker, .x-on-sheet .searchbar button, .x-on-sheet .searchbar kbd { display: none; }
-  .x-on-sheet .xc-top { gap: 0; }
-  .x-on-sheet .searchbar input { min-height: 40px; }
-}
+/* The Atlas score's recipe as a quiet link rather than a bar. */
 .recipe { border: 0; background: none; padding: 0; }
 .recipe summary { display: inline-flex; min-height: 28px; font: 500 0.875rem var(--body); color: var(--mist); cursor: pointer; text-decoration: underline; text-decoration-color: var(--night-line); text-underline-offset: 4px; }
 .recipe summary:hover { color: var(--snow); }
@@ -659,10 +315,6 @@ table.compare .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .cardgrid.carousel { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
 }
 
-/* Seen recently: the suggestions' box, titled, when the search is focused and empty. */
-.suggest[data-title]:not([data-title=""])::before { content: attr(data-title); display: block; padding: 6px 12px 4px; font: 600 0.875rem var(--body); color: var(--mist); }
-/* The screenshots' places hold a quiet shimmer until the pictures come. */
-.fav-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 /* The keys' help. */
 dialog.help { width: min(92vw, 28rem); padding: 20px 22px; border: 1px solid var(--night-line); border-radius: 16px; background: var(--night); color: var(--snow); }
 dialog.help::backdrop { background: rgb(2 6 16 / 0.7); }
@@ -684,66 +336,10 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 .home .cardgrid.carousel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 10px; scrollbar-width: thin; }
 .home .cardgrid.carousel > li { flex: 0 0 min(62%, 200px); scroll-snap-align: start; min-width: 0; }
 .home a.card::before { content: none; }
-/* Coming soon by month. */
-.results li.month { counter-increment: none; padding-top: 14px; font: 600 0.875rem var(--body); color: var(--mist); }
-.results li.month:first-child { padding-top: 0; }
-
-/* Lists of favorites: the tabs, the "move to" menu */
-.results li.fav-tabs { counter-increment: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.results .fav-tabs a::before { content: none; }
-.fav-tabs .chip[aria-current="page"] { border-color: currentColor; font-weight: 600; }
-.fav-tabs .chip .n { margin-inline-start: 6px; opacity: 0.7; font-size: 0.875rem; }
-.fav-tabs input[type="text"] { min-width: 0; max-width: 11rem; }
-.fav-item .move { max-width: 8rem; font-size: 0.875rem; }
-
-/* The big picture of the first page, the page's tint behind it, the cards that come alive, the wheel and the paper. */
-#x-home { position: relative; isolation: isolate; }
-#x-home::before {
-  content: ""; position: absolute; inset: -30px 0 auto; height: 560px; z-index: -1; pointer-events: none;
-  background: var(--amb, none) center / cover no-repeat; filter: blur(56px) saturate(1.4); opacity: 0.32;
-  -webkit-mask-image: radial-gradient(ellipse 70% 90% at 50% 0%, #000 25%, transparent 75%); mask-image: radial-gradient(ellipse 70% 90% at 50% 0%, #000 25%, transparent 75%);
-  transition: opacity 0.6s;
-}
-.stage { position: relative; height: clamp(220px, 28vw, 320px); border-radius: 22px; overflow: hidden; border: 1px solid var(--night-line); background: var(--abyss); }
-.stage-slide { position: absolute; inset: 0; display: block; color: var(--snow); text-decoration: none; opacity: 0; visibility: hidden; transition: opacity 0.7s ease, visibility 0.7s; }
-.stage-slide.on { opacity: 1; visibility: visible; }
-.stage-art, .stage-art .cover, .stage-art svg { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; aspect-ratio: auto; }
-.stage-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* A small picture is shown at its own size, sharp, over a blurred copy of itself: stretched to the stage it would blur. */
-.stage-art.small { background: var(--bg, var(--abyss)) center / cover no-repeat; }
-.stage-art.small::before { content: ""; position: absolute; inset: 0; backdrop-filter: blur(28px) saturate(1.3); background: rgb(0 0 0 / 0.25); }
-.stage-art.small img { position: relative; object-fit: contain; }
-.stage-slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.1) 55%, transparent), linear-gradient(90deg, rgb(0 0 0 / 0.5), transparent 60%); }
-/* On a phone the words lie over the picture's middle, a cover with its own title most often: a deeper shade. */
-@media (max-width: 43.75em) { .stage-slide::after { background: linear-gradient(to top, rgb(0 0 0 / 0.9) 25%, rgb(0 0 0 / 0.72) 65%, transparent); } }
-.stage-text { position: absolute; z-index: 1; inset: auto 0 0 0; padding: clamp(14px, 3vw, 32px); display: grid; gap: 8px; justify-items: start; }
-.stage-kicker { font-size: 0.875rem; opacity: 0.85; }
-.stage-name { font: 700 clamp(1.5rem, 4.5vw, 2.75rem)/1.05 var(--display); overflow-wrap: anywhere; text-shadow: 0 2px 18px rgb(0 0 0 / 0.5); }
-.stage-meta { display: inline-flex; align-items: center; gap: 10px; }
-.stage-cta { margin-top: 4px; padding: 8px 16px; border-radius: 999px; background: var(--snow); color: var(--abyss); font-weight: 600; font-size: 0.9375rem; }
-.stage-slide:hover .stage-cta, .stage-slide:focus-visible .stage-cta { background: color-mix(in srgb, var(--snow) 85%, var(--aurora)); }
-.stage-dots { position: absolute; z-index: 2; right: 8px; bottom: 8px; display: flex; }
-.stage-dot { position: relative; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; cursor: pointer; }
-.stage-dot::before { content: ""; position: absolute; inset: 11px; border-radius: 50%; border: 1px solid var(--snow); }
-.stage-dot[aria-current="true"]::before { background: var(--snow); }
-.stage-dot:focus-visible { outline: 2px solid var(--snow); outline-offset: 3px; }
 .partial { margin: 0 0 14px; max-width: 72ch; }
 .today { margin: 0 0 14px; padding: 12px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--night-line)); background: color-mix(in srgb, var(--gold) 12%, var(--night)); font-weight: 600; }
-/* The first of a ranking in cards is drawn large. */
-@media (min-width: 40em) {
-  .results.podium.cards > li:nth-child(1) { grid-column: span 2; grid-row: span 2; }
-  .results.podium.cards > li:nth-child(1) a.card .cover { aspect-ratio: 16 / 9; }
-  .results.podium.cards > li:nth-child(1) a.card .name { font-size: 1.125rem; }
-}
-.results.podium.cards > li:nth-child(-n+3) a.card .cover img { object-position: center; }
+/* The wheel and the paper. */
 @media (prefers-reduced-motion: no-preference) {
-  .cardgrid a.card .cover img, .results.cards a.card .cover img { transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
-  .cardgrid a.card:hover .cover img, .cardgrid a.card:focus-visible .cover img,
-  .results.cards a.card:hover .cover img, .results.cards a.card:focus-visible .cover img { transform: scale(1.07); }
-  /* Cards and rows come in as they scroll into view (where the browser can tie an animation to scrolling). */
-  @supports (animation-timeline: view()) {
-    .results.cards > li, .homerow { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
-  }
   .roulette-name.tick { animation: tick 0.16s ease-out; }
   @keyframes tick { from { opacity: 0.2; transform: translateY(14px) scale(0.96); } }
   .confetti span { animation: paper 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) var(--d) both; }
@@ -755,7 +351,6 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 .roulette-name { display: block; margin-top: 12px; font: 700 clamp(1.4rem, 5vw, 2.25rem)/1.15 var(--display); overflow-wrap: anywhere; min-height: 2.4em; }
 .confetti { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
 .confetti span { position: absolute; top: 0; left: var(--x); width: 9px; height: 14px; border-radius: 2px; background: hsl(var(--h) 85% 60%); }
-@media (prefers-reduced-motion: reduce) { .stage-slide { transition: none; } #x-home::before { transition: none; } }
 
 /* The command palette (Ctrl+K). */
 .palette { width: min(92vw, 560px); margin-top: 12vh; padding: 0; border: 1px solid var(--night-line); border-radius: 18px; background: var(--night); color: var(--snow); overflow: hidden; }
@@ -767,43 +362,8 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
 .palette-list small { flex: none; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .palette-list li[aria-selected="true"] { background: color-mix(in srgb, var(--snow) 10%, transparent); }
 
-/* The stats page: a timeline of years and a map of genres. */
-.timeline-years { list-style: none; margin: 0; padding: 4px 2px 12px; display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; }
-.timeline-years > .yr { flex: none; width: 190px; scroll-snap-align: start; padding-inline-start: 12px; border-inline-start: 2px solid var(--night-line); }
-.timeline-years h4 { margin: 0 0 8px; display: flex; align-items: baseline; justify-content: space-between; font: 700 1.25rem var(--display); }
-.timeline-years h4 small { font: 400 0.875rem var(--body, inherit); opacity: 0.7; }
-.timeline-years .yr > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.timeline-years .yr a.card { display: grid; }
-.bubbles { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; padding: 8px 0; }
-.bubble { display: grid; place-content: center; justify-items: center; gap: 2px; width: var(--d); height: var(--d); box-sizing: border-box; padding: 8px; border-radius: 50%; text-align: center; text-decoration: none; color: var(--snow);
-  background: radial-gradient(circle at 30% 25%, hsl(var(--h) 60% 46% / 0.55), hsl(var(--h) 55% 28% / 0.45)), var(--abyss); border: 1px solid hsl(var(--h) 60% 55% / 0.5); transition: transform 0.2s; }
-.bubble .bn { font-size: 0.875rem; line-height: 1.15; overflow-wrap: anywhere; }
-.bubble small { opacity: 0.75; font-size: 0.875rem; }
-.bubble:hover, .bubble:focus-visible { transform: scale(1.06); }
-@media (prefers-reduced-motion: reduce) { .bubble { transition: none; } .bubble:hover, .bubble:focus-visible { transform: none; } }
-
-/* Play: the duel and the quiz of the day. */
-.duel-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; margin-bottom: 12px; }
-.duel-side { display: flex; flex-direction: column; gap: 8px; padding: 8px; min-height: 44px; text-align: left; font: inherit; color: inherit; background: var(--night); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; transition: transform .18s, border-color .18s; }
-.duel-side:hover, .duel-side:focus-visible { transform: translateY(-3px); border-color: currentColor; }
-.duel-side .tile, .duel-side .cover { width: 100%; height: auto; aspect-ratio: 320 / 150; object-fit: cover; border-radius: 8px; }
-.duel-side img { width: 100%; height: auto; }
-.duel-vs { font-weight: 700; color: var(--muted); }
-.duel-rank { margin-top: 18px; }
-.duel-rank h4 { margin-bottom: 8px; }
-.duel-rank ol { padding-left: 1.4rem; display: grid; gap: 6px; margin-bottom: 10px; }
-.duel-rank li { display: flex; justify-content: space-between; gap: 12px; }
-.clues { list-style: none; padding: 0; display: grid; gap: 6px; margin: 10px 0; }
-.clues li { padding: 10px 14px; border-radius: 12px; background: var(--night); }
-.quiz-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-.quiz-form input { flex: 1 1 14rem; min-width: 0; min-height: 44px; font-size: 1rem; box-sizing: border-box; }
-.quiz-result { font-weight: 600; margin: 10px 0; }
-@media (max-width: 35em) { .duel-pair { grid-template-columns: minmax(0, 1fr); } .duel-vs { text-align: center; } }
-@media (prefers-reduced-motion: reduce) { .duel-side { transition: none; } .duel-side:hover { transform: none; } }
-.quiz-form input { padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--night); color: inherit; font: 400 1rem var(--body); }
-
 /* Interface: a two-tone focus ring, a skip link, a toast that can take back, a shimmer where figures will be. */
-.explorer :is(a, button, select, input, summary, textarea):focus-visible:not(.palette-input):not(.searchbar input):not(.pa-pick input) { outline: 2px solid var(--snow); outline-offset: 2px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--ice) 55%, transparent); }
+.explorer :is(a, button, select, input, summary, textarea):focus-visible:not(.palette-input):not(.pa-pick input) { outline: 2px solid var(--snow); outline-offset: 2px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--ice) 55%, transparent); }
 .skip { position: absolute; inset-inline-start: 16px; top: 8px; z-index: 30; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; padding: 10px 16px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 12px; background: var(--snow); color: var(--abyss); font-weight: 600; text-decoration: none; }
 .skip:focus { clip-path: none; width: auto; height: auto; overflow: visible; }
 .explorer { position: relative; }
@@ -827,19 +387,7 @@ dialog.help .viewer-btn.close { position: absolute; top: 10px; right: 10px; }
   .bottombar [aria-current] { color: var(--snow); }
   .bottombar [aria-current] .ico { color: var(--aurora); }
   body:has(.explorer) { padding-bottom: 4rem; }
-  .x-on-sheet .bottombar { display: none; }
-  body.x-on-sheet { padding-bottom: 0; }
   .toast { bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
-}
-
-/* A sheet on a phone: the game first (the page's title and the search box fold away, the search is in the bar), its
-   buttons in one bar at the foot, above the home indicator, and the head's links on one line each. */
-@media (max-width: 43.75em) {
-  .x-on-sheet .hero-inner { display: none; }
-  body.x-on-sheet:not(.x-sheet-find) .controls, .x-on-sheet .rbar:has(> .status:empty) { display: none; }
-  .x-on-sheet .explorer { padding-block: 12px 24px; }
-  body.x-on-sheet { --footer-gap: 40px; }
-  body.x-on-sheet { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* A sheet on a phone, denser: across the window (no frame), its figures as lines (a label, a value), each trait's
@@ -859,17 +407,12 @@ a.chip.view[aria-current] { color: var(--snow); background: color-mix(in srgb, v
    arrow back to the top once a screen has been scrolled. */
 .totop { display: none; }
 @media (max-width: 43.75em) {
-  body:has(.explorer) .hero-inner { padding-block: 8px 0; }
-  body:has(.explorer) .hero-inner .lede { display: none; }
   .totop { position: fixed; inset-inline-end: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 41; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--night-line); background: color-mix(in srgb, var(--abyss) 92%, transparent); color: var(--snow); font: 600 1.25rem var(--display); cursor: pointer; box-shadow: 0 6px 18px rgb(0 0 0 / 0.4); }
   .totop[hidden] { display: none; }
   .totop:focus-visible { outline: 2px solid var(--aurora); outline-offset: 2px; }
 }
 @media (max-width: 37.5em) {
   .banner { gap: 12px 14px; }
-  /* The scores as one card of equal columns, the ring above its short label, not rings and labels wrapping unevenly. */
-  /* The traits: the label above its row, the chips on one line that scrolls sideways, a fade where there is more. */
-  /* The sheet's sections, under the head from the start. */
 }
 
 /* A platform's reviews on its tile: the share large and coloured, the count beside it, a thin bar under. */
@@ -885,19 +428,9 @@ a.chip.view[aria-current] { color: var(--snow); background: color-mix(in srgb, v
 .platile small { font-size: 0.875rem; }
 .platile:hover, .platile:focus-visible { border-color: var(--tint, var(--ice)); }
 
-/* ---- In the light: the names over the pale pictures lose their shade. */
-@media (prefers-color-scheme: light) {
-  .results:not(.cards) li:not(.fav-item) > a .name { text-shadow: none; }
-  /* A card's shade would show cut under a row that scrolls. */
-  .cardgrid a.card { box-shadow: none; }
-  .results.podium > li:nth-child(1) { --medal: #a87400; }
-  .results.podium > li:nth-child(2) { --medal: #72809a; }
-  .results.podium > li:nth-child(3) { --medal: #b0602a; }
-}
+/* ---- In the light: a card's shade would show cut under a row that scrolls. */
+@media (prefers-color-scheme: light) { .cardgrid a.card { box-shadow: none; } }
 
-/* ---- The figures and the games to play: pages of their own, their name for a title and a platform to pick. */
-.x-own .searchbar, .x-own .tabs, .x-own .hero-inner .lede { display: none; }
-.x-own .xc-top { justify-content: start; }
 /* The doors to what is no list: the filters, the figures, the games to play. */
 .doors { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); margin: 0; padding: 0; list-style: none; }
 .doors a { display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 14px 20px; border: 1px solid var(--night-line); border-radius: 20px; background: var(--night); color: var(--snow); text-decoration: none; }

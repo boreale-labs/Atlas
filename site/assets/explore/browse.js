@@ -1,10 +1,12 @@
 // The browse view: the facets, the sort, the pages, the active filters.
+import { yearsIn } from "./asked.js";
+import { sayBand } from "./band.js";
 import { closeFilters } from "./controls.js";
-import { LANG, WIDE, active, apply, el, facetBox, filtersBtn, filtersTitle, fold, foot, get, icon, iconOf, labelOf, loadAll, more, num, panel, results, search, sheet, sortBox, t } from "./core.js";
+import { LANG, WIDE, active, apply, el, facetBox, filtersTitle, fold, foot, get, icon, iconOf, labelOf, loadAll, more, num, panel, results, sheet, sortBox, t } from "./core.js";
 import { saidLength } from "./length.js";
-import { action, go, nothing, pressed, setStatus } from "./router.js";
+import { action, go, nothing, setStatus } from "./router.js";
 import { renderSaved } from "./show.js";
-import { bars, crit, row, score, trend } from "./tiles.js";
+import { bars, figureOf, row } from "./tiles.js";
 
 // Browsing: facets.json gives the menus, then the pages of games, best known
 // first, a page at a time. Every filter narrows (a game must have all the
@@ -35,10 +37,12 @@ export function leaveBrowse() {
   active.hidden = true;
 }
 
-// The values picked, above the list: each one a link to the same view without it.
+// The values picked, above the list: each one a link to the same view without it. Not the ones the bar's buttons say (one
+// genre, one length, the years).
 function drawActive(b, v) {
-  const items = [];
+  const items = [], said = ["genres", "length"].filter((kind) => v.found.filter(([k]) => k === kind).length === 1);
   for (const [kind, n] of v.found) {
+    if (said.includes(kind)) continue;
     const value = b.f.facets[kind][n][0], name = labelOf(kind, value);
     const params = new URLSearchParams(v.query);
     const rest = params.getAll(kind).filter((x) => x !== value);
@@ -47,7 +51,7 @@ function drawActive(b, v) {
     items.push(el("a", { class: "chip on", href: hashOf(b.platform, params), "aria-label": t("x_remove_filter", { name }) },
       iconOf(kind, value), el("span", { text: name }), el("span", { class: "x", "aria-hidden": "true", text: "×" })));
   }
-  if (items.length > 1 || v.unknown) items.push(el("a", { class: "clear", href: hashOf(b.platform, new URLSearchParams(v.how !== "popular" ? [["sort", v.how]] : [])), text: t("x_clear") }));
+  if (v.found.length + (v.span ? 1 : 0) > 1 || v.unknown) items.push(el("a", { class: "clear", href: hashOf(b.platform, new URLSearchParams(v.how !== "popular" ? [["sort", v.how]] : [])), text: t("x_clear") }));
   active.replaceChildren(...items);
   active.hidden = !items.length;
 }
@@ -159,7 +163,7 @@ export function sorted(b, ids, how) {
 function compute(b, query) {
   const { found, unknown } = picked(b, query);
   const how = SORTS.includes(query.get("sort")) ? query.get("sort") : "popular";
-  const n = b.rows.length, mask = new Uint8Array(n), ids = [];
+  const n = b.rows.length, mask = new Uint8Array(n), ids = [], span = yearsIn(query) ? query.get("years").split("-").map(Number) : null;
   if (!unknown) {
     if (!found.length) mask.fill(1);
     else {
@@ -167,9 +171,10 @@ function compute(b, query) {
       for (const [kind, number] of found) for (const i of b.have[kind][number]) hits[i] += 1;
       for (let i = 0; i < n; i++) if (hits[i] === found.length) mask[i] = 1;
     }
+    if (span) for (let i = 0; i < n; i++) if (b.rows[i][5] < span[0] || b.rows[i][5] > span[1]) mask[i] = 0;
     for (let i = 0; i < n; i++) if (mask[i]) ids.push(i);
   }
-  return { query, how, found, unknown, mask, ids: sorted(b, ids, how) };
+  return { query, how, found, span, picked: found.length + (span ? 1 : 0), unknown, mask, ids: sorted(b, ids, how) };
 }
 
 const hashOf = (platform, params) => {
@@ -189,11 +194,11 @@ function syncFacets(b, v) {
       o.input.checked = checked;
       chosen += checked ? 1 : 0;
       let count = b.f.facets[kind][i][1];
-      if (v.found.length) {
+      if (v.picked) {
         count = 0;
         for (const r of b.have[kind][i]) count += v.mask[r];
       }
-      o.n.textContent = v.found.length && partial ? `≥ ${num(count)}` : num(count);
+      o.n.textContent = v.picked && partial ? `≥ ${num(count)}` : num(count);
       o.li.classList.toggle("empty", !count && !checked && !partial);
       o.li.classList.toggle("extra", box.many && i >= FEW && !checked);
       o.input.disabled = !count && !checked && !partial;
@@ -202,18 +207,15 @@ function syncFacets(b, v) {
     box.count.hidden = !chosen;
     if (chosen && !box.details.open) box.details.open = true;
   }
-  const picked = v.found.length ? `${t("x_filters")} · ${num(v.found.length)}` : t("x_filters");
-  filtersTitle.textContent = picked;
-  filtersBtn.lastElementChild.textContent = picked;
+  filtersTitle.textContent = v.picked ? `${t("x_filters")} · ${num(v.picked)}` : t("x_filters");
 }
 
 function draw(b) {
-  const { ids, found, how } = V;
+  const { ids, picked: some, how } = V;
   results.replaceChildren(...ids.slice(0, limit).map((i) => {
-    const [id, name, s, tr, critics, year, , pic] = b.rows[i];
-    return row(b.platform, id, name, [score(s), trend(tr),
-      crit(critics),
-      year ? el("span", { class: "dim", text: String(year) }) : null], pic);
+    const [id, name, renown, rise, critics, year, atlas, pic] = b.rows[i], shown = { trending: rise > 0, critics, year, atlas }[how] ? how : "popular";
+    const about = [shown !== "year" && year, shown !== "critics" && critics && `${t("x_critics")} ${critics}`, shown !== "trending" && rise > 0 && `↑ ${num(rise)} %`].filter(Boolean).join(" · ");
+    return row(b.platform, id, name, { about, pic, figure: figureOf(shown, { popular: renown, trending: rise, critics, year, atlas }[shown]) });
   }));
   bars(results);
   syncFacets(b, V);
@@ -229,18 +231,18 @@ function draw(b) {
     return;
   }
   const partial = b.loaded < b.f.pages;
-  const total = found.length ? (partial ? `≥ ${num(ids.length)}` : num(ids.length)) : num(b.f.games);
+  const total = some ? (partial ? `≥ ${num(ids.length)}` : num(ids.length)) : num(b.f.games);
   apply.textContent = t("x_show_n", { n: total });
-  // The count on top; what the counts cover, in small print under the list.
+  sayBand(ids.length === 1 && !partial ? t("x_count_one") : t("x_count", { n: total }), some);
+  // The count is the page's title; what the counts cover, in small print under the list.
   const rest = [];
-  if (partial && (found.length || how !== "popular")) rest.push(t("x_browse_partial", { loaded: num(b.rows.length), total: num(b.f.games) }));
-  setStatus(ids.length === 1 && !partial ? t("x_count_one") : ids.length ? t("x_count_of", { shown: num(Math.min(limit, ids.length)), n: total }) : "");
+  if (partial && (some || how !== "popular")) rest.push(t("x_browse_partial", { loaded: num(b.rows.length), total: num(b.f.games) }));
+  setStatus(ids.length > limit || partial ? t("x_count_of", { shown: num(Math.min(limit, ids.length)), n: total }) : "");
   foot.textContent = rest.join(" · ");
   if (!ids.length && !partial) {
     more.hidden = true;
     loadAll.hidden = true;
-    nothing([action(t("x_clear"), hashOf(b.platform, new URLSearchParams())),
-      search.value.trim() ? action(t("x_empty_all"), `#all/search/${encodeURIComponent(search.value.trim())}`) : null]);
+    nothing([action(t("x_clear"), hashOf(b.platform, new URLSearchParams()))]);
     return;
   }
   more.hidden = !(ids.length > limit || partial);
@@ -263,7 +265,6 @@ export async function browse(platform, query) {
   sheet.hidden = true;
   results.hidden = false;
   browseUi(true);
-  pressed("x-views", "view", "browse");
   lastBrowse = location.hash;
   setStatus(t("x_loading"));
   const b = await browseState(platform);
@@ -289,6 +290,7 @@ export async function browse(platform, query) {
 export function address() {
   const params = new URLSearchParams();
   for (const [kind, box] of B.boxes) for (const o of box.options) if (o.input.checked) params.append(kind, o.value);
+  if (V && V.span) params.set("years", V.span.join("-"));
   if (sortBox.value !== "popular") params.set("sort", sortBox.value);
   return hashOf(B.platform, params);
 }

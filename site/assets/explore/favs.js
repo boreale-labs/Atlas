@@ -1,6 +1,6 @@
 // The favourites, their heart and their lists (in the library, library.js), what was seen or compared last, and sharing.
 import { toast } from "./chrome.js";
-import { $, PLATFORMS, ROOT, el, icon, num, t } from "./core.js";
+import { PLATFORMS, ROOT, el, icon, num, t } from "./core.js";
 import { calm } from "./home.js";
 import { LIB_CHANGED, dayNow, gameOf, keepLibrary, keepListNames, library, listsKept, setGame } from "./library.js";
 import { gameHref } from "./platforms.js";
@@ -84,10 +84,8 @@ export function noteRecent(m, es) {
   try { localStorage.setItem(RECENT, JSON.stringify(recents().filter((r) => r.k !== k).concat({ k, name: m.name || m.id || "", pic: picRefOf(es) }).slice(-12))); } catch (e) { /* not kept */ }
 }
 export const favHref = (k) => { const at = k.indexOf("/"); return gameHref(k.slice(0, at), k.slice(at + 1)); };
-const favButton = $("x-fav");
 export const countFavs = () => {
   const n = library().length;
-  favButton.replaceChildren(t("x_place_mine"), n ? el("span", { class: "n", text: num(n) }) : "");
   for (const b of document.querySelectorAll("[data-favs]")) b.textContent = n ? num(n) : "";
 };
 document.addEventListener(LIB_CHANGED, countFavs);

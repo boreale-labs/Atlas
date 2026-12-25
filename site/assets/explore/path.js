@@ -8,7 +8,7 @@ import { namedCover, svgEl } from "./land.js";
 import { cover, tileOrigins } from "./media.js";
 import { findWay, pathGraph, sameWay, wear } from "./pathfind.js";
 import { gameHref } from "./platforms.js";
-import { pressed, setStatus } from "./router.js";
+import { setStatus } from "./router.js";
 import { NO_DAY, bareRef, choose, findRefs, pageCount, readNames, readStars, sky, yearOfDay } from "./skydata.js";
 
 export const pathBox = $("x-path");
@@ -121,7 +121,6 @@ export async function pathView(query) {
   leaveBrowse();
   sheet.hidden = true;
   results.hidden = true;
-  pressed("x-views", "view", "");
   pathBox.hidden = false;
   if (!pathBox.firstChild) setStatus(t("x_loading"));
   const graph = await readGraph(), here = location.hash;

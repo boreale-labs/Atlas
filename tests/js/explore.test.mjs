@@ -139,8 +139,11 @@ test("sheet: an Xbox is said for itself, the one a game only runs on is said as 
   assert.deepEqual(rows([{ ...store, compatible: undefined, eaplay: ["console", "pc"], devices: ["pc", "xbox"] }])[0].slice(2, 5), ["50 reviews", "Xbox, PC", "EA Play"], "a subscription is said beside its store");
 });
 
+// On another screen than the first page, which would draw these few columns as its list.
+const ELSEWHERE = { hash: "#steam/stats" };
+
 test("the sky: the search, the platform and the genre, and how many each has", () => {
-  const { api } = load(), names = ["Portal", "Portal 2", "Old Portal", "Moss Road", "Pokémon"];
+  const { api } = load(ELSEWHERE), names = ["Portal", "Portal 2", "Old Portal", "Moss Road", "Pokémon"];
   const stars = { platforms: ["steam", "switch"], genres: ["puzzle", "racing"], sets: { platforms: [[0], [0, 1]], genres: [[0], [1], []] },
     platformsOf: [0, 1, 1, 0, 1], genresOf: [0, 0, 2, 1, 1], renown: [90, 95, 80, 40, 30] };
   const order = (asked) => api.choose(asked).order;
@@ -163,7 +166,7 @@ test("the sky: the search, the platform and the genre, and how many each has", (
 });
 
 test("the sky: a family is all its platforms' games, each once", () => {
-  const { api } = load({ families: { pc: { name: "PC", ids: ["steam", "gog", "msstore"] }, nintendo: { name: "Nintendo", ids: ["switch", "nes"] }, other: { name: "Others", ids: ["arcade"] } } });
+  const { api } = load({ ...ELSEWHERE, families: { pc: { name: "PC", ids: ["steam", "gog", "msstore"] }, nintendo: { name: "Nintendo", ids: ["switch", "nes"] }, other: { name: "Others", ids: ["arcade"] } } });
   const stars = { platforms: ["steam", "gog", "switch", "arcade"], genres: ["puzzle", "racing"], sets: { platforms: [[0, 1], [1, 2], [2], [3]], genres: [[0], [1]] },
     platformsOf: [0, 1, 2, 3, 0], genresOf: [0, 1, 1, 0, 1], renown: [90, 80, 70, 60, 50] }, names = ["a", "b", "c", "d", "e"];
   api.setSky({ stars, names, folded: names, n: 5 });
@@ -176,7 +179,7 @@ test("the sky: a family is all its platforms' games, each once", () => {
 });
 
 test("the sky: how long a game takes, chosen with the rest, and how many games each length has", () => {
-  const { api } = load(), names = ["Moss", "Moss Road", "Amber", "Owl", "Fern"];
+  const { api } = load(ELSEWHERE), names = ["Moss", "Moss Road", "Amber", "Owl", "Fern"];
   const stars = { platforms: ["steam", "switch"], genres: [], sets: { platforms: [[0], [1]], genres: [[]] }, platformsOf: [0, 1, 0, 0, 1], genresOf: [0, 0, 0, 0, 0], renown: [90, 80, 70, 60, 50],
     lengths: [18, 19, 0, 18, 75], answers: [5, 1, 0, 2, 3] };       // 3 hr, 3 hr 10, none, 3 hr, 25 hr
   api.setSky({ stars, names, folded: names.map(api.fold), n: 5 });
@@ -207,15 +210,23 @@ test("the sentence: written for each language, its words in their case and their
   assert.equal(say("ko", { ...asked, years: [1990, 1994] }), "[1990년~1994년] [Steam]용 [RPG]를 찾고 있습니다.");
   assert.equal(say("fr", { platform: "family:computers" }), "Je cherche un [jeu] de [n'importe quelle année] sur [micro-ordinateur].");
   assert.equal(say("en-US", { platform: "arcade", place: "mine", shared: true }), "Among these stars, I'm looking for a [game] from [any year] in the [arcades].");
-  // Whole in every catalog: a sentence for each place with its three words (no year for the games to come), one word to
+  // The length is said when one is asked, and only then.
+  assert.equal(say("en-US", { ...asked, length: "evening" }), "I'm looking for a [role-playing game] from the [1990s] on [Steam], to finish in [one evening].");
+  assert.equal(say("fr", { length: "long" }), "Je cherche un [jeu] de [n'importe quelle année] sur [n'importe quelle plateforme], pour [un long voyage].");
+  assert.equal(say("de", { ...asked, length: "weeks", place: "week" }), "In den Trends der Woche suche ich ein [Rollenspiel] aus den [1990er-Jahren] für [Steam], durchgespielt in [ein paar Wochen].");
+  assert.equal(say("ja", { ...asked, length: "weekend" }), "[1990年代]の[Steam]で遊べる[週末]で終わる[RPG]を探しています。");
+  assert.equal(say("ko", { ...asked, length: "evening" }), "[1990년대] [Steam]용 [하룻저녁]에 끝낼 수 있는 [RPG]를 찾고 있습니다.");
+  assert.equal(say("zh-Hans", { ...asked, length: "month" }), "我想找一款能在[一两个月]内通关、[1990 年代]、[Steam] 平台的[角色扮演游戏]。");
+  // Whole in every catalog: a sentence for each place with its words (no year for the games to come), one word to
   // press in each phrase, and a phrase for each genre there is.
   for (const [lang, c] of Object.entries(catalogs)) {
     for (const place of ["all", "week", "soon", "mine", "shared"]) {
       const slots = [...c[`x_say_${place}`].matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-      assert.deepEqual(slots, place === "soon" ? ["genre", "platform"] : ["genre", "platform", "years"], `${lang}: ${place}`);
+      assert.deepEqual(slots, place === "soon" ? ["genre", "length", "platform"] : ["genre", "length", "platform", "years"], `${lang}: ${place}`);
     }
+    for (const key of Object.keys(c).filter((k) => k.startsWith("x_len_"))) assert.ok(c[key.replace("x_len_", "x_say_len_")], `${lang}: no phrase for ${key}`);
     for (const key of Object.keys(c).filter((k) => k.startsWith("x_g_"))) assert.ok(c[key.replace("x_g_", "x_say_g_")], `${lang}: no phrase for ${key}`);
-    for (const [key, text] of Object.entries(c)) if (/^x_say_(g|on|in)(_|$)/.test(key)) assert.match(text, /^[^[\]]*\[[^[\]]+\][^[\]]*$/, `${lang}: ${key}`);
+    for (const [key, text] of Object.entries(c)) if (/^x_say_(g|on|in|len)(_|$)/.test(key)) assert.match(text, /^[^[\]]*\[[^[\]]+\][^[\]]*$/, `${lang}: ${key}`);
   }
 });
 

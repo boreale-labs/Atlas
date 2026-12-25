@@ -1,4 +1,4 @@
-// The sentence, another scene of the explorer's first page (what a scene is: sky.js): what is asked, said in words, each
+// The sentence, another scene of the explorer (what a scene is: sky.js): what is asked, said in words, each
 // one that can be changed underlined and a button (sayingOf(), skylooks.js, has the grammar). On a wide screen the best
 // known of the answers stand on the shore; on a phone the list right under it has them.
 //
@@ -9,7 +9,7 @@ import { sayingOf } from "./skylooks.js";
 import { FIRST, LAST, between } from "./skytrip.js";
 import { MOTION } from "./tiles.js";
 
-const LABELS = { genre: "x_genres", platform: "x_platform", years: "x_year" };
+const LABELS = { genre: "x_genres", platform: "x_platform", length: "x_length", years: "x_year" };
 const CARD = 122, GAP = 18, FOOT_WIDE = 158, SOFT = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 // What stays on the line of the word before it: a full stop, a particle written without a space.
 const CLOSE = /^(zh|ja)/.test(document.documentElement.lang) ? /^[^\s\p{L}\p{N}]+/u : /^\S+/;
@@ -28,8 +28,10 @@ export function openScene(stage, host) {
   const cards = new Map(), move = (node, frames, how) => { if (MOTION.matches) node.animate(frames, { easing: SOFT, fill: "backwards", ...how }); };
   let choice = null, range = null, W = 0, H = 0, playing = false, stale = true, drawing = 0, room = 0;
 
-  /* ---- The sentence. The three buttons stay the same ones, so the one just used keeps the focus. */
+  /* ---- The sentence. The buttons stay the same ones, so the one just used keeps the focus. */
   function speak() {
+    line.hidden = !stage.classList.contains("said");       // a screen that asks nothing of the games has its title alone
+    if (line.hidden) return;
     const parts = sayingOf({ ...choice, years: range && spanOf(range) }), nodes = [], held = line.contains(document.activeElement) && document.activeElement;
     parts.forEach(({ text, kind }, k) => {
       if (!kind) { nodes.push(k && parts[k - 1].kind ? text.replace(CLOSE, "") : text); return; }
@@ -48,13 +50,14 @@ export function openScene(stage, host) {
 
   /* ---- Where things stand: the largest words that leave the shore its games. */
   function stand() {
-    const free = host.free(), wide = free.right < W - 40, w = Math.max(W * 1.15, 760), h = (w * 350) / 1920, shore = H - (wide ? FOOT_WIDE : 20);
+    const free = host.free(), band = host.quiet(), wide = band ? W >= 900 : free.right < W - 40, w = Math.max(W * 1.15, 760), h = (w * 350) / 1920, shore = H - (wide ? FOOT_WIDE : 20);
     const tall = (CARD * 4) / 3, low = H < 700 ? 0.8 : 1;
-    room = wide ? Math.floor((free.right - free.left + GAP) / (CARD * low + GAP)) : 0;
+    room = wide && !band ? Math.floor((free.right - free.left + GAP) / (CARD * low + GAP)) : 0;
     const sizes = wide ? [52, 48, 44, 40, 36, 32, 28, 25] : [27, 25, 23, 21, 19, 17], limit = wide ? shore - tall * low - 26 : H - 8;
     const fits = (to) => say.getBoundingClientRect().bottom - stage.getBoundingClientRect().top <= to && line.scrollWidth <= line.clientWidth;
     const fit = (to) => sizes.some((size) => { line.style.fontSize = `${size}px`; return fits(to); });
-    if (!fit(limit) && wide) { room = 0; fit(H - 90); }
+    // A band is as high as its sentence, which has one size.
+    if (band) { line.style.fontSize = wide ? "36px" : "21px"; } else if (!fit(limit) && wide) { room = 0; fit(H - 90); }
     shelf.style.cssText = `left:${free.left}px;top:${shore - tall * low}px;--w:${CARD * low}px`;
     // The mountains, far away, follow the years asked a little.
     const mid = range ? (range[0] + range[1]) / 2 : sky.today;

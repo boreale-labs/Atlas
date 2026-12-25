@@ -607,7 +607,7 @@ class Build(unittest.TestCase):
             # It opens on the sky, with its games counted, before any script.
             with open(os.path.join(out, "x/sky.json"), encoding="utf-8") as f:
                 self.assertIn(f'<h1 id="ks-count">{json.load(f)["games"]} jeux</h1>', page)
-            self.assertIn('<body class="reset-margins x-sky"', page)
+            self.assertIn('<body class="reset-margins explorer-page x-sky"', page)
             self.assertNotIn('"_country"', page)
             self.assertNotIn('data-view="deals"', page)
             # The one site the page's pictures come from besides its own: wsrv.nl (the notice says so, boreale.dev's privacy).

@@ -107,7 +107,9 @@ class Sky(unittest.TestCase):
 
     def test_the_places(self):
         """The week's games and the ones to come carry their names, and the star each is."""
-        self.assertEqual(self.read("x/sky/places.json"), {
+        named = self.read("x/sky/places.json")
+        self.assertEqual({k: named["on"][k] for k in ("steam", "switch", "nes", "family-nintendo")}, {"steam": [1, 0], "switch": [1, 1], "nes": [0, 0], "family-nintendo": [1, 1]})
+        self.assertEqual({k: v for k, v in named.items() if k != "on"}, {
             "schema": sky.SKY_SCHEMA, "generated": "2026-11-02", "series": 1,
             "week": [[0, "Q900001", "Amber Lantern", "s900010", 12]], "soon": [[3, "switch/0100C0C0C0C0C000", "Frost Harbor", ""]]})
 
@@ -143,6 +145,20 @@ class Sky(unittest.TestCase):
         self.assertEqual([(r[2], r[4]) for r in got["week"]], [("Moss", 400), ("Owl", 90), ("Owl II", 40)])
         self.assertEqual(got["series"], 2)
         self.assertEqual([r[2] for r in got["soon"]], ["Owl II", "Moss", "Late"])        # this year's and this month's may be out
+
+    def test_the_places_of_a_platform(self):
+        """What rises on one platform, and a game out for years elsewhere that is to come there, with its day there."""
+        def star(name, on, trend=0, date="", coming=None):
+            return {"ref": name, "name": name, "pic": "", "trend": trend, "date": date, "series": set(), "platforms": on, "coming": coming or {}}
+        found = [star("Moss", ("steam",), 400), star("Owl", ("nes", "steam"), 20), star("Port", ("steam", "switch2"), 0, "2019-03-01", {"switch2": "2026-12-04"}),
+                 star("New", ("switch2",), 0, "2027", {"switch2": "2027"})]
+        with mock.patch.object(sky, "WEEK", 1):
+            self.assertEqual([r[2] for r in sky.places(found, "2026-11-02")["week"]], ["Moss"])
+            self.assertEqual([r[2] for r in sky.places(found, "2026-11-02", {"nes"})["week"]], ["Owl"])
+        self.assertEqual([r[2] for r in sky.places(found, "2026-11-02", {"steam"})["soon"]], [])
+        self.assertEqual(sky.places(found, "2026-11-02", {"switch2"})["soon"], [[2, "Port", "Port", "", *sky.day_of("2026-12-04")], [3, "New", "New", ""]])
+        self.assertEqual(self.read("x/on/switch.json")["soon"], self.read("x/sky/places.json")["soon"])
+        self.assertEqual(self.read("x/on/family-nintendo.json")["week"], self.read("x/sky/places.json")["week"])
 
     def test_the_check(self):
         self.assertEqual(sky.errors(self.out), [])

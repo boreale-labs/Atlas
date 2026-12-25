@@ -79,19 +79,24 @@ export function besideText(beside, words = "", name = "") {
 // The games of the week and the ones to come, with their names: one small file. The ones to come go month by month, the
 // best known first; a date known to its year alone comes after that year's months.
 export const monthOf = (i) => {
-  const d = new Date(sky.stars.day[i] * DAY_MS);
-  return d.getUTCFullYear() * 100 + (sky.stars.precision[i] === 2 ? 99 : d.getUTCMonth());
+  const [day, precision] = dayFor(i), d = new Date(day * DAY_MS);
+  return d.getUTCFullYear() * 100 + (precision === 2 ? 99 : d.getUTCMonth());
 };
-let placesRead = null;
-export function readPlaces() {
-  placesRead = placesRead || Promise.all([get("x/sky/places.json"), readStars()]).then(([d]) => {
+// The day of a star and how well it is known; where it is to come on the platform asked, though out elsewhere, its day there.
+let ownDays = new Map(), placesOf = null;
+export const dayFor = (i) => ownDays.get(i) || [sky.stars.day[i], sky.stars.precision[i]];
+// `choice`: a platform, a shop or a family, whose own week and own releases these are; "" for all the games.
+export function readPlaces(choice = "") {
+  const mine = placesOf = choice, file = choice ? `x/on/${choice.replace(":", "-")}.json` : "x/sky/places.json";
+  return Promise.all([get(file), readStars()]).then(([d]) => {
+    if (mine !== placesOf) return;            // another was asked while this one was read
     for (const [i, ref, name, pic] of d.week.concat(d.soon)) call(i, ref, name, pic);
+    ownDays = new Map(d.soon.filter((r) => r.length > 4).map((r) => [r[0], [r[4], r[5]]]));
     sky.rise = new Map(d.week.map((r) => [r[0], r[4]]));
     sky.week = d.week.map((r) => r[0]);
     sky.mates = new Set(sky.week.slice(d.series));
-    sky.soon = d.soon.map((r) => r[0]).filter((i) => sky.stars.day[i] >= sky.today).sort((a, b) => monthOf(a) - monthOf(b) || a - b);
-  }, (e) => { placesRead = null; throw e; });
-  return placesRead;
+    sky.soon = d.soon.map((r) => r[0]).filter((i) => dayFor(i)[0] >= sky.today).sort((x, y) => monthOf(x) - monthOf(y) || x - y);
+  });
 }
 
 // The names, a page at a time: the first is the best known games.

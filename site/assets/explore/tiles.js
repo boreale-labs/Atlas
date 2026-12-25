@@ -1,8 +1,8 @@
 // A game as a tile, a card or a row, what is drawn on them (trend, critics, score, bars), their entrance, the lean
 // toward the pointer and a click on a result.
 import { LANG, NOTION, el, icon, iconOf, labelOf, num, results, t } from "./core.js";
-import { drawnTile } from "./land.js";
-import { STORE_PICTURES, proxied } from "./media.js";
+import { drawnTile, namedCover } from "./land.js";
+import { STORE_PICTURES, cover, proxied, tileOrigins } from "./media.js";
 import { nameOf } from "./router.js";
 import { TRAIL } from "./sheetnav.js";
 import { setFlying } from "./show.js";
@@ -11,7 +11,6 @@ import { setFlying } from "./show.js";
 // wsrv.nl), else a cover drawn by the page. No sheet is fetched for it: a shard of sheets is some 160 kB.
 // The other platforms' rows may name a picture (tools/site_data.py `picture()`): "s<app>" Steam's header of the
 // same game, "i<id>" IGDB's cover (vertical: its top kept), "g<name>" GOG's own cover.
-// A thumb is the same, small, at the head of a row of a list.
 export function tileOrigin(kind, ref, pic) {
   if (kind === "steam" && /^\d+$/.test(ref)) return STORE_PICTURES.steam(ref, "header.jpg");
   const k = (pic || "")[0], n = (pic || "").slice(1);
@@ -21,27 +20,18 @@ export function tileOrigin(kind, ref, pic) {
   return null;
 }
 
-export function tile(kind, ref, name, thumb, pic) {
-  const cls = thumb ? "tile thumb" : "tile";
+export function tile(kind, ref, name, pic) {
+  const cls = "tile";
   const draw = () => drawnTile({ id: ref, name }, cls);
   const origin = tileOrigin(kind, ref, pic);
   if (!origin) return draw();
-  const [w, h] = thumb ? [128, 60] : [320, 150];
+  const [w, h] = [320, 150];
   const img = el("img", { src: proxied(origin, w, h) + (pic && pic[0] === "i" ? "&a=top" : ""), alt: "", loading: "lazy", decoding: "async",
     referrerpolicy: "no-referrer", width: String(w), height: String(h), "data-o": origin, "data-top": pic && pic[0] === "i" ? "1" : null });
   const figure = el("figure", { class: `cover ${cls}` }, img);
   img.addEventListener("error", () => figure.replaceWith(draw()));
   return figure;
 }
-
-// The first three cards of a ranking are drawn large (explorer.css): they ask for a sharper picture of the same game.
-new MutationObserver(() => {
-  if (!results.classList.contains("podium") || !results.classList.contains("cards")) return;
-  for (const img of results.querySelectorAll(":scope > li:nth-child(-n+3) img[data-o]:not([data-big])")) {
-    img.dataset.big = "1";
-    img.src = proxied(img.dataset.o, 640, 300) + (img.dataset.top ? "&a=top" : "");
-  }
-}).observe(results, { childList: true });
 
 export let cards = false;           // lists as cards with a picture rather than rows (kept in the browser)
 export const setCards = (v) => { cards = v; };
@@ -59,17 +49,24 @@ function sharedLine(shared) {
 }
 export function card(href, kind, ref, name, meta, pic, extra) {
   const e = extra || {};
-  return el("a", { class: "card", href }, tile(kind, ref, name, false, pic),
+  return el("a", { class: "card", href }, tile(kind, ref, name, pic),
     e.badge ? el("span", { class: "pbadge", text: e.badge }) : null, sharedLine(e.shared),
     nameOf(ref, name), el("span", { class: "meta" }, ...meta));
 }
 
-// `note`: a line under the name, its editions.
-export function row(platform, id, name, meta, pic, note) {
-  if (cards) return el("li", {}, card(`#${platform}/game/${encodeURIComponent(id)}`, platform, id, name, note ? [...meta, el("span", { class: "dim", text: note })] : meta, pic));
-  return el("li", {}, el("a", { href: `#${platform}/game/${encodeURIComponent(id)}` },
-    tile(platform, id, name, true, pic), note ? el("span", { class: "noted" }, nameOf(id, name, platform), el("small", { text: note })) : nameOf(id, name, platform), el("span", { class: "meta" }, ...meta)));
+// A game as a line of a list, the same on every screen: its cover, its name with a line about it, and at the end what it
+// is there for. `i`: its star, when it has one.
+export const line = (href, cov, name, about, end = [], i = null) => el("a", { class: "ks-row", href, "data-i": i === null ? null : String(i) }, cov,
+  el("span", { class: "ks-t" }, typeof name === "string" ? el("span", { class: "name", text: name }) : name, about ? el("small", { text: about }) : null), ...end);
+// The same from a platform's list, as a line or, when the visitor asked for pictures, as its cover on a wall.
+export function row(platform, id, name, { about = "", figure = null, pic = "" }) {
+  const href = `#${platform}/game/${encodeURIComponent(id)}`, cov = cover(tileOrigins(platform, id, pic), () => namedCover(id, name || id)), said = nameOf(id, name, platform);
+  return el("li", {}, cards ? el("a", { class: "ks-wall", href }, cov, el("span", { class: "ks-t" }, said, about ? el("small", { text: about }) : null), figure) : line(href, cov, said, about, [figure]));
 }
+// The figure at the end of a line: what the list is sorted by.
+const FIGURES = { popular: "x_score", atlas: "x_atlas_score", trending: "x_trend", critics: "x_critics", year: "x_release" };
+export const figureOf = (kind, v) => (kind === "trending" ? el("span", { class: "ks-n up", title: t("x_trend") }, icon("i-ui-arrow-up"), `${num(v)} %`)
+  : el("span", { class: "ks-n", title: t(FIGURES[kind]) }, kind === "year" ? String(v) : num(v)));
 
 export function trend(v) {
   if (!v) return null;
@@ -89,11 +86,10 @@ export function score(v) {
 // Bars drawn without style attributes (the Content-Security-Policy): a
 // width from data-w, set by script, which the CSP allows.
 // Set two frames after the bars are in the page, so they grow from nothing (explorer.css's transition; none when the
-// visitor asks for less motion). Columns take a height (data-h) the same way.
+// visitor asks for less motion).
 export function bars(root) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     for (const i of root.querySelectorAll("i[data-w]")) i.style.width = `${Math.max(2, Math.min(100, +i.dataset.w))}%`;
-    for (const i of root.querySelectorAll("i[data-h]")) i.style.height = `${Math.max(0, Math.min(100, +i.dataset.h))}%`;
   }));
   stagger(root);
 }
@@ -160,5 +156,5 @@ export const plainClick = (e, a) => a && !(e.defaultPrevented || e.button || e.m
 results.addEventListener("click", (e) => {
   const a = e.target.closest && e.target.closest("a[href^='#']");
   if (!plainClick(e, a)) return;
-  depart([...results.querySelectorAll("a[href^='#']")].filter((x) => SHEET_LINK.test(x.getAttribute("href"))), a.querySelector("figure, img"), results.children.length);
+  depart([...results.querySelectorAll("a[href^='#']")].filter((x) => SHEET_LINK.test(x.getAttribute("href"))), a.querySelector(".g-cov, figure, img"), results.children.length);
 });

@@ -167,39 +167,6 @@ def home_values(language: str, catalog: dict, root: str, summary: dict, drawn: d
     return parts
 
 
-def platform_picker(language: str, catalog: dict, summary: dict, drawn: dict) -> str:
-    """The platform picker's groups, a family each: a link to all its games, then a button a platform (the explorer's
-    script presses the current one and closes the panel) and a link a shop, with their games. On a phone a family
-    opens on its chevron."""
-    names = {**dict(PLATFORMS), **SHOPS}
-    lit = drawn.get("lit") or {}
-
-    def count(n) -> str:
-        return f"<small>{number(n, language)}</small>" if n else ""
-
-    def group(family: str, title: str, ids: list) -> str:
-        found = in_family(ids, summary, drawn) if summary else []
-        if not found:
-            return ""
-        items = "".join(
-            (f'<a href="{page}">' if k in SHOPS else f'<button type="button" data-platform="{k}">')
-            + f"<span>{html.escape(names[k])}</span>{count(games)}" + ("</a>" if k in SHOPS else "</button>") for k, page, games in found)
-        n = lit.get(f"family:{family}")
-        name = f"<span>{html.escape(title)}</span>"
-        head = f'<a href="#all/home?family={family}">{name}{count(n)}</a>' if n else name
-        label = html.escape(catalog["x_fam_open"].replace("{name}", title), quote=True)
-        return (f'        <section class="plat-group" data-family="{family}"><h3>{head}<button type="button" class="plat-open" aria-expanded="false" '
-                f'aria-controls="x-fam-{family}" aria-label="{label}"><svg class="ico" aria-hidden="true" focusable="false">'
-                f'<use href="#i-ui-chevron-down"></use></svg></button></h3><div class="plat-list" id="x-fam-{family}">{items}</div></section>')
-    # The first page of all the platforms (x/all/lists.json) is the first choice, ahead of the groups.
-    everyone = ""
-    if len(summary) > 1:
-        everyone = (f'        <section class="plat-group"><div class="plat-list"><button type="button" data-platform="all">'
-                    f'<span>{html.escape(catalog["x_search_all"])}</span></button></div></section>')
-    groups = [everyone] + [group(*family) for family in families(catalog)]
-    return "\n".join(g for g in groups if g)
-
-
 def file_kind(name: str) -> str:
     if name.startswith("sources/"):
         return "source"
@@ -463,7 +430,9 @@ def news_body(language: str, catalog: dict, root: str, found: dict) -> str:
 
 
 def hero(page: str, catalog: dict, root: str, language: str) -> str:
-    """The page's title over the sky. The home page's has the search and its scene (landscape.scene(), site_home.observatory())."""
+    """The page's title over the sky; the explorer has its own (explore.html). The home page's has the search and its scene (landscape.scene(), site_home.observatory())."""
+    if page == "explore":
+        return ""
     if page != "home":
         title = catalog["files_page" if page == "files" else f"{page}_title"]
         return (f'<section class="hero hero-inner">\n    <h1>{title}</h1>\n    <p class="lede">{catalog[f"{page}_lede"]}</p>\n  </section>')
@@ -531,7 +500,6 @@ def strings(catalog: dict, language: str, summary: dict) -> str:
     """The explorer's texts and settings, as JSON in the page (data, not a script)."""
     body = {k: v for k, v in catalog.items() if k.startswith("x_")}
     body["_platforms"] = {k: summary[k]["shards"] for k in summary}
-    body["_all"] = len(summary) > 1       # x/all/lists.json: the first page of all the platforms
     body["_folder"] = folder(language)    # Bivouac's pages are in the same folders (explore/homebrew.js)
     body["_guide"] = html.unescape(ATLAS.utm(send_guide(language), "link"))      # the link of explore/bridge.js
     body["_names"] = platform_names(catalog)
@@ -567,7 +535,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "feed_link": f'<link rel="alternate" type="application/atom+xml" title="{html.escape(catalog["title_news"], quote=True)}" '
                      f'href="{root}{folder(language)}news/feed.xml">',
         # The explorer's own: its styles and its modules.
-        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "versions", "homebrew", "length", "sky", "library", "path")) if page == "explore" else "",
+        "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "versions", "homebrew", "length", "sky", "screens", "library", "path")) if page == "explore" else "",
         "scripts": f'<script type="module" src="{root}assets/{SCRIPTS[page]}.js"></script>' if page in SCRIPTS else "",
         "audience": ATLAS.audience(root),
         "hero": hero(page, catalog, root, language),
@@ -576,10 +544,9 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "use_examples": use_examples.panels(catalog) if page == "home" else "",
         "send_guide": send_guide(language) if page == "home" else "",
         "ideas": landscape.rows((catalog[f"idea_{k}"], f'<code>{f}</code> {catalog[f"idea_{k}_text"]}') for k, f in IDEAS) if page == "home" else "",
-        "platform_picker": platform_picker(language, catalog, summary, drawn or {}) if page == "explore" else "",
         "strings": strings(catalog, language, summary) if page == "explore" else "",
         # The explorer opens on its sky (sky.css, before any script): how many games are in it.
-        "body_class": " x-sky" if page == "explore" else "",
+        "body_class": " explorer-page x-sky" if page == "explore" else "",
         "sky_count": catalog["x_count"].replace("{n}", number((drawn or {}).get("sky") or 0, language)) if page == "explore" else "",
         "icons": icon_sprite() if page == "explore" else "",
     })

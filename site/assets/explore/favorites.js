@@ -7,11 +7,12 @@ import { atlasScore } from "./facts.js";
 import { CMP_MAX, compared, countFavs, favHref, favs, keepCompared, keepFavs, keepLists, listNames, listSharer, picOf } from "./favs.js";
 import { readSheet } from "./game.js";
 import { fewText, mainTime, saidTime } from "./length.js";
+import { namedCover } from "./land.js";
+import { cover, tileOrigins } from "./media.js";
 import { roundBack } from "./sheet.js";
 import { gameHref, miniRing } from "./platforms.js";
 import { favImage } from "./play.js";
-import { go, nameOf, pressed, route, setStatus } from "./router.js";
-import { tile } from "./tiles.js";
+import { go, nameOf, route, setStatus } from "./router.js";
 
 // The favourites' own page: their lists, the file, the picture, the comparison. A list to look at is a place of the sky
 // (skyhome.js, `#all/favorites`), where a shared one opens too.
@@ -19,7 +20,6 @@ export async function favoritesView(query) {
   leaveBrowse();
   sheet.hidden = true;
   results.hidden = false;
-  pressed("x-views", "view", "favorites");
   const cur = (query && query.get("list")) || "";
   const names = listNames(), here = names.includes(cur) ? cur : "";
   const every = favs();
@@ -91,7 +91,7 @@ export async function favoritesView(query) {
       keepFavs(favs().map((x) => { if (x.k !== f.k) return x; const { l, ...rest } = x; return move.value ? { ...rest, l: move.value } : rest; }));
       again();
     });
-    return el("li", { class: "fav-item" }, box, el("a", { href: favHref(f.k) }, tile(kind, ref, f.name, true, picOf(f)), nameOf(ref, f.name)), move, drop);
+    return el("li", { class: "fav-item" }, box, el("a", { href: favHref(f.k) }, cover(tileOrigins(kind, ref, picOf(f)), () => namedCover(ref, f.name || ref)), nameOf(ref, f.name)), move, drop);
   });
   sync();
   results.replaceChildren(tabs, el("li", { class: "fav-bar" }, el("span", { class: "dim", text: t("x_fav_note") }), el("span", { class: "fav-actions" }, delList(), bring, shareBtn, imageBtn, compare)), ...items);
@@ -114,7 +114,6 @@ async function sheetOfKey(k) {
 export async function compareView(query) {
   leaveBrowse();
   results.hidden = true;
-  pressed("x-views", "view", "favorites");
   setStatus(t("x_loading"));
   const got = (await Promise.all(query.getAll("g").slice(0, 3).map((k) => sheetOfKey(k).catch(() => null)))).filter(Boolean);
   const back = roundBack(`#${route().platform}/favorites`, t("x_favorites"));
@@ -150,9 +149,9 @@ export async function compareView(query) {
     [t("x_genres"), got.map((m) => el("span", { class: "chips" }, ...((m.traits && m.traits.genres) || []).slice(0, 4).map((n) => chip("genres", n))))],
     [t("x_series"), got.map((m) => ((m.traits && m.traits.series) ? el("span", { text: labelOf("series", m.traits.series[0]) }) : el("span", { class: "dim", text: "–" })))]];
   const heads = got.map((m) => {
-    const e = m.platforms[0], cover = (m.platforms.find((x) => x.igdb_cover) || {}).igdb_cover;
+    const e = m.platforms[0], own = (m.platforms.find((x) => x.igdb_cover) || {}).igdb_cover;
     return el("th", { scope: "col" }, el("a", { href: m.platforms.length > 1 ? gameHref("u", m.qid) : gameHref(e.p, e.id) },
-      tile(e.p, e.id, m.name, false, cover ? `i${cover}` : ""), el("span", { class: "name", text: m.name || e.id })));
+      cover(tileOrigins(e.p, e.id, own ? `i${own}` : ""), () => namedCover(e.id, m.name || e.id)), el("span", { class: "name", text: m.name || e.id })));
   });
   const table = el("table", { class: "compare" }, el("thead", {}, el("tr", {}, el("th", { scope: "col", class: "corner", text: t("x_compare") }), ...heads)),
     el("tbody", {}, ...rows.map(([label, cells, wins]) => el("tr", {}, el("th", { scope: "row", text: label }), ...cells.map((c, i) => el("td", wins && wins[i] ? { class: "win" } : {}, c))))));

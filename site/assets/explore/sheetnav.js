@@ -1,5 +1,5 @@
 // Moving about a sheet and a list: the scroll fades, the section bar, the pager, the way back to the top and the arrows.
-import { $, el, num, searchBox, sheet, status, t } from "./core.js";
+import { $, el, num, sheet, status, t } from "./core.js";
 import { calm } from "./home.js";
 import { go } from "./router.js";
 
@@ -27,9 +27,6 @@ export function pager(es) {
   return el("span", { class: "pager fab", role: "group", "aria-label": t("x_prev") + " / " + t("x_next") }, step(prev, "prev", t("x_prev"), "‹"), el("span", { class: "dim", text: `${num(at + 1)} / ${num(tr.rows.length)}` }), step(next, "next", t("x_next"), "›"));
 }
 
-
-// The bar at the foot of a phone: where a thumb reaches (home, browse, search, favorites). Search takes the focus.
-document.querySelector('#x-bottom [data-go="search"]').addEventListener("click", () => { window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }); searchBox().focus(); });
 // A round arrow at the foot of the window (a phone's only: explorer.css) that takes the page back to its top, shown once
 // more than a screen has been scrolled.
 const toTopBtn = el("button", { type: "button", class: "totop", title: t("x_to_top"), "aria-label": t("x_to_top"), hidden: "", text: "↑" });

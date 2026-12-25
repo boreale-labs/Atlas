@@ -2,8 +2,9 @@
 import { leaveBrowse } from "./browse.js";
 import { placeholders } from "./chrome.js";
 import { $, LANG, S, countGames, el, get, iconOf, labelOf, num, results, sheet, t } from "./core.js";
+import { svgEl } from "./land.js";
 import { hueOf, toneOf } from "./media.js";
-import { pressed, setStatus } from "./router.js";
+import { setStatus } from "./router.js";
 import { section } from "./search.js";
 import { bars, card, countUp, reveal, score } from "./tiles.js";
 
@@ -20,13 +21,16 @@ function figure(label, value, digits, i) {
   return d;
 }
 
-// Columns: [label, value, tip], the tallest full height. The marks are a picture (aria-hidden); the same figures
-// are a table under it for screen readers and for reading the numbers.
+// A ridge: [label, value, tip] from left to right, the tallest at full height, as a mountain's crest. The drawing is a
+// picture (aria-hidden), its zones have the tips; the same figures are a table under it for screen readers and for
+// reading the numbers.
 function columns(items, every, head) {
-  const top = Math.max(1, ...items.map((x) => x[1]));
-  const chart = el("div", { class: "colchart", "aria-hidden": "true" }, ...items.map(([label, value, tip], i) =>
-    el("div", { class: "col", "data-tip": tip }, el("span", { class: "colbar" }, el("i", { "data-h": String((value / top) * 100) })),
-      el("small", { text: i % every === 0 || i === items.length - 1 ? label : "" }))));
+  const top = Math.max(1, ...items.map((x) => x[1])), step = 1000 / items.length;
+  const at = items.map(([, value], i) => [(i + 0.5) * step, 100 - (value / top) * 94]);
+  const crest = at.slice(1).reduce((d, [x, y], i) => { const [x0, y0] = at[i], half = (x + x0) / 2; return `${d}C${half} ${y0} ${half} ${y} ${x} ${y}`; }, `M0 ${at[0][1]}L${at[0].join(" ")}`) + `L1000 ${at.at(-1)[1]}`;
+  const chart = el("div", { class: "ridge", "aria-hidden": "true" },
+    svgEl("svg", { viewBox: "0 0 1000 100", preserveAspectRatio: "none" }, svgEl("path", { class: "r-land", d: `${crest}V100H0Z` }), svgEl("path", { class: "r-crest", d: crest })),
+    el("div", { class: "r-zones" }, ...items.map(([label, , tip], i) => el("div", { class: "r-zone", "data-tip": tip }, el("small", { text: i % every === 0 || i === items.length - 1 ? label : "" })))));
   const table = el("details", { class: "as-table" }, el("summary", { text: t("x_st_table") }),
     el("table", {}, el("thead", {}, el("tr", {}, el("th", { scope: "col", text: head }), el("th", { scope: "col", class: "num", text: t("x_st_games") }))),
       el("tbody", {}, ...items.map(([label, value]) => el("tr", {}, el("th", { scope: "row", text: label }), el("td", { class: "num", text: num(value) }))))));
@@ -49,7 +53,6 @@ export async function statsView(platform) {
   leaveBrowse();
   sheet.hidden = true;
   results.hidden = true;
-  pressed("x-views", "view", "stats");
   setStatus(t("x_loading"));
   placeholders(statsBox);
   const [st, every] = await Promise.all([get(`x/${platform}/stats.json`), get("x/stats.json").catch(() => null)]);
@@ -60,14 +63,14 @@ export async function statsView(platform) {
   const figs = el("div", { class: "figs" },
     figure(t("x_st_games"), st.games, 0, 0), figure(t("x_st_mean"), st.critics.mean, 1, 1),
     figure(`${t("x_st_rated")} (%)`, share, 0, 2), figure(t("x_score"), st.renown.mean, 1, 3));
-  parts.push(el("p", { class: "dim", text: t("x_st_note", { n: num(st.games), date: st.generated || "" }) }), figs);
+  parts.push(el("div", {}, figs, el("p", { class: "dim", text: t("x_st_note", { n: num(st.games), date: st.generated || "" }) })));
   if (st.critics.n) {
     const bins = st.critics.hist.map((n, i) => [`${i * 10}`, n, t("x_st_tip_bin", { from: i * 10, to: i === 9 ? 100 : i * 10 + 9, n: num(n) })]);
     parts.push(section(t("x_st_critics_dist"), ...columns(bins, 1, t("x_critics"))));
   }
   if (st.years.length > 2) {
     const ys = st.years.map(([y, n, c]) => [String(y), n, `${t("x_st_tip_year", { year: y, n: num(n) })}${c ? ` · ${avg(c)}` : ""}`]);
-    parts.push(section(t("x_st_years"), ...columns(ys, 5, t("x_year"))));
+    parts.push(section(t("x_st_years"), ...columns(ys, Math.max(1, Math.ceil(ys.length / 8)), t("x_year"))));
   }
   // The timeline: a track to scroll sideways, a column a year with its best known games.
   if (st.by_year && st.years.length > 2) {

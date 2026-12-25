@@ -1,16 +1,12 @@
-/* The explorer's first page (site/assets/explore/skyhome.js): a scene across the window, the sky of all the games
+/* The explorer's first page (site/assets/explore/skyhome.js) and what it shares with the other screens (screens.css): a scene across the window, the sky of all the games
    (sky.js), and the panel that finds one. Beside each other from 900px; on a phone the scene is a strip at the head,
    so that games are on the first screen. The page is built with `x-sky` on it: this is there before any script. */
-body:not(.x-sky) .ks-home { display: none; }
-.x-sky .sky { position: absolute; inset: 0 0 auto; overflow: visible; background: none; }
-.x-sky .sky::before, .x-sky .hero-inner, .x-sky .xc-top { display: none; }
+.x-game .ks-home { display: none; }
+.explorer-page .sky { position: absolute; inset: 0 0 auto; overflow: visible; background: none; }
+.explorer-page .sky::before { display: none; }
 .x-sky .section.explorer { padding-top: 24px; }
-.x-sky .rbar:has(> .status:empty) { display: none; }
 
-.ks-home {
-  --glass: rgb(12 23 45 / 0.8); --solid: #101d36; --warm: #ffc983; --said: #4fe3c1; --c: 1; --h: 215;
-  position: relative;
-}
+.ks-home { --glass: rgb(12 23 45 / 0.8); --solid: #101d36; --warm: #ffc983; --said: #4fe3c1; --c: 1; --h: 215; position: relative; }
 .ks-stage {
   --drawn: #081020, #081020 12%, #0c1e3d 55%, #12345a 80%, #1f5a72;
   position: relative; height: clamp(620px, 100svh - 84px, 1000px); overflow: hidden; background: var(--bg) linear-gradient(var(--drawn)) no-repeat;
@@ -41,10 +37,10 @@ body:not(.x-sky) .ks-home { display: none; }
 .ks-mist.m2 { left: 45%; bottom: 120px; }
 
 /* The sentence (words.js): the words asked over the count, and the answers on the shore. The sentence says the filters,
-   so their buttons are not there; without the scene ("bare") they are back. */
+   so their buttons are not there; without the scene, and on a screen that asks nothing of the games, they are there. */
 [data-look="words"].ks-stage.live { cursor: auto; }
 [data-look="words"] .ks-zoom button:not(#ks-look) { display: none; }
-.ks-home:has([data-look="words"]:not(.bare)) .ks-pills button:not(#ks-length, #ks-tonight) { display: none; }     /* its sentence has the others */
+.ks-home:has(.said) .ks-pills button:not(#ks-tonight, #ks-fine) { display: none; }     /* its sentence has the others */
 .ks-words { text-wrap: balance; word-break: auto-phrase; }
 :lang(ko) .ks-words { word-break: keep-all; }
 [data-look="words"] .ks-say .ks-words { max-width: none; margin: 0; font: 600 2.5rem/1.28 var(--display); letter-spacing: -0.02em; color: var(--text); }
@@ -52,10 +48,10 @@ body:not(.x-sky) .ks-home { display: none; }
 .ks-word { max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: 4px; background: linear-gradient(currentcolor, currentcolor) 0 calc(100% - 0.06em) / 100% 2px no-repeat; color: var(--said); font: inherit; letter-spacing: inherit; text-align: start; white-space: normal; cursor: pointer; pointer-events: auto; outline-offset: 3px; }
 .ks-word span { display: inline-block; }
 .ks-word:hover { background-size: 100% 4px; }
-[data-look="words"]:not(.bare) .ks-say :is(h1, #ks-line) { display: inline; margin: 0; font: 400 1.0625rem/1.5 var(--body); letter-spacing: 0; }
-[data-look="words"]:not(.bare) .ks-say h1 { margin-inline-end: 5px; font-weight: 600; }
-[data-look="words"]:not(.bare) .ks-say h1::after { content: " ·"; content: " ·" / ""; }
-[data-look="words"]:not(.bare) .ks-say h1::before { content: ""; display: block; height: 14px; }
+.said .ks-say :is(h1, #ks-line) { display: inline; margin: 0; font: 400 1.0625rem/1.5 var(--body); letter-spacing: 0; }
+.said .ks-say h1 { margin-inline-end: 5px; font-weight: 600; }
+.said .ks-say h1::after { content: " ·"; content: " ·" / ""; }
+.said .ks-say h1::before { content: ""; display: block; height: 14px; }
 .ks-cards { position: absolute; display: flex; gap: 18px; }
 .ks-card { position: relative; flex: none; width: var(--w); color: var(--text); text-decoration: none; }
 .ks-home .ks-card .g-cov { display: block; width: 100%; border-radius: 10px; }
@@ -74,7 +70,6 @@ body:not(.x-sky) .ks-home { display: none; }
 .ks-places .n { font: 600 0.875rem var(--body); font-variant-numeric: tabular-nums; }
 .ks-places .n:empty { display: none; }
 .ks-bar.ks-bar a { flex: 1 1 auto; text-align: center; line-height: 1.15; }
-body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
 .ks-say h1 { font-size: clamp(2.5rem, 4.6vw, 4.25rem); line-height: 1; font-variant-numeric: tabular-nums; }
 .ks-say p { max-width: 560px; margin-top: 14px; font-size: 1.125rem; line-height: 1.45; color: var(--text); }
 /* What the sky is: whole on a wide screen, in a few words on a phone. */
@@ -113,8 +108,8 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
 #ks-rows:empty:has(+ .ks-none[hidden]) { min-height: 768px; }
 .ks-row { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 6px 8px; border-radius: 14px; color: var(--text); text-decoration: none; outline-offset: -2px; }
 .ks-row:hover { background: var(--hover); }
-.ks-home .g-cov { flex: none; width: 42px; border-radius: 7px; }
-.ks-home .c-name { display: none; }
+:is(.ks-row, .ks-peek) .g-cov { flex: none; width: 42px; border-radius: 7px; }
+:is(.ks-row, .ks-peek, .ks-card) .c-name { display: none; }
 .ks-t { flex: 1; min-width: 0; }
 .ks-t .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
 .ks-t small { display: block; overflow: hidden; font-size: 0.875rem; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
@@ -179,7 +174,7 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
   .ks-say { max-width: calc(100% - var(--edge-l) - var(--edge-r) - 370px); }
 }
 @media (max-width: 56.1875em) and (min-width: 43.8125em) { .ks-stage.ks-stage { height: 400px; } }
-@media (max-width: 43.75em) { .ks-places { display: none; } .x-sky .ks-bar { display: flex; } }
+@media (max-width: 43.75em) { .ks-places { display: none; } .ks-bar.ks-bar { display: flex; } .x-game .ks-bar { display: none; } }
 @media (max-width: 56.1875em) {
   .ks-stage { height: clamp(236px, 40svh, 320px); }
   .ks-places { margin-bottom: 12px; }
@@ -202,8 +197,8 @@ body:not(.x-sky) .ks-bar, .x-sky #x-bottom, .x-sky .tabs { display: none; }
   /* The first line leaves the look's button its place. */
   .ks-words::before { content: ""; float: inline-end; width: 48px; height: 1.2em; }
   [data-look="words"] .ks-say .ks-words { line-height: 1.24; text-wrap: wrap; }
-  [data-look="words"]:not(.bare) .ks-say :is(h1, #ks-line) { font-size: 0.9375rem; line-height: 1.3; padding: 0; }
-  [data-look="words"]:not(.bare) .ks-say h1::before { height: 5px; }
+  .said .ks-say :is(h1, #ks-line) { font-size: 0.9375rem; line-height: 1.3; padding: 0; }
+  .said .ks-say h1::before { height: 5px; }
   [data-look="words"] .ks-land { opacity: 0.55; }
   .ks-panel { position: static; width: auto; border: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; }
   .ks-find { padding: 8px var(--gutter-r) 6px var(--gutter-l); }

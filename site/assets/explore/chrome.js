@@ -1,6 +1,8 @@
 // The page's own furniture: toasts, the thin bar of a phone, the help dialog and the Ctrl+K palette.
-import { openFilters, pickerOpen, tintOf } from "./controls.js";
-import { $, PLATFORMS, S, WIDE, el, filtersBtn, fold, get, results, search, t } from "./core.js";
+import { browseHref, placeHref } from "./asked.js";
+import { openFilters, tintOf } from "./controls.js";
+import { $, PLATFORMS, S, WIDE, el, fold, get, results, search, t } from "./core.js";
+import { pick } from "./filterbar.js";
 import { from, go, route } from "./router.js";
 import { gameHref } from "./platforms.js";
 import { firstNames, moreNames } from "./search.js";
@@ -28,33 +30,33 @@ export function placeholders(box) {
   box.hidden = false;
 }
 
-// On a phone, once the controls are scrolled away, a thin bar keeps the three that matter at hand: the platform, the
-// search, the filters (the page goes back to the top for the first two).
-const mini = $("x-mini"), miniFilters = $("x-mini-filters");
-let controlsAway = false;
+// On a phone, once the head is scrolled away, a thin bar keeps the three that matter at hand: the platform, the search
+// (at the top of the page), the filters.
+const mini = $("x-mini"), miniPlat = $("x-mini-plat"), miniFilters = $("x-mini-filters");
+let headAway = false;
 function syncMini() {
-  const on = controlsAway && !WIDE.matches && !results.hidden && !document.body.classList.contains("x-on-sheet");
+  const { platform, view } = route(), on = headAway && !WIDE.matches && !results.hidden && ["browse", "search", "searchall"].includes(view);
   mini.hidden = !on;
   if (!on) return;
-  mini.style.setProperty("--tint", route().platform === "all" ? "#33bbff" : tintOf(from || PLATFORMS[0]));
-  mini.querySelector("#x-mini-plat span").textContent = $("x-platform-name").textContent;
-  miniFilters.hidden = filtersBtn.hidden;
-  miniFilters.lastElementChild.textContent = filtersBtn.lastElementChild.textContent;
+  mini.style.setProperty("--tint", view === "searchall" ? "#33bbff" : tintOf(platform));
+  miniPlat.querySelector("span").textContent = view === "searchall" ? t("x_search_all") : S._names[platform] || platform;
+  miniFilters.hidden = view !== "browse";
+  miniFilters.lastElementChild.textContent = $("x-filters-title").textContent;
 }
 export const toTop = (then) => {
   window.scrollTo({ top: 0, behavior: MOTION.matches ? "smooth" : "auto" });
   setTimeout(then, MOTION.matches ? 350 : 0);
 };
-$("x-mini-plat").addEventListener("click", () => toTop(() => pickerOpen(true)));
+miniPlat.addEventListener("click", () => pick("platform", miniPlat));
 $("x-mini-search").addEventListener("click", () => toTop(() => search.focus()));
 miniFilters.addEventListener("click", openFilters);
 if ("IntersectionObserver" in window) {
-  new IntersectionObserver(([en]) => { controlsAway = !en.isIntersecting && en.boundingClientRect.top < 0; syncMini(); })
-    .observe(document.querySelector(".xc-top"));
+  new IntersectionObserver(([en]) => { headAway = !en.isIntersecting && en.boundingClientRect.top < 0; syncMini(); })
+    .observe($("ks-panel").firstElementChild);
 }
 WIDE.addEventListener("change", syncMini);
 window.addEventListener("hashchange", () => requestAnimationFrame(syncMini));
-new MutationObserver(syncMini).observe(filtersBtn, { attributes: true, childList: true, subtree: true, attributeFilter: ["hidden"] });
+new MutationObserver(syncMini).observe($("x-filters-title"), { childList: true });
 
 // "?" lists the keys.
 let help = null;
@@ -109,14 +111,14 @@ export async function openPalette() {
     const mark = () => items.forEach((li, i) => { li.setAttribute("aria-selected", String(i === at)); if (i === at) li.scrollIntoView({ block: "nearest" }); });
     const pick = (i) => { const f = items[i] && items[i]._do; if (f) { dlg.close(); f(); } };
     const fill = async () => {
-      const mineRun = ++run, q = fold(input.value.trim()), here = route().platform || from || PLATFORMS[0];
+      const mineRun = ++run, q = fold(input.value.trim()), here = (route().view === "home" ? from || "all" : route().platform);
       const rows = [];
-      const views = [...document.querySelectorAll("#x-views [data-view]")].filter((b) => b.dataset.view);
-      for (const b of views) rows.push([b.textContent.trim(), () => go(`#${b.dataset.view === "favorites" ? "all" : here}/${b.dataset.view}`)]);
+      for (const [place, key] of [["all", "x_place_all"], ["week", "x_place_week"], ["soon", "x_upcoming"], ["mine", "x_place_mine"]]) rows.push([t(key), () => go(placeHref(place))]);
+      if (PLATFORMS.includes(here)) rows.push([`${t("x_browse")} · ${S._names[here] || here}`, () => go(browseHref(here))]);
       rows.push([t("x_pa_title"), () => go("#all/path")], [t("x_se_all"), () => { location.href = seriesHref(""); }]);
       for (const own of ["stats", "play"]) rows.push([t(`x_${own}`), () => go(`#${here}/${own}`)]);
-      for (const pl of PLATFORMS) rows.push([S._names[pl] || pl, () => go(`#${pl}`)]);
-      const shown = rows.filter(([label]) => !q || fold(label).includes(q)).slice(0, q ? 6 : 8);
+      for (const pl of PLATFORMS) rows.push([S._names[pl] || pl, () => go(placeHref("all", { platform: pl }))]);
+      const shown = rows.filter(([label]) => !q || fold(label).includes(q)).slice(0, q ? 6 : 10);
       let now = [];
       const draw = (games) => {
         now = games;

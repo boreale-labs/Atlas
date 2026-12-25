@@ -1,16 +1,17 @@
 // Which view the address asks for and its drawing: the saved views, show() and render().
 import { B, V, address, browse, restore, setRestore } from "./browse.js";
-import { fromAll, pickerOpen, setFromAll, syncPlatform } from "./controls.js";
-import { $, el, results, rtools, search, sheet, t } from "./core.js";
+import { openBand } from "./band.js";
+import { $, el, results, rtools, sheet, t } from "./core.js";
 import { compareView, favoritesView } from "./favorites.js";
 import { game, unified } from "./game.js";
-import { homeView, list, roulette } from "./home.js";
+import { roulette } from "./home.js";
 import { playView } from "./play.js";
 import { openLink } from "./links.js";
 import { pathBox, pathView } from "./path.js";
-import { from, go, pressed, route, setStatus } from "./router.js";
+import { go, route, setStatus } from "./router.js";
 import { find, findAll } from "./search.js";
 import { leaveSky, skyView } from "./skyhome.js";
+import { onStage } from "./stage.js";
 import { trail } from "./sheetnav.js";
 import { playBox, statsBox, statsView, tipBox } from "./stats.js";
 import { MOTION, cards, setCards } from "./tiles.js";
@@ -71,28 +72,20 @@ export async function show() {
   move.finished.finally(() => { const t2 = sheet.querySelector("[style*='game-pic']"); if (t2) t2.style.removeProperty("view-transition-name"); });
 }
 
-const heading = document.querySelector(".hero-inner h1") || el("h1"), siteTitle = heading.textContent, tabTitle = document.title;
+const tabTitle = document.title;
 export async function render() {
-  const { platform, view, place, arg, query } = route(), home = $("x-home");
-  document.title = tabTitle;      // a sheet puts its game's name there (sheet.js)
-  // On a sheet the page's own heading folds to a line: the sheet is what is read.
-  document.body.classList.toggle("x-on-sheet", view === "game" || view === "ugame" || view === "compare");
-  // A game's sheet is the whole page: the header and the controls leave it to the game (sheet.css).
-  document.body.classList.toggle("x-game", view === "game" || view === "ugame");
-  // The first page of all the platforms opens on the sky (skyhome.js, sky.css).
-  const onSky = view === "home" && platform === "all";
+  const { platform, view, place, arg, query } = route(), home = $("x-home"), { classList } = document.body;
+  document.title = tabTitle;      // a sheet puts its game's name there (sheet.js), a list its own (band.js)
+  // A game's sheet is the whole page: the head leaves it to the game (sheet.css). The first page has the scene whole, the
+  // other screens have it as a band (sky.css).
+  const onSheet = view === "game" || view === "ugame", onSky = view === "home";
+  classList.toggle("x-game", onSheet);
+  classList.toggle("x-sky", onSky);
+  classList.toggle("x-band", !onSky && !onSheet);
   if (!onSky) leaveSky();
-  // From one place of the sky to another, what is under it stays.
-  const stays = onSky && document.body.classList.contains("x-sky") && !home.hidden && home.dataset.platform === "all";
-  document.body.classList.toggle("x-sky", onSky);
-  // The figures and the games to play are pages of their own: their name for a title, a platform to pick, no list.
-  const own = view === "stats" || view === "play" || view === "path", title = view === "path" ? "x_pa_title" : `x_${view}`;
-  document.body.classList.toggle("x-way", view === "path");
-  document.body.classList.toggle("x-own", own);
-  heading.textContent = own ? t(title) : siteTitle;
-  if (view === "path") document.title = `${t(title)} · Atlas`;
+  if (onSheet) onStage(null); else if (!onSky) openBand({ view, platform, query, arg });
   for (const a of document.querySelectorAll(".top a[href*='#all/']")) {
-    if (own && a.getAttribute("href").endsWith(`#all/${view}`)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if (a.getAttribute("href").endsWith(`#all/${view}`)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
   if (view === "compare") sheet.classList.remove("g-sheet");
   const tr = trail();
@@ -100,29 +93,11 @@ export async function render() {
   statsBox.hidden = view !== "stats";
   playBox.hidden = view !== "play";
   pathBox.hidden = view !== "path";
-  if (!stays) home.hidden = true;
+  if (!onSky) home.hidden = true;
   tipBox.hidden = true;
-  if (view !== "searchall") setFromAll(false);
-  else if (!from) setFromAll(true);          // straight from the project page's search: no platform was looked at
-  pressed("x-platforms", "platform", platform);
-  syncPlatform(fromAll ? "all" : platform);
-  pickerOpen(false);
-  // One control for the platform: when the picker already says "All platforms" the scope pill would say it twice.
-  $("x-search-all").hidden = platform === "all" || fromAll;
-  $("x-search-all").setAttribute("aria-pressed", String(view === "searchall"));
-  for (const a of document.querySelectorAll("#x-bottom [data-go]")) {
-    if (a.tagName === "A") a.setAttribute("href", `#${a.dataset.go === "favorites" ? "all" : platform}/${a.dataset.go}`);
-    const on = a.dataset.go === view || (a.dataset.go === "search" && (view === "search" || view === "searchall"));
-    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  }
-  rtools.hidden = !["browse", "popular", "trending", "upcoming", "search", "searchall"].includes(view);
-  // The first three of a ranking carry a trophy (explorer.css): a list that says "best" (best known, trending, or Browse
-  // sorted by a measure), not one sorted by name or date, nor a search.
-  results.classList.toggle("podium", view === "popular" || view === "trending"
-    || (view === "browse" && ["popular", "atlas", "trending", "critics"].includes(query.get("sort") || "popular")));
+  rtools.hidden = !["browse", "search", "searchall"].includes(view);
   try {
-    if (onSky) { skyView(query, place); if (!stays) await homeView(platform); }
-    else if (view === "home") await homeView(platform);
+    if (onSky) skyView(query, place);
     else if (view === "browse") await browse(platform, query);
     else if (view === "ugame") await unified(arg, query);
     else if (view === "game") await game(platform, arg, query);
@@ -131,10 +106,9 @@ export async function render() {
     else if (view === "path") await pathView(query);
     else if (view === "favorites") await favoritesView(query);
     else if (view === "compare") await compareView(query);
-    else if ((view === "searchall" || view === "search") && await openLink(arg)) return;
-    else if (view === "searchall") { if (search.value !== arg) search.value = arg; await findAll(arg); }
-    else if (view === "search") { if (search.value !== arg) search.value = arg; await find(platform, arg); }
-    else await list(platform, view);
+    else if (await openLink(arg)) return;
+    else if (view === "searchall") await findAll(arg);
+    else await find(platform, arg);
     // Back to a list a sheet was opened from: where it was scrolled.
     if (restore) { const y = restore.y; requestAnimationFrame(() => window.scrollTo(0, y)); }
   } catch (e) {
@@ -162,17 +136,3 @@ layout.addEventListener("click", () => {
   show();
 });
 syncLayout();
-
-document.getElementById("x-platforms").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-platform]");
-  if (!b) return;
-  const { view } = route();
-  const keep = b.dataset.platform === "all" || view === "game" || view === "ugame" || view === "search" || view === "searchall" ? "home" : view;
-  go(`#${b.dataset.platform}/${keep}`);
-});
-document.getElementById("x-views").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-view]");
-  if (!b) return;
-  search.value = "";
-  go(`#${b.dataset.view === "favorites" ? "all" : route().platform}/${b.dataset.view}`);
-});

@@ -20,12 +20,12 @@ test("no module grows past 450 lines", () => {
 });
 
 test("main.js links and opens a view", async () => {
-  const dom = new JSDOM('<!doctype html><html lang="en"><body data-root=""><script id="x-strings" type="application/json">{"_platforms":{"switch":"s"},"_names":{},"_all":false}</script></body></html>',
+  const dom = new JSDOM('<!doctype html><html lang="en"><body data-root=""><script id="x-strings" type="application/json">{"_platforms":{"switch":"s"},"_names":{}}</script></body></html>',
     { url: "https://atlas.test/explore/#switch/popular", pretendToBeVisual: true });
   const w = dom.window;
-  const ids = [...new Set(FILES.flatMap((f) => [...readFileSync(DIR + f, "utf8").matchAll(/(?:\$|getElementById)\("([\w-]+)"\)/g)].map((m) => m[1])))];
-  for (const id of ids) if (id !== "x-strings") w.document.body.insertAdjacentHTML("beforeend", `<div id="${id}"><svg><use href=""/></svg><ul></ul><summary></summary><span></span></div>`);
-  w.document.body.insertAdjacentHTML("beforeend", '<div id="x-bottom"><button data-go="search"></button></div><a class="skip" href="#x-status"></a>');
+  const ids = [...new Set(FILES.flatMap((f) => [...readFileSync(DIR + f, "utf8").matchAll(/(?:\$|getElementById)\("([\w-]+)"\)/g)].map((m) => m[1])).concat(["platform", "genre", "length", "years"].map((k) => `ks-${k}`)))];
+  for (const id of ids) if (id !== "x-strings") w.document.body.insertAdjacentHTML("beforeend", id === "ks-q" ? `<input id="${id}">` : `<div id="${id}"><svg><use href=""/></svg><ul></ul><summary></summary><span></span></div>`);
+  w.document.body.insertAdjacentHTML("beforeend", '<a class="skip" href="#x-status"></a>');
   w.fetch = () => Promise.reject(new Error("offline"));
   w.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
   const names = ["window", "document", "localStorage", "sessionStorage", "location", "history", "HTMLElement", "Node", "Event", "MutationObserver", "getComputedStyle", "requestAnimationFrame", "matchMedia", "fetch"];
