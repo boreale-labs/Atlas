@@ -87,7 +87,7 @@ export function pickVersionBy(ask) {
   try { localStorage.setItem(PICKS, JSON.stringify({ ...kept, schema: 1, picks: next })); marked = null; } catch (e) { /* for this visit only */ }
 }
 
-const node = (tag, attrs, ...inside) => {
+export const node = (tag, attrs, ...inside) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v);
   e.append(...inside.flat().filter((x) => x !== null && x !== undefined && x !== ""));

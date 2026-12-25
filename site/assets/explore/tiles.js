@@ -64,10 +64,11 @@ export function card(href, kind, ref, name, meta, pic, extra) {
     nameOf(ref, name), el("span", { class: "meta" }, ...meta));
 }
 
-export function row(platform, id, name, meta, pic) {
-  if (cards) return el("li", {}, card(`#${platform}/game/${encodeURIComponent(id)}`, platform, id, name, meta, pic));
+// `note`: a line under the name, its editions.
+export function row(platform, id, name, meta, pic, note) {
+  if (cards) return el("li", {}, card(`#${platform}/game/${encodeURIComponent(id)}`, platform, id, name, note ? [...meta, el("span", { class: "dim", text: note })] : meta, pic));
   return el("li", {}, el("a", { href: `#${platform}/game/${encodeURIComponent(id)}` },
-    tile(platform, id, name, true, pic), nameOf(id, name, platform), el("span", { class: "meta" }, ...meta)));
+    tile(platform, id, name, true, pic), note ? el("span", { class: "noted" }, nameOf(id, name, platform), el("small", { text: note })) : nameOf(id, name, platform), el("span", { class: "meta" }, ...meta)));
 }
 
 export function trend(v) {

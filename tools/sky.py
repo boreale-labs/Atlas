@@ -19,8 +19,9 @@ read whole by a phone. Three parts, so the stars show before their names:
       trend      uint8   its rise this week in %, 255 at most, 0 for none
       platforms  uint16  its number in sets.platforms
       genres     uint16  its number in sets.genres
-- x/sky/<page>.json: {"schema", "page", "games": [[ref, name, picture], …]}, in
-  the stars' order, PAGE a page. `ref` is "Q123" for a game with one sheet for
+- x/sky/<page>.json: {"schema", "page", "games": [[ref, name, picture, beside], …]}, in
+  the stars' order, PAGE a page. `beside`, where there is something: the names of its editions without its own
+  (["Deluxe Edition"], for the search), or how many games it has, when it is a bundle. `ref` is "Q123" for a game with one sheet for
   all its platforms, else "<platform>/<id>"; `picture` as in the other lists
   (none when there is none).
 - x/sky/places.json: the games of the sky's own places, named here so that
@@ -92,7 +93,7 @@ def shops(platform: str, sheet: dict) -> set:
     return out | ({"epic"} if (sheet.get("links") or {}).get("epic") else set())
 
 
-def stars(sheets_of: dict, editions_of: dict, games) -> list:
+def stars(sheets_of: dict, editions_of: dict, games, beside=()) -> list:
     """[{ref, name, pic, date, renown, trend, platforms, genres}], the best known first."""
     out = []
     for group in games.all:
@@ -107,7 +108,7 @@ def stars(sheets_of: dict, editions_of: dict, games) -> list:
             continue                # as in the explorer's lists: a game nothing ranks and that is not to come
         found = {g for s in sheets for g in taxonomy.with_parents((s.get("traits") or {}).get("genres") or ())}
         out.append({
-            "ref": lead.ref[1] if lead.ref[0] == "u" else "/".join(lead.ref), "name": lead.name,
+            "ref": lead.ref[1] if lead.ref[0] == "u" else "/".join(lead.ref), "name": lead.name, "beside": (beside or {}).get(lead.ref) or "",
             "pic": "" if lead.ref[0] == "steam" else lead.pic,
             "date": earliest([d for s in sheets for d in said(s)]),
             "renown": max((s[0] for s in scores), default=0), "trend": max(0, max((s[1] for s in scores), default=0)),
@@ -177,17 +178,21 @@ def places(found: list, generated: str) -> dict:
             "week": [row(i, found[i]["trend"]) for i in first + others], "soon": [row(i) for i in soon]}
 
 
-def build(out_dir: str, sheets_of: dict, editions_of: dict, games, generated: str) -> None:
-    found = stars(sheets_of, editions_of, games)
+def build(out_dir: str, sheets_of: dict, editions_of: dict, games, generated: str, beside=None) -> None:
+    """`beside`: {an entry's ref: its editions' labels, or how many games it has, a bundle}."""
+    found = stars(sheets_of, editions_of, games, beside or {})
     os.makedirs(os.path.join(out_dir, "x", "sky"), exist_ok=True)
 
     def write(name, content):
         with open(os.path.join(out_dir, "x", name), "w", encoding="utf-8") as f:
             json.dump(content, f, ensure_ascii=False, separators=(",", ":"))
+
+    def row(s):
+        return [s["ref"], s["name"], *([s["pic"]] if s["pic"] or s["beside"] else []), *([s["beside"]] if s["beside"] else [])]
     write("sky.json", body(found, generated))
     for n in range(0, len(found), PAGE):
         write(f"sky/{n // PAGE}.json", {"schema": SKY_SCHEMA, "page": n // PAGE, "games": [
-            [s["ref"], s["name"], s["pic"]] if s["pic"] else [s["ref"], s["name"]] for s in found[n:n + PAGE]]})
+            row(s) for s in found[n:n + PAGE]]})
     write("sky/places.json", places(found, generated))
 
 

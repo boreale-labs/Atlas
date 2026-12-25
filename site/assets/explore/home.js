@@ -1,7 +1,7 @@
 // A list of games, the first page (the hero, the confetti, the roulette) and the home view of a platform.
 import { leaveBrowse } from "./browse.js";
 import { tintOf } from "./controls.js";
-import { $, LANG, PLATFORMS, el, get, icon, num, realDay, results, sheet, t, ymd } from "./core.js";
+import { $, LANG, PLATFORMS, countGames, el, get, icon, num, realDay, results, sheet, t, ymd } from "./core.js";
 import { favHref, picOf, recents } from "./favs.js";
 import { drawnTile } from "./land.js";
 import { library } from "./library.js";
@@ -45,7 +45,7 @@ export async function list(platform, view) {
     note = t(view === "trending" ? "x_trending_note" : "x_popular_note");
   }
   bars(results);
-  setStatus(`${note} ${t("x_count", { n: num(count) })}`);
+  setStatus(`${note} ${countGames(count)}`);
 }
 
 // The first page: rows that scroll sideways (seen recently, trending, coming soon, the best known), each with a way to

@@ -39,14 +39,14 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 - `build_site.py` publishes the data branch as it is under `data/`.
 - `site_data.py` cuts the data for the explorer under `x/<platform>/`:
   - `lists.json`: the best known, the trending, the coming soon.
-  - `names.json`: for the search. `more.json`: the names of the games known by their name and renown alone (Steam's past the 40 000 of its `games.json`, some 55 000), which the search asks for when it found few games. They have a sheet, and are in no list, nor the browse view, the figures and the sky.
+  - `names.json`: for the search, `[id, name, renown]`, and a fourth value on the rows that stand for more than a game: an edition's own name ("Gold Edition"), or how many games a bundle has. `more.json`: the names of the games known by their name and renown alone (Steam's past the 40 000 of its `games.json`, some 55 000), which the search asks for when it found few games. They have a sheet, and are in no list, nor the browse view, the figures and the sky.
   - `facets.json`: each facet (genre, mode, series, developer, publisher, theme, perspective, tag and year), with its values and their game counts. It feeds the filters' menus and weighs some 26 kB.
   - `browse/<page>.json`: every named game, best known first, 5 000 a page of some 380 kB, with the rows of the page that have each facet value. The explorer fetches the next page only when it needs more.
   - `u/<shard>.json` with `u/meta.json`: one sheet for each game on several of the platforms the data has, by its Wikidata item. It holds the platforms' figures side by side, the traits' union, the games alike and the other stores. In the platform's own file the game is only `{"unified": true, "qid": …}`, a pointer to it (`readSheet()` of `explore/game.js` follows it).
-  - `g/<shard>.json`: each game's sheet, what every file says of it, its ids on the other stores.
+  - `g/<shard>.json`: each game's sheet, what every file says of it, its ids on the other stores, what stands beside it (`shelf`, `tools/shelf.py`).
   - The pictures' names are packed (`packed()` in `tools/tech.py`, `unpacked()` in `explore/media.js`): a store names them by a hash in hexadecimal, twenty on a sheet, written here in base64url.
   - A game a store sells as several products has one entry on its sheet, the same at each build (`main_entries()`): the best known one that is the game itself. The others lead to it.
-  - `tools/quality.py` (run by `check_site.py`) keeps it clean: names without markup, lists of games only, each with its name, days that exist.
+  - `tools/quality.py` (run by `check_site.py`) keeps it clean: names without markup, lists of games only, each with its name, days that exist, links from a game to its editions that open.
   - `x/sky.json` and `x/sky/<page>.json` (`tools/sky.py`, whose head describes the format): every game of every platform once, for the sky the explorer opens on ("The sky", below).
     - `sky.json` is the stars, best known first, as columns of numbers: date and its precision, renown, trend, platforms, genres. Some 64 000 games, 1 170 kB, 313 kB gzipped; `check_site.py` stops past 400 kB gzipped (`BUDGET`).
     - A page holds 5 000 games' sheet, name and picture, in the same order: some 240 kB, 108 kB gzipped.
@@ -101,6 +101,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `sheet.js`, `game.js` | A game's sheet: its bar, its head and its order (`renderSheet()`); one sheet a game, and one platform's side of it |
 | `sheetparts.js` | The sheet's sections: figures, where to play, the rows of games, interest, traits, facts, standing, editions, links |
 | `versions.js` | Which version to pick: the stores' facts side by side, and what the visitor marked. Stands alone, for `game.js` too |
+| `editions.js` | Which edition to pick: what each has besides the game, side by side. Stands alone too |
 | `bridge.js`, `bridgelist.js` | The game on the visitor's own Bridge: the address and the list it keeps, the link, the section; the page of the Bridge that sends the list |
 | `land.js` | What is drawn when there is no picture, and the sky: the landscape, the cover with the game's name, the releases as stars, the interest curve |
 | `facts.js`, `media.js`, `platforms.js`, `sheetnav.js` | What a sheet says (technical facts, trailer, distribution, score); its pictures and their colour, the screenshots' viewer; its platforms' dates and stores; its pager and back to top |
@@ -219,9 +220,9 @@ Under the sky are the platforms, then three doors: Browse, Stats and Play. On ea
 - **The games beside a game** (`explore/sheetparts.js` `coverRow()`; `tools/site_data.py` `shared_traits()`):
   - Three rows of covers, all the same size: its series (`family`, the game itself marked), the games alike (`similar`), its studio's others (`studio`). A name holds two lines, then is cut; its whole name is the link's tooltip. A game with no picture has the cover drawn with its name (`namedCover()`), a store's wide banner is laid across a ground of the page's colour.
   - Under an alike game's name, the first notion it shares with this one; how alike it is (`x_alike_pct`) and all they share are in the tooltip.
-  - **A game is named once on a sheet** (`tools/alike.py`, `others()` in `site_data.py`; `tests/test_alike.py` has the names it must read right). The names without their edition's words are the key: an alike game is proposed once, as its best known entry with a picture. The game's own editions go to `editions`, the games of its series to `family`, and another series takes one place. Demos, soundtracks, extensions and tools are never proposed.
+  - **A game is named once on a sheet** (`tools/alike.py`, `others()` in `site_data.py`; `tests/test_alike.py` has the names it must read right). The names without their edition's words are the key: an alike game is proposed once, as its best known entry with a picture. The game's own editions go to its `shelf`, the games of its series to `family`, and another series takes one place. Demos, soundtracks, extensions and tools are never proposed.
     - In doubt two entries stay two games. A figure or a word the rules do not know is never cut ("Quest 3 Gold Edition" is Quest 3's), "Bundle" alone may be several games, a VR version is a game. On a machine without a store today, only a remaster is told by its name. A remake by Wikidata (`sources/wikidata/remakes.json`) is a game, in the series of the first. An edition is never one of a game out five years or more after it.
-    - The rows name a game without its edition's words; `editions` keeps the whole names.
+    - The rows name a game without its edition's words; the `shelf` keeps the whole names.
     - `studio` is there when fewer than three games are alike: the studio's others, `[id, name, picture]`, the row "From the same studio" (`x_studio`).
   - The notions the two games share come the rarest first, three at most. The build adds them to each alike row as `"<letter>:<key>"`, in `[id, name, similarity, picture, shared]`, the empty tail left out. Sheets are 8 to 13 % heavier: Switch 7.0 to 7.6 MB, Steam 69 to 77 MB, `u/` 23 to 26 MB.
   - On a phone, the long rows of cards (alike games, best rated, gems) scroll sideways.
@@ -240,7 +241,7 @@ Under the sky are the platforms, then three doors: Browse, Stats and Play. On ea
   - A list being read shows grey **placeholders** after 150 ms.
   - A search or a Browse that finds nothing shows a box with the next step: clear filters, search every platform, browse with filters.
 - **Search over every platform** (`explore/`): the "All platforms" button next to the search box (`#all/search/<words>`; shown on a platform only, since the picker already says it on the page of all the platforms; the choice is kept for the visit in `sessionStorage` `atlas-scope`) asks every platform's names list (`x/<platform>/names.json`, about 5 MB for the 45, only when asked). It lists the best known matches first, 200 at most, each with its platform. A game on several platforms appears once for each.
-- The search finds an edition by its name and opens its game (`names.json` rows point at the game).
+- The search, on a platform and in the sky, finds an edition by its name and opens its game (`names.json` rows point at the game). The game's name stays first; the line under it says the edition it was found by, else how many it has (`besideOf()`, `besideText()`), and of a bundle how many games. When no name has the words as typed, those that have them all apart are listed ("moss gold", `worded()`).
 - **Ctrl+K** (`explore/` `openPalette()`): opens a box to jump to a view, a platform or a game: of the platform being looked at (`names.json`), or of all of them from their page, each game once with its year (the sky's names, `x/sky/<page>.json`, a page at a time until there are enough). 6 at most, the best known first. Arrows and Enter; Escape closes.
 
 ### Controls and lists
@@ -278,7 +279,7 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - **The page takes the game's colour** (`--h`, `--c`, read by `tint()` from the wide picture, else the cover, else worked out from the id). The picture is asked at 32 x 18 through wsrv.nl with its CORS header, its pixels averaged with the vivid ones counting most.
   - The name has three sizes (`l`, `xl`) by its length; it is never cut by a hyphen of ours.
 - **The players on the sheet of a console whose store Atlas has no reviews of** (the PlayStation's, the Switch's): Steam's share of good reviews for the same game and IGDB's rating (20 ratings or more) make one figure out of 100, with each source and its count under it. Steam weighs 2 × n / (n + 100) and IGDB n / (n + 30), as in the Atlas score. With one of the two only, that one is shown alone.
-- **The order on a phone**: the figures (critics, players, renown), the screenshots, where to play, the visitor's Bridge, which version to pick, the trailer, the text, the series, the games alike, the studio's, the interest, the traits, the facts, the standing, the editions, the links. `order` in `sheet.css` sets it. From 1000px, two columns: the game on the left, where to play and the facts on the right.
+- **The order on a phone**: the figures (critics, players, renown), the screenshots, where to play, the visitor's Bridge, which version to pick, which edition to pick, the trailer, the text, the series, the games alike, the studio's, the interest, the traits, the facts, the standing, the bundles and the remakes, the links. `order` in `sheet.css` sets it. From 1000px, two columns: the game on the left, where to play and the facts on the right.
 - **Where to play** (`whereToPlay()`, `smallSky()`): a small sky, a star a platform placed by its date, joined in order. It is drawn only when the releases are more than 60 days apart. Under it, a line a platform: its date, its reviews, Game Pass, Steam Deck, its store. When the versions are compared (below), its reviews, subscriptions and Steam Deck are said there only. PlayStation 4 and 5 with the same date and score are one line.
   - Wikidata gives one first date for every machine when it names none, so a date **before the platform's launch** is left off (`LAUNCH`).
   - The platform's name leads to what it says of the game (`?p=`, below).
@@ -292,6 +293,14 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - The facts are those of `g/<item>.json`: `facts()` in `game_pages.py`, `factsOf()` in `versions.js` for the sheet. Both are held to the cases of `tests/versions.json`.
   - From four versions on, a phone has each thing's name on a line of its own and the answers under it (`.many`).
   - Texts `x_vs_*`: machine-translated in the languages other than English and French, not proofread.
+- **Which edition to pick** (`explore/editions.js`, the section `.vs.eds`, in the look of the versions and right after them), on a game's sheet, on its editions' own (theirs marked) and on its page:
+  - Only what a store says. A column an edition, a line a thing (a DLC, an artbook) that some have and others have not, the most shared first. What they all have is a sentence under the table, and a column is tinted when it has everything the others have. A – is "No, or not listed by the store", as for the versions.
+  - A table is one store's, since two stores do not name things alike. It is there when that store tells the content of two editions that differ. A list as long as `relations.py` keeps (40) may be cut, so no edition is then said to have it all.
+  - The other editions are a list under "Other editions": their stores, dates and reviews, and what they add where it is known. Nothing is said of the content of an edition whose store says nothing of it.
+  - 8 lines, then a button. From three editions on, a phone has each thing's name on a line of its own (`.many`).
+  - A bundle's sheet has the covers of its games; a game's says the bundles it is in, the game it was made anew from and its remakes, in the facts' column on a computer.
+  - `tools/shelf.py` makes it all, for the sheets (`shelf`), `g/<item>.json` and the lists. An edition's name there is the product's without the game's ("Deluxe Edition").
+  - Texts `x_ed_*`: machine-translated in the languages other than English and French, not proofread.
 - **The game on one's own Bridge** (`onMyBridge()` in `bridge.js`, the section `.bridge`), on a game the Switch has:
   - Whoever has given no address sees one folded line under "Where to play", nothing else. It opens on what a Bridge is and a field for its address.
   - With an address, a button opens `https://<server>/.well-known/lantern-title?platform=switch&title_id=ID[,ID…]` in a new tab ([Lantern spec](https://github.com/boreale-labs/lantern) § 24.1), and the server's name is said beside it. The visitor signs in there, then asks for the game or adds it to their wishes. An older Bridge answers "not found": the form says to update it.
@@ -326,7 +335,8 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - Editions are out of the lists, the browse view, the figures, the alike lists (an edition becomes its game, the game itself and its own editions are dropped, once each) and the series strip.
   - A demo, a prologue or a soundtrack is out of them too, on its game's side where the platform has the game (`companions()`), and so is what is no game (`is_game()` in `tools/alike.py`: a season pass, a toolkit). The search still finds them. A prologue whose game is not there is a game.
   - A Microsoft Store name loses what it says of the machine ("(Xbox Series X|S)", "for Windows 10"), but where two games would then have one name (`off_machine()`).
-  - The game's sheet lists them (`editions`). An edition's sheet says it is one (`edition_of`) and is not part of the sheet of all platforms.
+  - A game is at least as well known as the best known edition its store ties to it (`lifted()`): Wikipedia's readers may be counted on the edition's entry.
+  - The game's sheet compares them ("Which edition to pick", above). An edition's sheet says it is one (`edition_of`) and is not part of the sheet of all platforms.
   - Steam is the least covered: 25 here, since its editions often come from another publisher. Real DLC is not in the data.
 - **Entry points** (`explore/`): each genre, theme, mode, perspective, style, mood, gameplay, content, access, series, developer and publisher chip on a sheet links to the sheet's platform browse view, filtered by it (`#<platform>/browse?developers=<value>`). That is a studio's, a series' or a genre's page. A value too rare for the platform's facets (`FACET_MIN`) shows no game there. A search across all platforms at once is not done: each platform has its own list of names.
 - **Counts and standing** (`explore/` `distribution()`):

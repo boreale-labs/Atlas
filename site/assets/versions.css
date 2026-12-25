@@ -62,3 +62,35 @@
 
 /* The version of a platform the visitor has the game on (versions.js). */
 .vs-mine { display: block; margin-top: 4px; color: var(--accent); font-weight: 600; font-size: 0.8125rem; }
+
+/* The editions (explore/editions.js): the same table, an edition a column; the ones no store compares, in a list. */
+.eds .vs-said { min-height: 0; }
+.eds h3 { margin: 28px 0 4px; font: 600 1.0625rem/1.3 var(--display); }
+.vs.eds thead b, .vs.eds thead a { display: block; color: inherit; font: 600 0.9375rem/1.25 var(--display); overflow-wrap: anywhere; hyphens: auto; }
+.eds a { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
+.eds a:hover { text-decoration-color: currentColor; }
+.eds thead a { min-height: 24px; }
+.eds [aria-current] { color: var(--accent); }
+.eds tbody th { padding-block: 8px; overflow-wrap: anywhere; line-height: 1.35; }
+.vs .ed-more { justify-content: center; margin-top: 12px; padding: 0 20px; width: auto; border: 1px solid var(--edge); border-radius: 999px; font-weight: 600; font-size: 0.9375rem; }
+.vs .ed-more:hover { background: var(--hover); }
+.vs .ed-list { padding: 0; list-style: none; }
+.ed-list > li { padding: 14px 0; border-bottom: 1px solid var(--edge); }
+.ed-list > li:last-child { border: 0; }
+.vs .ed-list > li > :is(a, b) { display: inline-block; min-height: 24px; color: var(--text); font: 600 1.0625rem/1.35 var(--display); overflow-wrap: anywhere; }
+.vs .ed-list > li > [aria-current] { color: var(--accent); }
+.ed-list p { margin: 0; }
+.ed-on { display: flex; flex-wrap: wrap; gap: 2px 18px; color: var(--muted); font-size: 0.9375rem; }
+.ed-on > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.ed-on a { display: inline-flex; align-items: center; min-height: 28px; color: var(--link); font-weight: 500; text-decoration: none; }
+.ed-on a:hover { text-decoration: underline; }
+.vs .ed-adds { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; padding: 0; list-style: none; }
+.vs .ed-adds > li { max-width: 100%; padding: 4px 12px; border-radius: 14px; background: var(--vs-soft); font-size: 0.875rem; line-height: 1.4; overflow-wrap: anywhere; }
+.ed-adds > li:not(.rest)::before { content: "+\00a0" / ""; color: var(--accent); font-weight: 700; }
+.ed-adds summary { min-width: 24px; min-height: 20px; cursor: pointer; font-weight: 600; list-style: none; }
+.ed-adds summary::-webkit-details-marker { display: none; }
+.ed-adds details[open] summary { display: none; }
+@media (max-width: 480px) {
+  .vs .many.n3 tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vs.eds .many tbody th { padding: 10px 0 2px; }
+}

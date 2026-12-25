@@ -43,6 +43,8 @@ from editions import MODERN, by_name as editions_by_name
 import extracts
 import game_pages
 import homebrew
+import relations
+import shelf
 import sky
 import tech
 import trends
@@ -477,6 +479,17 @@ def by_store(named: dict, names: dict, store: dict, item=lambda gid: "") -> dict
     return found
 
 
+def lifted(scores: dict, editions: dict, store: dict) -> dict:
+    """The scores, a game at least as well known as the best known of its editions by the store: Wikipedia's readers of a
+    game may all be counted on the entry of the edition a store links to it."""
+    out = dict(scores)
+    for e, g in editions.items():
+        if (store.get(e) or {}).get("kind") == "edition" and e in scores and scores[e][0] > (out.get(g) or [0])[0]:
+            (renown, trend, critics), mine = (list(scores[e]) + [0, 0, 0])[:3], (list(out.get(g) or ()) + [0, 0, 0])[2]
+            out[g] = [renown, trend, mine or critics]
+    return out
+
+
 def without_editions(gid: str, pairs: list, editions: dict) -> list:
     """A game's alike list with each edition replaced by its game, the game itself (and its own editions) out, once each."""
     mine = editions.get(gid, gid)
@@ -539,12 +552,11 @@ def entries_of(sheets_of: dict, one: dict, editions_of: dict, pics: dict, remake
     return alike.Games({e.ref: e for e in home.values()}.values()), home
 
 
-def others(me, rows: list, editions: list, games, platform: str = "") -> dict:
-    """What a sheet says of other games, each in one place only: "editions" (`editions`, the entries known as such,
-    then the ones the names give), "family" (its series), "similar" (`rows`: [(entry, likeness, shared notions)]) and,
-    when those are few, "studio". A row starts with the game's id on `platform`, or without one with its kind and id
-    ("u" for a game with one sheet for all its platforms). An edition is said by its whole name, the rest without its
-    edition's words."""
+def others(me, rows: list, games, platform: str = "") -> dict:
+    """What a sheet says of other games, each in one place only: "family" (its series), "similar" (`rows`: [(entry,
+    likeness, shared notions)]) and, when those are few, "studio". Its editions are tools/shelf.py's. A row starts with
+    the game's id on `platform`, or without one with its kind and id ("u" for a game with one sheet for all its
+    platforms), and its name, without an edition's words."""
     def row(e, *more):
         out = [*([e.home[platform]] if platform else e.ref), e.name if e is me else alike.plain(e.name), *more]
         while len(out) > (2 if platform else 3) and not out[-1]:
@@ -557,12 +569,6 @@ def others(me, rows: list, editions: list, games, platform: str = "") -> dict:
     family = games.family(me, platform) if me.series else []
     near, kin = games.sort_out(me, rows, platform, family)
     family += kin
-    said = {}
-    for e in editions + games.editions(me, platform):
-        if not e.name or (alike.is_game(e.name) and not alike.companion_of(e.name)):         # not a season pass: it is out of the lists, and no edition
-            said.setdefault(alike.fold(e.name) or e.ref, e)
-    if said:
-        out["editions"] = [[*([e.home[platform]] if platform else e.ref), e.name] for e in said.values()]
     if family and me.name:
         title = me.series if me.series and any(e.series == me.series for e in family) else alike.licence_name(me.name)
         shown = around([me, *family], me)
@@ -885,9 +891,10 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None) -> dict
             game = games.get(gid)
             return (own_links.get(gid) or [""])[0] or (game.get("qid") if isinstance(game, dict) else "") or gid
 
-        store = files["relations"].get("games") or {}
+        store, sold = files["relations"].get("games") or {}, files["relations"].get("names") or {}
         bundles |= {(platform, g) for g, r in store.items() if r.get("kind") == "bundle"}
         editions = edition_map(platform, names, games, files["editions"].get("games") or {}, item, remakes, store)
+        scores = lifted(scores, editions, store)
         if platform in MODERN:
             editions = {**companions(names, games, editions), **editions}
 
@@ -936,9 +943,18 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None) -> dict
             day: [with_pic([g, names[g], r, scores[g][0]], g) for g, r in rows if names.get(g)] for day, rows in days.items()}})
 
         def found_by(some):
-            return sorted(([editions.get(g, g), n, (scores.get(editions.get(g, g)) or [0])[0]] for g, n in some.items()), key=lambda x: (-x[2], x[1], x[0]))
+            def row(g, n):
+                game = editions.get(g, g)
+                out = [game, n, (scores.get(game) or [0])[0]]
+                if g != game and shelf.is_edition(n, names.get(game, "")):
+                    out.append(shelf.label(n, names.get(game, ""), alike.plain(names.get(game, ""))))
+                elif (store.get(g) or {}).get("kind") == "bundle":
+                    out.append(len({alike.key(relations.short(names.get(o) or sold.get(o) or o)) for o in store[g]["of"]}))
+                return out
+            return sorted((row(g, n) for g, n in some.items()), key=lambda x: (-x[2], x[1], x[0]))
         write(os.path.join(base, "names.json"),
-              # (an edition is found by its name, and opens its game)
+              # (an edition is found by its name, and opens its game; a 4th value is the edition's own part of the name, or
+              # how many games a bundle has)
               found_by({g: n for g, n in names.items() if g not in known}))
         if known:
             write(os.path.join(base, "more.json"), found_by({g: names[g] for g in known}))
@@ -1023,11 +1039,7 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None) -> dict
         write(os.path.join(out_dir, "x", "all", "lists.json"), dict(all_lists(pool), generated=max((summary[k].get("generated") or "" for k in summary), default="")))
     one = {q: dict(unify(entries), qid=q) for q, entries in kept.items()}
     games, home = entries_of(sheets_of, one, editions_of, pics, remakes, bundles)
-    mine = {}               # (platform, game): its other editions there
-    for platform, editions in editions_of.items():
-        for e, g in sorted(editions.items()):
-            if (platform, e) in home:
-                mine.setdefault((platform, g), []).append(home[platform, e])
+    beside = shelf.Shelf(games, home, sheets_of, editions_of, {p: f["relations"] for p, f in files_of.items()})
 
     def rows_of(platform, gid):
         """Its alike games on a platform: [(entry, likeness, shared notions)]."""
@@ -1035,19 +1047,32 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None) -> dict
         return [(home[platform, o], score, shared_traits(sheets[gid].get("traits") or {}, sheets[o].get("traits") or {}, rarity_of[platform]))
                 for o, score in similar_of[platform].get(gid, ()) if o in sheets]
 
+    shelves = {}            # an entry's ref: what tools/shelf.py puts beside it
     for qid, sheet in one.items():
-        rows, editions = {}, []
+        rows = {}
         for e in sheet["platforms"]:
-            editions += mine.get((e["p"], e["id"]), ())
             for row in rows_of(e["p"], e["id"]):
                 if row[0].ref not in rows or row[1] > rows[row[0].ref][1]:
                     rows[row[0].ref] = row
-        sheet.update(others(home[sheet["platforms"][0]["p"], sheet["platforms"][0]["id"]], list(rows.values()), editions, games))
+        me = home[sheet["platforms"][0]["p"], sheet["platforms"][0]["id"]]
+        sheet.update(others(me, list(rows.values()), games))
+        shelves[me.ref] = beside.of(me)
+        if shelves[me.ref]:
+            sheet["shelf"] = shelves[me.ref]
     for platform, sheets in sheets_of.items():
         for gid, sheet in sheets.items():
-            sheet.update(others(home[platform, gid], rows_of(platform, gid), mine.get((platform, gid), []), games, platform))
+            me = home[platform, gid]
+            sheet.update(others(me, rows_of(platform, gid), games, platform))
+            # An edition's sheet has its game's editions, itself among them.
+            of = home.get((platform, editions_of[platform].get(gid)))
+            if of and not sheet.get("unified") and shelf.is_edition(me.name, of.name):
+                sheet["shelf"] = {k: v for k, v in beside.of(of).items() if k == "editions"}
+            elif me.ref not in shelves:
+                shelves[me.ref] = beside.of(me)
+            if shelves.get(me.ref) and not sheet.get("unified"):
+                sheet["shelf"] = shelves[me.ref]
     generated = max((summary[k].get("generated") or "" for k in summary), default="")
-    sky.build(out_dir, sheets_of, outside_of, games, generated)
+    sky.build(out_dir, sheets_of, outside_of, games, generated, {ref: beside.said(s) for ref, s in shelves.items() if s})
     paged = game_pages.choose(out_dir, one, sheets_of, editions_of, given)      # a sheet says when its game has a page
     game_pages.resolver(out_dir, read(os.path.join(data_dir, "links.json")), one, sheets_of, (read(os.path.join(data_dir, "platforms", "switch2", "games.json")) or {}).get("games"))
     marked = homebrew.mark(brewed or {}, homebrew.links(), one, sheets_of, game_pages.item_of)      # a sheet says its homebrew

@@ -108,7 +108,7 @@ class SiteData(unittest.TestCase):
         self.assertEqual(s["popular"], [80, 12, 90])
         self.assertEqual(s["traits"]["series"], ["Amber Saga"])
         self.assertEqual(s["similar"], [["switch", "0100C0C0C0C0C000", "Frost Harbor", 55]])
-        self.assertEqual(s["editions"], [["switch", "0100F0F0F0F0F000", ""]])
+        self.assertNotIn("editions", s)
         self.assertEqual(s["qid"], "Q900001")
         self.assertEqual(self.sheet("switch", "0100F0F0F0F0F000")["edition_of"], ["0100A1B2C3D4E000", "Amber Lantern"])
         self.assertEqual(self.sheet("steam", "900010")["traits"]["genres"], ["action"])    # the tag "Action" is the genre
@@ -307,7 +307,7 @@ class SiteData(unittest.TestCase):
         """others() of the first of `entries`, all of them alike 90, 89…"""
         for e in entries:
             e.key = alike.key(e.name)
-        return site_data.others(entries[0], [(e, 90 - i, ["g:rpg"] if i else []) for i, e in enumerate(entries[1:])], [],
+        return site_data.others(entries[0], [(e, 90 - i, ["g:rpg"] if i else []) for i, e in enumerate(entries[1:])], 
                                 alike.Games(entries), platform)
 
     def test_the_rows_of_a_sheet(self):
@@ -319,13 +319,15 @@ class SiteData(unittest.TestCase):
         moss = entry("gog", "5", "Moss: Deluxe Edition", pic="gf00.png")
         found = self.relations("", me, first, gold, moss)
         self.assertEqual(found["family"], ["Quest", [["steam", "3", "Quest", 20050101], ["u", "Q1", "Quest 2", 20100000]]])
-        self.assertEqual(found["editions"], [["gog", "4", "Quest 2 - Gold Edition"]])                # its whole name
+        self.assertNotIn("editions", found)                                                          # they are on its shelf (shelf.py)
         self.assertEqual(found["similar"], [["gog", "5", "Moss", 88, "gf00.png", ["g:rpg"]]])        # without its edition's words
         self.assertNotIn("studio", found)
-        fan = entry("gog", "6", "Quest 2: Season Pass", companies={"owl"})
-        for e in (me, fan):
-            e.key = alike.key(e.name)
-        self.assertNotIn("editions", site_data.others(me, [], [fan], alike.Games([me, fan])))       # known as one, but no game
+
+    def test_a_game_is_as_well_known_as_its_edition(self):
+        store = {"2": {"kind": "edition"}, "4": {"kind": "bundle"}}
+        got = site_data.lifted({"1": [20, 1, 75], "2": [60, 5, 0], "3": [10, 0, 0], "4": [90, 0, 0]}, {"2": "1", "4": "3"}, store)
+        self.assertEqual(got["1"], [60, 5, 75])
+        self.assertEqual(got["3"], [10, 0, 0])          # a bundle's renown is not that of a game in it
 
     def test_a_series_is_shown_around_the_game(self):
         mates = [alike.Entry(("steam", str(n)), {"steam": str(n)}, f"Q{n:02d}", f"q{n:02d}", release=20000101 + n * 10000) for n in range(20)]
