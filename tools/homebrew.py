@@ -29,7 +29,7 @@ from urllib.parse import urljoin
 import common
 
 SCHEMA = 1
-BIVOUAC = "https://boreale-labs.github.io/Bivouac/"     # the only place its address is written: the rest comes from its source.json
+BIVOUAC = "https://bivouac.boreale.dev/"               # the only place its address is written: the rest comes from its source.json
 LIVE = "https://atlas.boreale.dev/g/homebrew.json"
 GAMES = Path(__file__).with_name("homebrew-games.json")
 KINDS = ("engine", "remake", "mods", "tool")            # the order a game shows them in
