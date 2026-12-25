@@ -64,7 +64,7 @@ GITHUB = "https://github.com/boreale-labs/Atlas"
 # The platforms, in their order: those the data has are live, the others coming.
 PLATFORMS = [(p[0], p[1]) for p in platforms.STORES + platforms.CONSOLES] + [(p[0], p[1]) for p in platforms.RETRO]
 STORE_IDS = {p[0] for p in platforms.STORES + platforms.CONSOLES}   # the status page has them first
-UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows", "minus", "plus",
+UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "layout-grid", "list", "ellipsis", "x", "arrow-up", "arrow-down", "share-2", "house", "compass", "heart", "git-compare-arrows", "minus", "plus", "check",
             "sparkles", "flame", "calendar", "mountain", "text-quote", "gamepad-2"]
 MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
 # The pages, by their path under each language's folder.

@@ -99,7 +99,7 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 | `sheet.js`, `game.js` | A game's sheet: its bar, its head and its order (`renderSheet()`); one sheet a game, and one platform's side of it |
 | `sheetparts.js` | The sheet's sections: figures, where to play, the rows of games, interest, traits, facts, standing, editions, links |
 | `versions.js` | Which version to pick: the stores' facts side by side, and what the visitor marked. Stands alone, for `game.js` too |
-| `bridge.js` | The game on the visitor's own Bridge: the address it keeps, the link, the section |
+| `bridge.js`, `bridgelist.js` | The game on the visitor's own Bridge: the address and the list it keeps, the link, the section; the page of the Bridge that sends the list |
 | `land.js` | What is drawn when there is no picture, and the sky: the landscape, the cover with the game's name, the releases as stars, the interest curve |
 | `facts.js`, `media.js`, `platforms.js`, `sheetnav.js` | What a sheet says (technical facts, trailer, distribution, score); its pictures and their colour, the screenshots' viewer; its platforms' dates and stores; its pager and back to top |
 | `stats.js` | A platform's figures |
@@ -294,6 +294,11 @@ A game's sheet is the whole page (`x-game` on `body`): no site header, no contro
   - The ids are the game's own, eight at most: the sheet's first, then those of its other regions (`regions`, which `site_data.py` puts on the `switch` entry from `links.json`), never an edition's.
   - The address is typed by the visitor and comes from nowhere else, never a link or a file: a trapped link could lead to a false server. `https://` only, with no name or password; only its origin is kept (`bridgeAddress()`).
   - It is kept in `localStorage` (`atlas-bridges`: `{"schema": 1, "bridges": [{"url": "https://…"}]}`), a list for the day there are several: each has its button. A higher `schema` reads as none and is never written over; an unknown field stays. "Forget this address" takes it away.
+  - "See which games I already have" (`askList()` in `bridgelist.js`) opens `https://<server>/.well-known/lantern-share?platform=switch&origin=…&state=…` (spec § 24.2), the only window here that keeps its opener. The visitor signs in there and presses a button, and the page sends this one the list of their games' ids in one message, then closes.
+    - `listFrom()` takes only the message of that window, from that server, with that `state`; one wrong id and the whole of it is dropped. It stops listening after the first it takes.
+    - The list is kept with the address (`"games": {"day": "2026-12-24", "ids": […], "complete": true}`). The sheet of a game that is in it says "Already on your server", by any of its regions' ids, above the day of the list and how many games it has. It is a memory: a game that is not in it gets no word, since the server may have it by now or hide it.
+    - "Update" asks again, "Erase the list" takes it away and keeps the address. Another address, or none, takes the list away too.
+    - A window closed without a message is no error: the visitor changed their mind. Atlas cannot know why a page did not send (a Bridge that is off, older than this page, or whose owner does not share with Atlas), so what to look at is said while it is open, and goes with it.
   - Atlas asks the Bridge nothing (no `fetch`, no frame; the Content-Security-Policy is unchanged) and learns nothing back. The address is in no address of the site and no figure of the audience, and the link says not where it comes from (`noreferrer`).
   - Texts `x_bridge_*`: machine-translated in the languages other than English and French, not proofread.
 - **Screenshots** slide sideways. One opens in a `<dialog>`: its place among them ("3 / 6"), and the next one fetched ahead (`openViewer()`). Arrows, Escape, swipe; the large picture is fetched only then. A middle or Ctrl click still opens it in a tab.
