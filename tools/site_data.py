@@ -6,8 +6,6 @@ holds them cut for a phone, one platform a folder:
   the trending, the coming soon), each game with its name;
 - x/<platform>/days.json: for each day of the year (MMDD) the best known games released that day in an earlier
   year, for the first page's "On this day"; lists.json also holds the games out in the last RECENT_DAYS days;
-- g/<platform>/<id>/index.html: for each platform's SHARE_LIST best known games a page that gives a link preview
-  (title, Steam's header) and opens the game's sheet, for the share button;
 - x/<platform>/names.json: every game with a name, for the search (an edition is found by its name and opens its game);
 - x/<platform>/facets.json: for each facet (genres, modes, series,
   developers, publishers, themes, perspectives, tags, year) its values with
@@ -30,7 +28,6 @@ other editions are sorted out by tools/alike.py.
 Python's standard library only. Usage: see tools/build_site.py.
 """
 import datetime
-import html
 import json
 import math
 import os
@@ -43,6 +40,7 @@ from taxonomy import KINDS, clean_title, game_title, company_key, company_merges
 import common
 from editions import MODERN, by_name as editions_by_name
 import extracts
+import game_pages
 import sky
 import tech
 import trends
@@ -52,8 +50,6 @@ LIST = 200              # games a list holds
 RECENT_DAYS = 60        # days back the "just out" list reaches (the page shows the last week or two of them)
 RECENT_LIST = 40        # games it holds
 DAY_LIST = 4            # games a day of the year holds in days.json
-SHARE_LIST = 60         # best known games a platform has a page of their own for, so a shared link has a preview (explore/router.js SHARE_LIST)
-SHARE_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
 PAGE = 5000             # games a page of the browse index holds
 FACETS = ("genres", "themes", "modes", "perspectives", "styles", "moods", "gameplay", "content", "access",
           "series", "developers", "publishers", "tags")
@@ -241,21 +237,6 @@ def by_release(scores: dict, games: dict, editions: dict, generated) -> tuple:
     recent.sort()
     return ([(g, r) for _, g, r in recent],
             {day: [(g, r) for _, g, r in sorted(rows)[:DAY_LIST]] for day, rows in sorted(days.items())})
-
-
-def share_page(platform: str, gid: str, name: str) -> str:
-    """The page a shared link opens on: the name and a picture for the preview of chat apps and social sites, then
-    the game's sheet in the explorer (g/<platform>/<id>/index.html, three folders under the site's root)."""
-    target = f"../../../explore/#{platform}/game/{gid}"
-    title = html.escape(f"{name} · Atlas")
-    image = (f'<meta property="og:image" content="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{gid}/header.jpg">'
-             if platform == "steam" and gid.isdigit() else "")
-    return (f'<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">'
-            f'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src \'none\'; base-uri \'none\'; form-action \'none\'">'
-            f'<title>{title}</title><meta property="og:type" content="website"><meta property="og:site_name" content="Atlas">'
-            f'<meta property="og:title" content="{title}"><meta property="og:description" content="Scores, traits and alike games.">{image}'
-            f'<meta http-equiv="refresh" content="0; url={target}"></head>\n<body><p><a href="{target}">{title}</a></p></body></html>\n')
 
 
 def picture(platform: str, gid: str, game, link, store: dict, long_ok: bool) -> str:
@@ -728,8 +709,9 @@ def sharded(base: str, folder: str, entries: dict) -> int:
     return shards
 
 
-def build(data_dir: str, out_dir: str) -> dict:
-    """Writes x/ into out_dir; returns {platform: summary} for the pages."""
+def build(data_dir: str, out_dir: str, then=None) -> dict:
+    """Writes x/ into out_dir; returns {platform: summary} for the pages. `then` is given what the games' pages
+    are made from (game_pages.build): every sheet, the editions, the games that get a page, the data's day."""
     links = reverse_links(read(os.path.join(data_dir, "links.json")))
     by_slug(links, (read(os.path.join(data_dir, "platforms", "gog", "games.json")) or {}).get("games") or {})
     summary = {}
@@ -804,12 +786,6 @@ def build(data_dir: str, out_dir: str) -> dict:
             for row in lists[kind]:
                 # The game's Wikidata item is its key: from links.json, or its own id on the platforms that key games by it.
                 pool[kind].append(((own_links.get(row[0]) or [""])[0] or (row[0] if re.match(r"^Q\d+$", row[0]) else f"{platform}:{row[0]}"), platform, row))
-        for gid, _ in best[:SHARE_LIST]:
-            if names.get(gid) and SHARE_ID.match(gid):
-                folder = os.path.join(out_dir, "g", platform, gid)
-                os.makedirs(folder, exist_ok=True)
-                with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
-                    f.write(share_page(platform, gid, names[gid]))
         write(os.path.join(base, "days.json"), {"platform": platform, "days": {
             day: [with_pic([g, names[g], r, scores[g][0]], g) for g, r in rows if names.get(g)] for day, rows in days.items()}})
         write(os.path.join(base, "names.json"),
@@ -913,12 +889,18 @@ def build(data_dir: str, out_dir: str) -> dict:
     for platform, sheets in sheets_of.items():
         for gid, sheet in sheets.items():
             sheet.update(others(home[platform, gid], rows_of(platform, gid), mine.get((platform, gid), []), games, platform))
+    generated = max((summary[k].get("generated") or "" for k in summary), default="")
+    sky.build(out_dir, sheets_of, editions_of, games, generated)
+    paged = game_pages.choose(out_dir, one, sheets_of, editions_of)      # a sheet says when its game has a page
+    game_pages.resolver(out_dir, read(os.path.join(data_dir, "links.json")), one, sheets_of)
+    for platform, sheets in sheets_of.items():
         base = os.path.join(out_dir, "x", platform)
         lists_of[platform]["shards"] = summary[platform]["shards"] = sharded(base, "g", sheets)
         write(os.path.join(base, "lists.json"), lists_of[platform])
     os.makedirs(os.path.join(out_dir, "x", "u"), exist_ok=True)
     write(os.path.join(out_dir, "x", "u", "meta.json"), {"shards": sharded(os.path.join(out_dir, "x"), "u", one), "games": len(one)})
-    sky.build(out_dir, sheets_of, editions_of, games, max((summary[k].get("generated") or "" for k in summary), default=""))
+    if then:
+        then(one, sheets_of, editions_of, paged, generated)
     return summary
 
 

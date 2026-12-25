@@ -33,6 +33,7 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import game_pages  # noqa: E402
 import news  # noqa: E402
 import platforms  # noqa: E402
 from common import REPORT_SCHEMA  # noqa: E402
@@ -64,7 +65,8 @@ UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "lay
             "sparkles", "flame", "calendar", "mountain", "text-quote", "gamepad-2"]
 MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
 # The pages, by their path under each language's folder.
-PAGES = {"": "home", "explore/": "explore", "files/": "files", "news/": "news", "status/": "status"}
+PAGES = {"": "home", "explore/": "explore", "files/": "files", "news/": "news", "status/": "status", "open/": "open"}
+SCRIPTS = {"explore": "explore/main", "open": "open"}      # the pages with a module of their own
 # A file made every day; the others every week (late past 2 and 9 days).
 # The sources collected every day (in part: wikidata's pages, wikipedia's
 # daily views; tools/collect.py); the others every week. The status page
@@ -536,7 +538,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "og_locale": OG_LOCALES[language],
         "share_image": ATLAS.share_image(language, catalog["title_home"]),
         "first_visit": ' data-first-visit=""' if language == "en-US" and path == "" else "",
-        "indexing": ATLAS.indexing(language, path),
+        "indexing": ATLAS.indexing(language, path), "first_script": "",
         # The page's chrome (boreale-site's landscape.css and chrome.js): both themes, the skip link, the sky
         # (around the scene on the home page, a quieter one elsewhere), the header and the footer.
         "theme": landscape.theme(root if page == "home" else None),
@@ -550,7 +552,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
                      f'href="{root}{folder(language)}news/feed.xml">',
         # The explorer's own: its styles and its modules.
         "styles": "\n".join(f'<link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("explorer", "sheet", "sky")) if page == "explore" else "",
-        "scripts": f'<script type="module" src="{root}assets/explore/main.js"></script>' if page == "explore" else "",
+        "scripts": f'<script type="module" src="{root}assets/{SCRIPTS[page]}.js"></script>' if page in SCRIPTS else "",
         "audience": ATLAS.audience(root),
         "hero": hero(page, catalog, root, language),
         **(home_values(language, catalog, root, summary, drawn or {}) if page == "home" else {}),
@@ -581,7 +583,9 @@ def lost_page(template: str, language: str, catalog: dict) -> str:
         "first_visit": f' data-lost="{root}"' if language == "en-US" else "",
         "indexing": ATLAS.indexing(language, "", True), "theme": landscape.theme(), "skip": ATLAS.skip(catalog), "sky": ATLAS.sky(),
         "header": header(language, catalog, root, "", "lost"), "footer": footer(language, catalog, root),
-        "feed_link": "", "styles": "", "scripts": "", "body_class": "", "audience": ATLAS.audience(root), "body": "",
+        "feed_link": "", "styles": "", "body_class": "", "audience": ATLAS.audience(root), "body": "", "scripts": "",
+        # An address of a game that has no page opens its sheet: before lang.js, which goes to another language's 404.html.
+        "first_script": f'<script src="{root}assets/lost.js"></script>\n' if language == "en-US" else "",
         "hero": f'<section class="hero hero-inner">\n    <h1>{catalog["lost_title"]}</h1>\n    <p class="lede">{catalog["lost_text"]}</p>\n'
                 f'    <div class="actions"><a class="button primary" href="{root}{folder(language)}">{catalog["lost_back"]}</a></div>\n  </section>',
     })
@@ -603,11 +607,17 @@ def main() -> None:
     shutil.move(out / "assets" / "sw.js", out / "sw.js")              # a worker acts for the folder it is served from
     boreale.copy_assets(out)
     summary, index, report, found, drawn = {}, {}, {}, {}, {}
+    catalogs = boreale.catalogs(SITE / "i18n")
+    of_games = 0
     if data:
         # The sources are not the explorer's: left on their branch, the site smaller.
         shutil.copytree(data, out / "data", ignore=lambda d, names: [n for n in names if n.startswith(".git")
                                                                    or (Path(d) == data and n == "sources")])
-        summary = site_data.build(str(data), str(out))
+
+        def pages(*made):
+            nonlocal of_games
+            of_games = game_pages.build(str(out), *made, ATLAS, landscape.theme(), catalogs, folder)
+        summary = site_data.build(str(data), str(out), pages)
         # The number the explorer shows: a game and its editions are one.
         for platform, games, *_ in (site_home.read(out / "x" / "stats.json") or {}).get("platforms") or []:
             if platform in summary:
@@ -620,7 +630,6 @@ def main() -> None:
         stars = site_home.read(out / "x" / "sky.json") or {}
         drawn = {"games": site_home.games(out), "trends": site_home.trends(out), "linked": site_home.linked(out),
                  "sky": stars.get("games"), "lit": sky.tally(stars, platforms.FAMILIES[:-1]) if stars else {}}
-    catalogs = boreale.catalogs(SITE / "i18n")
     template = (SITE / "template.html").read_text(encoding="utf-8")
     urls = []
     for language, _, _, _ in LANGUAGES:
@@ -635,16 +644,20 @@ def main() -> None:
         (out / folder(language) / "news" / "feed.xml").write_text(
             news.feed(found, catalogs[language], SITE_URL, folder(language), hreflang, urlparse(SITE_URL).hostname or "atlas",
                       lambda n: number(n, language), date.today().isoformat()), encoding="utf-8")
+    (out / "embed").mkdir()
+    (out / "embed" / "index.html").write_text(fill((SITE / "embed.html").read_text(encoding="utf-8"), {
+        "theme": landscape.theme(), "audience": ATLAS.audience("../"), "title": catalogs["en-US"]["title_home"]}), encoding="utf-8")
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
-    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8")
+    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n"
+                                    + (f"Sitemap: {SITE_URL}sitemap-games.xml\n" if of_games else ""), encoding="utf-8")
     host = urlparse(SITE_URL).hostname or ""
     if host and host != "github.io" and not host.endswith(".github.io"):
         (out / "CNAME").write_text(host + "\n", encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     total = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
-    print(f"build_site: {len(urls)} pages, {', '.join(summary) or 'no data'}, {total / 1e6:.1f} MB in {out}")
+    print(f"build_site: {len(urls)} pages, {of_games} games' pages, {', '.join(summary) or 'no data'}, {total / 1e6:.1f} MB in {out}")
 
 
 if __name__ == "__main__":

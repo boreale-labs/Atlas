@@ -16,7 +16,7 @@ const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.mi
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 // The pages that axe reads (WCAG 2.2 A and AA: names, contrasts, targets of 24 px at least) on a desktop and a phone.
 const AXE_ROUTES = ["", "status/", "explore/", "explore/#steam/home", "explore/#switch/popular", "explore/#switch/browse", "explore/#steam/stats",
-  "explore/#game/Q279446", "explore/#steam/game/620", "explore/#game/Q1",
+  "explore/#game/Q279446", "explore/#steam/game/620", "explore/#game/Q1", "g/Q279446/", "embed/?Q279446", "open/",
   "explore/#all/trending", "explore/#all/upcoming", "explore/#all/favorites", "explore/#all/play"];
 
 const problems = [];
@@ -234,6 +234,26 @@ try {
   await phone.locator(".g-who h1", { hasText: "on the map" }).waitFor();
   assert.ok(await phone.locator(".g-back").isVisible(), "a game that is not there has its way back");
   await phone.context().close();
+
+  // A game's own page, on a small phone: its data beside it, in the visitor's language, and the way to its sheet. A store's
+  // link opens the same game, from `open/` and pasted in the explorer; a game on one platform only has its address too.
+  const visitor = await (await browser.newContext({ viewport: { width: 320, height: 640 }, locale: "fr-FR" })).newPage();
+  watch(visitor, "a game's page");
+  await visitor.goto(`${SITE}/g/Q279446/`, { waitUntil: "networkidle" });
+  assert.equal(await visitor.locator("html").getAttribute("lang"), "fr", "a game's page speaks the visitor's language");
+  assert.equal(await visitor.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, "a game's page is no wider than a small phone");
+  const data = await (await visitor.request.get(`${SITE}/g/Q279446.json`)).json();
+  assert.equal(await visitor.locator("h1").textContent(), data.name);
+  await visitor.goto(`${SITE}/open/?steam=${data.ids.steam[0]}`);
+  await visitor.waitForURL(/explore\/#game\/Q279446$/, { timeout: 10000 });
+  await visitor.goto(`${SITE}/open/?epic=no-such-game`, { waitUntil: "networkidle" });
+  assert.match(visitor.url(), /open\/\?epic=no-such-game$/, "a link nobody knows stays where one is pasted");
+  await visitor.goto(`${SITE}/explore/#all/search/${encodeURIComponent(data.platforms.find((p) => p.id === "steam").store)}`);
+  await visitor.waitForURL(/#game\/Q279446$/, { timeout: 10000 });
+  const alone = Object.entries(await (await visitor.request.get(`${SITE}/x/q/0.json`)).json())[0];
+  await visitor.goto(`${SITE}/explore/#game/${alone[0]}`);
+  await visitor.waitForURL(/#\w+\/game\//, { timeout: 10000 });
+  await visitor.context().close();
 
   // A favourite: from a game's sheet, kept across a reload, listed, shared, read back by someone else, removed.
   await page.goto(`${SITE}/explore/#switch/popular`, { waitUntil: "networkidle" });

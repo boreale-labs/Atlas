@@ -527,6 +527,50 @@ say) is here too, by its Wikidata item: `links.json` gives its store ids.
   Some 9 games in 10 have one; the others have no such field.
 - `similar.json`: the 12 most alike among the machine's games, by their traits.
 
+## One game
+
+The website has an address for each of the some 16,000 best known games, by its
+[Wikidata](https://www.wikidata.org/) item, and the same game as data beside
+it. The addresses do not change; a game that is no longer among them answers
+404. They are made again with the site, at each build of the data. No key, any
+origin, but no guarantee of speed: for many games, read the files above.
+
+| Address | What it is |
+|---|---|
+| `https://atlas.boreale.dev/g/Q279446/` | The game's page |
+| `https://atlas.boreale.dev/g/Q279446.json` | Its data |
+| `https://atlas.boreale.dev/g/schema.json` | The data's JSON Schema |
+| `https://atlas.boreale.dev/embed/?Q279446` | A card to frame in a page |
+| `https://atlas.boreale.dev/open/?steam=620` | Opens the game from a store's id |
+| `https://atlas.boreale.dev/calendar/all.ics` | The releases to come, for a calendar application |
+
+- **The data** has `schema` (1), `generated`, `id`, `name`, `url`, and what is
+  known of: `released` (a day, a month or a year), `genres`, `modes`,
+  `developers`, `publishers`, `series`, `renown`, `critics` and `players`
+  (`score`, `reviews`, `source`), `platforms` (each with its `id`, `name`,
+  `release`, `renown` and `store`), `ids`, `cover`, `similar` and `terms`. A
+  field that is not known is not there. As in the other files, a field that
+  changes meaning bumps `schema`: treat a newer one as absent.
+- **`ids`** are lists, by store: `wikidata`, `steam`, `gog`, `epic`, `xbox`,
+  `ps` (the concept), `ps_product`, `switch` (the title id). It is what joins a
+  library kept with one store's ids to another's.
+- **The card** follows the reader's light or dark, or takes `&theme=light` or
+  `&theme=dark`, and its language, or `&lang=fr`:
+
+  ```html
+  <iframe src="https://atlas.boreale.dev/embed/?Q279446" width="420" height="200" style="border:0" loading="lazy" title="Portal 2"></iframe>
+  ```
+
+- **`open/`** takes `steam`, `gog`, `epic`, `ps`, `ps_product`, `xbox`,
+  `switch` or `wikidata` with an id, or `url` with a store's whole address
+  (encoded). A game it does not know shows the page where a link is pasted.
+- **The calendars**: `calendar/<platform>.ics` is one platform's
+  (`steam`, `ps5`, `switch2`…). Releases known to the day only, the 300 best
+  known, and those of the last days.
+- **A badge**, with [shields.io](https://shields.io/badges/dynamic-json-badge)'s
+  dynamic JSON:
+  `https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fatlas.boreale.dev%2Fg%2FQ279446.json&query=%24.critics.score&label=critics`
+
 ## What changed
 
 Every run, once its files are made (`tools/changes.py`):

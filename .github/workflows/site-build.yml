@@ -41,10 +41,10 @@ jobs:
       # The explorer is also opened on a list, the trending and a game's
       # sheet, in English and another language, and on a game's sheet across
       # platforms by its address alone, once its data is built (x/).
-      skip: '["data", "x"]'
+      skip: '["data", "x", "g", "embed"]'
       wait: networkidle
       extra_if: x
-      extra: '["explore/#steam/popular", "explore/#switch/trending", "fr/explore/#switch/game/0100000000010000", "explore/#steam/search/portal", "explore/#steam/game/620", "explore/#game/Q279446"]'
+      extra: '["explore/#steam/popular", "explore/#switch/trending", "fr/explore/#switch/game/0100000000010000", "explore/#steam/search/portal", "explore/#steam/game/620", "explore/#game/Q279446", "g/Q279446/", "embed/?Q279446"]'
       browsers: '["chromium", "firefox", "webkit"]'
       wide: '["", "files/", "news/", "status/", "explore/"]'
       timeout_minutes: 60

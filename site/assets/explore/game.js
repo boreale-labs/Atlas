@@ -15,6 +15,14 @@ export async function unified(qid, query) {
   const meta = await get("x/u/meta.json");
   const part = await get(`x/u/${shard(qid, meta.shards)}.json`);
   const u = part[qid];
+  // A game on one platform is keyed by its id there (x/q/, tools/game_pages.py).
+  const alone = u || !/^Q\d+$/.test(qid) ? "" : (await get(`x/q/${shard(qid, (await get("x/q/meta.json")).shards)}.json`))[qid];
+  if (alone) {
+    const [platform, ...id] = alone.split("/");
+    history.replaceState(history.state, "", gameHref(platform, id.join("/")));
+    if (!from) { setFrom(platform); pressed("x-platforms", "platform", platform); syncPlatform(platform); }
+    return game(platform, id.join("/"));
+  }
   if (!u) {
     noSheet(qid, backTo(from || PLATFORMS[0]));
     return;
@@ -57,7 +65,7 @@ export async function game(platform, id, query) {
 export function platformSheet(platform, id, g) {
   const entry = { p: platform, id };
   for (const k of ["release", "upcoming", "popular", "reviews", "rating", "critics", "igdb_rating", "igdb_cover", "igdb_art", "views", "rise", "reach", "steam", "gamepass", "tech", "edition_of", "slug"]) if (g[k]) entry[k] = g[k];
-  return { name: g.name, id, qid: g.qid, unified: g.unified ? g.qid : "", wd: g.wd, platforms: [entry], traits: g.traits,
+  return { name: g.name, id, qid: g.qid, page: g.page, unified: g.unified ? g.qid : "", wd: g.wd, platforms: [entry], traits: g.traits,
     similar: (g.similar || []).map(([o, name, s, pic, shared]) => [platform, o, name, s, pic, shared]),
     studio: (g.studio || []).map((r) => [platform, ...r]), first_release: g.first_release,
     editions: g.editions ? g.editions.map((r) => [platform, ...r]) : null,

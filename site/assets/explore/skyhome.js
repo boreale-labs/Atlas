@@ -5,7 +5,8 @@
 // `share=<code>` for a list someone else made.
 // The list and the search work on their own; the scene is asked once the list is drawn (`LOOKS`, skylooks.js).
 import { $, PLATFORMS, el, fold, icon, iconOf, labelOf, num, t, ymd } from "./core.js";
-import { countFavs, decodeShare, favHref, favs, keepFavs, listSharer, picOf } from "./favs.js";
+import { followLink, starsButton } from "./calendar.js";
+import { decodeShare, favHref, favs, listJoiner, listSharer, picOf } from "./favs.js";
 import { namedCover } from "./land.js";
 import { cover, tileOrigins } from "./media.js";
 import { askedAs, choiceName, gameHref, membersOf, namedOn, storeName } from "./platforms.js";
@@ -105,20 +106,14 @@ moreRows.addEventListener("click", async () => {
   await drawRows();
   if (links()[before]) links()[before].focus({ preventScroll: true });
 });
-// The visitor's stars: the list shared, or the page that sorts them; someone else's: joined to one's own.
+// The games to come: their calendar. The visitor's stars: the list shared, or the page that sorts them; someone else's:
+// joined to one's own.
 function drawActs() {
-  const acts = $("ks-acts"), list = favs();
-  acts.hidden = state.place !== "mine" || !(state.share ? state.among.length + state.loose.length : list.length);
-  if (acts.hidden) return;
-  if (!state.share) { acts.replaceChildren(listSharer(list, {}), el("a", { href: `#${from || FIRST_VISIT[0]}/favorites`, text: t("x_mine_manage") })); return; }
-  const add = el("button", { type: "button", text: t("x_fav_shared_add") });
-  add.addEventListener("click", () => {
-    const have = new Set(list.map((f) => f.k));
-    keepFavs(list.concat(decodeShare(state.share).filter((f) => !have.has(f.k))));
-    countFavs();
-    go(placeAddress("mine"));
-  });
-  acts.replaceChildren(add);
+  const acts = $("ks-acts"), list = favs(), { place, share, among } = state;
+  acts.hidden = place !== "soon" && (place !== "mine" || !(share ? among.length + state.loose.length : list.length));
+  if (place === "soon") acts.replaceChildren(followLink(state.platform));
+  else if (!acts.hidden && share) acts.replaceChildren(listJoiner(share, () => go(placeAddress("mine"))));
+  else if (!acts.hidden) acts.replaceChildren(listSharer(list, {}), starsButton(among) || "", el("a", { href: `#${from || FIRST_VISIT[0]}/favorites`, text: t("x_mine_manage") }));
 }
 
 /* ---- What is asked: the count, the words under it, the three buttons. */
