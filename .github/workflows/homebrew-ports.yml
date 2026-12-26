@@ -1,7 +1,7 @@
 name: homebrew ports
 
 # Proposes the games of Bivouac's ports (tools/homebrew_ports.py): the file it
-# writes is an artifact, for a person to read and commit. Nothing is pushed.
+# writes is an artifact, to be read and committed. Nothing is pushed.
 # Run on demand when Bivouac has new ports, and by a pull request that changes
 # the tool.
 on:

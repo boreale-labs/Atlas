@@ -9,7 +9,7 @@ Nothing is guessed. A link is written only when all of this holds:
 - the author's README names the game too: that line is the quote, at the commit it was read.
 
 A homebrew already in the file is left as it is. Run by .github/workflows/homebrew-ports.yml, which reads the
-repositories; a person reads what it adds before it is merged.
+repositories; what it adds is read before it is merged.
 
     python3 tools/homebrew_ports.py <Bivouac clone> <data folder> [--match-only]
 
@@ -45,7 +45,7 @@ SUMMARY = (
     re.compile(r"^Port of (.+?), from the user's own (?:copy|disc|files?)$"),
     re.compile(r"^(?:New|Rebuilt) engine for (.+?), from the user's own (?:copy|disc|files?)$"),
 )
-# Read by a person and refused: the same name, another game (a phone's own game under its console namesake's).
+# Refused after reading: the same name, another game (a phone's own game under its console namesake's).
 LEFT_OUT = {"batman-arkham-origins-vita", "bc2-vita", "hawx-vita", "nfshp-vita", "pop-warriorwithin-vita", "pop2-vita"}
 BATCH = 10
 LONGEST = 200

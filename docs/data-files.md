@@ -649,7 +649,7 @@ games, read the files above.
   `games`: `game` (a Wikidata item, or `<platform>/<id>`), `name`, `kind`, and the
   author's words that say so (`quote`, `source`). No game is matched by its name:
   the list is `tools/homebrew-games.json`, written by hand or, for the ports,
-  proposed by `tools/homebrew_ports.py` and read by a person, and a pull request
+  proposed by `tools/homebrew_ports.py` and read before merging, and a pull request
   can add to it.
 - **From a console**, `open/?switch=<title id>` opens the game's sheet, a
   Switch's title id (`01…`) or a Switch 2's (`04…`, for the few Wikidata has).

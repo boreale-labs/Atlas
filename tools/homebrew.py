@@ -14,7 +14,7 @@ Two halves, joined when the site is built:
 reads Bivouac and writes <file> for tools/build_site.py. When Bivouac does not answer, what the live site says is kept;
 when neither does, the file is empty and the site has no homebrew that day: it is no reason to stop a build.
 
-For the ports, tools/homebrew_ports.py proposes the links, each under the same rule: a person reads them before they are merged.
+For the ports, tools/homebrew_ports.py proposes the links, each under the same rule; they are read before they are merged.
 
 The site publishes both together as g/homebrew.json (docs/data-files.md), which Bivouac can read to link back.
 
