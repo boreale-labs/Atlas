@@ -1,67 +1,4719 @@
 {
-"schema": 1,
-"homebrew": {
- "arcropolis": [
-  {"kind": "mods", "games": {"Q54093632": "Super Smash Bros. Ultimate"}, "quote": "for Super Smash Bros. Ultimate.", "source": "https://github.com/Raytwo/ARCropolis/blob/8988af14d87cb5acae75871fcbddf8fff8b005a7/README.md?plain=1#L3"}
- ],
- "cannonball-ps5": [
-  {"kind": "engine", "games": {"Q1142287": "Out Run"}, "quote": "Place your legally obtained OutRun ROM files", "source": "https://github.com/JJBurtenshaw/CannonBall-PS5/blob/e2f39d9708e0f79f6a9836d58e68dbcd45ee960b/README.md?plain=1#L54"}
- ],
- "capturesight": [
-  {"kind": "tool", "games": {"Q61951031": "Pokémon Sword", "Q61951086": "Pokémon Shield"}, "quote": "Sword & Shield", "source": "https://github.com/zaksabeast/CaptureSight/blob/3ea02dbdc48f6d2ca61c28991f4bf2aa73bb4578/README.md?plain=1#L7"},
-  {"kind": "tool", "games": {"switch/0100000011D90000": "Pokémon Brilliant Diamond", "switch/010018E011D92000": "Pokémon Shining Pearl"}, "quote": "Brilliant Diamond & Shining Pearl", "source": "https://github.com/zaksabeast/CaptureSight/blob/3ea02dbdc48f6d2ca61c28991f4bf2aa73bb4578/README.md?plain=1#L25"},
-  {"kind": "tool", "games": {"Q105688771": "Pokémon Legends: Arceus"}, "quote": "Legends Arceus", "source": "https://github.com/zaksabeast/CaptureSight/blob/3ea02dbdc48f6d2ca61c28991f4bf2aa73bb4578/README.md?plain=1#L35"}
- ],
- "devilutionx": [
-  {"kind": "engine", "games": {"Q220960": "Diablo"}, "quote": "DevilutionX is a port of Diablo and Hellfire", "source": "https://github.com/diasurgical/DevilutionX/blob/9c2c9388771be059df9e2ffd4c8fae636cd26199/README.md?plain=1#L19"}
- ],
- "doukutsu-rs": [
-  {"kind": "engine", "games": {"Q1051853": "Cave Story", "Q101076778": "Cave Story+"}, "quote": "original freeware, Cave Story+, and Nintendo Switch data files", "source": "https://github.com/doukutsu-rs/doukutsu-rs/blob/3a0f571449af1861bebfafabf01fe53c327aa98a/README.md?plain=1#L5"}
- ],
- "fheroes2": [
-  {"kind": "engine", "games": {"Q532912": "Heroes of Might and Magic 2: Gold", "xbox/9NSB55HX1GGN": "Heroes of Might and Magic II - Gold Edition"}, "quote": "is a recreation of the Heroes of Might and Magic II game engine", "source": "https://github.com/ihhub/fheroes2/blob/55a8f7b2e322db1ff4209dabc289e703a3afa24d/README.md?plain=1#L3"}
- ],
- "julius": [
-  {"kind": "engine", "games": {"Q908008": "Caesar 3"}, "quote": "Julius is a fully working open-source version of Caesar 3", "source": "https://github.com/bvschaik/julius/blob/9e8d38a0bc25ed4c14ae82782fa11b430a104052/README.md?plain=1#L15"}
- ],
- "nxquake": [
-  {"kind": "engine", "games": {"Q217423": "Quake"}, "quote": "If you have the full version, copy both", "source": "https://github.com/fgsfdsfgs/nxquake/blob/fb7287f457ee5626967521c9a5ab82d845cfb78d/README.md?plain=1#L15"},
-  {"kind": "engine", "games": {"steam/9040": "QUAKE Mission Pack 1: Scourge of Armagon"}, "quote": "If you want to play Scourge of Armagon", "source": "https://github.com/fgsfdsfgs/nxquake/blob/fb7287f457ee5626967521c9a5ab82d845cfb78d/README.md?plain=1#L17"},
-  {"kind": "engine", "games": {"steam/9030": "QUAKE Mission Pack 2: Dissolution of Eternity"}, "quote": "If you want to play Dissolution of Eternity", "source": "https://github.com/fgsfdsfgs/nxquake/blob/fb7287f457ee5626967521c9a5ab82d845cfb78d/README.md?plain=1#L18"}
- ],
- "pkdex": [
-  {"kind": "tool", "games": {"Q54497780": "Pokémon: Let’s Go, Pikachu!", "Q54498208": "Pokémon: Let’s Go, Eevee!"}, "quote": "Let's Go Pikachu & Eevee", "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L14"},
-  {"kind": "tool", "games": {"switch/0100000011D90000": "Pokémon Brilliant Diamond", "switch/010018E011D92000": "Pokémon Shining Pearl"}, "quote": "Brilliant Diamond & Shining Pearl", "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L15"},
-  {"kind": "tool", "games": {"Q105688771": "Pokémon Legends: Arceus"}, "quote": "Legends: Arceus", "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L16"},
-  {"kind": "tool", "games": {"Q61951031": "Pokémon Sword", "Q61951086": "Pokémon Shield"}, "quote": "Sword & Shield", "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L17"},
-  {"kind": "tool", "games": {"switch/0100A3D008C5C000": "Pokémon Scarlet", "switch/01008F6008C5E000": "Pokémon Violet"}, "quote": "Scarlet & Violet", "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L18"},
-  {"kind": "tool", "games": {"switch/0100F43008C44000": "Pokémon Legends: Z-A", "Q124672125": "Pokémon Legends: Z-A"}, "quote": "Legends: Z-A", "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L19"}
- ],
- "pkhouse": [
-  {"kind": "tool", "games": {"Q54497780": "Pokémon: Let’s Go, Pikachu!"}, "quote": "Pokemon Let's Go Pikachu", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L94"},
-  {"kind": "tool", "games": {"Q54498208": "Pokémon: Let’s Go, Eevee!"}, "quote": "Pokemon Let's Go Eevee", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L95"},
-  {"kind": "tool", "games": {"Q61951031": "Pokémon Sword"}, "quote": "Pokemon Sword", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L96"},
-  {"kind": "tool", "games": {"Q61951086": "Pokémon Shield"}, "quote": "Pokemon Shield", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L97"},
-  {"kind": "tool", "games": {"switch/0100000011D90000": "Pokémon Brilliant Diamond"}, "quote": "Pokemon Brilliant Diamond", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L98"},
-  {"kind": "tool", "games": {"switch/010018E011D92000": "Pokémon Shining Pearl"}, "quote": "Pokemon Shining Pearl", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L99"},
-  {"kind": "tool", "games": {"Q105688771": "Pokémon Legends: Arceus"}, "quote": "Pokemon Legends: Arceus", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L100"},
-  {"kind": "tool", "games": {"switch/0100A3D008C5C000": "Pokémon Scarlet"}, "quote": "Pokemon Scarlet", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L101"},
-  {"kind": "tool", "games": {"switch/01008F6008C5E000": "Pokémon Violet"}, "quote": "Pokemon Violet", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L102"},
-  {"kind": "tool", "games": {"switch/0100F43008C44000": "Pokémon Legends: Z-A", "Q124672125": "Pokémon Legends: Z-A"}, "quote": "Pokemon Legends: Z-A", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L103"},
-  {"kind": "tool", "games": {"switch/0100554023408000": "(English) Pokémon FireRed Version", "switch/01004B3023412000": "(French) Pokémon FireRed Version", "switch/0100EB702342C000": "(Spanish) Pokémon FireRed Version"}, "quote": "Pokemon FireRed", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L104"},
-  {"kind": "tool", "games": {"switch/010034D02340E000": "(English) Pokémon LeafGreen Version", "switch/010087C02342E000": "(French) Pokémon LeafGreen Version", "switch/01002B5023434000": "(Spanish) Pokémon LeafGreen Version"}, "quote": "Pokemon LeafGreen", "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L105"}
- ],
- "super-haxagon": [
-  {"kind": "remake", "games": {"Q218568": "Super Hexagon"}, "quote": "open source _Super Hexagon_ clone", "source": "https://github.com/RedTopper/Super-Haxagon/blob/88a8f6c3e0a40cb015b5055d5212c3abec1f279d/README.md?plain=1#L8"}
- ],
- "tomotoolnx": [
-  {"kind": "tool", "games": {"switch/010051F0207B2000": "Tomodachi Life: Living the Dream"}, "quote": "#define TOMODACHI_TITLE_ID 0x010051F0207B2000ULL", "source": "https://github.com/miiazertyy/TomoToolNX/blob/a7b17d686ffe9c048c561b5ffb0d332147ff8fd9/include/save_mount.h?plain=1#L10"}
- ],
- "turnips": [
-  {"kind": "tool", "games": {"Q64566657": "Animal Crossing: New Horizons"}, "quote": "Turnip prices previewer for Animal Crossing: New Horizons.", "source": "https://github.com/averne/Turnips/blob/97da581d6404032b6efb2f9a3ae193a8b855d420/README.md?plain=1#L2"}
- ],
- "ultimate-training-modpack": [
-  {"kind": "mods", "games": {"Q54093632": "Super Smash Bros. Ultimate"}, "quote": "01006A800016E000", "source": "https://github.com/jugeeya/UltimateTrainingModpack/blob/2e2391b3a6c9599b1242ffec321b228265454868/Cargo.toml?plain=1#L65"}
- ]
-}
+ "schema": 1,
+ "homebrew": {
+  "3dland-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1050298": "Super Mario™ 3D Land"
+    },
+    "quote": "# Super Mario 3D Land for PlayStation 3",
+    "source": "https://github.com/jpolo1224/3dland-ps3/blob/a202bd4d46b03ea5a430b4ab8123c60a2c8beece/README.md?plain=1#L1"
+   }
+  ],
+  "acgc-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q5345827": "Animal Crossing"
+    },
+    "quote": "# Animal Crossing PC Port (3DS Edition)",
+    "source": "https://github.com/AnimalCrossing-3ds-Port/ACGC-3ds/blob/514cdb8d8b3c1d9d503316b2af0000e975d33277/README.md?plain=1#L1"
+   }
+  ],
+  "afterburner-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2599249": "After Burner Climax"
+    },
+    "quote": "This is a wrapper/port of <b>After Burner Climax</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/afterburner-vita/blob/8e9e20ab2187e6aa802d0b200405d8ae81156735/README.md?plain=1#L5"
+   }
+  ],
+  "airbornenx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q14916183": "Asphalt 8: Airborne"
+    },
+    "quote": "Port nativo de **Asphalt 8: Airborne (Android, v4.0.0l)** para **Nintendo Switch**, por **ItsDroidy06**.",
+    "source": "https://github.com/Kevin-J2006/AirborneNX/blob/efd5fca8907a31ec87bbbf5b3dad3479cc005791/README.md?plain=1#L3"
+   }
+  ],
+  "albw-switch": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q11300470": "The Legend of Zelda™: A Link Between Worlds"
+    },
+    "quote": "An unofficial native Nintendo Switch port of *The Legend of Zelda: A Link Between Worlds*, built with [starboard-recomp](https://github.com/starboard-nx/starboard-recomp) and [starboard-ctr](https://g",
+    "source": "https://github.com/starboard-nx/albw-switch/blob/4596812ea2b04a70654d670279ac4378793da27d/README.md?plain=1#L3"
+   }
+  ],
+  "alienshooter-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q4033717": "Alien Shooter"
+    },
+    "quote": "# Alien Shooter NX (Nintendo Switch Port)",
+    "source": "https://github.com/Bonanno1234/AlienShooter-NX/blob/9764fe52b6517d43ac782d34ba7b6e3eb6534f32/README.md?plain=1#L2"
+   }
+  ],
+  "ambidextro-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q135073513": "Ambidextro"
+    },
+    "quote": "An experimental, unofficial port of <a href=\"https://store.steampowered.com/app/3445580/Ambidextro/\"><strong>Ambidextro</strong></a> for PlayStation Vita.",
+    "source": "https://github.com/WolffsRoom/Ambidextro-Vita/blob/d08330901ef87e4e33f21064224b5fc14726507e/README.md?plain=1#L11"
+   }
+  ],
+  "ambidextro-vita-rocroverss": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q135073513": "Ambidextro"
+    },
+    "quote": "**Ambidextro** is a multiplayer game for a single player. Learn to control two characters at once, one with each hand. Develop your ambidexterity and rescue the prince and princess simultaneously!",
+    "source": "https://github.com/Rocroverss/ambidextro-psvita/blob/4d01428f1e5b375f223fd95c00da6e5ee9ce57df/README.md?plain=1#L5"
+   }
+  ],
+  "american-mcgees-alice-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q465689": "American McGee's Alice"
+    },
+    "quote": "<h1 align=\"center\">American McGee's Alice — PlayStation Vita Port</h1>",
+    "source": "https://github.com/Anezium/American-McGees-Alice-PSVita-Port/blob/dd5256de67b51f00b7137b5b2f56a653a500b490/README.md?plain=1#L5"
+   }
+  ],
+  "angry-birds-2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q19562069": "Angry Birds 2"
+    },
+    "quote": "<h1 align=\"center\">Angry Birds 2 - Nintendo Switch port</h1>",
+    "source": "https://github.com/NaGaa95/angrybirds2_nx/blob/cf68face66a591c5759e13d112c4b59eba6e2d09/README.md?plain=1#L6"
+   }
+  ],
+  "angrybirdsspace-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1188898": "Angry Birds Space"
+    },
+    "quote": "# Angry Birds Space — PS Vita",
+    "source": "https://github.com/LeZergan/abspace-vita/blob/055404355d960c3e10db691c34197bdf1bcb3008/README.md?plain=1#L1"
+   }
+  ],
+  "anomaly-defenders-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q65161962": "Anomaly Defenders"
+    },
+    "quote": "This is a wrapper/port of <b>Anomaly Defenders</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/anomaly-defenders_vita/blob/1e530a8e93605749de7cadaed0ca4e0602c7788f/README.md?plain=1#L5"
+   }
+  ],
+  "anomaly-korea-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q4769943": "Anomaly Korea"
+    },
+    "quote": "This is a wrapper/port of <b>Anomaly: Korea</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/anomaly-korea_vita/blob/2c85f0980cf675ea7219e2c1d46389e8770e5bdd/README.md?plain=1#L5"
+   }
+  ],
+  "anomaly2-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q63253259": "Anomaly 2"
+    },
+    "quote": "This is a wrapper/port of <b>Anomaly 2</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/anomaly2_vita/blob/6882db50b35aa016fdde0f0d9132d2c17a630eef/README.md?plain=1#L5"
+   }
+  ],
+  "arcaea-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q56283699": "Arcaea"
+    },
+    "quote": "Arcaea · PSVita Port",
+    "source": "https://github.com/memory-hunter/arcaea-vita/blob/ad4f6e9b4ce6127ec807270b937bf72833b7f17c/README.md?plain=1#L3"
+   }
+  ],
+  "arcropolis": [
+   {
+    "kind": "mods",
+    "games": {
+     "Q54093632": "Super Smash Bros. Ultimate"
+    },
+    "quote": "for Super Smash Bros. Ultimate.",
+    "source": "https://github.com/Raytwo/ARCropolis/blob/8988af14d87cb5acae75871fcbddf8fff8b005a7/README.md?plain=1#L3"
+   }
+  ],
+  "baba-is-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q62061666": "Baba Is You"
+    },
+    "quote": "Unofficial 3DS engine for Baba Is You. It runs the game's own scripts and levels from **your own copy**",
+    "source": "https://github.com/AndrewMarcondes/BabaIs3ds/blob/06dc260ba67c16755e08c1fd1816a65f32e513b6/README.md?plain=1#L3"
+   }
+  ],
+  "baba-is-you-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q62061666": "Baba Is You"
+    },
+    "quote": "Baba Is You · PSVita Port",
+    "source": "https://github.com/v-atamanenko/baba-is-you-vita/blob/ba008d5c046f0d3ad94433a433a36c48b4a0f545/README.md?plain=1#L3"
+   }
+  ],
+  "babel-recomp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1658920": "Illusion of Gaia"
+    },
+    "quote": "# Babel Recomp — Illusion of Gaia",
+    "source": "https://github.com/mrOt4/babel-recomp/blob/ef85e99ba4a958cde13c70c74dcf6365b977d780/README.md?plain=1#L1"
+   }
+  ],
+  "balatro360": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q124357469": "Balatro"
+    },
+    "quote": "Play [Balatro](https://www.playbalatro.com/) on your Xbox 360.",
+    "source": "https://github.com/dougieprishpreed/balatro360/blob/031fa07e4d373d548b7df6169b1db250c5c57b12/README.md?plain=1#L3"
+   }
+  ],
+  "battleblock-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q4869948": "BattleBlock Theater"
+    },
+    "quote": "# BattleBlock Theater — Nintendo Switch port",
+    "source": "https://github.com/andresarevalo1/BattleBlockRecomp-NX/blob/95d5c1cf92ecc6308dc99631338a671b1ad03484/README.md?plain=1#L1"
+   }
+  ],
+  "bbxbox": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q17154554": "Bloodborne"
+    },
+    "quote": "The repository contains **no game code or data**. You need your own dump of Bloodborne with the",
+    "source": "https://github.com/youdedend/BloodborneXbox/blob/1e4b6d04f871ff0f339dff0400e5eb0902619cf6/README.md?plain=1#L14"
+   }
+  ],
+  "beachbuggyracing-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q20800428": "Beach Buggy Racing"
+    },
+    "quote": "<img src=\"Assets/BeachBuggyRacingVita.png\" alt=\"Beach Buggy Racing - PS Vita Port\">",
+    "source": "https://github.com/WolffsRoom/BeachBuggyRacing-Vita/blob/8382379853ef5cd4f0cee473ed95c296a0c81506/README.md?plain=1#L2"
+   }
+  ],
+  "beathazard-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q63866902": "Beat Hazard 2"
+    },
+    "quote": "This is a wrapper/port of <b>Beat Hazard 2</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/hazard-vita/blob/de2d43891e39f9bf307e814daaf77dee3231a50e/README.md?plain=1#L5"
+   }
+  ],
+  "bejeweled-3-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q4881543": "Bejeweled 3"
+    },
+    "quote": "An unofficial port of the Xbox 360 (XBLA) release of Bejeweled 3 to the PlayStation Vita. It uses static",
+    "source": "https://github.com/creeperhat4-del/bejeweled3-xbox360ver-vita-port/blob/76fa74f3212dbbb3a85c0bbecde7009c82492021/README.md?plain=1#L3"
+   }
+  ],
+  "bejeweled3-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q4881543": "Bejeweled 3"
+    },
+    "quote": "<h1 align=center>Bejeweled 3: Nintendo Switch port</h1>",
+    "source": "https://github.com/ChanseyIsTheBest/bejeweled3-nx/blob/6d6f3d7c7f6e15c14d19e30dba0d25653c72fc58/README.md?plain=1#L3"
+   }
+  ],
+  "bh2002-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q24554873": "Beach Head 2002"
+    },
+    "quote": "# Beach Head 2002 — Nintendo Switch Port (BH2002-NX)",
+    "source": "https://github.com/Bonanno1234/BH2002-NX/blob/a18087be287b1e63231539c745bcd7c62e59f6f0/README.md?plain=1#L1"
+   }
+  ],
+  "brainchallenge-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q840742": "Brain Challenge"
+    },
+    "quote": "Brain Challenge · PS Vita Port",
+    "source": "https://github.com/MetalSyntax/Brain-Challenge-iOS-vita/blob/d4cf335a1f06a14dd88edcbe395ff46f9dda1a51/README.md?plain=1#L3"
+   }
+  ],
+  "breach-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q30591391": "Into the Breach"
+    },
+    "quote": "This is a wrapper/port of <b>Into the Breach</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/Into-The-Breach-Vita/blob/e236aef6cf68a519a5229a9a56a9b658350a9c66/README.md?plain=1#L5"
+   }
+  ],
+  "btd5-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q24256086": "Bloons TD 5"
+    },
+    "quote": "# Bloons TD 5 Vita",
+    "source": "https://github.com/reallootfury/bloons-td-5-vita/blob/f7fb67aaae14f43d308757040dc0e3bdc0ddeec9/README.md?plain=1#L1"
+   }
+  ],
+  "buckshot-roulette-portable-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q124254764": "Buckshot Roulette"
+    },
+    "quote": "# Buckshot Roulette PORTABLE - BSHT (for PS Vita)",
+    "source": "https://github.com/voidchecksam/BuckshotRoulettePortable-BSHT/blob/0260ec97b77e2eeecf145f27a019549cb6d455bf/README.md?plain=1#L1"
+   }
+  ],
+  "burnout-3-takedown-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2079604": "Burnout 3: Takedown"
+    },
+    "quote": "Port no oficial de **Burnout 3: Takedown** (Xbox PAL) a PS Vita, basado en la decompilación del juego.",
+    "source": "https://github.com/gt5juanpiquer-star/Burnout-3-Takedown-Vita/blob/059c32b0741fd598437228b2bbca32b7448c4c4d/README.md?plain=1#L3"
+   }
+  ],
+  "burnout-dominator-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q578147": "Burnout Dominator"
+    },
+    "quote": "# Burnout Dominator on PS Vita (native recompilation)",
+    "source": "https://github.com/LAB0ULANGE/BurnoutDominator-Vita/blob/4c7db87b7d72e6573402e343fe655e452eaa4ef5/README.md?plain=1#L1"
+   }
+  ],
+  "burnout-legends-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1872579": "Burnout Legends"
+    },
+    "quote": "# Burnout Legends for PS Vita (native recompilation)",
+    "source": "https://github.com/LAB0ULANGE/BurnoutLegends-Vita/blob/00bbe20fdf4f8f8a9016897a02c934d954b07c3a/README.md?plain=1#L1"
+   }
+  ],
+  "burnout-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2207176": "Burnout Revenge"
+    },
+    "quote": "burnout-nx is an unofficial port of **Burnout Revenge for Xbox 360** (title ID `454107DC`). The game's PowerPC code",
+    "source": "https://github.com/JediSolar1/burnout-nx/blob/5dc3c18aa4bf349481a0f0db23f19ba53b288645/README.md?plain=1#L26"
+   }
+  ],
+  "burst-limit-uwp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2447113": "Dragon Ball Z: Burst Limit"
+    },
+    "quote": "<img src=\"res/logo.png\" alt=\"Dragon Ball Z: Burst Limit Recompiled\" width=\"600\">",
+    "source": "https://github.com/YTReviveMe/DBZ-Burst-Limit-Recompiled-uwp/blob/e1bab7880dd51553da9b652bf800f0db6532e4d3/README.md?plain=1#L2"
+   }
+  ],
+  "canada-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q56739352": "Death Road to Canada"
+    },
+    "quote": "This is a wrapper/port of <b>Death Road to Canada</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/Death-Road-to-Canada-Lite/blob/d2aa044fc6b8112f5920bf47c2e49f403e8b49e8/README.md?plain=1#L5"
+   }
+  ],
+  "cannonball-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1142287": "Out Run"
+    },
+    "quote": "Place your legally obtained OutRun ROM files",
+    "source": "https://github.com/JJBurtenshaw/CannonBall-PS5/blob/e2f39d9708e0f79f6a9836d58e68dbcd45ee960b/README.md?plain=1#L54"
+   }
+  ],
+  "capturesight": [
+   {
+    "kind": "tool",
+    "games": {
+     "Q61951031": "Pokémon Sword",
+     "Q61951086": "Pokémon Shield"
+    },
+    "quote": "Sword & Shield",
+    "source": "https://github.com/zaksabeast/CaptureSight/blob/3ea02dbdc48f6d2ca61c28991f4bf2aa73bb4578/README.md?plain=1#L7"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "switch/0100000011D90000": "Pokémon Brilliant Diamond",
+     "switch/010018E011D92000": "Pokémon Shining Pearl"
+    },
+    "quote": "Brilliant Diamond & Shining Pearl",
+    "source": "https://github.com/zaksabeast/CaptureSight/blob/3ea02dbdc48f6d2ca61c28991f4bf2aa73bb4578/README.md?plain=1#L25"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "Q105688771": "Pokémon Legends: Arceus"
+    },
+    "quote": "Legends Arceus",
+    "source": "https://github.com/zaksabeast/CaptureSight/blob/3ea02dbdc48f6d2ca61c28991f4bf2aa73bb4578/README.md?plain=1#L35"
+   }
+  ],
+  "carnivores-dh-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q5044138": "Carnivores: Dinosaur Hunter"
+    },
+    "quote": "Carnivores: Dinosaur Hunter · PS Vita Port",
+    "source": "https://github.com/MetalSyntax/Carnivores-Dinosaur-Hunter-vita/blob/cf99368a7ef8b168c898a1dc03dce71f1629ac4a/README.md?plain=1#L3"
+   }
+  ],
+  "castle-of-illusion-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q14861550": "Castle of Illusion"
+    },
+    "quote": "A heavily AI-assisted port of the Android version of **Castle of Illusion Starring Mickey Mouse**, using vitaGL. Includes physical controls, custom LiveArea artwork, and a prepared shader cache to avo",
+    "source": "https://github.com/jwfeniello/Castle-of-Illusion-Vita/blob/689972e9c3284ebb14e8c1c3f5144062f425f297/README.md?plain=1#L3"
+   }
+  ],
+  "castleofnoescape2-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q124063966": "Castle of no Escape 2"
+    },
+    "quote": "Port de **Castle of no Escape 2** (Xitilon / D.E.X. Team) a PS Vita con un motor propio que ejecuta los datos de **tu** copia de Steam. No es un emulador y aquí no hay nada del juego.",
+    "source": "https://github.com/Botarguirix/CastleofNOEscape2Vita/blob/89ac9100c8c50d9cd2a55859bc499b30952331a7/README.md?plain=1#L9"
+   }
+  ],
+  "castlevania-cod-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2735354": "Castlevania: Curse of Darkness"
+    },
+    "quote": "A work-in-progress native PC and Nintendo Switch port of **Castlevania: Curse of Darkness** (original Xbox, 2005),",
+    "source": "https://github.com/FurryLilManChild/cod-nx/blob/e8c74dbe460a800dabebf8fe53ce3f65959632a7/README.md?plain=1#L3"
+   }
+  ],
+  "catlady-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q14928420": "The Cat Lady"
+    },
+    "quote": "# The Cat Lady — PS Vita Port",
+    "source": "https://github.com/Jack-Rothy/the-cat-lady-psvita/blob/368dbd9a1f4e1410719f1fd8a8267b3f8b9342c8/README.md?plain=1#L1"
+   }
+  ],
+  "cbfd-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q841712": "Conker's Bad Fur Day"
+    },
+    "quote": "# Conker's Bad Fur Day: Recompiled for the PS5",
+    "source": "https://github.com/Samclay8/CBFD-Recompiled-PS5/blob/c016179f7b2f59f9b3e3e78a5184022fc819d218/README.md?plain=1#L1"
+   }
+  ],
+  "celeste-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q28451532": "Celeste"
+    },
+    "quote": "Celeste 1.4.0.0 on the PlayStation Vita, built entirely against the open",
+    "source": "https://github.com/bomberfish/celeste-vita/blob/f0aff55a8f1bcd21179bb4556b658eb546165cf6/README.md?plain=1#L3"
+   }
+  ],
+  "cellbandicoot": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q719176": "Crash Bandicoot"
+    },
+    "quote": "A native homebrew port of **Crash Bandicoot** (Naughty Dog, 1996) for the",
+    "source": "https://github.com/stingziz0u/CellBandicoot/blob/1f63c0b690ffed59aace80b72c439358ea15c170/README.md?plain=1#L3"
+   }
+  ],
+  "citrowaker": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q852563": "The Legend of Zelda: The Wind Waker"
+    },
+    "quote": "An experimental native port of <em>The Legend of Zelda: The Wind Waker</em> for the New Nintendo 3DS family.",
+    "source": "https://github.com/AureoLightz/CitroWaker/blob/2a0b7e56240a45ce8b1aedf73b309998154c8748/README.md?plain=1#L7"
+   }
+  ],
+  "clive-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q18347589": "Gunman Clive"
+    },
+    "quote": "This is a wrapper/port of <b>Gunman Clive</b> for the *PS Vita*.",
+    "source": "https://github.com/usineur/clive-vita/blob/8c57e2654f155fafe020da6983e4ae59fd809bdb/README.md?plain=1#L5"
+   }
+  ],
+  "cod1-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q211096": "Call of Duty® (2003)"
+    },
+    "quote": "# Call of Duty (2003) for Nintendo Switch",
+    "source": "https://github.com/cznn999/cod-nx/blob/8441adaec69719860ac8a6e22094447cacfca3f8/README.md?plain=1#L5"
+   }
+  ],
+  "conker-lr-recomp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2630705": "Conker: Live & Reloaded"
+    },
+    "quote": "An unofficial port of the original Xbox game **Conker: Live & Reloaded** (Rare, 2005). It runs",
+    "source": "https://github.com/rashevskyv/conker-lr-recomp/blob/ee67b1c18dc71e9008f6b2247fa458114062d39c/README.md?plain=1#L7"
+   }
+  ],
+  "conker-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q841712": "Conker's Bad Fur Day"
+    },
+    "quote": "Conker's Bad Fur Day for the PlayStation 3 (homebrew, PSL1GHT).",
+    "source": "https://github.com/MattyKen619/Conker-PS3-Port/blob/2fdb4d2491f82bf1d2133e998b49b265d55e0baa/README.md?plain=1#L3"
+   }
+  ],
+  "crash-bandicoot-the-wrath-of-cortex-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q869511": "Crash Bandicoot: The Wrath of Cortex"
+    },
+    "quote": "# Crash Bandicoot: The Wrath of Cortex — PS Vita port",
+    "source": "https://github.com/sebaz07/crashwoc-vita/blob/ce5dc3d4d1e3e8ed350751b578e54385b63d2e94/README.md?plain=1#L1"
+   }
+  ],
+  "crashwoc-xbox": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q869511": "Crash Bandicoot: The Wrath of Cortex"
+    },
+    "quote": "Crash Bandicoot: The Wrath of Cortex running natively on Xbox One / Xbox Series X|S (Developer Mode).",
+    "source": "https://github.com/dgamermohammad09/CrashWOC-Xbox-Port/blob/5d49340a451b3b275088fb764da38d518e41e646/README.md?plain=1#L3"
+   }
+  ],
+  "crazytaxi-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1139272": "Crazy Taxi"
+    },
+    "quote": "A native Nintendo Switch port of **Crazy Taxi** for the Sega Dreamcast, made by static",
+    "source": "https://github.com/FurryLilManChild/CTDC-nx/blob/152acc45101b384afcd9643fcb890b607bfb955a/README.md?plain=1#L3"
+   }
+  ],
+  "crazytaxi2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2201064": "Crazy Taxi 2"
+    },
+    "quote": "A native Nintendo Switch port of **Crazy Taxi 2** for the Sega Dreamcast, made by static",
+    "source": "https://github.com/FurryLilManChild/CT2-nx/blob/3c3495f9bd5830d3d31292d7333855b2ab948979/README.md?plain=1#L3"
+   }
+  ],
+  "crimsonskies-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q629055": "Crimson Skies: High Road to Revenge"
+    },
+    "quote": "- Your own copy of Crimson Skies: High Road to Revenge (USA) for the original Xbox, as a disc image (`.iso`) or an extracted disc folder",
+    "source": "https://github.com/thesmokesession-bit/crimsonskies-ps5/blob/bdcb770555a4f5be534a3bba95c90ad4f9f30227/README.md?plain=1#L32"
+   }
+  ],
+  "ctr-3d": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q834872": "Crash Team Racing"
+    },
+    "quote": "A New Nintendo 3DS homebrew port of Crash Team Racing (PS1, 1999).",
+    "source": "https://github.com/zando95/CTR-3D/blob/66112ca11d20d731aaf7a659fe059585d58d173f/README.md?plain=1#L3"
+   }
+  ],
+  "ctr-3d-bc-estrategias": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q834872": "Crash Team Racing"
+    },
+    "quote": "A New Nintendo 3DS homebrew port of Crash Team Racing (PS1, 1999).",
+    "source": "https://github.com/BC-Estrategias/CTR-3D/blob/d68fe554824331f004f42419eec3d7a5a2b349c7/README.md?plain=1#L3"
+   }
+  ],
+  "ctr-3d-tinaut1986": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q834872": "Crash Team Racing"
+    },
+    "quote": "A Nintendo 3DS homebrew port of Crash Team Racing (PS1, 1999), for the New 3DS and, since v0.1.0, the Old 3DS and 2DS too.",
+    "source": "https://github.com/tinaut1986/CTR-3D/blob/be97222bf9e38347435eb0172aa04c403a67e376/README.md?plain=1#L3"
+   }
+  ],
+  "ctr-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q899666": "Cut the Rope"
+    },
+    "quote": "<h1 align=\"center\">Cut the Rope - Nintendo Switch port</h1>",
+    "source": "https://github.com/NaGaa95/ctr_nx/blob/b0f73cdb11a7ad9188930d4c49d5a8a756ff9eba/README.md?plain=1#L6"
+   }
+  ],
+  "ctr2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q66689035": "Cut the Rope 2"
+    },
+    "quote": "<h1 align=\"center\">Cut the Rope 2 - Nintendo Switch port</h1>",
+    "source": "https://github.com/NaGaa95/ctr2_nx/blob/998a9e5141a5d1917a79ea8e3c9ebe09a4e49d01/README.md?plain=1#L6"
+   }
+  ],
+  "ctr360": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q834872": "Crash Team Racing"
+    },
+    "quote": "A native Xbox 360 port of **Crash Team Racing**, based on [CTR Native](https://github.com/CTR-tools/ctr-native) and the [CTR-ModSDK](https://github.com/CTR-tools/CTR-ModSDK) decompilation. It is built",
+    "source": "https://github.com/dougieprishpreed/ctr360/blob/8f5104e086f397698b00b3e8a3b885fae51f55f0/README.md?plain=1#L3"
+   }
+  ],
+  "ctrnativepsp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q834872": "Crash Team Racing"
+    },
+    "quote": "Unofficial native PSP port of Crash Team Racing, built on",
+    "source": "https://github.com/dadcapgamer/ctrNativePSP/blob/de78a193739d98e5172fbcf2ea575b978d05d28e/README.md?plain=1#L3"
+   }
+  ],
+  "cttr-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q869522": "Crash Tag Team Racing"
+    },
+    "quote": "**This is the Nintendo Switch port of Crash Tag Team Racing (PlayStation 2), built on NyxBorn's PC port and the ps2-native-recomp engine. The original projects live at https://github.com/Miguel0827/Cr",
+    "source": "https://github.com/Eladerino/cttr-nx/blob/40cbd9e670042cf53dbc3b51814029f95b31b19a/README.md?plain=1#L3"
+   }
+  ],
+  "cvaos-native-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2291309": "Castlevania: Aria of Sorrow"
+    },
+    "quote": "A native Nintendo 3DS port of *Castlevania: Aria of Sorrow* (GBA, USA), built on",
+    "source": "https://github.com/LoadsOfBytes/cvaos-native-3ds/blob/e051055c41cbac8e9be4c6d773950421975a014c/README.md?plain=1#L3"
+   }
+  ],
+  "cvhd-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2761773": "Castlevania: Harmony of Despair"
+    },
+    "quote": "# Castlevania: Harmony of Despair (Xbox 360) on Nintendo Switch",
+    "source": "https://github.com/rashevskyv/cvhd-recomp/blob/60060cddcd0feb5687cf636cba4fc875b4733b7a/README.md?plain=1#L1"
+   }
+  ],
+  "dantes-inferno-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2299857": "Dante's Inferno"
+    },
+    "quote": "# Dante’s Inferno PS5 Port",
+    "source": "https://github.com/KongaTime/Dantes-Inferno-PS5-Port/blob/bc62852874f75be48d07d362c7e30ce83a0961a3/README.md?plain=1#L5"
+   }
+  ],
+  "dark-queen-mortholme-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q137393556": "The Dark Queen of Mortholme"
+    },
+    "quote": "**The Dark Queen Of Mortholme** is a game where you play as the Dark Queen—the most powerful being of your entire universe. Your lair is breached by an aspiring hero—a pitiful thing, easily crushed.",
+    "source": "https://github.com/Rocroverss/The-Dark-Queen-Of-Mortholme-psvita/blob/602d6d1266db15488e5a059ed133bda38f54b0d3/README.md?plain=1#L5"
+   }
+  ],
+  "daytona-usa-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1326048": "Daytona USA"
+    },
+    "quote": "Run your own copy of the *Daytona USA* (1994, Sega Model 2) arcade ROMs natively on a jailbroken PS5.",
+    "source": "https://github.com/JJBurtenshaw/DaytonaUSA-PS5/blob/5a6ca7ba90273bdd5104114ff9e85a3387f3b017/README.md?plain=1#L3"
+   }
+  ],
+  "ddlc-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q42266827": "Doki Doki Literature Club!"
+    },
+    "quote": "# Doki-Doki-Literature-Club-Vita",
+    "source": "https://github.com/SonicMastr/Doki-Doki-Literature-Club-Vita/blob/cdb94e0d139c7b9842bd216b1567c0a53fee5cb3/README.md?plain=1#L1"
+   }
+  ],
+  "ddlcplus-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q111051127": "Doki Doki Literature Club Plus!"
+    },
+    "quote": "# Doki Doki Literature Club Plus! for PlayStation Vita",
+    "source": "https://github.com/cheeselord8/DDLCPlus-VitaPort/blob/8d3284d795e816970afced74847cced9567ad4cf/README.md?plain=1#L5"
+   }
+  ],
+  "deadestate-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q122351535": "Dead Estate"
+    },
+    "quote": "Port nativo no oficial de Dead Estate para PS Vita, **en desarrollo**. Usa un motor propio (no es un emulador) que interpreta los datos de tu copia legal de Steam.",
+    "source": "https://github.com/Botarguirix/DeadEstateVita/blob/bd6907a756d5d75a6f7ff0f4bd43fdb5fa2ac1c2/README.md?plain=1#L11"
+   }
+  ],
+  "deathsmiles-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3010595": "Deathsmiles"
+    },
+    "quote": "# Deathsmiles for PlayStation Vita",
+    "source": "https://github.com/nahucirujano/deathsmiles-vita/blob/1598d9200f06cbba6cfa19aed59268b920a1df8e/README.md?plain=1#L1"
+   }
+  ],
+  "demon-front-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3022211": "Demon Front"
+    },
+    "quote": "A static recompilation of Demon Front (IGS, PGM arcade board) to native ARM code. The game's two programs, the",
+    "source": "https://github.com/Tobic-99/demonfront-vita/blob/04c841406bfae9eda81d07c174013af833ebcdb5/README.md?plain=1#L3"
+   }
+  ],
+  "demons-souls-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1153708": "Demon's Souls"
+    },
+    "quote": "<p align=center><b>An unofficial, fan-made Nintendo Switch port of the PlayStation 3 version of Demon's Souls (2009).</b></p>",
+    "source": "https://github.com/liartes/demons-souls-nx/blob/d37b08f91d54d3c876064254eb137ed32a69bdc5/README.md?plain=1#L5"
+   }
+  ],
+  "descent-psp-go": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1200546": "Descent"
+    },
+    "quote": "# Descent PSP Go",
+    "source": "https://github.com/speccy88/descent-psp-go/blob/90354dcf6224be65043f36563aeb59e9e6ab8d80/README.md?plain=1#L1"
+   }
+  ],
+  "descent3-uwp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2319900": "Descent 3"
+    },
+    "quote": "This is the Descent 3 open source engine, licensed under [GPL-3.0](https://github.com/DescentDevelopers/Descent3?tab=GPL-3.0-1-ov-file). It includes the '1.5' patch written by Kevin Bentley and Jeff S",
+    "source": "https://github.com/worleydl/Descent3-dev/blob/43b1b0111e1d711e5e0cabdf0e4769af8d5d6a8e/README.md?plain=1#L3"
+   }
+  ],
+  "desertgolfing-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q39057676": "Desert Golfing"
+    },
+    "quote": "This is a wrapper/port of <b>Desert Golfing</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/desertgolfing_vita/blob/985d6ba91d7d0fd14a9b366d4cbe69d90c0946f3/README.md?plain=1#L5"
+   }
+  ],
+  "destroy-all-humans-2-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q287276": "Destroy All Humans! 2"
+    },
+    "quote": "A native PS Vita port of **Destroy All Humans! 2** (Xbox, USA / Europe release, 2006). It is not an emulator: the",
+    "source": "https://github.com/arielxflores/DestroyAllHumans2-Vita/blob/e5d6f2c8e188ac67298885c826a5f872cfc8f759/README.md?plain=1#L3"
+   }
+  ],
+  "devilutionx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q220960": "Diablo"
+    },
+    "quote": "DevilutionX is a port of Diablo and Hellfire",
+    "source": "https://github.com/diasurgical/DevilutionX/blob/9c2c9388771be059df9e2ffd4c8fae636cd26199/README.md?plain=1#L19"
+   }
+  ],
+  "discroom-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q104130589": "Disc Room"
+    },
+    "quote": "![Disc Room](docs/portada.png)",
+    "source": "https://github.com/Botarguirix/DiskRoomVita/blob/945b772f5bcba5a19b83577b85622bad48cce250/README.md?plain=1#L3"
+   }
+  ],
+  "dk64-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q774773": "Donkey Kong 64"
+    },
+    "quote": "A port of [DK64: Recompiled](https://github.com/Rainchus/Donkey-Kong-64-Recompiled) (v1.0.3) to the PS5 as",
+    "source": "https://github.com/Samclay8/DK64-Rekongpiled-PS5/blob/10fda9b9d24d2fe47e4f37a8fbe34b5d7b3b0061/README.md?plain=1#L5"
+   }
+  ],
+  "dke": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q629400": "Dark Earth"
+    },
+    "quote": "The main goal of this project is to create a modern and portable engine for the Dark Earth pc game and have a clean codebase for learning purposes. Dark Earth was created by Kalisto Entertaiment in 19",
+    "source": "https://github.com/xesf/dke/blob/941e66dbd7b1c0dce59960a1b54992b8422f00d1/README.md?plain=1#L5"
+   }
+  ],
+  "dmc-psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q840889": "Devil May Cry"
+    },
+    "quote": "<img src=\"docs/cover_dmc1.jpg\" alt=\"Devil May Cry 1 PSP-3001 Port Cover\" width=\"640\" />",
+    "source": "https://github.com/gustavxb/dmc_psp/blob/be36a08f038672eca55ddc3d3a059704a3274a40/README.md?plain=1#L2"
+   }
+  ],
+  "dod3-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q15073096": "Drakengard 3"
+    },
+    "quote": "<img src=\"docs/images/icon.png\" alt=\"Drakengard 3 Recompiled icon\" width=\"112\">",
+    "source": "https://github.com/soyjxck/dod3-recomp/blob/a1624b83c42f3915016adfcded4ce9ba7d06e59f/README.md?plain=1#L3"
+   }
+  ],
+  "dolphin-blue-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q112926295": "Dolphin Blue"
+    },
+    "quote": "A static recompilation of Dolphin Blue (Sammy, Atomiswave) to native ARM code. The game's SH-4 code is",
+    "source": "https://github.com/Tobic-99/dolphinblue-vita/blob/9d6dcfa87b74344b1011b71c7063be9cacd31588/README.md?plain=1#L3"
+   }
+  ],
+  "domekeeper-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q111509850": "Dome Keeper"
+    },
+    "quote": "<img src=\"Assets/DomeKeeper-Vita.png\" alt=\"Dome Keeper - PS Vita Port\">",
+    "source": "https://github.com/WolffsRoom/DomeKeeper-Vita/blob/7e1e0b2b422c306ee665148a12167bf56fb6f0bb/README.md?plain=1#L2"
+   }
+  ],
+  "doodlejump-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1165270": "Doodle Jump"
+    },
+    "quote": "# Doodle Jump — PS Vita port",
+    "source": "https://github.com/RONIN0095/doodlejump-vita/blob/96ce1f488f1aa289d87a07627df70c51fe94dae5/README.md?plain=1#L1"
+   }
+  ],
+  "doom64-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1071278": "Doom 64"
+    },
+    "quote": "The game requires two data files generated from your own copy of the *US 1.0 Doom 64 N64 ROM in Z64 format* using the tool included in `wadgen/`. Build instructions can be found in `wadgen/README.md`.",
+    "source": "https://github.com/Computer-Freak-2004/doom64-3ds/blob/bbfd6c9a29999f19d3e6c0165a370331403adce6/README.md?plain=1#L43"
+   }
+  ],
+  "doom64-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1071278": "DOOM 64"
+    },
+    "quote": "**Doom 64 for the PlayStation 3** (homebrew, PSL1GHT).",
+    "source": "https://github.com/stingziz0u/doom64-ps3/blob/c3e22dc149a825e7037569fc8727e21b57d6ea3f/README.md?plain=1#L3"
+   }
+  ],
+  "dothack-imoq-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2715810": ".hack//Infection"
+    },
+    "quote": "**.hack//Infection**, **Mutation**, **Outbreak** and **Quarantine**, played",
+    "source": "https://github.com/Palidino/vita-dot-hack-imoq/blob/eb618973eeb48f04d77595b4582d7af2eed22a7a/README.md?plain=1#L4"
+   }
+  ],
+  "doukutsu-rs": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1051853": "Cave Story",
+     "Q101076778": "Cave Story+"
+    },
+    "quote": "original freeware, Cave Story+, and Nintendo Switch data files",
+    "source": "https://github.com/doukutsu-rs/doukutsu-rs/blob/3a0f571449af1861bebfafabf01fe53c327aa98a/README.md?plain=1#L5"
+   }
+  ],
+  "dq1-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2313869": "Dragon Quest"
+    },
+    "quote": "*Dragon Quest* (the 1986 game, from its Android version) running inside the [native PS Vita port of *Dragon Quest V*](https://github.com/frangarcj/dqv_vita):",
+    "source": "https://github.com/frangarcj/dq1_vita/blob/291a1d75b691448b12982e1ba41d20d1eb69ee29/README.md?plain=1#L5"
+   }
+  ],
+  "dqiv-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2310470": "Dragon Quest IV"
+    },
+    "quote": "A port of *Dragon Quest IV: Chapters of the Chosen (Android)* for the **PlayStation Vita**, based on the original ARMv7 game. Like [FF3 Vita](https://github.com/frangarcj/ff3_vita) and [FF6 Vita](http",
+    "source": "https://github.com/frangarcj/dqiv_vita/blob/d9e797013c48e0f7474e5856d479265fae5afb7b/README.md?plain=1#L9"
+   }
+  ],
+  "dqv-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2309271": "Dragon Quest V"
+    },
+    "quote": "A native PS Vita port of the Android version of *Dragon Quest V: Hand of the Heavenly Bride* (Square Enix, v1.0.3). The Android game logic (`libdq5core.so`) and audio engine",
+    "source": "https://github.com/frangarcj/dqv_vita/blob/a4cf7a7150bd02cdc2e15d5771057cb09aacb058/README.md?plain=1#L5"
+   }
+  ],
+  "dqvi-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2301014": "Dragon Quest VI"
+    },
+    "quote": "A native PS Vita port of the Android version of *Dragon Quest VI: Realms of Revelation* (Square Enix, v1.0.4). The Android game logic (`libdq6core.so`) and audio engine",
+    "source": "https://github.com/frangarcj/dqvi_vita/blob/a1c45fa835b26c5aa0166534f46212d4aa3fc740/README.md?plain=1#L5"
+   }
+  ],
+  "dragon-ball-z-budokai-3-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3038707": "Dragon Ball Z: Budokai 3"
+    },
+    "quote": "A native PS Vita port of **Dragon Ball Z: Budokai 3** (PlayStation 2, USA Greatest Hits release, SLUS-20998). The",
+    "source": "https://github.com/arielxflores/DBZ-Budokai-3-Vita/blob/534547ac296b983ce66f8170b9ed9a4effc64dfd/README.md?plain=1#L3"
+   }
+  ],
+  "dragon-ball-z-infinite-world-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1837400": "Dragon Ball Z: Infinite World"
+    },
+    "quote": "A native PS Vita port of **Dragon Ball Z: Infinite World** (PlayStation 2, USA release, SLUS-21842). The game's",
+    "source": "https://github.com/arielxflores/DBZ-Infinite-World-Vita/blob/679fb72a66a7245ff3d9ede841605bd969c85ad1/README.md?plain=1#L3"
+   }
+  ],
+  "dread-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q17006956": "Metroid™ Dread"
+    },
+    "quote": "# Metroid Dread Recomp for PS5",
+    "source": "https://github.com/ayanemran/dread-ps5/blob/513fac6f081e294fa6b0bb52393d36291d05ef2f/README.md?plain=1#L1"
+   }
+  ],
+  "driver-parallel-lines-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q376217": "Driver: Parallel Lines"
+    },
+    "quote": "<img src=\"images/title.jpg\" width=\"100%\" alt=\"Start-up picture of the port: Driver: Parallel Lines, Definitive Vita Edition, port by badmanwazzy37\">",
+    "source": "https://github.com/chazzarchibald-ops/driver-pl-vita/blob/54daf0b8250c9ef6b37f727e47b941390275b062/README.md?plain=1#L2"
+   }
+  ],
+  "drvsf-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1988780": "Driver: San Francisco"
+    },
+    "quote": "### Xbox 360 static recompilation of Driver: San Francisco for Nintendo Switch",
+    "source": "https://github.com/YottaImoto/DRVSF-NX/blob/2e34b282336ef0e8104a5f2aea642f0eb452e1ce/README.md?plain=1#L5"
+   }
+  ],
+  "dusklight-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q735613": "The Legend of Zelda: Twilight Princess"
+    },
+    "quote": "<img src=\"docs/images/switch-beta/cover.jpg\" alt=\"The Legend of Zelda: Twilight Princess — Dusklight, Alek's Ultimate\" width=\"420\">",
+    "source": "https://github.com/Alexgg1014/The-Legend-of-Zelda-Twilight-Princess-Alek-s-Ultimate-NX-Edition/blob/f222c36da8e14ddf65c294b6419ec4014ff4051a/README.md?plain=1#L2"
+   }
+  ],
+  "duskonvita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q735613": "The Legend of Zelda: Twilight Princess"
+    },
+    "quote": "A fan port of **The Legend of Zelda: Twilight Princess** to the PlayStation Vita. Unofficial, and",
+    "source": "https://github.com/NathanKneT/DuskOnVita/blob/1476d137d8da80df2163a24a2c7bce96b6e5616c/README.md?plain=1#L3"
+   }
+  ],
+  "dw3-switch": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1224677": "Digimon World 3"
+    },
+    "quote": "| [ReGame-Labs/dw3_decomp](https://github.com/ReGame-Labs/dw3_decomp) | The matching Digimon World 3 / 2003 decompilation, the game logic this port builds on (`vendor/dw3_decomp`). |",
+    "source": "https://github.com/Larbaco/dw3-switch/blob/4e49169c06c79a276d4d3fabde50c43fb4aff141/README.md?plain=1#L288"
+   }
+  ],
+  "dxx-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1200546": "Descent"
+    },
+    "quote": "A Nintendo 3DS port of Descent I & Descent II.  This is a fork of [DXX-Switch](https://github.com/aagallag/DXX-Switch)/[DXX-Retro](https://github.com/CDarrow/DXX-Retro), which is a fork of [DXX-Rebirt",
+    "source": "https://github.com/RossMeikleham/DXX-3DS/blob/cdb4cc3e3b1a53a79bd941c0da68322a83bf9d13/README.md?plain=1#L5"
+   }
+  ],
+  "dxx-3ds-indionicarao": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1200546": "Descent"
+    },
+    "quote": "A Nintendo 3DS port of **Descent I** (D1X), built for the **New 3DS**",
+    "source": "https://github.com/iNdioNicarao/dxx-3ds/blob/a40e6f7f7ded450bb66b0c538d42f0598580e971/README.md?plain=1#L3"
+   }
+  ],
+  "dynomite-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q5319230": "Dynomite Deluxe"
+    },
+    "quote": "A native **C++20 / OpenGL ES 2.0** engine port of PopCap's classic *Dynomite! Deluxe* for **Nintendo Switch** (Atmosphère homebrew), built directly on `libnx`, `EGL/GLESv2`, `audout`, and `hid`.",
+    "source": "https://github.com/Bonanno1234/Dynomite-NX/blob/2c14cc565fc5226607b5d3862169819b827cad51/README.md?plain=1#L6"
+   }
+  ],
+  "earntodie2-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q19961276": "Earn to Die 2"
+    },
+    "quote": "# Earn to Die 2 — PS Vita so-loader port",
+    "source": "https://github.com/PKpro4/EarnToDie2Vita/blob/0ded6b383823dfc77653a982cb7ef3054e49e2f9/README.md?plain=1#L1"
+   }
+  ],
+  "ecellwolf": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q18940": "Wolfenstein 3D"
+    },
+    "quote": "ECWolf is an actively maintained, advanced source port of Wolfenstein 3D and",
+    "source": "https://github.com/stingziz0u/ecellwolf/blob/a3cfe0a6ef8e70d6d80aa2dbfa5e3e4a5a87dac5/README.md?plain=1#L9"
+   }
+  ],
+  "esa-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q28127171": "Environmental Station Alpha"
+    },
+    "quote": "Investigación y herramientas para jugar a **Environmental Station Alpha** (Hempuli, versión de Steam) en una PS Vita",
+    "source": "https://github.com/Botarguirix/EnviromentalStationAlphaVita/blob/b26ef5778c5b8c0a024791c7ba2f020089de4189/README.md?plain=1#L4"
+   }
+  ],
+  "eyes-of-gold": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q369086": "GoldenEye 007"
+    },
+    "quote": "A work-in-progress native port of GoldenEye 007 for Nintendo 3DS, based on the [GoldenEye decompilation and PC port](https://github.com/jkdansereau/goldeneye-pc-port).",
+    "source": "https://github.com/Raihwy3/eyes-of-gold/blob/05d65d253d2e446bedda16d104e9b70652077703/README.md?plain=1#L3"
+   }
+  ],
+  "faceship-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q854487": "Super Mario Galaxy 2"
+    },
+    "quote": "Play **Super Mario Galaxy 2** as a native PS5 homebrew game, made from your own copy: on the PS5 itself, or on your PC.",
+    "source": "https://github.com/ayanemran/faceship-ps5/blob/6e56579c3b924d67b2228d162bd11bf1027ba741/README.md?plain=1#L3"
+   }
+  ],
+  "fallout1-ce-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q60102": "Fallout"
+    },
+    "quote": "# Fallout 1 (CE Port) — PlayStation 3",
+    "source": "https://github.com/akinozgen/fallout1-ce-ps3/blob/8923278e179e1caceb98d002e04edffe08e4de76/README.md?plain=1#L1"
+   }
+  ],
+  "fallout3vitas": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q221164": "Fallout 3"
+    },
+    "quote": "**Fallout 3 on the PlayStation Vita, made through Tale of Two Wastelands.**",
+    "source": "https://github.com/Fuxkhead/Fallout3vitas/blob/625786b9b7e4d460d2d14d730e8fc600a3298a43/README.md?plain=1#L3"
+   }
+  ],
+  "fate-seeker-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q56273149": "Fate Seeker"
+    },
+    "quote": "# Fate Seeker — Nintendo Switch Port (`fate_seeker_nx`)",
+    "source": "https://github.com/BanhMi93P/fate-seeker-nx/blob/6012329784394362283eb564deb013edafbef8b7/README.md?plain=1#L7"
+   }
+  ],
+  "fc3-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q796529": "Far Cry 3"
+    },
+    "quote": "An unofficial, non-commercial port of the Xbox 360 version of Far Cry 3 to the Nintendo Switch, made by static",
+    "source": "https://github.com/plv890/F-Cry3-NX/blob/6173f43807ef0bd4dfd43e78a4332d2b65135346/README.md?plain=1#L5"
+   }
+  ],
+  "fc4-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q15992359": "Far Cry 4"
+    },
+    "quote": "An unofficial, non-commercial port of the Xbox 360 version of Far Cry 4 to the Nintendo Switch, made by static",
+    "source": "https://github.com/plv890/F-Cry4-NX/blob/fa4bb8e21920c27878db712413b3f6108447b032/README.md?plain=1#L5"
+   }
+  ],
+  "fcbd-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q10857764": "Far Cry 3: Blood Dragon"
+    },
+    "quote": "An unofficial, non-commercial port of the Xbox 360 version of Far Cry 3: Blood Dragon to the Nintendo Switch, made by",
+    "source": "https://github.com/plv890/F-CryBD-NX/blob/d0d55820a7a90b6714fb42fe54c2d8e042244b9f/README.md?plain=1#L5"
+   }
+  ],
+  "fear-and-hunger-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q96418407": "Fear & Hunger"
+    },
+    "quote": "An unofficial, fan-made engine that runs **Fear & Hunger** on the Nintendo 3DS, written in C with devkitPro (libctru + citro2d).",
+    "source": "https://github.com/Mustafas01/Fear-and-hunger-3DS-Port/blob/786fb38129d1fb9395120ab4a4be1049156dd2ea/README.md?plain=1#L3"
+   }
+  ],
+  "fear-and-hunger-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q96418407": "Fear & Hunger"
+    },
+    "quote": "# Fear & Hunger (PS Vita Port)",
+    "source": "https://github.com/sweetpalma/fear-and-hunger-vita/blob/fab1505a1dcfdfdb95c0dbfb1f7388ba5d9f740c/README.md?plain=1#L1"
+   }
+  ],
+  "fear-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q817163": "F.E.A.R."
+    },
+    "quote": "# F.E.A.R. NX — Nintendo Switch port",
+    "source": "https://github.com/infriker/fear-nx/blob/e2f52cd8591d69169f678d5d8a54e23e9ee060d1/README.md?plain=1#L1"
+   }
+  ],
+  "fear-nx2": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q817163": "F.E.A.R."
+    },
+    "quote": "# F.E.A.R. Recompiled",
+    "source": "https://github.com/Hostility554/FEAR-Recomp/blob/6808e465654cba9255601bbccb0e30d36a766a85/README.md?plain=1#L1"
+   }
+  ],
+  "feedingfrenzy-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q585951": "Feeding Frenzy"
+    },
+    "quote": "<h1 align=center>Feeding Frenzy: Nintendo Switch port</h1>",
+    "source": "https://github.com/ChanseyIsTheBest/feedingfrenzy-nx/blob/e819f90a4a16b608d7912c89d7038b6568fc08a2/README.md?plain=1#L3"
+   }
+  ],
+  "fez-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2581523": "FEZ"
+    },
+    "quote": "An unofficial native C++ port of FEZ for Nintendo 3DS. Stereoscopic 3D works during regular play, turns and first-person exploration with the sunglasses. The lower screen shows your progress, map info",
+    "source": "https://github.com/regularfoot/fez-3ds/blob/110cbede630c773d2bb8ed75ad017bf1b389b2b8/README.md?plain=1#L7"
+   }
+  ],
+  "ff4-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3283705": "Final Fantasy IV (3D Remake)"
+    },
+    "quote": "# Final Fantasy IV (3D Remake) Nintendo Switch Port",
+    "source": "https://github.com/GlitchedDeveloper/ff4_nx/blob/43af067757264ea9bb06d7f42f49029185e607f3/README.md?plain=1#L1"
+   }
+  ],
+  "ff4a-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2604090": "FINAL FANTASY IV: THE AFTER YEARS"
+    },
+    "quote": "- Obtain your copy of *Final Fantasy IV: The After Years* legally from the Google Play store in form of an `.apk` file and one or more `.obb` files (usually located inside the `/sdcard/android/obb/com",
+    "source": "https://github.com/Rinnegatamante/ff4a_vita/blob/732abbfcbd1db9513da870664d58c3969ec3ad4f/README.md?plain=1#L61"
+   }
+  ],
+  "ff7-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q214232": "FINAL FANTASY VII"
+    },
+    "quote": "<h3 align=\"center\">A native Nintendo 3DS port of <i>Final Fantasy VII</i>, built on the reconstructed PC source.<br>Not an emulator. Bring your own Steam copy.</h3>",
+    "source": "https://github.com/jrbarkin/ff7-3ds/blob/8de1309c97a58c53216d0285c16cfef1eb253e23/README.md?plain=1#L3"
+   }
+  ],
+  "fh1-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q83843": "Forza Horizon"
+    },
+    "quote": "A native Nintendo Switch port of Forza Horizon (Xbox 360), using static recompilation and a deko3d renderer.",
+    "source": "https://github.com/KazekiKitten/fh1-nx/blob/c4b535de5bb93c975747232a8ec2a57ab7569626/README.md?plain=1#L5"
+   }
+  ],
+  "fheroes2": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q532912": "Heroes of Might and Magic 2: Gold",
+     "xbox/9NSB55HX1GGN": "Heroes of Might and Magic II - Gold Edition"
+    },
+    "quote": "is a recreation of the Heroes of Might and Magic II game engine",
+    "source": "https://github.com/ihhub/fheroes2/blob/55a8f7b2e322db1ff4209dabc289e703a3afa24d/README.md?plain=1#L3"
+   }
+  ],
+  "fifa-street-2-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q592758": "FIFA Street 2"
+    },
+    "quote": "# FIFA Street 2 for PS Vita (native recompilation)",
+    "source": "https://github.com/vitarchy/fifa-street-2-vita/blob/c6e19aac702a5ded6f2016c69c4abef9d806e075/README.md?plain=1#L1"
+   }
+  ],
+  "fire-pro-wrestling-d-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q17208988": "Fire Pro Wrestling D"
+    },
+    "quote": "A native PlayStation Vita port of **Fire Pro Wrestling D** (Spike, Dreamcast, 2001), played with",
+    "source": "https://github.com/TheFeltedMan/world-pro-wrestling-d-vita/blob/418e6d03db674bca10e0123649c39c4048c3d4bc/README.md?plain=1#L3"
+   }
+  ],
+  "fnaf1-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q17618314": "Five Nights at Freddy's"
+    },
+    "quote": "An unofficial PS Vita port of **Five Nights at Freddy's** using the supported Android 2.0.7 data revision.",
+    "source": "https://github.com/noxgp/fnaf1_ps_vita/blob/13a1cecc6cd03e7bf6b9d8074d47f24ba44c89c6/README.md?plain=1#L3"
+   }
+  ],
+  "fnaf2-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q18215878": "Five Nights at Freddy's 2"
+    },
+    "quote": "An unofficial PS Vita port of **Five Nights at Freddy's 2** (Android version 2.0.7, also works with 2.0.6).",
+    "source": "https://github.com/noxgp/fnaf2_ps_vita/blob/2b420bc44483fac8a83d761bfad991d1e7f55f94/README.md?plain=1#L3"
+   }
+  ],
+  "fnaf3-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q18913274": "Five Nights at Freddy's 3"
+    },
+    "quote": "An unofficial PS Vita port of **Five Nights at Freddy's 3** (Android version 2.0.4).",
+    "source": "https://github.com/noxgp/fnaf3_ps_vita/blob/c757b742ba1352a0d05d47422229b6040a2b568a/README.md?plain=1#L3"
+   }
+  ],
+  "fnaf4-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q19900828": "Five Nights at Freddy's 4"
+    },
+    "quote": "An unofficial PS Vita port of **Five Nights at Freddy's 4** (Android version 2.0.4).",
+    "source": "https://github.com/noxgp/fnaf4_ps_vita/blob/d7b86618b89241ff9b250b41835208e68af572ff/README.md?plain=1#L3"
+   }
+  ],
+  "fnv-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q753749": "Fallout: New Vegas"
+    },
+    "quote": "**Fallout: New Vegas on Nintendo Switch.** FNV-NX brings the Xbox 360 version to Switch through static recompilation with ReXGlue and a native deko3d renderer. The Windows Vulkan build is used to veri",
+    "source": "https://github.com/CypherNoodle/FNV-NX/blob/5670d771eb68ce59c3bf583e7cff967e9b1d79b6/README.md?plain=1#L5"
+   }
+  ],
+  "franbow-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q21039888": "Fran Bow"
+    },
+    "quote": "It contains **no game files** — you must own Fran Bow.",
+    "source": "https://github.com/timoshapirozjok/franbow-3ds/blob/84b9fc004e199835449ce751e141c2d9c655402b/README.md?plain=1#L13"
+   }
+  ],
+  "freeways-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q60776292": "Freeways"
+    },
+    "quote": "This is a wrapper/port of <b>Freeways</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/freeways-vita/blob/8a0c03d9a4fa1b29242703e6134f515b7b4e3acd/README.md?plain=1#L5"
+   }
+  ],
+  "fsnr-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q124392821": "Fate/stay night REMASTERED"
+    },
+    "quote": "A from-scratch, native reimplementation of the *Fate/stay night REMASTERED* engine for **Android** and",
+    "source": "https://github.com/hakobi0/fsnr-native/blob/b48d91ab313ddf0eb5c02082fbeb49805fad0932/README.md?plain=1#L3"
+   }
+  ],
+  "ftl-psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q4308783": "FTL: Faster Than Light"
+    },
+    "quote": "A fan reimplementation of the *FTL: Faster Than Light* engine (1.6.x with Advanced Edition) for the",
+    "source": "https://github.com/Monk1mmmmm/ftl-psp/blob/bef7a3af5d3e7ea77a2c929e787f2fe738d09e33/README.md?plain=1#L3"
+   }
+  ],
+  "ftl-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q4308783": "FTL: Faster Than Light"
+    },
+    "quote": "- Your own copy of **FTL: Faster Than Light 1.6.x** (tested with the Steam one, 1.6.14) on a PC.",
+    "source": "https://github.com/Botarguirix/FTLVita/blob/8a956a2a42627dd9f76645ba128da822438e2977/README.md?plain=1#L246"
+   }
+  ],
+  "futari-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3868510": "Mushihimesama Futari"
+    },
+    "quote": "# Mushihimesama Futari for PlayStation Vita",
+    "source": "https://github.com/nahucirujano/futari-vita/blob/b1661871adc9618b4c7b9ea20848aaaf1f7200d0/README.md?plain=1#L1"
+   }
+  ],
+  "fzerogx-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1940315": "F-Zero GX"
+    },
+    "quote": "Native Nintendo Switch port (libnx, deko3d) of F-Zero GX, built from the",
+    "source": "https://github.com/Thaolia/FZeroGX-nx/blob/cc9e082516a586d18f1d6e9e17adedc1410f8f8a/README.md?plain=1#L7"
+   }
+  ],
+  "g-diffuser-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2609497": "F-Zero X"
+    },
+    "quote": "A native port of the **F-Zero X decompilation** to Old and New Nintendo 3DS, built on the",
+    "source": "https://github.com/cruxxxxxx/gdx-3ds/blob/d8a37d560a96b27fd65c74390bd995ee5029fba8/README.md?plain=1#L3"
+   }
+  ],
+  "galaxy-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q170489": "Super Mario Galaxy"
+    },
+    "quote": "No emulator, no PC streaming, no compromises on portability: Super Mario Galaxy's own code runs directly on the PS Vita's ARM CPU and GPU, rebuilt from the ground up for handheld controls — smooth rig",
+    "source": "https://github.com/CBOC-Vita-Lab/galaxy-vita/blob/3f9eed67f1ccbac15a94c5c1a31048ee3477368a/README.md?plain=1#L5"
+   }
+  ],
+  "gdash-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q16190030": "Geometry Dash"
+    },
+    "quote": "<h1 align=center>Geometry Dash · Switch Port</h1>",
+    "source": "https://github.com/NaGaa95/gdash_nx/blob/e9340f8a5c42064deecb53285e5a5f661a013218/README.md?plain=1#L6"
+   }
+  ],
+  "gdash-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q16190030": "Geometry Dash"
+    },
+    "quote": "Geometry Dash · PS Vita Port",
+    "source": "https://github.com/hatoving/gdash-vita/blob/faac1f38babf758f305c9ebb370ff208613a391d/README.md?plain=1#L3"
+   }
+  ],
+  "gera-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q180181": "GoldenEye: Rogue Agent"
+    },
+    "quote": "# GERA — GoldenEye: Rogue Agent for the PlayStation Vita",
+    "source": "https://github.com/n0man1s/GERA-Vita/blob/3920c748ca52f616609e56f9d40258767eea72c5/README.md?plain=1#L1"
+   }
+  ],
+  "ghostship-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q216995": "Super Mario 64"
+    },
+    "quote": "2. Copy your own Super Mario 64 ROM into the same folder, beside `eboot.bin`.",
+    "source": "https://github.com/griches/PS5_Ghostship/blob/4cb586e7e5c722ba90fd86f66459569de564fc93/README.md?plain=1#L68"
+   }
+  ],
+  "golden-balloon-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q545072": "Diddy Kong Racing"
+    },
+    "quote": "**Port de Diddy Kong Racing de PC a Nintendo 3DS · por Vanar ([VanarTechlab](https://vanartechlab.pages.dev))**",
+    "source": "https://github.com/VanarTechlab/Golden-Balloon-3DS/blob/5c0920add1efaffe5a8bc507e144c3d0b131ac82/README.md?plain=1#L3"
+   }
+  ],
+  "golden-balloon-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q545072": "Diddy Kong Racing"
+    },
+    "quote": "<a href=\"https://github.com/DavidSM64/Diddy-Kong-Racing\">decompilation</a>.<br>",
+    "source": "https://github.com/zm2283145/goldenballoon-vita-port/blob/5c757005e8bb78fbc9c3bc48b2f891e460974092/README.md?plain=1#L11"
+   }
+  ],
+  "goldeneye3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q369086": "GoldenEye 007"
+    },
+    "quote": "# GoldenEye 007 — Nintendo 3DS port",
+    "source": "https://github.com/beanowild/Goldeneye3DS/blob/7e183a429e46d4477689f761c90e80a06c706e20/README.md?plain=1#L1"
+   }
+  ],
+  "goldenidol-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q114661375": "The Case of the Golden Idol"
+    },
+    "quote": "<img src=\"Assets/GoldenIdolVita.png\" alt=\"The Case of the Golden Idol - PS Vita Port\">",
+    "source": "https://github.com/WolffsRoom/GoldenIdol-PSVita/blob/ae05255cf3b4cb2f65b69bf2139dadc641bc777c/README.md?plain=1#L2"
+   }
+  ],
+  "goo-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q637312": "World of Goo"
+    },
+    "quote": "This is a wrapper/port of <b>World of Goo</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/goo_vita/blob/ee892678cc983e744dda8e4ff61beb428e10987f/README.md?plain=1#L5"
+   }
+  ],
+  "gran-turismo-4-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q845695": "Gran Turismo 4"
+    },
+    "quote": "**Gran Turismo 4, running natively on the PS Vita.** Made by Karlo.",
+    "source": "https://github.com/Karloninis/PS-Vita-Native-GT4/blob/4ba55d3697578221aea212ebb87b33822369c227/README.md?plain=1#L3"
+   }
+  ],
+  "gsball-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2290930": "Pokémon Stadium 2"
+    },
+    "quote": "An unofficial port of **Pokémon Stadium 2** (Nintendo 64, US version) to **Windows**, **Linux**, **macOS** and the **PlayStation Vita / PlayStation TV**.",
+    "source": "https://github.com/AkikoKumagara/GSBall/blob/b485e18cd1fe4dfb8e9a3d1be67ba9a8b6eba78b/README.md?plain=1#L3"
+   }
+  ],
+  "gta-lcs-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q94778": "Grand Theft Auto: Liberty City Stories"
+    },
+    "quote": "**Grand Theft Auto: Liberty City Stories — Android and iOS mobile releases running on a jailbroken PlayStation 5.**",
+    "source": "https://github.com/Press5elect/LCS/blob/f2743ad1b2f5cc73cb849faaafb093b55e987016/README.md?plain=1#L3"
+   }
+  ],
+  "gta3-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q149106": "Grand Theft Auto III"
+    },
+    "quote": "* An Android device with **Grand Theft Auto III** installed from the Play Store",
+    "source": "https://github.com/mariob0y/gta3-nx/blob/bfd1dc4a6da24e305c262d1aa707352cec8665cb/README.md?plain=1#L56"
+   }
+  ],
+  "gtactw-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q94871": "Grand Theft Auto: Chinatown Wars"
+    },
+    "quote": "This is a wrapper/port of *Grand Theft Auto: Chinatown Wars Android* for the *PS Vita*. The port works by loading the official Android ARMv7 executable in memory, resolving its imports with native fun",
+    "source": "https://github.com/TheOfficialFloW/gtactw_vita/blob/90809be1c619a8799bb0f2e07a674414e63b55e2/README.md?plain=1#L5"
+   }
+  ],
+  "gtasa-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q83265": "Grand Theft Auto: San Andreas"
+    },
+    "quote": "This is a wrapper/port of *Grand Theft Auto: San Andreas Android* for the *PS Vita* with lots of custom patches such as:",
+    "source": "https://github.com/TheOfficialFloW/gtasa_vita/blob/96941714673c56b689d51ce6f79df68bbd0bebd5/README.md?plain=1#L5"
+   }
+  ],
+  "guitarrocktour-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q5616786": "Guitar Rock Tour"
+    },
+    "quote": "Guitar Rock Tour · PS Vita Port",
+    "source": "https://github.com/MetalSyntax/Guitar-Rock-Tour-iOS-vita/blob/e4783fe16d80ea6eb602afaa7feaf34f03a13837/README.md?plain=1#L3"
+   }
+  ],
+  "guwange-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3121450": "Guwange"
+    },
+    "quote": "<h1 align=center>Guwange: Nintendo Switch port</h1>",
+    "source": "https://github.com/ChanseyIsTheBest/guwange-nx/blob/0671b8e5953bed90f4a61eac7f2b389118f17b7c/README.md?plain=1#L3"
+   }
+  ],
+  "halo-ce-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q276217": "Halo: Combat Evolved"
+    },
+    "quote": "Halo: Combat Evolved ported to the PlayStation 3, built with the open-source [PSL1GHT](https://github.com/ps3dev/PSL1GHT) SDK.",
+    "source": "https://github.com/Mayo1970/halo-ce-ps3/blob/70702dfdd59453b9dc7b4637c1eac3af1ea3f14f/README.md?plain=1#L1"
+   }
+  ],
+  "halo-handheld": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q276217": "Halo: Combat Evolved"
+    },
+    "quote": "ing the Sony PlayStation Portable (PSP-2000/3000/Go, 64 MB RAM mode), written from scratch to run **Halo: Combat Evolved** map data natively on PSP hardware.",
+    "source": "https://github.com/halo-handheld/halo-handheld/blob/5dc889132b33f4ec634b7f04f461f62cfd6443f8/README.md?plain=1#L3"
+   }
+  ],
+  "halo3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q276217": "Halo: Combat Evolved"
+    },
+    "quote": "Halo 3DS is a port of Halo Combat Evolved from the OG Xbox using recently decompiled source code from the OpenCE project!",
+    "source": "https://github.com/Generalkidd/Halo3DS/blob/45cd9c80becd2630a792b05d0fb478803337da63/README.md?plain=1#L3"
+   }
+  ],
+  "happywheels-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2681151": "Happy Wheels"
+    },
+    "quote": "Android version of Happy Wheels (it is free on Google Play).",
+    "source": "https://github.com/noonecaresbruho/happywheels-vita/blob/0ff494c4560744bd28937dc23268869ad79c3e00/README.md?plain=1#L12"
+   }
+  ],
+  "hardtime3-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q131400802": "Hard Time III"
+    },
+    "quote": "# Hard Time III — PS Vita port",
+    "source": "https://github.com/ValencyLK/hardtime3-vita/blob/e66329e8a12835b5c11d40e6d9b490cf7ab711aa/README.md?plain=1#L1"
+   }
+  ],
+  "heavyweapon-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3282832": "Heavy Weapon Deluxe"
+    },
+    "quote": "# Heavy Weapon Deluxe - PS Vita Port",
+    "source": "https://github.com/Chillaxhson/heavy-weapon-deluxe-vita/blob/ea26bb034e14e526f62d620ef165eb67de9338e5/README.md?plain=1#L1"
+   }
+  ],
+  "hexic2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q5749021": "Hexic 2"
+    },
+    "quote": "<h1 align=center>Hexic 2: Nintendo Switch port</h1>",
+    "source": "https://github.com/ChanseyIsTheBest/hexic2-nx/blob/ab0cc2a5035f391e09605a7a9222761128f68471/README.md?plain=1#L3"
+   }
+  ],
+  "hk3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q29300592": "Hollow Knight"
+    },
+    "quote": "A fan port of Hollow Knight to the (New) Nintendo 3DS and 2DS family. The game's own rooms, art, music, scripts and",
+    "source": "https://github.com/silviognotti/HK3DS/blob/84d5f8b772563f6ed9c15f98bf175e486c09f696/README.md?plain=1#L3"
+   }
+  ],
+  "hl2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q193581": "Half-Life 2"
+    },
+    "quote": "# Half-Life 2 Nintendo Switch Port",
+    "source": "https://github.com/aarvsn/hl2-nx/blob/d9da1285e5563ea73d3f0573f44c2d52110d472b/README.md?plain=1#L3"
+   }
+  ],
+  "hmmmgc-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2291672": "Harvest Moon: Magical Melody"
+    },
+    "quote": "Native Nintendo Switch port of **Harvest Moon: Magical Melody** (GameCube, NTSC-U `G4AEE9`) via static recompilation.",
+    "source": "https://github.com/zxkzxx/HMMMGC-NX/blob/db59b543ed94663be0289546e0da1c5255c50b8b/README.md?plain=1#L3"
+   }
+  ],
+  "hocus-pocus-psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2292666": "Hocus Pocus"
+    },
+    "quote": "# Hocus Pocus para PSP",
+    "source": "https://github.com/pc-master-sw/hocus-pocus-psp/blob/c1e81bf09009d3613e569eae6577cd3ecf50997e/README.md?plain=1#L1"
+   }
+  ],
+  "hornet-psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1326048": "Daytona USA"
+    },
+    "quote": "An unofficial PSP port of **Daytona USA**, the Sega Saturn version. It is built on",
+    "source": "https://github.com/fraaaaa4/hornetPSP/blob/7e6df5c2bb8a2eb6aefbe722862b1d73ad21b309/README.md?plain=1#L3"
+   }
+  ],
+  "hotd2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2584289": "The House of the Dead 2"
+    },
+    "quote": "An unofficial native homebrew port of **The House of the Dead 2** for Nintendo Switch, developed by **MasterOfPorting**.",
+    "source": "https://github.com/gserect-gif/HOTD2-NX/blob/37b964bb96a9e3a10f97016272edfb20ae511202/README.md?plain=1#L3"
+   }
+  ],
+  "hrm-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q21427534": "Human Resource Machine"
+    },
+    "quote": "This is a wrapper/port of <b>Human Resource Machine</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/hrm-vita/blob/bd375b2e268b6981790c1b8d3c370b794c2bdee8/README.md?plain=1#L5"
+   }
+  ],
+  "in-the-hunt-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q622115": "In the Hunt"
+    },
+    "quote": "A static recompilation of In The Hunt (Irem, 1993, M92 arcade board) to native ARM code. The game's V33 main program is",
+    "source": "https://github.com/Tobic-99/inthunt-vita/blob/f21a8b7f2dcc5f4a75279757af96f808cb1d0b8e/README.md?plain=1#L3"
+   }
+  ],
+  "infected-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q6029169": "Infected"
+    },
+    "quote": ":** Built from your own `.iso` in minutes on Windows, macOS, or Linux via `CBOC Vita Installer` or `infected-build` with **GCC 15 LTO + real-Vita PGO + `order.ld` + 264 precompiled shaders**.",
+    "source": "https://github.com/CBOC-Vita-Lab/infected-vita/blob/f1572f590f30eccb11858f83c291fa5f56919c0c/README.md?plain=1#L8"
+   }
+  ],
+  "ioquake3-psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q726545": "Quake III Arena"
+    },
+    "quote": "(missionpack gamecode, native modules). Without either the build is Quake III Arena.",
+    "source": "https://github.com/Mayo1970/ioQuake3-PSP/blob/94b1d4ff533947b5d1bceb4230295c0038ab24e4/README.md?plain=1#L42"
+   }
+  ],
+  "iortcw-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q748317": "Return to Castle Wolfenstein"
+    },
+    "quote": "3. Start **Return to Castle Wolfenstein** from the XMB.",
+    "source": "https://github.com/stingziz0u/ioRTCW-PS3/blob/538f33ada208dbc2fe1d239e1b92deb0a54c65dd/README.md?plain=1#L15"
+   }
+  ],
+  "isaacrecomp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1041427": "The Binding of Isaac"
+    },
+    "quote": "<img src=\"docs/media/banner.png\" alt=\"The Binding of Isaac — Native Recomp\" width=\"100%\">",
+    "source": "https://github.com/whylurking/IsaacRecomp/blob/fb611815bed706a7d11072a5e524e70cb90c482f/README.md?plain=1#L2"
+   }
+  ],
+  "isotope244-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q6723753": "Machines At War 3"
+    },
+    "quote": "This is a wrapper/port of <b>Machines at War 3</b> and <b>Land Air Sea Warfare</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/Isotope-244-Collection/blob/67459c0b366143e340dbcd3005833ce856f0a784/README.md?plain=1#L5"
+   }
+  ],
+  "jadeempire-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1143738": "Jade Empire: Special Edition"
+    },
+    "quote": "This is my PS Vita port of *Jade Empire: Special Edition*. It runs the 32-bit Android release using a homebrew loader. I’ve confirmed that v0.1.50 reaches the title screen from a fresh install on my V",
+    "source": "https://github.com/Arterious/jade-empire-vita/blob/39a8fb06ea40cc48fb43e106be8828f1692bb026/README.md?plain=1#L3"
+   }
+  ],
+  "jet2-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1063810": "Jet Set Radio Future"
+    },
+    "quote": "<h1 align=\"center\">jet2-vita: Jet Set Radio Future for PlayStation Vita</h1>",
+    "source": "https://github.com/AngeloGalav/jet2-vita/blob/778290401877ab936c76c618c207d5dfbe3d27ed/README.md?plain=1#L1"
+   }
+  ],
+  "jetpackjoyride-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2648481": "Jetpack Joyride"
+    },
+    "quote": "<h1 align=\"center\">Jetpack Joyride - Nintendo Switch port</h1>",
+    "source": "https://github.com/NaGaa95/jetpackjoyride_nx/blob/74ed6fe5e650dcb943fbf2d81ca411ba725d64bd/README.md?plain=1#L6"
+   }
+  ],
+  "jgr-portable": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q54938490": "Jet Grind Radio"
+    },
+    "quote": "JGR Portable is an unofficial native PSP port of Jet Grind Radio.",
+    "source": "https://github.com/beckerd/psp_jgr_portable/blob/8537639dc4cf9fd8a6f4e2dda66f41a6d7914aed/README.md?plain=1#L5"
+   }
+  ],
+  "jsrf-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1063810": "Jet Set Radio Future"
+    },
+    "quote": "A PlayStation Vita port of *Jet Set Radio Future* (Xbox, NTSC-U), built from source on your PC.",
+    "source": "https://github.com/SonicMastr/JSRF-Vita/blob/13e39118611eff2a6d50325ac2581c4a5ffdf31f/README.md?plain=1#L3"
+   }
+  ],
+  "julius": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q908008": "Caesar 3"
+    },
+    "quote": "Julius is a fully working open-source version of Caesar 3",
+    "source": "https://github.com/bvschaik/julius/blob/9e8d38a0bc25ed4c14ae82782fa11b430a104052/README.md?plain=1#L15"
+   }
+  ],
+  "jydge-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q43401825": "JYDGE"
+    },
+    "quote": "This is a wrapper/port of <b>JYDGE</b> by 10tons for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/jydge_vita/blob/2c41f52c9d23e5fece2abd1679fe6035f77dbc61/README.md?plain=1#L5"
+   }
+  ],
+  "kaizo-ironmon-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q26910876": "Pokémon FireRed"
+    },
+    "quote": "- Your own **legally-obtained dump of Pokémon FireRed (USA) v1.1**",
+    "source": "https://github.com/SJTButler/kaizo-ironmon-3ds/blob/d6d847209b403856d115ab702d3dcb3ae72a6943/README.md?plain=1#L38"
+   }
+  ],
+  "katamari-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1187204": "Beautiful Katamari"
+    },
+    "quote": "<h1 align=center>Beautiful Katamari — Nintendo Switch port</h1>",
+    "source": "https://github.com/ChanseyIsTheBest/katamari-nx/blob/b3f8a9026e36cf06905eca4ea4e5ff22e7d7ace7/README.md?plain=1#L3"
+   }
+  ],
+  "kero-blaster-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q18928705": "Kero Blaster"
+    },
+    "quote": "*Kero Blaster*, *Pink Hour* and *Pink Heaven* (Android version) port for PS VITA",
+    "source": "https://github.com/kaaass/Kero-Blaster-vita/blob/d79a01d429c76616285e25547712073e0c68a586/README.md?plain=1#L7"
+   }
+  ],
+  "khrevita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q10314401": "Kingdom Hearts Re:coded"
+    },
+    "quote": "Kingdom Hearts Re:coded, running natively on the PS Vita. 60 fps, widescreen, sharper 3D, no emulator. Battery Optimized.",
+    "source": "https://github.com/Chimi6/khrevita/blob/e6050c121e1af4cc70acafd8dc3eb809fcd60cfb/README.md?plain=1#L4"
+   }
+  ],
+  "kid-icarus-uprising-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "3ds/CTR-AKD": "Kid Icarus™: Uprising"
+    },
+    "quote": "# Kid Icarus Uprising PS5 Port",
+    "source": "https://github.com/KongaTime/Kid-Icarus-Uprising-PS5-Port/blob/bbb1f44c655fb0339153a64a900631972c728833/README.md?plain=1#L1"
+   }
+  ],
+  "kingdom-hearts-358-2-days-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q938641": "Kingdom Hearts 358/2 Days"
+    },
+    "quote": "A native PS Vita port of *Kingdom Hearts 358/2 Days* (Nintendo DS), built from the",
+    "source": "https://github.com/ggdrn/KH-DAYS-VITA/blob/8595b9b916ec575580f8ce57736a07056d0bccc9/README.md?plain=1#L3"
+   }
+  ],
+  "kingdom-hearts-chain-of-memories-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q843205": "Kingdom Hearts: Chain of Memories"
+    },
+    "quote": "A native **PS Vita port of *Kingdom Hearts: Chain of Memories* (Game Boy Advance)**, built on top of the",
+    "source": "https://github.com/ggdrn/KH_COM_VITA/blob/8c26e2d1035759bab617c3b845ded3985335e2c4/README.md?plain=1#L3"
+   }
+  ],
+  "kingdom-hearts-re-coded-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q10314401": "Kingdom Hearts Re:coded"
+    },
+    "quote": "# Kingdom Hearts Re:coded for PS Vita",
+    "source": "https://github.com/ggdrn/kh-re-coded-vita/blob/28cbf51c1114ba11ca0a79c43dfcdc2998a0c5e6/README.md?plain=1#L1"
+   }
+  ],
+  "kingdom-rush-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q6412516": "Kingdom Rush"
+    },
+    "quote": "# Kingdom Rush for PS Vita (unofficial port)",
+    "source": "https://github.com/tomshep1647/KingdomRushVita/blob/31180203f837d1a43da55510d58c1828c0558d88/README.md?plain=1#L1"
+   }
+  ],
+  "kotor-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q725902": "STAR WARS™ - Knights of the Old Republic™"
+    },
+    "quote": "**Star Wars: Knights of the Old Republic on the PlayStation Vita.**",
+    "source": "https://github.com/ScoobyDouche/VitaKotor/blob/20f0fdaad1a0ad9d21511a5252d71747d124743e/README.md?plain=1#L3"
+   }
+  ],
+  "lain-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q15121740": "Serial Experiments Lain"
+    },
+    "quote": "Native PS Vita port of *Serial Experiments Lain* (PlayStation, 1998).",
+    "source": "https://github.com/VirtuaInsanity/lain-to-vita/blob/2717cf0e314d4332dab76d1d88c174c6f15c1afc5797bf901c72d5c24d77ac43/README.md?plain=1#L3"
+   }
+  ],
+  "lba-classic-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1141140": "Little Big Adventure"
+    },
+    "quote": "A Nintendo 3DS port of **Little Big Adventure / Relentless: Twinsen's Adventure**, built on top of the ScummVM **TwinE** engine and adapted specifically for the dual-screen Nintendo 3DS interface.",
+    "source": "https://github.com/ustavshiyy/tlba-classic-3ds/blob/d3a9d477c592648a778b81e9a1694625f5c09665/README.md?plain=1#L3"
+   }
+  ],
+  "legend-of-lumina-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q130723527": "The Legend of Lumina"
+    },
+    "quote": "# The Legend of Lumina — PSVita Patch",
+    "source": "https://github.com/Rocroverss/The-legend-of-lumina-patch-psvita/blob/8b6ca465940913c0609a4ae7a3a07210ad699377/README.md?plain=1#L2"
+   }
+  ],
+  "legobatman-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q74545": "Lego Batman: The Videogame"
+    },
+    "quote": "# LEGO Batman: The Videogame (Xbox 360) on Nintendo Switch",
+    "source": "https://github.com/surblazer/legobatman-recomp/blob/1f08fa20099f9bbe287e184ab2821af5afa43ee8/README.md?plain=1#L1"
+   }
+  ],
+  "leosfortune-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q17042409": "Leo's Fortune"
+    },
+    "quote": "Leo's Fortune · PSVita Port",
+    "source": "https://github.com/stoicpingu/leos-fortune-vita/blob/9366b14b2ba9be5ab3fb6f6c43f667dbbe022e99/README.md?plain=1#L3"
+   }
+  ],
+  "lighthouse-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q129000": "Banjo-Kazooie"
+    },
+    "quote": "> **No game data is included.** You need your own copy of Banjo-Kazooie for the Nintendo 64.",
+    "source": "https://github.com/feliperugai/lighthouse-ps5/blob/705d923742e70edb7fafde8c8a1a8fdd52822b0d/README.md?plain=1#L20"
+   }
+  ],
+  "links-awakening-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q116969227": "The Legend of Zelda: Link's Awakening DX"
+    },
+    "quote": "Una reinterpretación de **The Legend of Zelda: Link's Awakening DX** para Nintendo 3DS, basada en el proyecto [Link's Awakening Portable](https://github.com/sp00nznet/linksawakening-portable).",
+    "source": "https://github.com/maaquin/links_awakening_3ds/blob/0c8b71af73111273ca0f07da3540d51188a05370/README.md?plain=1#L3"
+   }
+  ],
+  "lisa-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q125935374": "LISA: The Painful"
+    },
+    "quote": "# LISA: The Painful — PS Vita Port",
+    "source": "https://github.com/Pinol0/LISA-Vita/blob/477bd0cfaae5ad7dd723ee9e2fcf9a26977925c2/README.md?plain=1#L1"
+   }
+  ],
+  "lotr-two-towers-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2353071": "The Lord of the Rings: The Two Towers"
+    },
+    "quote": "A PS Vita port of *The Lord of the Rings: The Two Towers* (Xbox, USA, 2002), built on",
+    "source": "https://github.com/federicopellegrino994/lotr-two-towers-vita/blob/d3fee50a113f5b49d39ea28973dde6b92ec1159a/README.md?plain=1#L3"
+   }
+  ],
+  "lp3-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q11051483": "Lost Planet 3"
+    },
+    "quote": "Unofficial homebrew port of **Lost Planet 3** for Nintendo Switch, made from the Xbox 360 edition. ReXGlue recompiles the",
+    "source": "https://github.com/ramonDias07/LP3-nx/blob/8a255a588969c0ab982c7dbfc4be70402fb41cb3/README.md?plain=1#L3"
+   }
+  ],
+  "lstcs-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q55214": "LEGO® Star Wars™ - The Complete Saga"
+    },
+    "quote": "**LEGO Star Wars: The Complete Saga Portable (LSTCS-P)** is an unofficial, non-commercial",
+    "source": "https://github.com/Streety-1/LSTCS-P/blob/b66f6836587dc660f667331ed567312784d7aa56/README.md?plain=1#L5"
+   }
+  ],
+  "lswtcs-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q55214": "LEGO® Star Wars™ - The Complete Saga"
+    },
+    "quote": "<h1 align=center>Lego Star Wars: The Complete Saga · Switch Port</h1>",
+    "source": "https://github.com/NaGaa95/lswtcs_nx/blob/75f3aa7950a2e28053c860f5fcd824e7b955f225/README.md?plain=1#L6"
+   }
+  ],
+  "lswtcs-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q55214": "LEGO® Star Wars™ - The Complete Saga"
+    },
+    "quote": "<h1 align=center>Lego Star Wars: The Complete Saga · PSVita Port</h1>",
+    "source": "https://github.com/gm666q/lswtcs-vita/blob/467f19055c9add1225e897d4d18d923ed7d15d09/README.md?plain=1#L7"
+   }
+  ],
+  "lswtcs-x360-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q55214": "Lego Star Wars: The Complete Saga"
+    },
+    "quote": "Play the Xbox 360 version of *LEGO Star Wars: The Complete Saga* on your Nintendo Switch, as homebrew: the story,",
+    "source": "https://github.com/lswtcs-nx/lswtcs-nx/blob/189a70658636dbb0dfae626a11468c804ae561da/README.md?plain=1#L7"
+   }
+  ],
+  "lswtfa-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q22570384": "LEGO® STAR WARS™: The Force Awakens"
+    },
+    "quote": "<h1 align=center>LEGO Star Wars: The Force Awakens · Switch Port</h1>",
+    "source": "https://github.com/NaGaa95/lswtfa_nx/blob/e61e58dc9f976cbdb1b8749af653b906a425ee86/README.md?plain=1#L6"
+   }
+  ],
+  "lume-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q105198754": "Lume"
+    },
+    "quote": "A stereoscopic Lume adaptation for Old and New Nintendo 3DS. You need your own original Windows copy of Lume to prepare the game files.",
+    "source": "https://github.com/Reqrefusion/lume-3ds/blob/433cae932d0f4a9ed2cec8924b1388bfe777d403/README.md?plain=1#L3"
+   }
+  ],
+  "madagascar-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q740515": "Madagascar"
+    },
+    "quote": "Port por recompilação estática do Madagascar do Xbox original, rodando nativo no Switch.",
+    "source": "https://github.com/gerisson1996/MADAGASCAR-NX-PORT/blob/7525fa45a7e5e67c02eb76b8067078cbfb71f37d/README.md?plain=1#L7"
+   }
+  ],
+  "madbullets-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q124067693": "Mad Bullets"
+    },
+    "quote": "This is a wrapper/port of <b>Mad Bullets</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/mad-bullets-vita/blob/9e601e8412f7a85cb10850a2c9c2357684279688/README.md?plain=1#L5"
+   }
+  ],
+  "mario-kart-64-3ds-epic": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1046604": "Mario Kart 64"
+    },
+    "quote": "# Mario Kart 64 3DS Port Complete",
+    "source": "https://github.com/Epic0522/MarioKart64-3DSPort-Complete/blob/c7d3da5e864b443a69a53cc98fa24d0a14dbbac1/README.md?plain=1#L1"
+   }
+  ],
+  "mario-kart-ds-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q858564": "Mario Kart DS"
+    },
+    "quote": "This is a native PS Vita port of Mario Kart DS, made from the Mario Kart DS decompilation. It's not an emulator:",
+    "source": "https://github.com/PupueStudios/mkds-vita/blob/443c15f8f185622d8adb45e23c0dd63861e98f61/README.md?plain=1#L3"
+   }
+  ],
+  "mario-strikers-charged-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1060037": "Mario Strikers Charged"
+    },
+    "quote": "> Bring your own Wii USA (Rev 1) disc copy of *Mario Strikers Charged*. No Nintendo game files or artwork are included in the download or VPK (the screenshot above shows the port running with a user's",
+    "source": "https://github.com/CBOC-Vita-Lab/strikers-charged-vita/blob/e1ee8e6bb0282a18542119af516908a77d3b6e36/README.md?plain=1#L12"
+   }
+  ],
+  "masseffect-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q275960": "Mass Effect"
+    },
+    "quote": "<img src=\"extras/banner.png\" alt=\"Mass Effect - Nintendo Switch port\" width=\"60%\">",
+    "source": "https://github.com/nebadasSwifty/masseffect-nx/blob/aedfcf9485b9c90e01ae32d673b5021f5973707e/README.md?plain=1#L3"
+   }
+  ],
+  "maxpayn3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1175156": "Max Payne"
+    },
+    "quote": "**MaxPayn3DS** is a fan-made native Max Payne port for **Old 3DS and New 3DS**, playable from the HOME Menu or the Homebrew Launcher. You need your own supported Xbox copy.",
+    "source": "https://github.com/regularfoot/MaxPayn3DS/blob/950357a124b629c6b6f018443e18a0d473816053/README.md?plain=1#L3"
+   }
+  ],
+  "mcpixel-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q111597771": "McPixel 3"
+    },
+    "quote": "This is a wrapper/port of <b>McPixel 3</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/mcpixel-vita/blob/9640b7c221eadf1c902e806fe0465c572ffd7d57/README.md?plain=1#L5"
+   }
+  ],
+  "mcsm-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q20888644": "Minecraft: Story Mode"
+    },
+    "quote": "# Minecraft: Story Mode — PS Vita",
+    "source": "https://github.com/LeZergan/mcsm-vita/blob/627e16893f4a857dd6f6f93d9dbc04f4b8a2dc82/README.md?plain=1#L10"
+   }
+  ],
+  "megabonk-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q135072248": "Megabonk"
+    },
+    "quote": "# Megabonk — Nintendo Switch Port (`megabonk_nx`)",
+    "source": "https://github.com/BanhMi93P/megabonk-nx/blob/247b6f2c11cc1547a7c530a12e32bf32be89ce44/README.md?plain=1#L7"
+   }
+  ],
+  "melee-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1052131": "Super Smash Bros. Melee"
+    },
+    "quote": "Super Smash Bros. Melee on Nintendo Switch. The game compiles directly to",
+    "source": "https://github.com/KawaiiBunga/Melee-NX/blob/5fd90e1cc31f1015306d8ba499475b4508a3e2bd/README.md?plain=1#L3"
+   }
+  ],
+  "melee-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1052131": "Super Smash Bros. Melee"
+    },
+    "quote": "A native port of Super Smash Bros. Melee to the PlayStation 3, built on the",
+    "source": "https://github.com/Mayo1970/melee-ps3/blob/401e6a2ac0893cb8f563f72d11c68b965a376b24/README.md?plain=1#L3"
+   }
+  ],
+  "melee-x": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1052131": "Super Smash Bros. Melee"
+    },
+    "quote": "Super Smash Bros. Melee, running natively on an original Xbox. No emulator. The game's own decompiled code is rebuilt for the Xbox's Pentium III and drawn by its NV2A GPU.",
+    "source": "https://github.com/TechProGabe/Melee-X/blob/e5e35d8e682a186937eac41d1019ff90f09a1d5a/README.md?plain=1#L16"
+   }
+  ],
+  "metroid-prime-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1765733": "Metroid Prime"
+    },
+    "quote": "> decompilation and on the Metroid Prime native port, but neither project maintains or",
+    "source": "https://github.com/CuriousFox446/Metroid-Prime-Vita-Port/blob/79701332cf70107648d44606ec2aaa0ba67b870a/README.md?plain=1#L5"
+   }
+  ],
+  "minerdigdeep-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q122312623": "Miner: Dig Deep"
+    },
+    "quote": "Unofficial fan-made port of *Miner Dig Deep* (Xbox Live Indie Games) to the PS Vita. **No game files are included**: you",
+    "source": "https://github.com/vitaslop/MinerDigDeep-Vita/blob/9162038b7a2a12d88867e727b20156313e33e730/README.md?plain=1#L3"
+   }
+  ],
+  "mini-ninjas-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2529074": "Mini Ninjas"
+    },
+    "quote": "A native Nintendo Switch port of the Xbox 360 version of **Mini Ninjas**.",
+    "source": "https://github.com/infriker/mini-ninjas-nx/blob/7c83f0017fd16d79a1ef347b2d08d9243f8bddc9/README.md?plain=1#L5"
+   }
+  ],
+  "mischief-makers-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3089600": "Mischief Makers"
+    },
+    "quote": "| Mischief Makers (USA 1.1) | [`mischief-makers/`](mischief-makers/) | beta: até a fase 1 testada | [releases](https://github.com/leonzordhue/N64-3DS-Ports/releases?q=mischief) |",
+    "source": "https://github.com/leonzordhue/N64-3DS-Ports/blob/761a67fc56c7d09f7ee4cf2f18230afb2e604bec/README.md?plain=1#L12"
+   }
+  ],
+  "miside-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q131382498": "MiSide"
+    },
+    "quote": "# MiSide — Nintendo Switch Port (`miside_nx`)",
+    "source": "https://github.com/BanhMi93P/miside-nx/blob/0ea3366f1656f9af8d98aa7fb944e26b18d3de46/README.md?plain=1#L7"
+   }
+  ],
+  "mk64-portable-psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1046604": "Mario Kart 64"
+    },
+    "quote": "A native PSP port of Mario Kart 64 running at 60 FPS in",
+    "source": "https://github.com/beckerd/psp_mk64_portable/blob/74312b5036c503c1c1ee68d58d527a9b5e23eecb/README.md?plain=1#L5"
+   }
+  ],
+  "mk64-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1046604": "Mario Kart 64"
+    },
+    "quote": "Native port of **Mario Kart 64** to PS3 homebrew ([PSL1GHT](https://github.com/ps3dev/PSL1GHT)),",
+    "source": "https://github.com/stingziz0u/mk64-ps3/blob/a77be488e1c6a46e91837ffc1f0aebc70747de1f/README.md?plain=1#L3"
+   }
+  ],
+  "mkda-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q775543": "Mortal Kombat: Deadly Alliance"
+    },
+    "quote": "An unofficial native Nintendo Switch port of *Mortal Kombat: Deadly Alliance* (2002, original Xbox), built with [XboxRecomp](https://github.com/sp00nznet/xboxrecomp) static recompilation and the NV2A",
+    "source": "https://github.com/FOTLabs/mkda-nx/blob/d4ea81514e1045d05336d61f71b89b6ecb0ba5b0/README.md?plain=1#L3"
+   }
+  ],
+  "mkw-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q838707": "Mario Kart Wii"
+    },
+    "quote": "A native Nintendo 3DS port of Mario Kart Wii: **dudewhat**'s original port,",
+    "source": "https://github.com/MiniBandit/MKW-3DS/blob/1ada2ff7832fa64a72fd7763669431c2debf8014/README.md?plain=1#L3"
+   }
+  ],
+  "mm-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q732943": "The Legend of Zelda: Majora's Mask"
+    },
+    "quote": "`platform/3ds/PROVENANCE.md`). The Legend of Zelda: Majora's Mask is © Nintendo. This project isn't affiliated",
+    "source": "https://github.com/jonatasfernandespimenta/mm-3ds/blob/65494b0a19f20e6f7279f6f93d282a93e6c8f68e/README.md?plain=1#L153"
+   }
+  ],
+  "mmcoh-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3312841": "Might & Magic: Clash of Heroes"
+    },
+    "quote": "# Might & Magic: Clash of Heroes for PS Vita",
+    "source": "https://github.com/Cardas26/psp2-mmcoh/blob/d0935bb7136e1a9fe52fd5eb75e4ecb6987c4d3a/README.md?plain=1#L1"
+   }
+  ],
+  "mmx4-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1203511": "Mega Man X4"
+    },
+    "quote": "A matching decompilation of *Mega Man X4* (PlayStation, 1997).",
+    "source": "https://github.com/anon-uk/mmx4-3ds/blob/e7cc60c7fc29137de73f02a24ab78a55dadb3cdb/README.md?plain=1#L3"
+   }
+  ],
+  "momodora-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q23018744": "Momodora: Reverie Under The Moonlight"
+    },
+    "quote": "Port nativo para PS Vita de *Momodora: Reverie Under the Moonlight*. No es un emulador: usa un runner propio y la lógica del",
+    "source": "https://github.com/Botarguirix/MomodoraRUTMVita/blob/fd150e37177971e92142c6b51b4ae30d657abc6d/README.md?plain=1#L13"
+   }
+  ],
+  "monstershooter-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q92925206": "Monster Shooter"
+    },
+    "quote": "# Monster Shooter - PS Vita Port",
+    "source": "https://github.com/Federicoilgrandebardo/MonsterShooter-Vita/blob/81dd85c4a2b8523268bd95ce746d8d355bbb60d0/README.md?plain=1#L1"
+   }
+  ],
+  "mp2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2089035": "Metroid Prime 2: Echoes"
+    },
+    "quote": "A native Nintendo Switch port of **Metroid Prime 2: Echoes** (GameCube, USA). Not emulation: the game code is",
+    "source": "https://github.com/FurryLilManChild/MP2-nx/blob/c1141e1fbaaf177fb2b9328a1ec851b97da16f34/README.md?plain=1#L3"
+   }
+  ],
+  "mushihimesama-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q337995": "Mushihimesama"
+    },
+    "quote": "# Mushihimesama for PlayStation Vita",
+    "source": "https://github.com/nahucirujano/mushihimesama-vita/blob/cb90b7ea8b3e7de2d2c97fe242f9835f204e3d18/README.md?plain=1#L1"
+   }
+  ],
+  "myst-nds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q109884895": "Myst"
+    },
+    "quote": "A homebrew port of **Myst** to the Nintendo DS and DSi. The island, the four ages,",
+    "source": "https://github.com/Warioware64/myst-nds-port/blob/d5f18731e02c9d314f32a94e17b627b5a1e433d8/README.md?plain=1#L3"
+   }
+  ],
+  "mystic-warriors-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q6948979": "Mystic Warriors"
+    },
+    "quote": "A static recompilation of Mystic Warriors (Konami, 1993, GX128 arcade board) to native ARM code. The game's 68000 program is translated",
+    "source": "https://github.com/Tobic-99/mystwarr-vita/blob/14d14c69e6065d99658bb81e511e1ba48831f351/README.md?plain=1#L3"
+   }
+  ],
+  "nba-street-showdown-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3334251": "NBA Street Showdown"
+    },
+    "quote": "# NBA Street Showdown for PS Vita (native recompilation)",
+    "source": "https://github.com/vitarchy/nba-street-showdown-vita/blob/d20e1531b9b8b5130459b2f5017f807d1a18b6f8/README.md?plain=1#L1"
+   }
+  ],
+  "nebulega": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q170489": "Super Mario Galaxy"
+    },
+    "quote": "Nebulega runs **Super Mario Galaxy** natively on the PlayStation 3. It is built on",
+    "source": "https://github.com/Gadega/Nebulega/blob/776f8fa8d1540002e35a80fcf464608066a12e45/README.md?plain=1#L5"
+   }
+  ],
+  "nfs-carbon-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q219795": "Need for Speed: Carbon"
+    },
+    "quote": "<img src=\"docs/banner/carbon-x-collectors-beta.png\" alt=\"Need for Speed Carbon X Collector's Edition (Beta)\" width=\"80%\">",
+    "source": "https://github.com/zofo007/NFS-Carbon-NX/blob/62970e47f2a2f250c74d592d783d8b6c21aedb14/README.md?plain=1#L3"
+   }
+  ],
+  "nfs3-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1139007": "Need for Speed III: Hot Pursuit"
+    },
+    "quote": "# Need for Speed III: Hot Pursuit — native port for PlayStation 3, PS Vita and Windows",
+    "source": "https://github.com/Buyukcaglar/NFS3/blob/4e067c8c55852549fb9bf84f9f6fde916755d2d6/README.md?plain=1#L1"
+   }
+  ],
+  "nfs4-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1309459": "Need for Speed: High Stakes"
+    },
+    "quote": "# Need for Speed: High Stakes — native port for PlayStation 3, PS Vita and Windows",
+    "source": "https://github.com/Buyukcaglar/nfs4/blob/517cd1e935296e3d830f56cadcb5218c766096c7/README.md?plain=1#L1"
+   }
+  ],
+  "nfs5psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1341049": "Need for Speed: Porsche Unleashed"
+    },
+    "quote": "A native PSP port of **Need for Speed: Porsche Unleashed** (PC, 2000; *Porsche 2000* in Europe). The PSP engine is",
+    "source": "https://github.com/gutster95/nfs5-psp-port/blob/7ca1c5216b1fe163e1f472e0e5d86620236711da/README.md?plain=1#L5"
+   }
+  ],
+  "nfscarbon-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q219795": "Need for Speed: Carbon"
+    },
+    "quote": "<h1 align=center>Need for Speed: Carbon — Nintendo Switch port (nfscarbon-nx)</h1>",
+    "source": "https://github.com/Kaays/nfscarbon-nx/blob/1ba5fd6820279eebd56d74fc737de94e0e2a2680/README.md?plain=1#L6"
+   }
+  ],
+  "nfscvita-by-swisha33": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q219795": "Need for Speed: Carbon"
+    },
+    "quote": "A fan port of the PC version of Need for Speed Carbon (2006, version 1.4)",
+    "source": "https://github.com/Swisha33/NFSCVita/blob/770af9d5e2802e387a2c63a66223357b85ed90f2/README.md?plain=1#L13"
+   }
+  ],
+  "nfscvita-by-valentinorzusa": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q219795": "Need for Speed: Carbon"
+    },
+    "quote": "Static recompilation port of Need for Speed Carbon (PC v1.4) for PlayStation Vita.",
+    "source": "https://github.com/valentinorzusa/NFSCVita/blob/c327d370c4b4c398554f79c2b9424862eee3af45/README.md?plain=1#L10"
+   }
+  ],
+  "nfshp2-buyukcaglar": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q866397": "Need for Speed: Hot Pursuit 2"
+    },
+    "quote": "# Need for Speed: Hot Pursuit 2 — Native Port (PC, PS3, PS Vita)",
+    "source": "https://github.com/Buyukcaglar/nfshp/blob/878e504e91c2295e38321c8d3a3ea0f3963cfb7d/README.md?plain=1#L1"
+   }
+  ],
+  "nfshp2-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q866397": "Need for Speed: Hot Pursuit 2"
+    },
+    "quote": "# Need for Speed: Hot Pursuit 2 — PS Vita Native Port",
+    "source": "https://github.com/elmnt22/vita-nfshp2/blob/598782c14a0c6476d9e8178a273e0600f803a0bb/README.md?plain=1#L1"
+   }
+  ],
+  "nfspu-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1341049": "Need for Speed: Porsche Unleashed"
+    },
+    "quote": "# Need for Speed: Porsche Unleashed — native port for Windows, PlayStation 3 and PS Vita",
+    "source": "https://github.com/Buyukcaglar/nfspu/blob/2d982698ea9f1cd9804d1a78d0e1b5838ff56716/README.md?plain=1#L1"
+   }
+  ],
+  "nfsu2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q726190": "Need for Speed: Underground 2"
+    },
+    "quote": "<img src=\"https://cdn2.steamgriddb.com/logo/4b29fa4efe4fb7bc667c7b301b74d52d.png\" alt=\"Need for Speed: Underground 2\" width=\"520\">",
+    "source": "https://github.com/antoxa2584x/nfsu2-sw/blob/aa3fd02441b376b34afbdf2c0a9c2bc138202981/README.md?plain=1#L3"
+   }
+  ],
+  "nfsug2-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q726190": "Need for Speed: Underground 2"
+    },
+    "quote": "A fan project that enables you to play your own PC copy of Need For Speed Underground 2 (Version 1.2) on your PS VITA. This is not the game files for Need For Speed Underground 2. You must provide you",
+    "source": "https://github.com/danos-x5/NFSUG2_VITA/blob/af47072bcfebdb82b2a76f53440b46af330aaa0a/README.md?plain=1#L3"
+   }
+  ],
+  "ninja-baseball-bat-man-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q843248": "Ninja Baseball Bat Man"
+    },
+    "quote": "A static recompilation of Ninja Baseball Bat Man (Irem, 1993, M92 arcade board) to native ARM code. The game's V33 main program is",
+    "source": "https://github.com/Tobic-99/nbbatman-vita/blob/02a9d1a68ff5d364fe8e77c3472c1edceb3d1386/README.md?plain=1#L3"
+   }
+  ],
+  "notahero-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q19824812": "NOT A HERO"
+    },
+    "quote": "This is a wrapper/port of <b>Not A Hero</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/not_a_hero-vita/blob/8b72072b9b0dd4d9706472f33143548e8adcd0be/README.md?plain=1#L5"
+   }
+  ],
+  "nsmbw-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q170410": "New Super Mario Bros. Wii"
+    },
+    "quote": "# New Super Mario Bros. Wii for Nintendo Switch (Recomp)",
+    "source": "https://github.com/timschneeb/nsmbw-nx/blob/fd526273b646a6746666095a8542e0ad97dcf703/README.md?plain=1#L1"
+   }
+  ],
+  "nsmbw-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q170410": "New Super Mario Bros. Wii"
+    },
+    "quote": "<h1 align=\"center\">New Super Mario Bros. Wii for PlayStation 3</h1>",
+    "source": "https://github.com/jpolo1224/nsmbw-ps3/blob/96c7423f772a4be46c92a56e7bdd3059cdf49e79/README.md?plain=1#L1"
+   }
+  ],
+  "nsmbw360": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q170410": "New Super Mario Bros. Wii"
+    },
+    "quote": "Port nativo de *New Super Mario Bros. Wii* para Xbox 360 com RGH ou JTAG, por **Matherzin / Lil Matt**. O código do jogo é traduzido para C++ e roda direto no processador do console, sem emulador.",
+    "source": "https://github.com/Matherzinho/NSMBW---Xbox-360-Port/blob/205c0f0350b7e3993e0bb68d1a1fbac9b11ece99/README.md?plain=1#L11"
+   }
+  ],
+  "nxquake": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q217423": "Quake"
+    },
+    "quote": "If you have the full version, copy both",
+    "source": "https://github.com/fgsfdsfgs/nxquake/blob/fb7287f457ee5626967521c9a5ab82d845cfb78d/README.md?plain=1#L15"
+   },
+   {
+    "kind": "engine",
+    "games": {
+     "steam/9040": "QUAKE Mission Pack 1: Scourge of Armagon"
+    },
+    "quote": "If you want to play Scourge of Armagon",
+    "source": "https://github.com/fgsfdsfgs/nxquake/blob/fb7287f457ee5626967521c9a5ab82d845cfb78d/README.md?plain=1#L17"
+   },
+   {
+    "kind": "engine",
+    "games": {
+     "steam/9030": "QUAKE Mission Pack 2: Dissolution of Eternity"
+    },
+    "quote": "If you want to play Dissolution of Eternity",
+    "source": "https://github.com/fgsfdsfgs/nxquake/blob/fb7287f457ee5626967521c9a5ab82d845cfb78d/README.md?plain=1#L18"
+   }
+  ],
+  "nyan-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q124068435": "Nyan Cat: Lost In Space"
+    },
+    "quote": "This is a wrapper/port of <b>Nyan Cat: Lost in Space</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/nyan-vita/blob/64e3872929025d4a6d2def1c2df0b1bb8ad86291/README.md?plain=1#L5"
+   }
+  ],
+  "omega-strain-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q285208": "Syphon Filter: The Omega Strain"
+    },
+    "quote": "# Syphon Filter: The Omega Strain — native port (play-test build)",
+    "source": "https://github.com/zm2283145/syphon-filter-omega-strain-playtest/blob/93e3f16c326b905729a918fa7ec957720cefb7c3/README.md?plain=1#L1"
+   }
+  ],
+  "oneshot-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q116474289": "OneShot: World Machine Edition"
+    },
+    "quote": "An experimental PlayStation 3 port of OneShot World Machine Edition, running natively on PS3 hardware. Implementing everything from the original PC release including event scripts, dialogue, world mac",
+    "source": "https://github.com/alexconsole04/OneShot-World-Machine-Edition-PS3/blob/7b59e2465597694aaedccd74104a1eefc429eb4d/README.md?plain=1#L2"
+   }
+  ],
+  "oneshot-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q31670747": "OneShot"
+    },
+    "quote": "# OneShot — PS Vita Port (Public Beta)",
+    "source": "https://github.com/Honigmann88/OneShot-PSVitaPort/blob/d671d1544b2a3d012929e9ddc41b77b61c729c06/README.md?plain=1#L1"
+   }
+  ],
+  "open-death-rally": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q132166495": "Death Rally"
+    },
+    "quote": "A portable C11 / SDL2 / SDL2_mixer port of **Death Rally by Remedy Entertainment**",
+    "source": "https://github.com/sergiou87/open-death-rally/blob/dcb88255a2c80f203acc871e7f6965956efc8643/README.md?plain=1#L3"
+   }
+  ],
+  "openmw-ps4": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q718448": "The Elder Scrolls III: Morrowind"
+    },
+    "quote": "[OpenMW](https://openmw.org) is a free, open source engine that runs *The Elder Scrolls III: Morrowind*, the RPG Bethesda released in 2002. It replaces the original program and uses the files from you",
+    "source": "https://github.com/MatheoV9/OpenMW-port-PS4/blob/f89aefad3929976166ab6f477fff46ab653ea6d7/README.md?plain=1#L18"
+   }
+  ],
+  "opennectar-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1198484": "Pikmin"
+    },
+    "quote": "A native New 3DS port of [Open Nectar](README.md), the Pikmin (GameCube) decompilation and PC port, on its 0.9.3 base. The game code is",
+    "source": "https://github.com/kennyheidi/opennectar-3ds/blob/9a1f149b8866478fce8291206025984ec2eb7df6/README.md?plain=1#L3"
+   }
+  ],
+  "openstallone-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2979079": "Cliffhanger"
+    },
+    "quote": "provide your own Cliffhanger Genesis ROM file; the game reads",
+    "source": "https://github.com/johnkeel105/OpenStallone/blob/e8a045f775380f41d81d32507523decee2f33fd2/README.md?plain=1#L9"
+   }
+  ],
+  "outrunners-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2599190": "OutRunners"
+    },
+    "quote": "Based on the OutRunners decompilation and native port",
+    "source": "https://github.com/JJBurtenshaw/OutRunners-PS5/blob/2bd0f47e37956787747af75e649a72f99a07be13/README.md?plain=1#L10"
+   }
+  ],
+  "p4-3ds-beta": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q568609": "Persona 4"
+    },
+    "quote": "# Persona 4 · PS2 → Nintendo 3DS",
+    "source": "https://github.com/nictambulos/p4-3ds-beta/blob/165c6a5493d0ee0e8f2fb128a78b78e802b06ebf/README.md?plain=1#L1"
+   }
+  ],
+  "p4-pyrite": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q568609": "Persona 4"
+    },
+    "quote": "P4PyriteCTR is an unofficial native New Nintendo 3DS port of the USA PlayStation 2 release of **Persona 4** (`SLUS-21782`), based on [Izanagi](https://github.com/Raikaru/Izanagi) and the [Persona 4 de",
+    "source": "https://github.com/Raihwy3/P4-Pyrite/blob/349232a3827dc58ae75947d7452f2bc36b3c0a74/README.md?plain=1#L3"
+   }
+  ],
+  "pang-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q67018835": "Pang Adventures"
+    },
+    "quote": "This is a wrapper/port of <b>Pang Adventures</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/pang-vita/blob/81e6777c09712a624491ed4680a98932bf10f6f1/README.md?plain=1#L5"
+   }
+  ],
+  "paperboat-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q149998": "Paper Mario"
+    },
+    "quote": "**Play Paper Mario (N64) natively on your Nintendo Switch.** A homebrew port of",
+    "source": "https://github.com/Angle-Brackets/PaperBoat-Switch-Port/blob/4685a67941c643503df69b27e2d6f6a9a256ef35/README.md?plain=1#L2"
+   }
+  ],
+  "peggle1-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2550114": "Peggle"
+    },
+    "quote": "<h1 align=center>Peggle: Nintendo Switch port</h1>",
+    "source": "https://github.com/ChanseyIsTheBest/peggle1-nx/blob/2a4df4ce16ba354146418ca0c340fb35892f02e2/README.md?plain=1#L3"
+   }
+  ],
+  "peggle2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q16267649": "Peggle 2"
+    },
+    "quote": "<h1 align=center>Peggle 2: Nintendo Switch port</h1>",
+    "source": "https://github.com/ChanseyIsTheBest/peggle2-nx/blob/33bba272f10d3b59b76ed2ea0b19ac59b0ae8aa2/README.md?plain=1#L3"
+   }
+  ],
+  "pgr3-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q782279": "Project Gotham Racing 3"
+    },
+    "quote": "<p align=center>Project Gotham Racing 3 (Xbox 360) on the Nintendo Switch, as homebrew.<br>",
+    "source": "https://github.com/ChanseyIsTheBest/pgr3-nx/blob/6ea1dce791c737b08a64921fdf7ff0e7b05544d0/README.md?plain=1#L5"
+   }
+  ],
+  "pgr4-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q576602": "Project Gotham Racing 4"
+    },
+    "quote": "<p align=center>Project Gotham Racing 4 (Xbox 360) on the Nintendo Switch, as homebrew.<br>",
+    "source": "https://github.com/ChanseyIsTheBest/pgr4-nx/blob/15dbd5deccb4d1903bf62f43ec6d04b99aca32cf/README.md?plain=1#L5"
+   }
+  ],
+  "picori-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q474798": "The Legend of Zelda: The Minish Cap"
+    },
+    "quote": "*The Legend of Zelda: The Minish Cap* on the PS Vita: an **AI-made port** (built with Claude) of",
+    "source": "https://github.com/DarthSully/Picori-Slopified-Vita-Port/blob/bdb90692c77b9d248463fb6f3354f76e609c0ee2/README.md?plain=1#L3"
+   }
+  ],
+  "pikmin-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1198484": "Pikmin"
+    },
+    "quote": "# Pikmin-PS3-Port",
+    "source": "https://github.com/MattyKen619/Pikmin-PS3-Port/blob/1fa76ea2c846304d5ff41ef11ee93242bbdeacde/README.MD?plain=1#L1"
+   }
+  ],
+  "pizza-tower-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q116590057": "Pizza Tower"
+    },
+    "quote": "Requirements: PS3 with HEN or CFW, your own copy of Pizza Tower on Steam, a Windows PC, a FAT32 USB",
+    "source": "https://github.com/pkgmaster/Pizza-Tower-PS3/blob/e14914322555d826b026869a89db3a02a7e8a73b/README.md?plain=1#L22"
+   }
+  ],
+  "pizzatower-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q116590057": "Pizza Tower"
+    },
+    "quote": "# Pizza Tower (PS Vita Unofficial Port)",
+    "source": "https://github.com/Jailbored/PizzaTowerVita/blob/ee7ebd2c3643634e75dd99082f0493e26976c92c/README.md?plain=1#L1"
+   }
+  ],
+  "pkdex": [
+   {
+    "kind": "tool",
+    "games": {
+     "Q54497780": "Pokémon: Let’s Go, Pikachu!",
+     "Q54498208": "Pokémon: Let’s Go, Eevee!"
+    },
+    "quote": "Let's Go Pikachu & Eevee",
+    "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L14"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "switch/0100000011D90000": "Pokémon Brilliant Diamond",
+     "switch/010018E011D92000": "Pokémon Shining Pearl"
+    },
+    "quote": "Brilliant Diamond & Shining Pearl",
+    "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L15"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "Q105688771": "Pokémon Legends: Arceus"
+    },
+    "quote": "Legends: Arceus",
+    "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L16"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "Q61951031": "Pokémon Sword",
+     "Q61951086": "Pokémon Shield"
+    },
+    "quote": "Sword & Shield",
+    "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L17"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "switch/0100A3D008C5C000": "Pokémon Scarlet",
+     "switch/01008F6008C5E000": "Pokémon Violet"
+    },
+    "quote": "Scarlet & Violet",
+    "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L18"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "switch/0100F43008C44000": "Pokémon Legends: Z-A",
+     "Q124672125": "Pokémon Legends: Z-A"
+    },
+    "quote": "Legends: Z-A",
+    "source": "https://github.com/Insektaure/pkDex/blob/db769c686fe0ea7da35799ba1054ffaa1aff7b70/README.md?plain=1#L19"
+   }
+  ],
+  "pkhouse": [
+   {
+    "kind": "tool",
+    "games": {
+     "Q54497780": "Pokémon: Let’s Go, Pikachu!"
+    },
+    "quote": "Pokemon Let's Go Pikachu",
+    "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L94"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "Q54498208": "Pokémon: Let’s Go, Eevee!"
+    },
+    "quote": "Pokemon Let's Go Eevee",
+    "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L95"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "Q61951031": "Pokémon Sword"
+    },
+    "quote": "Pokemon Sword",
+    "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L96"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "Q61951086": "Pokémon Shield"
+    },
+    "quote": "Pokemon Shield",
+    "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L97"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "switch/0100000011D90000": "Pokémon Brilliant Diamond"
+    },
+    "quote": "Pokemon Brilliant Diamond",
+    "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L98"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "switch/010018E011D92000": "Pokémon Shining Pearl"
+    },
+    "quote": "Pokemon Shining Pearl",
+    "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L99"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "Q105688771": "Pokémon Legends: Arceus"
+    },
+    "quote": "Pokemon Legends: Arceus",
+    "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L100"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "switch/0100A3D008C5C000": "Pokémon Scarlet"
+    },
+    "quote": "Pokemon Scarlet",
+    "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L101"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "switch/01008F6008C5E000": "Pokémon Violet"
+    },
+    "quote": "Pokemon Violet",
+    "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L102"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "switch/0100F43008C44000": "Pokémon Legends: Z-A",
+     "Q124672125": "Pokémon Legends: Z-A"
+    },
+    "quote": "Pokemon Legends: Z-A",
+    "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L103"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "switch/0100554023408000": "(English) Pokémon FireRed Version",
+     "switch/01004B3023412000": "(French) Pokémon FireRed Version",
+     "switch/0100EB702342C000": "(Spanish) Pokémon FireRed Version"
+    },
+    "quote": "Pokemon FireRed",
+    "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L104"
+   },
+   {
+    "kind": "tool",
+    "games": {
+     "switch/010034D02340E000": "(English) Pokémon LeafGreen Version",
+     "switch/010087C02342E000": "(French) Pokémon LeafGreen Version",
+     "switch/01002B5023434000": "(Spanish) Pokémon LeafGreen Version"
+    },
+    "quote": "Pokemon LeafGreen",
+    "source": "https://github.com/Insektaure/pkHouse/blob/7b7f09b559f7be3d2118a52794b41388319bda7f/README.md?plain=1#L105"
+   }
+  ],
+  "pmd-red-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q50277087": "Pokémon Mystery Dungeon: Red Rescue Team"
+    },
+    "quote": "decompilation of *Pokémon Mystery Dungeon: Red Rescue Team*.",
+    "source": "https://github.com/nibbles517/pmd-red-3ds/blob/987541f9878205488776a312a8dd8357e23e5104/README.md?plain=1#L4"
+   }
+  ],
+  "pmd-red-psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q50277087": "Pokémon Mystery Dungeon: Red Rescue Team"
+    },
+    "quote": "*Pokémon Mystery Dungeon: Red Rescue Team*, running natively on the Sony PSP. Not an emulator: the decompiled game is",
+    "source": "https://github.com/Linkyrex/pmd-red-psp/blob/2ddd0fbbf1b3e60bf18713aaa66fee235314b1c6/README.md?plain=1#L3"
+   }
+  ],
+  "pokeplatinum-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1154227": "Pokémon Platinum"
+    },
+    "quote": "A native Nintendo 3DS port of Pokémon Platinum, built for the New 3DS.",
+    "source": "https://github.com/GabeSud0/pokeplatinum-3ds/blob/ff08704cd8846757711245c0378b173c72373b41/README.md?plain=1#L7"
+   }
+  ],
+  "popclassic-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q7033926": "Prince of Persia Classic"
+    },
+    "quote": "Prince of Persia Classic · PS Vita Port",
+    "source": "https://github.com/MetalSyntax/prince-of-persia-classic-psvita-port/blob/34c35b5b0f163f609e703ce60e82c2ba16b1c177/README.md?plain=1#L3"
+   }
+  ],
+  "postal-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1049783": "POSTAL"
+    },
+    "quote": "A native homebrew port of [POSTAL](https://github.com/RWS-Studios/POSTAL-SourceCode)",
+    "source": "https://github.com/stingziz0u/POSTAL-PS3/blob/d6d8c65826f0e3fb709a8af1109f1b4f63b23eba/README.md?plain=1#L3"
+   }
+  ],
+  "postal-psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1049783": "POSTAL"
+    },
+    "quote": "PSP port of Postal",
+    "source": "https://github.com/Memorix101/postal-psp/blob/fe1ae49acd95976cb39ed200f3bc603d9bd3a3b6/README.md?plain=1#L2"
+   }
+  ],
+  "prime-x": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1765733": "Metroid Prime"
+    },
+    "quote": "Metroid Prime, running natively on an original Xbox. No emulator. The game's own decompiled code, rebuilt for the Xbox's Pentium III and drawn by its NV2A GPU.",
+    "source": "https://github.com/TechProGabe/Prime-X/blob/429ece07bee5a6ff6f514b9c76b705b39cb3cb3a/README.md?plain=1#L13"
+   }
+  ],
+  "prince-of-persia-2-the-shadow-and-the-flame-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q906895": "Prince of Persia 2: The Shadow and the Flame"
+    },
+    "quote": "# Prince of Persia 2: The Shadow and the Flame for PS Vita",
+    "source": "https://github.com/Cardas26/psp2-pop2/blob/6dee547964c2e95e8558ddc811924df45d76aea8/README.md?plain=1#L1"
+   }
+  ],
+  "pro-evolution-soccer-6-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q739125": "Pro Evolution Soccer 6"
+    },
+    "quote": "An unofficial port of *Pro Evolution Soccer 6* (PSP, Europe, ULES00476) to the PS Vita.",
+    "source": "https://github.com/germanalvarez15/pes6-vita/blob/0c88a82924fbe40d14b25c0b5a0ea9aabc5b9985/README.md?plain=1#L3"
+   }
+  ],
+  "project-spider-nx2": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q729212": "Spider-Man: Shattered Dimensions"
+    },
+    "quote": "# Project Spider — Spider-Man: Shattered Dimensions (Nintendo Switch 2 Homebrew Port, WIP)",
+    "source": "https://github.com/345688646789-ui/project-spider-nx2/blob/10c3fb9aba10f078a753d9403241e1842550adb7/README.md?plain=1#L1"
+   }
+  ],
+  "project-zomboid-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3603390": "Project Zomboid"
+    },
+    "quote": "> **Alpha software:** This is an independent fan project, not an official port or a complete implementation of the PC game. A legally obtained copy of Project Zomboid Build 41 is required.",
+    "source": "https://github.com/Nookitlicious/Project-Zomboid-3DS/blob/043ff01b38f0048dceb66cd5933a03acf6c16592/README.md?plain=1#L9"
+   }
+  ],
+  "prosperoblox": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q692989": "Roblox"
+    },
+    "quote": "its own, not Roblox's `PPSA26384`, so it can sit beside Roblox's own entry in a store.",
+    "source": "https://github.com/donoigabriel6-a11y/ProsperoBlox/blob/e2df17555ce996f042933b2fffb4609471349662/README.md?plain=1#L6"
+   }
+  ],
+  "psnap-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1705294": "Pokémon Snap"
+    },
+    "quote": "A native Nintendo 3DS port of **Pokémon Snap** (N64, USA), statically recompiled with",
+    "source": "https://github.com/xXDankeyKongXx/psnap-3ds/blob/bfeffe5e5428680d120fd9ba81efea876d63c124/README.md?plain=1#L3"
+   }
+  ],
+  "pvz-psp-rleo": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q379128": "Plants vs. Zombies"
+    },
+    "quote": "# Plants vs. Zombies — Sony PSP Port (`pvz-psp`)",
+    "source": "https://github.com/rLeo2023/pvz-psp/blob/54d0d17a2575d72224ef8cadeabb09bf85eb3a77/README.md?plain=1#L1"
+   }
+  ],
+  "pwaat-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q92111420": "Phoenix Wright: Ace Attorney Trilogy"
+    },
+    "quote": "<img src=\"pwaatvitalogo.png\" alt=\"Phoenix Wright: Ace Attorney Trilogy PS Vita port logo\" width=\"420\">",
+    "source": "https://github.com/BekaLife08/Phoenix-Wright-Ace-Attorney-Trilogy-Port-to-PS-Vita/blob/7163d301ff7ece7a8c33177d51b92f035948e529/README.md?plain=1#L3"
+   }
+  ],
+  "quake2-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q737103": "Quake II"
+    },
+    "quote": "were added. Unlike most other Quake II source ports Yamagi Quake II is fully 64-bit",
+    "source": "https://github.com/bucanero/quake2-ps3/blob/38b05abcb4bbef29f4e04d649a6baab6c2f85d51/README.md?plain=1#L7"
+   }
+  ],
+  "racewave46": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3142278": "Wave Race 64"
+    },
+    "quote": "- Your own compatible **Wave Race 64 USA Rev 1** ROM. No ROM or game assets are included.",
+    "source": "https://github.com/1weell/RaceWave46-Switch/blob/d55ef4b9691529d694fe7357a4e8508e1b4e204e/README.md?plain=1#L10"
+   }
+  ],
+  "rayman-3-hoodlum-havoc-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1416931": "Rayman 3: Hoodlum Havoc"
+    },
+    "quote": "r3vita turns the GameCube build of *Rayman 3: Hoodlum Havoc* into native ARM code",
+    "source": "https://github.com/MEGAgameBoy/Rayman-3-Vita/blob/32b1c20e6e3c469f89d7c2b5db0d687d06c156f9/README.md?plain=1#L3"
+   }
+  ],
+  "rayman2-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2292393": "Rayman 2: The Great Escape"
+    },
+    "quote": "Rayman 2 The Great Escape · PS Vita Port",
+    "source": "https://github.com/MetalSyntax/Rayman-2-The-Great-Escape-vita/blob/2c3de2c97276ce96c0cc4b3d0686c08f1c2a4f5c/README.md?plain=1#L3"
+   }
+  ],
+  "rct-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q28127405": "RollerCoaster Tycoon Classic"
+    },
+    "quote": "This is a wrapper/port of <b>RollerCoaster Tycoon Classic</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/rct-vita/blob/c762ae2082a508c2a9912873cbd5e60572e45a78/README.md?plain=1#L5"
+   }
+  ],
+  "re-tasm-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2625129": "The Amazing Spider-Man"
+    },
+    "quote": "<p align=center>An unofficial Nintendo Switch port of <b>The Amazing Spider-Man</b> (Xbox 360), made by static recompilation,<br>",
+    "source": "https://github.com/daitama/re_tasm-nx/blob/97713e24681a6c67bb0e127e7d8ccc2d6c28318f/README.md?plain=1#L5"
+   }
+  ],
+  "recvx-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q136756899": "Resident Evil: Code: Veronica X"
+    },
+    "quote": "# Resident Evil Code: Veronica X — NX Port",
+    "source": "https://github.com/gerisson1996/RESIDENT-CODE-VERONICA-NX-PORT/blob/513b2aaf0ec50c1b4bfbe5aff4d37b69989989b9/README.md?plain=1#L5"
+   }
+  ],
+  "redriver2-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2758716": "Driver 2"
+    },
+    "quote": "- This port requires a copy of **Driver 2 (PS1)**. Copy the game files to:",
+    "source": "https://github.com/enderscreamgaming-spec/REDRIVER-2-Port-3DS/blob/781c1b877f4bb08ddaf8a34f650b8736ec12b27e/README.md?plain=1#L6"
+   }
+  ],
+  "renegade-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q838003": "Command & Conquer Renegade™"
+    },
+    "quote": "Play **Command & Conquer: Renegade** on PS Vita and PSTV using a native ARM port of the original EA/Westwood engine. This is an experimental campaign build, not a finished game release.",
+    "source": "https://github.com/TheGh0stShip/RenegadeVita/blob/29d2058d6673e417459c11511dc56313c8b3cf7f/README.md?plain=1#L5"
+   }
+  ],
+  "renut-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q806592": "Banjo-Kazooie: Nuts & Bolts"
+    },
+    "quote": "static recompilation of the Xbox 360 version of **Banjo-Kazooie: Nuts & Bolts**, built on the",
+    "source": "https://github.com/ChanseyIsTheBest/renut-nx/blob/bfa19fd9d6f41cb63894095053a144b602a9a085/README.md?plain=1#L8"
+   }
+  ],
+  "repop-switch": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q715292": "Prince of Persia: The Sands of Time"
+    },
+    "quote": "- Your own **Prince of Persia: The Sands of Time** disc for the **original Xbox**, **USA / NTSC**",
+    "source": "https://github.com/barelyagamer/rePOP-Switch/blob/c6a7869f5c7f6d0716d9765f71df76d205052a3a/README.md?plain=1#L22"
+   }
+  ],
+  "resolutiion-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q107010174": "Resolutiion"
+    },
+    "quote": "# RESOLUTIION — PSVita Patch",
+    "source": "https://github.com/Rocroverss/resolutiion-patch-psvita/blob/732d5cd0f0e05f19a0c1b44f3f7e2a1fedda7260/README.md?plain=1#L2"
+   }
+  ],
+  "roadrash-jailbreak-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3434070": "Road Rash: Jailbreak"
+    },
+    "quote": "# Road Rash: Jailbreak — decompilation, PC and Nintendo Switch ports",
+    "source": "https://github.com/toxicUnicorn/roadrash-jailbreak-decomp/blob/c07c7d96c405f3f801c6e4386e6c562d1371e66e/README.md?plain=1#L1"
+   }
+  ],
+  "robdux-ps4": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q692989": "Roblox"
+    },
+    "quote": "> Keep your existing client when upgrading from 1.10. First-time users need their own signed Roblox Android x86-64 APK.",
+    "source": "https://github.com/NichlasEk/RobduxPs4/blob/0e30ad6c76d39173b29311a3dcdfe4cc23bf6c42/README.md?plain=1#L2"
+   }
+  ],
+  "robot-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q96195491": "The Game of Robot"
+    },
+    "quote": "# robot_ps5 – Emulator für The Game of Robot (Windows und PS5)",
+    "source": "https://github.com/ElRatto/robot_ps5/blob/4e8b2610828fa643d9ecebafba944a19ff866218/README.md?plain=1#L1"
+   }
+  ],
+  "rogue-squadron-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q54297": "Star Wars: Rogue Squadron"
+    },
+    "quote": "A static recompilation of **Star Wars: Rogue Squadron** (USA v1.0) for the N64 built with [N64Recomp](https://github.com/N64Recomp/N64Recomp) and [N64ModernRuntime](https://github.com/N64Recomp/N64Mod",
+    "source": "https://github.com/yaboimanguy-a11y/rogue-squadron-3ds/blob/887edb155741298512d5ba0b94855bab3570563d/README.md?plain=1#L25"
+   }
+  ],
+  "rogueleader-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q54307": "Star Wars Rogue Squadron II: Rogue Leader"
+    },
+    "quote": "# Star Wars Rogue Squadron II: Rogue Leader Switch Port (RogueLeaderNX)",
+    "source": "https://github.com/digdat0/RogueLeaderNX/blob/a1bff9457c25cd7b432224754160f030e96c170f/README.md?plain=1#L1"
+   }
+  ],
+  "rondo-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2421908": "Castlevania: Rondo of Blood"
+    },
+    "quote": "A native port of Castlevania: Rondo of Blood (PC Engine Super CD-ROM², 1993), built from your own game files. PC build first, Nintendo Switch next.",
+    "source": "https://github.com/FurryLilManChild/rondo-nx/blob/e39d5b9d2dcb0918d9add55d72f852a0df28e326/README.md?plain=1#L3"
+   }
+  ],
+  "rott-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q7335963": "Rise of the Triad"
+    },
+    "quote": "Rise of the Triad (Apogee, 1994) -> icculus.org port -> Taradino -> ROTT-PS3 (this project)",
+    "source": "https://github.com/stingziz0u/rott-ps3/blob/57782183a90fa168eb2761640bb06721e6552305/README.md?plain=1#L15"
+   }
+  ],
+  "rsdkv5-uwp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q25991770": "Sonic Mania"
+    },
+    "quote": "## **DO NOT USE THIS DECOMPILATION PROJECT AS A MEANS TO PIRATE SONIC MANIA OR ANY OTHER RSDKv5(U) GAMES.**",
+    "source": "https://github.com/izzy2lost/RSDKv5-Decompilation/blob/93f412f380ea0e1ca3f4bf8a8526e4c4b7995809/README.md?plain=1#L8"
+   }
+  ],
+  "sa-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1069059": "Sonic Adventure"
+    },
+    "quote": "A native port of **Sonic Adventure** (Dreamcast) to Nintendo Switch homebrew, built with",
+    "source": "https://github.com/FurryLilManChild/SA-nx/blob/ad3df87b359d1993ecd3468cef3dd2817e3033d6/README.md?plain=1#L3"
+   }
+  ],
+  "sa2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1070984": "Sonic Adventure 2"
+    },
+    "quote": "<h1 align=center>Sonic Adventure 2: Nintendo Switch port</h1>",
+    "source": "https://github.com/ChanseyIsTheBest/sa2-nx/blob/56ecc20d263709ff5472b9e8a61becf4d4a0e7cf/README.md?plain=1#L3"
+   }
+  ],
+  "samorost1-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q130723254": "Samorost 1"
+    },
+    "quote": "supported installed copy of Samorost 1 to prepare the game files.",
+    "source": "https://github.com/Reqrefusion/samorost1-3ds/blob/eb321c76005bd5a2afd78e10fb11f525463a44a4/README.md?plain=1#L4"
+   }
+  ],
+  "samorost1-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q130723254": "Samorost 1"
+    },
+    "quote": "A native C program for the PS Vita that plays Samorost 1 at 1:1 by reading the game's own data straight",
+    "source": "https://github.com/PKpro4/samorost1-vita/blob/ac2c6cef913cedb08cd352d43637a825627d40c6/README.md?plain=1#L12"
+   }
+  ],
+  "sc5p2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q20669585": "Space Channel 5: Part 2"
+    },
+    "quote": "<h1 align=center>Space Channel 5 Part 2 — Nintendo Switch port</h1>",
+    "source": "https://github.com/TopTools69/sc5p2-nx/blob/1e13bc814883a8ff613d43170088462b42c1988c/README.md?plain=1#L6"
+   }
+  ],
+  "scarface-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1139501": "Scarface: The World Is Yours"
+    },
+    "quote": "# Scarface: The World Is Yours — Nintendo Switch port (`scarfacenx`)",
+    "source": "https://github.com/VadimVF2312/scarface-nx/blob/3a59ee2b1fc9b21b0039ecf78da69b7cd2109c01/README.md?plain=1#L1"
+   }
+  ],
+  "sd2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q122385485": "Soda Dungeon 2"
+    },
+    "quote": "1. Install Soda Dungeon 2 version 1.2.21 from Google Play on an ARM64 Android device.",
+    "source": "https://github.com/LaLemniscata/sd2-nx/blob/830d2cfa1df4c3dcd7350d77a5675a5e4d5844ee/README.md?plain=1#L14"
+   }
+  ],
+  "seasalt-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q73780056": "Sea Salt"
+    },
+    "quote": "Port no oficial y sin ánimo de lucro de **Sea Salt** para PS Vita. Es un motor propio que lee los archivos de **tu copia original** del juego y los ejecuta en la consola.",
+    "source": "https://github.com/Botarguirix/SeaSaltVita/blob/e99211f8a1d95c1112792c88c5d170cf75ee11b7/README.md?plain=1#L5"
+   }
+  ],
+  "sega-rally-championship-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1754927": "Sega Rally Championship"
+    },
+    "quote": "A native port of **Sega Rally Championship** (SEGA, PC, 1997, Direct3D",
+    "source": "https://github.com/MDashK/SegaRallyChampionshipPC/blob/9553981dd93988e673048dfa7dbfca4aef6db3fb/README.md?plain=1#L3"
+   }
+  ],
+  "segarally-psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1754927": "Sega Rally Championship"
+    },
+    "quote": "A native port of **Sega Rally Championship** (Sega, 1995, Sega Saturn, USA release) to the Sony PSP based on https://github.com/slimhagrid/Sega-Rally-Championship-PSP.",
+    "source": "https://github.com/fraaaaa4/segarally-psp/blob/c02413df4471d141b525311379e7137defed9792/README.md?plain=1#L3"
+   }
+  ],
+  "septerra-core-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3282144": "Septerra Core"
+    },
+    "quote": "# Septerra Core: Legacy of the Creator - PSVita port",
+    "source": "https://github.com/isage/septerra-core-vita/blob/ba8704c9256d17e1e11f8c357ec7e02693726bfe/README.md?plain=1#L1"
+   }
+  ],
+  "seven-billion-humans-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q56120553": "7 Billion Humans"
+    },
+    "quote": "This is a wrapper/port of <b>7 Billion Humans</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/seven-vita/blob/38bfc8497e82f9e9e5efeee0a9afcfe1da9e4c5f/README.md?plain=1#L5"
+   }
+  ],
+  "sf4-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q914286": "Street Fighter IV"
+    },
+    "quote": "> **No game files are included.** You need your own copy of *Street Fighter IV* for Xbox 360 (World edition, disc",
+    "source": "https://github.com/jvankooo/sf4-nx/blob/06cd530bca8e5dbbebe609c09f2183070ab05273/README.md?plain=1#L31"
+   }
+  ],
+  "sfs-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q122822537": "Spaceflight Simulator"
+    },
+    "quote": "# Spaceflight Simulator — PS Vita Port",
+    "source": "https://github.com/Lellosport/spaceflight-simulator-vita/blob/5c7323dc662536e826bdd833006eeb4ab72e1ba8/README.md?plain=1#L1"
+   }
+  ],
+  "sh-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q753164": "Silent Hill"
+    },
+    "quote": "SH-3DS is a native port of the original **Silent Hill** for the Old and New Nintendo 3DS families. You need a compatible disc image from your own copy of the game.",
+    "source": "https://github.com/platonovns/sh-3ds/blob/cef0ea803922de4bd8f6a64b3776347f9f347006/README.md?plain=1#L7"
+   }
+  ],
+  "sh23ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q114770599": "SILENT HILL 2"
+    },
+    "quote": "sh23ds is a new engine, written in C for the 3DS, that plays Silent Hill 2 from the PC version's own data. The game logic, camera, lighting and events are rebuilt from the PC executable and run as nat",
+    "source": "https://github.com/ankushKun/sh23ds/blob/4d72954a951c53c521e1ae694337721625c629ca/README.md?plain=1#L33"
+   }
+  ],
+  "sh3-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q837338": "Silent Hill 3"
+    },
+    "quote": "<h1 align=\"center\">sh3-vita: Silent Hill 3 for PlayStation Vita</h1>",
+    "source": "https://github.com/AngeloGalav/sh3-vita/blob/e75a23dcfd9ff02dd92a485c58bd1283cbd5d761/README.md?plain=1#L1"
+   }
+  ],
+  "sh3vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q837338": "Silent Hill 3"
+    },
+    "quote": "**Version 1.2** — an unofficial fan port of the Windows PC version of Silent Hill 3 to the PS Vita.",
+    "source": "https://github.com/matfsouza/sh3vita/blob/e44eb5c072ca090cf96cf39e7c07b6ab32239efc/README.md?plain=1#L10"
+   }
+  ],
+  "shadowfight2-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q28839147": "Shadow Fight 2"
+    },
+    "quote": "An unofficial port of *Shadow Fight 2* 1.9.38 (Nekki) to the PlayStation Vita.",
+    "source": "https://github.com/franciscoclou/shadowfight2-vita/blob/f7171fe948b5db0e954b86169f914a111432b4fa/README.md?plain=1#L5"
+   }
+  ],
+  "shank2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3181087": "Shank 2"
+    },
+    "quote": "A native Nintendo Switch port of **Shank 2** (Klei Entertainment, Xbox Live Arcade, 2012). It is not an emulator:",
+    "source": "https://github.com/zhtipu/shank2-nx/blob/61bd4a595b2bb8faa2e771080f0650e47bf930bd/README.md?plain=1#L9"
+   }
+  ],
+  "sheep-dog-n-wolf-revitalized": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q391468": "Sheep, Dog 'n' Wolf"
+    },
+    "quote": "**Sheep, Dog 'n' Wolf reVITAlized** is an unofficial, non-commercial port of *Sheep, Dog 'n' Wolf* (*Sheep Raider*, 1999), the PC game, to the **PS Vita**.",
+    "source": "https://github.com/maxxieheart/Sheep-Dog-n-Wolf-reVITAlized/blob/a4963da8e46efeea6cf1a05f27298493d2367e42/README.md?plain=1#L3"
+   }
+  ],
+  "sierra-iii": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q276217": "Halo: Combat Evolved"
+    },
+    "quote": "Native PlayStation Portable port of Halo: Combat Evolved, built for the original PSP-1000 (32 MB RAM, 333 MHz). Based on Chupathingy by Milenko, also based on OpenCE. Bring your own game files: no gam",
+    "source": "https://github.com/Sheepdog-01/Sierra-III-Release/blob/a1c3e879499b68626434cff8942abf8bb86077c2/README.md?plain=1#L3"
+   }
+  ],
+  "silentvitahill": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q753164": "Silent Hill"
+    },
+    "quote": "# Silent Hill - PS Vita Port (v0.7)",
+    "source": "https://github.com/khajit2412/SilentVitaHill/blob/a76e8f9d5f3a577a3cedf206725b7a6eb9682d53/README.md?plain=1#L1"
+   }
+  ],
+  "sinjoh": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1154227": "Pokémon Platinum"
+    },
+    "quote": "A native Nintendo 3DS source port of **Pokémon Platinum**, built for the",
+    "source": "https://github.com/estyseesghosts/sinjoh/blob/e730af7458208315569f4263a408848024e97a83/README.md?plain=1#L15"
+   }
+  ],
+  "skald-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q126696324": "SKALD: Against the Black Priory"
+    },
+    "quote": "**Port no oficial de *SKALD: Against the Black Priory* para PlayStation Vita (homebrew) y PC.**",
+    "source": "https://github.com/jannygat/skald-vita/blob/1e61c29e02ec804f5f9f4a11eeb5718d63e42946/README.md?plain=1#L3"
+   }
+  ],
+  "skate-3-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1653694": "Skate 3"
+    },
+    "quote": "A PS Vita Skate 3 port of the [skate-3-rust-engine](https://github.com/SK8-ENGINE/skate-3-rust-engine) from the Xbox 360 Skate 3.",
+    "source": "https://github.com/irolup/skate-3-vita/blob/82abc41dee6718bb41c6d2c08dec3f4b29b99a15/README.md?plain=1#L3"
+   }
+  ],
+  "slay-the-spire-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q48078440": "Slay the Spire"
+    },
+    "quote": "The builder converts your own [Steam installation of Slay the Spire](https://store.steampowered.com/app/646570/Slay_the_Spire/) into an installable CIA on your PC. It runs offline, leaves the Steam fo",
+    "source": "https://github.com/Xe-ga/SlayTheSpire3DS/blob/0cd5c9fb51d90083880db65bada1622cc076ffd6/README.md?plain=1#L18"
+   }
+  ],
+  "sleeping-dogs-x360-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q960786": "Sleeping Dogs"
+    },
+    "quote": "<h1 align=center>Sleeping Dogs — Nintendo Switch port</h1>",
+    "source": "https://github.com/BanhMi93P/sleeping-dogs-nx/blob/be85ebe5bb5877e2274bd8944cc1b1dab7e0b77c/README.md?plain=1#L10"
+   }
+  ],
+  "sleepingdogs-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q960786": "Sleeping Dogs"
+    },
+    "quote": "# FEXTendo / Sleeping Dogs NX",
+    "source": "https://github.com/Ibnuard/sleepingdogs_nx/blob/bd72e81efa879344c9d5d898648f84a78222ed9a/README.md?plain=1#L1"
+   }
+  ],
+  "sm3dl-switch": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1050298": "Super Mario™ 3D Land"
+    },
+    "quote": "An unofficial native Nintendo Switch port of *Super Mario 3D Land*, built with [starboard-recomp](https://github.com/starboard-nx/starboard-recomp) and [starboard-ctr](https://github.com/starboard-nx/",
+    "source": "https://github.com/starboard-nx/sm3dl-switch/blob/f73f3530de9d95973bce0c5761f82ad48699218a/README.md?plain=1#L3"
+   }
+  ],
+  "sm64coopdx-webos": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q216995": "Super Mario 64"
+    },
+    "quote": "> **No game data is included.** You need your own Super Mario 64 **US** ROM (`.z64`, `.n64` or `.v64`); the game builds its assets from it on the TV. Installing needs a **rooted TV with Homebrew Chann",
+    "source": "https://github.com/tolgakurtuluss/sm64coopdx-webos/blob/9c7744f77d1efe67027df940d9f4fbf64e10c865/README.md?plain=1#L20"
+   }
+  ],
+  "smas-xbox-360": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1058903": "Super Mario All-Stars"
+    },
+    "quote": "A port of the [PC port of *Super Mario All-Stars*](SuperMarioAllStars-main/README.md) (by Darhkfox, v1.1.1) to an",
+    "source": "https://github.com/oktanon/SMAS-Xbox-360/blob/6a83f4d25a9678f138ac68315d8d396f83d1e54c/README.md?plain=1#L3"
+   }
+  ],
+  "smg-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q170489": "Super Mario Galaxy"
+    },
+    "quote": "An unfinished native port of *Super Mario Galaxy* to the New Nintendo 3DS, built on",
+    "source": "https://github.com/cmyksoda/SMG-3DS/blob/0842a2f0d521c58fc44dc98f74d0494648e7d0f5/README.md?plain=1#L3"
+   }
+  ],
+  "sms-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q639955": "Super Mario Sunshine"
+    },
+    "quote": "# Super Mario Sunshine – New Nintendo 3DS port (beta)",
+    "source": "https://github.com/ikevik/sms-3ds/blob/3f7940c679fe8d2f0b8ecd6ad1588502bdcc9b99/README.md?plain=1#L1"
+   }
+  ],
+  "smw-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q853143": "Super Mario World"
+    },
+    "quote": "# Super Mario World — native PS5 port",
+    "source": "https://github.com/thesmokesession-bit/smw-ps5/blob/ef82064965f239357354340097e7074942159d5f/README.md?plain=1#L1"
+   }
+  ],
+  "smw3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q853143": "Super Mario World"
+    },
+    "quote": "smw3ds is a native Nintendo 3DS port of *Super Mario World*, built on",
+    "source": "https://github.com/VibeMonkey999/smw3ds/blob/706011a6bc3961bdaa942b6cc9b5c8df7720ea0c/README.md?plain=1#L11"
+   }
+  ],
+  "sodadungeon-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q111966950": "Soda Dungeon"
+    },
+    "quote": "- No license is granted for Soda Dungeon, PlayStation, PS Vita, or other",
+    "source": "https://github.com/reallootfury/soda-dungeon-vita/blob/0750a36790b104fc5bf657063d7a9a623d171d60/README.md?plain=1#L119"
+   }
+  ],
+  "sonic-allstars-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q162707": "Sonic & SEGA All-Stars Racing"
+    },
+    "quote": "**Sonic & SEGA All-Stars Racing Nintendo Switch port**: aks796",
+    "source": "https://github.com/aks796/sonic_allstars_nx/blob/dff06e0102b1b9112f286b2f2feaadd18de8dbf5/README.md?plain=1#L193"
+   }
+  ],
+  "sonic-cd-redux-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q579708": "Sonic CD"
+    },
+    "quote": "PlayStation Vita port of the official [Sonic CD (2011) decompilation](https://github.com/RSDKModding/RSDKv3-Decompilation) (RSDKv3), with full mod loader support.",
+    "source": "https://github.com/PupueStudios/SCD-Vita-Redux/blob/35933e33ad3d76cb529e08184e9328116864f230/README.md?plain=1#L3"
+   }
+  ],
+  "sonic-mania-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q25991770": "Sonic Mania"
+    },
+    "quote": "## **DO NOT USE THIS DECOMPILATION PROJECT AS A MEANS TO PIRATE SONIC MANIA.**",
+    "source": "https://github.com/DropSonic0/Sonic-Mania-Decompilation/blob/ad4ea64fbd93a31bc89e625b3d368050b765b76c/README.md?plain=1#L33"
+   }
+  ],
+  "sonic-mania-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q25991770": "Sonic Mania"
+    },
+    "quote": "## **DO NOT USE THIS DECOMPILATION PROJECT AS A MEANS TO PIRATE SONIC MANIA.**",
+    "source": "https://github.com/SonicMastr/Sonic-Mania-Vita/blob/7c89111b64a64bf77ff4fd33124c50f7398857b6/README.md?plain=1#L33"
+   }
+  ],
+  "sonic-r-psp-hirostuff": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q282945": "Sonic R"
+    },
+    "quote": "A port of Sonic R to the Playstation Portable",
+    "source": "https://github.com/HiroStuff/sonic-r-psp-public/blob/812e7cc4b4c7037959030bf872d12d32639bd3bf/README.md?plain=1#L3"
+   }
+  ],
+  "sonic4ep1-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1194033": "Sonic the Hedgehog 4: Episode I"
+    },
+    "quote": "A native Nintendo Switch (and PC) port of **Sonic the Hedgehog 4: Episode I** (Xbox 360 XBLA, 2010), made with",
+    "source": "https://github.com/FurryLilManChild/S4ep1-nx/blob/36bee1e1ae90edfc4d4a6ecee107ea465d598617/README.md?plain=1#L3"
+   }
+  ],
+  "sonic4ep2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2072305": "Sonic the Hedgehog 4: Episode II"
+    },
+    "quote": "A native Nintendo Switch (and PC) port of **Sonic the Hedgehog 4: Episode II** (Xbox 360 XBLA, 2012), made with",
+    "source": "https://github.com/FurryLilManChild/S4ep2-XBLA-nx/blob/676911c6718acf1917c6809962effacef9a5045e/README.md?plain=1#L3"
+   }
+  ],
+  "soulcalibur-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1060715": "Soulcalibur"
+    },
+    "quote": "This is a wrapper/port of <b>SoulCalibur</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/soulcalibur_vita/blob/dbd37103bfc73236b5e32c2635a17c6b672ba755/README.md?plain=1#L5"
+   }
+  ],
+  "source-port-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q193581": "Half-Life 2"
+    },
+    "quote": "Runs <i>Half-Life 2</i> on a jailbroken PS5 from your own game files, with GPU rendering,",
+    "source": "https://github.com/gmorb/source-port-ps5/blob/230095c9e2ccfc53cdae31f9aa9c40e42783703a/README.md?plain=1#L13"
+   }
+  ],
+  "spacerangershd-nx2": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q105629159": "Space Rangers HD: A War Apart"
+    },
+    "quote": "An unofficial ARM64 port of [Space Rangers HD: A War Apart](https://store.steampowered.com/app/214730/) for Nintendo Switch 2. The campaign and MatrixGame planetary battles run on the console. The por",
+    "source": "https://github.com/byizmysh/NX2-SpaceRangersHD/blob/3c7c7932b9c112dbc71d521788734703f027dbed/README.md?plain=1#L3"
+   }
+  ],
+  "spaghettikartx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1046604": "Mario Kart 64"
+    },
+    "quote": "**SpaghettiKartX** brings the Harbour Masters SpaghettiKart project — a native PC port of **Mario Kart 64** — to the **Xbox One**, **Xbox Series S**, and **Xbox Series X** family of consoles. It lever",
+    "source": "https://github.com/KawaiiBunga/SpaghettiKartX/blob/ee4a76bba84db96aad6bb13c2bf84a27b5f2b091/README.md?plain=1#L14"
+   }
+  ],
+  "sparkingcomet-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2520122": "Dragon Ball Z: Budokai Tenkaichi 3"
+    },
+    "quote": "<p align=\"center\"><i>A native Old Nintendo 3DS / 2DS port and demake of Dragon Ball Z: Budokai Tenkaichi 3.</i></p>",
+    "source": "https://github.com/Jaludex/3ds-SparkingComet/blob/4e9f2ce6b153154cc3ce201b7b3cb8ef6523e2a3/README.md?plain=1#L3"
+   }
+  ],
+  "spm-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q522508": "Super Paper Mario"
+    },
+    "quote": "- Symbol names from the Super Paper Mario decompilation community ([spm-decomp](https://github.com/SeekyCt/spm-decomp))",
+    "source": "https://github.com/Eladerino/spm-nx/blob/14bebba6cd524969ea5bbc9480f965346507c053/README.md?plain=1#L250"
+   }
+  ],
+  "spyro-psx2ctr": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q858391": "Spyro the Dragon"
+    },
+    "quote": "# Spyro the Dragon — New 3DS Static Recompilation (`PSX2CTR`)",
+    "source": "https://github.com/CheeserLPC/Spyro-PSX2CTR-N3DS/blob/61d13f63b53cd30a68c06d53bdf24fbcc8eab42b/README.md?plain=1#L1"
+   }
+  ],
+  "sssv-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1810472": "Space Station Silicon Valley"
+    },
+    "quote": "[![Listed on PlayPorted](https://playported.com/badge.svg)](https://playported.com/ports/4133-space-station-silicon-valley/)",
+    "source": "https://github.com/Hellsing/sssv-nx/blob/715a70d2ec78eeb8c30ba5c1c30f9c32dc347068/README.md?plain=1#L11"
+   }
+  ],
+  "ssx-tricky-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2377020": "SSX Tricky"
+    },
+    "quote": "enTricky**](https://github.com/GiZcesi/OpenTricky), the Windows port by GiZcesi, which continues [**SSX Tricky PC**](https://github.com/MatiasRiveraC/SSX-Tricky-PC) by MatiasRiveraC. This is a separat",
+    "source": "https://github.com/aspartam3/SSX-Tricky-Vita/blob/d03d1ea0ea1ed00da6528dccecffca307b407c6e/README.md?plain=1#L23"
+   }
+  ],
+  "stadium2-n3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2290930": "Pokémon Stadium 2"
+    },
+    "quote": "A native New Nintendo 3DS port of **Pokémon Stadium 2** (N64). The game is recompiled",
+    "source": "https://github.com/davzzzd/Stadium2-n3ds/blob/94336233c78aa5cc3591cd7a73faa8e7803d42a8/README.md?plain=1#L3"
+   }
+  ],
+  "star-fox-adventures-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2578717": "Star Fox Adventures"
+    },
+    "quote": "A native PS Vita port of Star Fox Adventures (GameCube), built on the",
+    "source": "https://github.com/tchisholm20/starfox-adventures-vita/blob/5fc405f12aa619a157669e0ea51e9854aade7c49/README.md?plain=1#L3"
+   }
+  ],
+  "starcraft64-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q60029557": "StarCraft 64"
+    },
+    "quote": "![StarCraft 64 for 3DS](port3ds/banner.png)",
+    "source": "https://github.com/Tamamo-no-Bae/StarCraft64-3DS/blob/5a024fdd0caa1f0ccc983a7859ad20760f94a24b/README.md?plain=1#L3"
+   }
+  ],
+  "starofprovidence-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q122234887": "Star of Providence"
+    },
+    "quote": "Port nativo en estudio: un motor propio que lee **tu copia** de Star of Providence. No es un emulador.",
+    "source": "https://github.com/Botarguirix/StarofProvidenceVita/blob/bb3f5acd2d111261ab7aa6948f36f9e0f81cbd53/README.md?plain=1#L11"
+   }
+  ],
+  "starwing-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1326889": "Star Fox"
+    },
+    "quote": "<td width=\"50%\" valign=\"top\"><strong>Take flight</strong><br>Play the Original experience, with wide presentation and optional top HUD. Star Fox EX and stereoscopic depth are experimental.</td>",
+    "source": "https://github.com/EstebanPdN/starwing-3ds/blob/d67288e656f5c0198bd05dea995ef611acad6a51/README.md?plain=1#L49"
+   }
+  ],
+  "street-rod-psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1291936": "Street Rod"
+    },
+    "quote": "Port nativo de **Street Rod 1** para Sony PSP. El juego se ejecuta desde un",
+    "source": "https://github.com/pc-master-sw/street-rod-psp/blob/e5ee80ac60661f280c4e923b2b31ec809a8af906/README.md?plain=1#L3"
+   }
+  ],
+  "strikers-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1476209": "Super Mario Strikers"
+    },
+    "quote": "# Strikers - A native multi-platform port of Super Mario Strikers",
+    "source": "https://github.com/new-coke/strikers/blob/c855242f5c9743947b83ab0bfcbee1c3d96ced7f/README.md?plain=1#L1"
+   }
+  ],
+  "stspsvita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q48078440": "Slay The Spire"
+    },
+    "quote": "I wanted to play Slay the Spire on my Vita and there was no way to do it. The PC version is",
+    "source": "https://github.com/mmrmagno/stspsvita/blob/fe544133a3c0b94ac2549352a1503bea872adae3/README.md?plain=1#L11"
+   }
+  ],
+  "sunshine-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q639955": "Super Mario Sunshine"
+    },
+    "quote": "<h1 align=\"center\">Super Mario Sunshine for PlayStation 3</h1>",
+    "source": "https://github.com/jpolo1224/sunshine-ps3/blob/65a2eaf2ae19a6c700de07affb699dc45f8d9ba6/README.md?plain=1#L1"
+   }
+  ],
+  "sunshine-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q639955": "Super Mario Sunshine"
+    },
+    "quote": "# Super Mario Sunshine for PlayStation 5",
+    "source": "https://github.com/griches/PS5_Sunshine/blob/e01f5db1702ac21f2683666abc10917ff9dd206b/README.md?plain=1#L1"
+   }
+  ],
+  "super-haxagon": [
+   {
+    "kind": "remake",
+    "games": {
+     "Q218568": "Super Hexagon"
+    },
+    "quote": "open source _Super Hexagon_ clone",
+    "source": "https://github.com/RedTopper/Super-Haxagon/blob/88a8f6c3e0a40cb015b5055d5212c3abec1f279d/README.md?plain=1#L8"
+   }
+  ],
+  "super-mario-64-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1142888": "Super Mario 64 DS"
+    },
+    "quote": "A native Super Mario 64 DS port for Nintendo 3DS.",
+    "source": "https://github.com/EstebanPdN/super-mario-64-3ds/blob/6992f4eb3157a042f82c5335f64c9bc57d424233/README.md?plain=1#L4"
+   }
+  ],
+  "super-mario-world-nds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q853143": "Super Mario World"
+    },
+    "quote": "A native Nintendo DS port of *Super Mario World*, made for the DS Lite with",
+    "source": "https://github.com/jixovin/super-mario-world-nds/blob/c5d41f827e6ade2e1ca6433470bc6d6f19eeba57/README.md?plain=1#L3"
+   }
+  ],
+  "super-metroid-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1194825": "Super Metroid"
+    },
+    "quote": "# Super Metroid — PS Vita port (Slopified)",
+    "source": "https://github.com/DarthSully/SuperMetroid-Slopified-Vita-Port/blob/dc3922291f403c0a70a2aedec142684ca98365f7/README.md?plain=1#L1"
+   }
+  ],
+  "super-odyssey-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q28234671": "Super Mario Odyssey™"
+    },
+    "quote": "the static recompilation of Super Mario Odyssey (1.4.1). It runs as the homebrew title **PPSA90310** on a jailbroken",
+    "source": "https://github.com/MooBooMaboo/super-odyssey-ps5/blob/ec1cba93b0ec85c707b9bce607949532eca3891c/README.md?plain=1#L6"
+   }
+  ],
+  "super-vita-ball-2": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3504240": "Super Monkey Ball 2"
+    },
+    "quote": "Unofficial native PS Vita port of the **Super Monkey Ball 2** Main Game from GameCube (`SVBL00001`). Runs directly from your own legal GameCube disc image on a custom `sceGxm` + `vitaShaRK` renderer.",
+    "source": "https://github.com/hypnomalice/Super-Vita-Ball-2/blob/9ca7fb33bccd3fce4497bc97e07f7e761af9b8ec/README.md?plain=1#L7"
+   }
+  ],
+  "supercow-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q116481841": "Supercow"
+    },
+    "quote": "PS Vita port wrapper for **Supercow** (originally by Nevosoft), built on top of the Marmalade `XE3U` loader from [shadowfight2-vita](https://github.com/franciscoclou/shadowfight2-vita).",
+    "source": "https://github.com/Lukemcpe/supercow-vita/blob/354d6c2e89d21b4d2cc9ed831b24a2dcb9606943/README.md?plain=1#L3"
+   }
+  ],
+  "svpc-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q23013817": "Stardew Valley"
+    },
+    "quote": "Nintendo Switch port of Stardew Valley (PC 1.6.15) with SMAPI (4.5.2) support, running on [mono-nx](https://github.com/exelix11/mono-nx) (.NET 9 Mono runtime, hybrid BCL AOT + ARM64 JIT).",
+    "source": "https://github.com/zxkzxx/SVPC-NX/blob/3772f227760e0f47d54e49d6432fc043aedea70a/README.md?plain=1#L3"
+   }
+  ],
+  "t64v-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3276747": "Tetris 64"
+    },
+    "quote": "T64V is a native homebrew port of **Tetris 64, the 1998 Japan-only Nintendo 64 release**, for PS Vita and PlayStation TV. It reads game resources locally from a compatible *Tetris 64* ROM supplied by",
+    "source": "https://github.com/T64NCollection/T64V-Release/blob/707d121d88e48cc4b60accbf25513732a98b37d5/README.md?plain=1#L9"
+   }
+  ],
+  "tdu2-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q428297": "Test Drive Unlimited 2"
+    },
+    "quote": "### Xbox 360 static recompilation of Test Drive Unlimited 2 for Nintendo Switch",
+    "source": "https://github.com/YottaImoto/TDU2-NX/blob/715796e84bb300907969d0a4390d58c902177bfc/README.md?plain=1#L5"
+   }
+  ],
+  "tenchu-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q630033": "Tenchu Z"
+    },
+    "quote": "Tenchu Z (Xbox 360, FromSoftware / K2 / Microsoft Game Studios, 2006) ported to the Nintendo Switch as a homebrew NRO. This is a static recompilation, not an emulator: PowerPC code from `default.xex`",
+    "source": "https://github.com/ipungsx/tenchuZx360-Port-Switch/blob/98019fe9bcb8e0a38078e8fdc9f82b020669e1c5/README.md?plain=1#L7"
+   }
+  ],
+  "tenkaichi3-uwp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2520122": "Dragon Ball Z: Budokai Tenkaichi 3"
+    },
+    "quote": "A native PC port of **Dragon Ball Z: Budokai Tenkaichi 3** (PlayStation 2, USA release, SLUS-21678), built on",
+    "source": "https://github.com/YTReviveMe/Tenkaichi3Decomp-UWP/blob/48d66c1f66fdcaf71428a06c9fa9eb036e994e2b/README.md?plain=1#L5"
+   }
+  ],
+  "the-escapists-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q19360088": "The Escapists"
+    },
+    "quote": "A work-in-progress PS Vita port of **The Escapists**, with editable game and",
+    "source": "https://github.com/Atom3x/TheEscapistsVita/blob/555ed8ad3b19e45d6669fae98897b96114b8ec2b/README.md?plain=1#L3"
+   }
+  ],
+  "the-legend-of-zelda-the-wind-waker-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q852563": "The Legend of Zelda: The Wind Waker"
+    },
+    "quote": "A native port of *The Legend of Zelda: The Wind Waker* (GameCube) to the PS Vita. It builds",
+    "source": "https://github.com/JackRuss9/tww-vita/blob/41f2b05393bf9d35d425a41ed903777f24886f2d/README.md?plain=1#L3"
+   }
+  ],
+  "the-simpsons-game-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1139044": "The Simpsons Game"
+    },
+    "quote": "<h1 align=center>The Simpsons Game — Nintendo Switch port</h1>",
+    "source": "https://github.com/R-drg/the-simpsons-game-nx/blob/3cb2cdf7fa1665a1f2d653aa7502fe4baa03680f/README.md?plain=1#L1"
+   }
+  ],
+  "theimpossiblegame-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q22019749": "The Impossible Game"
+    },
+    "quote": "The Impossible Game · PS Vita Port",
+    "source": "https://github.com/MetalSyntax/The-Impossible-Game-vita/blob/aecd8b0d1966fe6fa6b10ec30571c9311cca2045/README.md?plain=1#L3"
+   }
+  ],
+  "thimbleweed-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q18558295": "Thimbleweed Park"
+    },
+    "quote": "This is a wrapper/port of <b>Thimbleweed Park</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/thimbleweed-vita/blob/438493d0ea70fdffa4c0f85c63f5cef966be5223/README.md?plain=1#L5"
+   }
+  ],
+  "tinybunny-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q112153189": "Tiny Bunny"
+    },
+    "quote": "# Tiny Bunny → Nintendo 3DS",
+    "source": "https://github.com/timoshapirozjok/tinybunny-3ds/blob/2298ac985ddffb5fd92722f291ca19ddc69003d1/README.md?plain=1#L1"
+   }
+  ],
+  "tmn3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q105909744": "Teenage Mutant Ninja Turtles: Shredder's Revenge"
+    },
+    "quote": "A port of **Teenage Mutant Ninja Turtles: Shredder's Revenge** to the Nintendo 3DS.",
+    "source": "https://github.com/LiamTrader43/TMN3DS/blob/8df30cbeaa3f6d7d733ec429f1e96e21a118225c/README.md?plain=1#L5"
+   }
+  ],
+  "tna-impact-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1136162": "TNA Impact!"
+    },
+    "quote": "<img src=\"docs/images/banner.jpg\" alt=\"TNA iMPACT! Reloaded for PlayStation 5, by kamb205\" width=\"100%\">",
+    "source": "https://github.com/kamb205/TNA-iMPACT-Reloaded-PS5/blob/b9768705eaef4459b6e213adc928e5be2b5b669c/README.md?plain=1#L2"
+   }
+  ],
+  "tntv-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q3522012": "The New Tetris"
+    },
+    "quote": "# The New Tetris for PS Vita & PlayStation TV (TNTV)",
+    "source": "https://github.com/T64NCollection/TNTV/blob/5fd881003499eb63c01e29875397f3f9e1d825b1/README.md?plain=1#L1"
+   }
+  ],
+  "tomotoolnx": [
+   {
+    "kind": "tool",
+    "games": {
+     "switch/010051F0207B2000": "Tomodachi Life: Living the Dream"
+    },
+    "quote": "#define TOMODACHI_TITLE_ID 0x010051F0207B2000ULL",
+    "source": "https://github.com/miiazertyy/TomoToolNX/blob/a7b17d686ffe9c048c561b5ffb0d332147ff8fd9/include/save_mount.h?plain=1#L10"
+   }
+  ],
+  "tony-hawk-slop-skater-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2264782": "Tony Hawk's Pro Skater"
+    },
+    "quote": "**Tony Hawk's Pro Skater (PS1, 1999) running natively on the PlayStation Vita**, built from the community",
+    "source": "https://github.com/DarthSully/Tony-Hawk-Slop-Skater/blob/7f4cf073563c33e136033c1d671ec58441f679af/README.md?plain=1#L3"
+   }
+  ],
+  "tony-hawks-underground-2-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2378963": "Tony Hawk's Underground 2"
+    },
+    "quote": "- The **Xbox** version of *Tony Hawk's Underground 2*, from a disc you own.",
+    "source": "https://github.com/iwannagooutside/thug2-vita/blob/e8ef9cac253eb92fcf028859293bdd2382c0d784/README.md?plain=1#L54"
+   }
+  ],
+  "tony-hawks-underground-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2334495": "Tony Hawk's Underground"
+    },
+    "quote": "*Tony Hawk's Underground* (2003), running natively on the PS Vita.",
+    "source": "https://github.com/iwannagooutside/thug-vita-port/blob/6cb8cbe344f356087a2a7a7f9a7f1b6bf828b8dd/README.md?plain=1#L3"
+   }
+  ],
+  "touringcar-psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q7446169": "Sega Touring Car Championship"
+    },
+    "quote": "An unofficial PSP port of **Sega Touring Car Championship**, the Sega Saturn version. It is built on",
+    "source": "https://github.com/fraaaaa4/touringcar-psp/blob/56dfa4c80471ad1526371269842d8d46a77c2d27/README.md?plain=1#L3"
+   }
+  ],
+  "towers-rebuilt-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2353071": "The Lord of the Rings: The Two Towers"
+    },
+    "quote": "An unofficial, non-commercial port of *The Lord of the Rings: The Two Towers* (2002) to the",
+    "source": "https://github.com/maxxieheart/towers-rebuilt-vita/blob/38a1758924b5f26443046793d2853edbb6654764/README.md?plain=1#L3"
+   }
+  ],
+  "toziuha-night-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q111508701": "Toziuha Night: Dracula's Revenge"
+    },
+    "quote": "# Toziuha Night Dracula's Revenge — PSVita Patch",
+    "source": "https://github.com/Rocroverss/Toziuha-Night-Dracula-s-Revenge-patch-psvita/blob/f7b7fba30a278bc94de7e8e5b604868ad4023a55/README.md?plain=1#L2"
+   }
+  ],
+  "transformers-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1326987": "Transformers: The Game"
+    },
+    "quote": "Hasbro; Transformers: The Game is published by Activision. You must provide your own legally obtained copy of the game.",
+    "source": "https://github.com/iqbalriz/transformers-nx/blob/b1fb4b2b3395e9c19c4685cf062b8ad7b6e28299/README.md?plain=1#L88"
+   }
+  ],
+  "transistor-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q13417084": "Transistor"
+    },
+    "quote": "Port no oficial de **Transistor** (Supergiant Games, 2014) para **PlayStation Vita**, hecho por aficionados.",
+    "source": "https://github.com/Botarguirix/TransistorVita/blob/4fe65ab8e9e12fcbbff227820d3121d222e5d635/README.md?plain=1#L3"
+   }
+  ],
+  "tssm-ports": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q7765991": "The SpongeBob SquarePants Movie"
+    },
+    "quote": "TSSM Dehydrated is the best way to play *The SpongeBob SquarePants Movie* game on a PC: a native",
+    "source": "https://github.com/aidp2/tssm-ports/blob/23ff390374cb2350488d430e58054ef6d44b70d4/README.md?plain=1#L3"
+   }
+  ],
+  "turnips": [
+   {
+    "kind": "tool",
+    "games": {
+     "Q64566657": "Animal Crossing: New Horizons"
+    },
+    "quote": "Turnip prices previewer for Animal Crossing: New Horizons.",
+    "source": "https://github.com/averne/Turnips/blob/97da581d6404032b6efb2f9a3ae193a8b855d420/README.md?plain=1#L2"
+   }
+  ],
+  "twilight-princess-3d": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q735613": "The Legend of Zelda: Twilight Princess"
+    },
+    "quote": "Nintendo owns *The Legend of Zelda*, *Twilight Princess*, and all associated game content. The artwork of this page is described in [Artwork](docs/images/README.md).",
+    "source": "https://github.com/EstebanPdN/twilight-princess-3d/blob/fc614866f241b93341d48cfce83b738381cf45bb/README.md?plain=1#L224"
+   }
+  ],
+  "twin-embers": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q26910876": "Pokémon FireRed"
+    },
+    "quote": "Pokémon FireRed, rebuilt to use both screens of a Nintendo 3DS.",
+    "source": "https://github.com/alex61194/twin-embers/blob/b6a5c9237836e45a3560a139f8daee4d3bb47dc1/README.md?plain=1#L9"
+   }
+  ],
+  "twom-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q16743212": "This War of Mine"
+    },
+    "quote": "This is a wrapper/port of <b>This War of Mine</b> and <b>This War Of Mine: Stories - Father's Promise</b> for the *PS Vita*.",
+    "source": "https://github.com/TheOfficialFloW/twom_vita/blob/fb3105bfd8529d07e71636172d15e70c59bb6af2/README.md?plain=1#L5"
+   }
+  ],
+  "tyrquakecell": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q217423": "QUAKE"
+    },
+    "quote": "- Your own legally-owned copy of Quake. **No game data is included",
+    "source": "https://github.com/stingziz0u/tyrquakecell/blob/62962c5c7e6475f1d0ba49e263bbc80cb8defb23/README.md?plain=1#L50"
+   }
+  ],
+  "uhexen2-uwp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q284203": "HeXen II"
+    },
+    "quote": "Hexen II: Hammer of Thyrion (uHexen2) source code.",
+    "source": "https://github.com/caorthann-celt/uhexen2-uwp/blob/5c80a99edfbd6ed75224508d2331bc41f24acec2/README.txt?plain=1#L1"
+   }
+  ],
+  "ultimate-mortal-kombat-3-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1313980": "Ultimate Mortal Kombat 3"
+    },
+    "quote": "# Ultimate Mortal Kombat 3 — PS Vita Port",
+    "source": "https://github.com/gmejia11/UMK3-Vita/blob/b91a317d4c8047b5dee743d7f56854d678c0392f/README.md?plain=1#L3"
+   }
+  ],
+  "ultimate-training-modpack": [
+   {
+    "kind": "mods",
+    "games": {
+     "Q54093632": "Super Smash Bros. Ultimate"
+    },
+    "quote": "01006A800016E000",
+    "source": "https://github.com/jugeeya/UltimateTrainingModpack/blob/2e2391b3a6c9599b1242ffec321b228265454868/Cargo.toml?plain=1#L65"
+   }
+  ],
+  "uprising-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "3ds/CTR-AKD": "Kid Icarus™: Uprising"
+    },
+    "quote": "<img src=\"docs/logo.png\" alt=\"Kid Icarus: Uprising Recompiled\" width=\"460\">",
+    "source": "https://github.com/Angle-Brackets/UprisingRecompiled/blob/625f4ad748d57f3bf44a24def524ab1337878b0f/README.md?plain=1#L2"
+   }
+  ],
+  "ut3-ps5": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q1051980": "Unreal Tournament 3"
+    },
+    "quote": "Unreal Tournament 3 (PC, Steam) running natively on a jailbroken PS5. The game's own executable and DLLs are statically",
+    "source": "https://github.com/tibelchior/UT3-PS5/blob/b8c64b38e08cb9d58a0d9da0eb48f86c6dcd0ff9/README.md?plain=1#L3"
+   }
+  ],
+  "ut99-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q627877": "Unreal Tournament"
+    },
+    "quote": "This is a wrapper/port of <b>Unreal Tournament</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/UT99-Vita/blob/1284747c1204ee4c9579bdc6abf63c6e93a7e68e/README.md?plain=1#L5"
+   }
+  ],
+  "valiant-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q16267741": "Valiant Hearts: The Great War"
+    },
+    "quote": "This is a wrapper/port of <b>Valiant Hearts: The Great War</b> for the *PS Vita*.",
+    "source": "https://github.com/Rinnegatamante/valiant-vita/blob/27e009fc49f5121c1018328fc5c7591d44c8eca1/README.md?plain=1#L5"
+   }
+  ],
+  "vandal-hearts-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2710113": "Vandal Hearts"
+    },
+    "quote": "# Vandal Hearts — Slopified Vita Port",
+    "source": "https://github.com/DarthSully/VandalHearts-Slopified-Vita-Port/blob/9a4e4ba981407cd46026ffc07decf1fd67ecc141/README.md?plain=1#L1"
+   }
+  ],
+  "vcs360": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q94640": "Grand Theft Auto: Vice City Stories"
+    },
+    "quote": "A native Xbox 360 port of Grand Theft Auto: Vice City Stories through static recompilation.",
+    "source": "https://github.com/Sebastian007bennyS/VCS360/blob/a0e0180d17d30ecbebfc6255194f77bb0826b76c/README.md?plain=1#L7"
+   }
+  ],
+  "vector-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q15905375": "Vector"
+    },
+    "quote": "An unofficial port of *Vector* 1.2.0 (Nekki) to the PlayStation Vita.",
+    "source": "https://github.com/franciscoclou/vector-vita/blob/47c7f2647b21e1164b11b7f3ce9c96707ccaddea/README.md?plain=1#L5"
+   }
+  ],
+  "vectorvita-pkpro4": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q15905375": "Vector"
+    },
+    "quote": "A native PlayStation Vita loader for <b>Vector</b> by Nekki.<br>",
+    "source": "https://github.com/PKpro4/VectorVita/blob/1dae909981e56839afe3a56f16271f4f58771b47/README.md?plain=1#L8"
+   }
+  ],
+  "vita-nfsu2": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q726190": "Need for Speed: Underground 2"
+    },
+    "quote": "A native PlayStation Vita port of **Need for Speed Underground 2**, rebuilt in C and runs the PC",
+    "source": "https://github.com/elmnt22/vita-nfsu2/blob/31690b63dbe2869b947f2432c04e0831bb8b9292/README.md?plain=1#L3"
+   }
+  ],
+  "vitaarc": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q56283699": "Arcaea"
+    },
+    "quote": "An Android ABI bridge for running Arcaea on a HENkaku-enabled PlayStation Vita.",
+    "source": "https://github.com/TheSnowfield/VitaArc/blob/3d4f2f8f7597925bad78c1141d661f93e02d063d/README.md?plain=1#L3"
+   }
+  ],
+  "vitau2": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q726190": "Need for Speed: Underground 2"
+    },
+    "quote": "- **The PC game:** Need for Speed: Underground 2, a legally owned copy,",
+    "source": "https://github.com/badgerfromhell/VitaU2/blob/e3c30b98a4324e6284293befc8ac35d613828be9/README.md?plain=1#L51"
+   }
+  ],
+  "voidstranger-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q122234645": "Void Stranger"
+    },
+    "quote": "An <em>unofficial</em> native port of <strong>Void Stranger</strong> for the PlayStation Vita.",
+    "source": "https://github.com/WolffsRoom/VoidStrangerVita/blob/776fe714881a51adb4674919493bd169de7008f3/README.md?plain=1#L6"
+   }
+  ],
+  "warband-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2666353": "Mount & Blade: Warband"
+    },
+    "quote": "An unofficial native port of **Mount & Blade: Warband** for the PlayStation Vita, based on the",
+    "source": "https://github.com/ShadowKingPSV/warband-vita/blob/e5b46e80d25be906debe286d38dae5fc0fcb7d11/README.md?plain=1#L23"
+   }
+  ],
+  "warthog-switch": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q276217": "Halo: Combat Evolved"
+    },
+    "quote": "Warthog for Switch is the Halo: Combat Evolved decompilation built for the",
+    "source": "https://github.com/ChupathingyCE/warthog-switch/blob/be01c60c6f3dc2fa6d5839d86222e3e2946ee5c1/README.md?plain=1#L20"
+   }
+  ],
+  "wolf3dpsp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q18940": "Wolfenstein 3D"
+    },
+    "quote": "Fork of [Wolfenstein 3D port for the PSP by Zack and Chilly Willy](http://www.brewology.com/downloads/download.php?id=9730&mcid=1) with improved controls, autorun enabled by default, automap and corre",
+    "source": "https://github.com/Wa59/wolf3Dpsp/blob/5df8464d927aa86c6cc96bc2e6a2f04eeb6db03d/README.md?plain=1#L2"
+   }
+  ],
+  "wolf4sdl-3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q18940": "Wolfenstein 3D"
+    },
+    "quote": "Port of Wolfenstein 3D to Nintendo 3DS using Wolf4SDL as a base.",
+    "source": "https://github.com/hax0kartik/wolf4sdl-3ds/blob/328d945c7f1d1998134019bb9d6f4b0f13722ca7/README.md?plain=1#L4"
+   }
+  ],
+  "wwf-no-mercy-vita": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2484974": "WWF No Mercy"
+    },
+    "quote": "# WWF No Mercy: Recompiled — PS Vita",
+    "source": "https://github.com/SeveerJ/WWF-No-Mercy-Vita/blob/87d6094bfc395a494452c8cc3f00a5da1a027f34/README.md?plain=1#L1"
+   }
+  ],
+  "xash3d-ps4": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q279744": "Half-Life"
+    },
+    "quote": "**Proyecto en fase de pruebas:** Cabe aclarar que este proyecto contiene algunos bugs que se corregiran y adaptaran a la ps4 con el tiempo, Tambien  aclarar que este proyecto esta trabajado para Count",
+    "source": "https://github.com/Andrewst22/xash3d-ps4-port/blob/6c308d2ad979d5ab15c970bca1f1debbb9afb523/readme.md?plain=1#L70"
+   }
+  ],
+  "xash3d-psp": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q279744": "Half-Life"
+    },
+    "quote": "Xash3D is a game engine, aimed to provide compatibility with Half-Life Engine,",
+    "source": "https://github.com/Crow-bar/xash3d-fwgs/blob/cae351f7b1b921020aed1422230d95f38be9f6cf/README.md?plain=1#L8"
+   }
+  ],
+  "xash3ds-2ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q279744": "Half-Life"
+    },
+    "quote": "**On old 3DS / 2DS, install the `.cia`.** It requests the 80 MB memory mode; the `.3dsx` from the Homebrew Launcher gets too little memory for Half-Life there and can crash with \"out of memory\".",
+    "source": "https://github.com/ramonburf/Xash3DS-Optimized-for-2DS/blob/6b0371add5dc748759151449886377a2dc80a18b/README.md?plain=1#L23"
+   }
+  ],
+  "xdive-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q135015211": "MEGA MAN X DiVE Offline"
+    },
+    "quote": "<h1 align=\"center\">Mega Man X DiVE Offline — Nintendo Switch port</h1>",
+    "source": "https://github.com/NaGaa95/xdive_nx/blob/293c5669cbe71f6088f01b3f83923fd53ea78ab0/README.md?plain=1#L7"
+   }
+  ],
+  "xmow-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q2446057": "X-Men Origins: Wolverine"
+    },
+    "quote": "Unofficial homebrew port of **X-Men Origins: Wolverine – Uncaged Edition** for Nintendo Switch, made from the Xbox 360",
+    "source": "https://github.com/ramonDias07/XMOW-nx/blob/39e70a24c17873b3d3c1a94a34119af6930e1af2/README.md?plain=1#L3"
+   }
+  ],
+  "yamagiquake2-ps3": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q737103": "Quake II"
+    },
+    "quote": "A native homebrew port of [Yamagi Quake II](https://github.com/yquake2/yquake2)",
+    "source": "https://github.com/stingziz0u/yamagiquake2-ps3/blob/9664873448a9b3fc0ca41edf3719e9d50becbb0b/README.md?plain=1#L3"
+   }
+  ],
+  "zcarbon3ds": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q4045148": "Need for Speed Carbon: Own the City"
+    },
+    "quote": "ZCarbon3DS ports the Zeebo release of *Need for Speed Carbon: Own the City* to Nintendo 3DS. Its integrated **Z3DS compatibility layer** runs the game's ARM module and implements the BREW services and",
+    "source": "https://github.com/Ally3301/ZCarbon3DS/blob/32d3f4d4c53f0cef058d50457212eb1d2d7339b0/README.md?plain=1#L7"
+   }
+  ],
+  "zelda-tmc-3ds-bc": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q474798": "The Legend of Zelda: The Minish Cap"
+    },
+    "quote": "> Unofficial fan project. A legally obtained copy of **The Legend of Zelda: The Minish Cap** for Game Boy Advance is required. No ROM, save data, firmware or extracted Nintendo assets are distributed",
+    "source": "https://github.com/BC-Estrategias/zelda-tmc-3ds/blob/3705e25546e4b36f0fcca1d2fb2cb400b9f977c1/README.md?plain=1#L25"
+   }
+  ],
+  "zuma-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q605842": "Zuma"
+    },
+    "quote": "<h1 align=center>Zuma: Nintendo Switch port</h1>",
+    "source": "https://github.com/ChanseyIsTheBest/zuma-nx/blob/90a535fa2a8e1d6f5b7e5ad2d8208ef3a3ec49c6/README.md?plain=1#L3"
+   }
+  ],
+  "zumasrevenge-nx": [
+   {
+    "kind": "engine",
+    "games": {
+     "Q8075215": "Zuma's Revenge!"
+    },
+    "quote": "<h1 align=center>Zuma's Revenge!: Nintendo Switch port</h1>",
+    "source": "https://github.com/ChanseyIsTheBest/zumasrevenge-nx/blob/eb06da75d4cb7a63265986a96715de4c75e5d83d/README.md?plain=1#L3"
+   }
+  ]
+ }
 }

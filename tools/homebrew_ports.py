@@ -45,6 +45,8 @@ SUMMARY = (
     re.compile(r"^Port of (.+?), from the user's own (?:copy|disc|files?)$"),
     re.compile(r"^(?:New|Rebuilt) engine for (.+?), from the user's own (?:copy|disc|files?)$"),
 )
+# Read by a person and refused: the same name, another game (a phone's own game under its console namesake's).
+LEFT_OUT = {"batman-arkham-origins-vita", "bc2-vita", "hawx-vita", "nfshp-vita", "pop-warriorwithin-vita", "pop2-vita"}
 BATCH = 10
 LONGEST = 200
 
@@ -164,7 +166,7 @@ def main() -> None:
     for path in sorted(glob.glob(os.path.join(bivouac, "apps", "**", "*.json"), recursive=True)):
         with open(path, encoding="utf-8") as f:
             sheet = json.load(f)
-        if sheet["id"] in table or "game" not in (sheet.get("warns") or ()):
+        if sheet["id"] in table or sheet["id"] in LEFT_OUT or "game" not in (sheet.get("warns") or ()):
             continue
         asked = wanted(sheet)
         if not asked:
