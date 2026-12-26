@@ -14,6 +14,8 @@ Two halves, joined when the site is built:
 reads Bivouac and writes <file> for tools/build_site.py. When Bivouac does not answer, what the live site says is kept;
 when neither does, the file is empty and the site has no homebrew that day: it is no reason to stop a build.
 
+For the ports, tools/homebrew_ports.py proposes the links, each under the same rule: a person reads them before they are merged.
+
 The site publishes both together as g/homebrew.json (docs/data-files.md), which Bivouac can read to link back.
 
 Python's standard library only.
@@ -33,7 +35,9 @@ BIVOUAC = "https://bivouac.boreale.dev/"               # the only place its addr
 LIVE = "https://atlas.boreale.dev/g/homebrew.json"
 GAMES = Path(__file__).with_name("homebrew-games.json")
 KINDS = ("engine", "remake", "mods", "tool")            # the order a game shows them in
-CONSOLES = {"switch": "Switch", "switch2": "Switch 2", "ps4": "PS4", "ps5": "PS5"}
+CONSOLES = {"switch": "Switch", "switch2": "Switch 2", "n3ds": "3DS", "nds": "DS", "wiiu": "Wii U", "wii": "Wii", "gamecube": "GameCube",
+            "psp": "PSP", "vita": "PS Vita", "ps2": "PS2", "ps3": "PS3", "ps4": "PS4", "ps5": "PS5",
+            "xbox": "Xbox", "xbox360": "Xbox 360", "xboxone": "Xbox One", "webos": "webOS", "tizen": "Tizen"}
 LIMITS = {"source": 64 << 10, "list": 4 << 20}          # what a reader of the format refuses to go past
 _ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 _LANGUAGE = re.compile(r"^[a-z]{2}(-[A-Za-z0-9]{2,4})?$")
