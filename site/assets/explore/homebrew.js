@@ -1,7 +1,9 @@
 // The homebrew made for a game (tools/homebrew.py): a rebuilt engine, a remake, its mods, a tool that goes with it, each a
 // link to its sheet on Bivouac. On the game's sheet (sheet.js) and on its page (game.js): this module stands alone, as
 // editions.js does. What they are is in one small file, g/homebrew.json; Bivouac itself is asked nothing.
-const MACHINES = { switch: "Switch", switch2: "Switch 2", ps4: "PS4", ps5: "PS5" };
+const MACHINES = { switch: "Switch", switch2: "Switch 2", n3ds: "3DS", nds: "DS", wiiu: "Wii U", wii: "Wii", gamecube: "GameCube",
+  psp: "PSP", vita: "PS Vita", ps2: "PS2", ps3: "PS3", ps4: "PS4", ps5: "PS5",
+  xbox: "Xbox", xbox360: "Xbox 360", xboxone: "Xbox One", webos: "webOS", tizen: "Tizen" };
 export const HOMEBREW_KINDS = ["engine", "remake", "mods", "tool"];
 
 // The rows to draw, of a game's `pairs` ([[id, kind], …]): one that is not in the file, or of a kind this page has no word

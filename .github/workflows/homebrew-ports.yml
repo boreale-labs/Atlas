@@ -1,0 +1,39 @@
+name: homebrew ports
+
+# Proposes the games of Bivouac's ports (tools/homebrew_ports.py): the file it
+# writes is an artifact, to be read and committed. Nothing is pushed.
+# Run on demand when Bivouac has new ports, and by a pull request that changes
+# the tool.
+on:
+  pull_request:
+    paths: [ "tools/homebrew_ports.py", ".github/workflows/homebrew-ports.yml" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  propose:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The data branches and Bivouac's sheets
+        run: |
+          for branch in data data-stores data-retro; do
+            git fetch --quiet --depth 1 origin "$branch"
+            mkdir -p "$RUNNER_TEMP/data"
+            git archive FETCH_HEAD platforms | tar -x -C "$RUNNER_TEMP/data"
+          done
+          git clone --quiet --depth 1 https://github.com/boreale-labs/Bivouac.git "$RUNNER_TEMP/bivouac"
+      - name: The links proposed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/homebrew_ports.py "$RUNNER_TEMP/bivouac" "$RUNNER_TEMP/data"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: homebrew-games
+          path: tools/homebrew-games.json
+          retention-days: 7

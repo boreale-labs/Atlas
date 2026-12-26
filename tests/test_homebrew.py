@@ -46,7 +46,7 @@ class Table(unittest.TestCase):
                     self.assertEqual(set(link), {"kind", "games", "quote", "source"})
                     self.assertIn(link["kind"], homebrew.KINDS)
                     self.assertTrue(link["quote"].strip())
-                    self.assertRegex(link["source"], r"^https://github\.com/[\w.-]+/[\w.-]+/blob/[0-9a-f]{40}/\S+#L\d+$")
+                    self.assertRegex(link["source"], r"^https://github\.com/[\w.-]+/[\w.-]+/blob/(?:[0-9a-f]{40}|[0-9a-f]{64})/\S+#L\d+$")
                     self.assertTrue(link["games"])
                     for ref, name in link["games"].items():
                         self.assertRegex(ref, r"^(Q[1-9]\d*|[a-z0-9-]+/[\w-]+)$")
