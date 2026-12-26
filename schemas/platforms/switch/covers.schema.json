@@ -1,0 +1,42 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Each game's cover: {id: its name on IGDB's image service}",
+ "type": "object",
+ "required": [
+  "schema",
+  "generated",
+  "games"
+ ],
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "generated": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+  },
+  "source": {
+   "type": "string"
+  },
+  "platform": {
+   "type": "string"
+  },
+  "license": {
+   "type": "string"
+  },
+  "part": {
+   "type": "integer"
+  },
+  "parts": {
+   "type": "integer"
+  },
+  "games": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string",
+    "pattern": "^[a-z0-9]{6,40}$"
+   }
+  }
+ },
+ "$id": "https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/schemas/platforms/switch/covers.schema.json"
+}

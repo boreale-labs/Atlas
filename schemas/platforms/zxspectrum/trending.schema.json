@@ -1,0 +1,118 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "The games that rise most on Wikipedia and IGDB, and why: the rise in percent, the views [last week, a usual week], the languages the rise comes from [language, percent], the busiest day, how much more it is visited on IGDB in percent, what the calendar says",
+ "type": "object",
+ "required": [
+  "schema",
+  "generated",
+  "games"
+ ],
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "generated": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+  },
+  "source": {
+   "type": "string"
+  },
+  "platform": {
+   "type": "string"
+  },
+  "license": {
+   "type": "string"
+  },
+  "part": {
+   "type": "integer"
+  },
+  "parts": {
+   "type": "integer"
+  },
+  "games": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "trend",
+     "why"
+    ],
+    "properties": {
+     "trend": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 999
+     },
+     "views": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "langs": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "minItems": 2,
+       "maxItems": 2,
+       "prefixItems": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100
+        }
+       ]
+      }
+     },
+     "peak": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "igdb": {
+      "type": "integer",
+      "minimum": -100,
+      "maximum": 999
+     },
+     "why": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "minItems": 2,
+       "maxItems": 5,
+       "prefixItems": [
+        {
+         "enum": [
+          "out",
+          "series",
+          "soon",
+          "years"
+         ]
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "string"
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "$id": "https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/schemas/platforms/zxspectrum/trending.schema.json"
+}
