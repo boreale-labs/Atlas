@@ -23,6 +23,7 @@ import json
 import os
 import re
 import sys
+import time
 import unicodedata
 import urllib.parse
 import urllib.request
@@ -44,7 +45,7 @@ SUMMARY = (
     re.compile(r"^Port of (.+?), from the user's own (?:copy|disc|files?)$"),
     re.compile(r"^(?:New|Rebuilt) engine for (.+?), from the user's own (?:copy|disc|files?)$"),
 )
-BATCH = 40
+BATCH = 10
 LONGEST = 200
 
 
@@ -128,8 +129,7 @@ def read(repositories: list, token: str) -> dict:
             parts.append(f"r{n}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ defaultBranchRef {{ target {{ oid }} }} {files} }}")
         request = urllib.request.Request("https://api.github.com/graphql", data=json.dumps({"query": "query {" + " ".join(parts) + "}"}).encode(),
                                          headers={"User-Agent": common.AGENT, "Authorization": f"Bearer {token}"})
-        with urllib.request.urlopen(request, timeout=60) as answer:
-            data = json.load(answer).get("data") or {}
+        data = asked_again(request)
         for n, repository in enumerate(asked):
             one = data.get(f"r{n}") or {}
             commit = ((one.get("defaultBranchRef") or {}).get("target") or {}).get("oid")
@@ -139,6 +139,19 @@ def read(repositories: list, token: str) -> dict:
                     found[repository] = commit, file, body
                     break
     return found
+
+
+def asked_again(request) -> dict:
+    """GitHub's answer; a gateway that gives up on a heavy question is asked again, a little later."""
+    for wait in (5, 20, 60, None):
+        try:
+            with urllib.request.urlopen(request, timeout=90) as answer:
+                return json.load(answer).get("data") or {}
+        except OSError as error:
+            if wait is None:
+                raise
+            print(f"::warning::GitHub: {error}, asked again in {wait} s")
+            time.sleep(wait)
 
 
 def main() -> None:
