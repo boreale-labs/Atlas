@@ -129,5 +129,15 @@ class Facts(unittest.TestCase):
         self.assertEqual(wdfacts.facts(src_of(files)), wdfacts.facts(src_of(self.FILES)))
 
 
+
+class Websites(unittest.TestCase):
+    def test_a_dead_one_gives_way_to_the_games_other(self):
+        dead = {"since": "2027-01-04", "last": "2027-01-11", "checks": 2, "gone_since": "2027-01-04"}
+        files = {"wikidata/facts-website.json": {"rows": [{"qid": "Q1", "v": "https://example.org/a"},
+                                                          {"qid": "Q1", "v": "https://example.org/b"},
+                                                          {"qid": "Q2", "v": "https://example.org/a"}]},
+                 "websites/answers.json": {"pages": {"https://example.org/a": dead}}}
+        self.assertEqual(wdfacts.facts(lambda name: files.get(name, {})), {"Q1": {"web": "https://example.org/b"}})
+
 if __name__ == "__main__":
     unittest.main()

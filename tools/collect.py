@@ -36,6 +36,8 @@ is kept and said (common.publish_source).
 - nlib-ctr (weekly): Nlib API's 3DS lists of title ids (categories.json)
   and its base games' names, regions and product codes (titles.json, each
   asked once: tools/n3ds.py).
+- websites (weekly): answers.json, the games' official websites (wikidata's
+  facts-website) that no longer answer (tools/websites.py).
 - wikipedia: weekly monthly.json (the best known games' English pages'
   views a month), daily daily.json (their pages' views a day, LANGS).
 
@@ -70,6 +72,7 @@ import steam
 import trends
 import visits
 import wdfacts
+import websites
 import xbox
 
 TITLEDB_REGIONS = ("US.en.json", "GB.en.json", "JP.ja.json")
@@ -709,7 +712,11 @@ def collect_nlib_ctr(what, out_dir, previous_dir, fresh, today, report):
     n3ds.collect(out_dir, previous_dir, fresh, today, report)
 
 
-COLLECTORS = {"nlib-ctr": collect_nlib_ctr, "wikidata": collect_wikidata, "titledb": collect_titledb,
+def collect_websites(what, out_dir, previous_dir, fresh, today, report):
+    websites.collect(out_dir, previous_dir, fresh, today, report)
+
+
+COLLECTORS = {"websites": collect_websites, "nlib-ctr": collect_nlib_ctr, "wikidata": collect_wikidata, "titledb": collect_titledb,
               "steam-store": collect_steam_store, "steamspy": collect_steamspy, "gog": collect_gog,
               "steam-achievements": collect_steam_achievements,
               "msstore": collect_msstore, "igdb": collect_igdb, "wikipedia": collect_wikipedia}
