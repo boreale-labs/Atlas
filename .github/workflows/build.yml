@@ -200,6 +200,11 @@ jobs:
         id: links
         continue-on-error: true
         run: python3 tools/links.py out data-branch fresh
+      # Before the Switch's files: they carry the Switch 2's title ids, from its sheets.
+      - name: Switch 2, Xbox One and Xbox Series
+        id: consoles
+        continue-on-error: true
+        run: python3 tools/consoles.py out data-branch fresh
       - name: Switch
         id: switch
         continue-on-error: true
@@ -228,10 +233,6 @@ jobs:
         id: playstation
         continue-on-error: true
         run: python3 tools/playstation.py out data-branch fresh
-      - name: Switch 2, Xbox One and Xbox Series
-        id: consoles
-        continue-on-error: true
-        run: python3 tools/consoles.py out data-branch fresh
       - name: Ubisoft Connect and Battle.net
         id: pcstores
         continue-on-error: true

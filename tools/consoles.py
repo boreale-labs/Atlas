@@ -25,12 +25,13 @@ against the store, the store is followed. Nothing says as much for each Switch
 game on the Switch 2: nothing is said.
 
 games.json also has the game's ids: `xbox`, its products made for that Xbox;
-`title_ids`, its Switch 2 title ids (0400…), where Wikidata has them.
+`title_ids`, its Switch 2 title ids (0400…), where Wikidata has them, or where
+titledb has a Switch 2 game of a name no other sheet has (tools/switch2.py).
 
 Usage: tools/consoles.py <out-dir> <previous-dir> <sources-dir>   (from the
 sources tools/collect.py keeps: wikidata/consoles.json, consoles-<kind>.json,
 consoles-dates.json, links.json, msstore/products.json,
-igdb/releases.json, wikipedia/monthly.json)
+igdb/releases.json, titledb/*.json, wikipedia/monthly.json)
 """
 import datetime
 import re
@@ -41,6 +42,7 @@ import common
 import platforms
 import playstation
 import retro
+import switch2
 import xbox
 
 NAME = "consoles"       # its sources: wikidata/consoles*.json
@@ -122,6 +124,7 @@ def machines_of(src, today=None):
     for game, ids in title_ids(src).items():
         if game in out[SWITCH2]:
             out[SWITCH2][game]["title_ids"] = ids
+    switch2.claim(out[SWITCH2], switch2.entries(src))
     print(f"consoles: the Microsoft Store adds a console to {added} games, takes back {dropped} that only run on it", file=sys.stderr)
     return out
 

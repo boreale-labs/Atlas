@@ -29,6 +29,7 @@ import urllib.parse
 import urllib.request
 
 import common
+import switch2
 import homebrew
 
 # The platform a sheet names, and the folders of Atlas that hold its games.
@@ -76,6 +77,8 @@ def games_of(data: str) -> dict:
         folder = os.path.basename(os.path.dirname(path))
         with open(path, encoding="utf-8") as f:
             games = json.load(f).get("games") or {}
+        if folder == "switch":
+            games = switch2.ours(games)
         for gid, game in games.items():
             name = game.get("name")
             if not name:

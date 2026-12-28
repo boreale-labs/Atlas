@@ -25,6 +25,7 @@ import os
 import sys
 
 import common
+import switch2
 
 
 def read(path, schema=common.SCHEMA):
@@ -74,6 +75,8 @@ def platforms(directory):
         games = read(os.path.join(folder, "games.json")).get("games") or {}
         popular = read(os.path.join(folder, "popular.json"))
         names = read(os.path.join(folder, "names.json")).get("games") or {}
+        if pid == "switch":
+            games, names = switch2.ours(games), switch2.ours(names)
         ids = set(games) | set(popular.get("games") or {})
         share = lambda part: round(len(part & ids) / len(ids), 3) if ids else 0   # noqa: E731
         reviewed = {g for g, e in games.items() if isinstance(e, dict)
