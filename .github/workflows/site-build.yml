@@ -47,7 +47,9 @@ jobs:
           mkdir "$RUNNER_TEMP/data"
           git fetch --quiet --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" sources
           # sources/websites: from the first weekly run that asks the official websites.
-          git archive FETCH_HEAD sources/igdb sources/wikidata $(git ls-tree -d --name-only FETCH_HEAD sources/websites) | tar -x -C "$RUNNER_TEMP/data"
+          paths=(sources/igdb sources/wikidata)
+          if git cat-file -e FETCH_HEAD:sources/websites; then paths+=(sources/websites); fi
+          git archive FETCH_HEAD "${paths[@]}" | tar -x -C "$RUNNER_TEMP/data"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: playtime/
