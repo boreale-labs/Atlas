@@ -11,7 +11,7 @@ Each query gives {qid, p, label or v} for the games with a platform (P400):
     sources/wikidata/facts-setting.json  P840 narrative location, P2408 period it is set in (labels)
     sources/wikidata/facts-origin.json   P144 the work it is based on (labels)
     sources/wikidata/facts-sales.json    P2664 units sold (a number)
-    sources/wikidata/facts-website.json  P856 official website
+    sources/wikidata/facts-website.json  P856 official website, those that no longer answer left out (websites.py)
     sources/wikidata/facts-pcgw.json     P6337 PCGamingWiki id
     sources/wikidata/facts-youtube.json  P1651 YouTube video id
     sources/wikidata/facts-awards.json   P166 the awards a game won, those for the game of the year or the best game ({qid, p: "award", label, v: year})
@@ -27,6 +27,7 @@ import re
 import sys
 
 import common
+import websites
 
 PREFIXES = """PREFIX schema: <http://schema.org/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
@@ -212,9 +213,10 @@ def facts(src) -> dict:
         else:
             slot.setdefault(key, value)
 
+    dead = websites.dead(src)
     for r in rows(src, "wikidata/facts-website.json"):
         url = str(r.get("v") or "")
-        if url.startswith(("https://", "http://")) and " " not in url and len(url) <= 300:
+        if websites.linkable(url) and url not in dead:
             put(r["qid"], "web", url)
     for r in rows(src, "wikidata/facts-pcgw.json"):
         if PCGW.match(str(r.get("v") or "")):
