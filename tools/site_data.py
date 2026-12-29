@@ -54,6 +54,7 @@ import series
 import shelf
 import sift
 import sky
+import switch2
 import tech
 import trends
 import wdfacts
@@ -777,7 +778,12 @@ def unify(entries: dict) -> dict:
 
 def platform_files(data_dir: str, platform: str) -> dict:
     base = os.path.join(data_dir, "platforms", platform)
-    return {k: read(os.path.join(base, f"{k}.json")) or {} for k in ("popular", "games", "upcoming", "similar", "editions", "relations", "names")}
+    files = {k: read(os.path.join(base, f"{k}.json")) or {} for k in ("popular", "games", "upcoming", "similar", "editions", "relations", "names")}
+    if platform == "switch":      # the Switch 2's ids are there for the consoles' apps: its games are switch2/'s
+        for body in files.values():
+            if "games" in body:
+                body["games"] = switch2.ours(body["games"])
+    return files
 
 
 def names_of(files: dict) -> dict:

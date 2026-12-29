@@ -16,6 +16,7 @@ import subprocess
 import sys
 
 import common
+import switch2
 
 KEEP = 200            # of each kind of change, a platform's first ones
 TREND_MOVE = 100      # points a trend moved by, at least, to be said
@@ -76,6 +77,8 @@ def changes(directory, today, previous=None):
         mine = {}
         now = read(os.path.join(directory, base, "games.json")).get("games") or {}
         before = previous(f"{base}/games.json").get("games") or {}
+        if pid == "switch":
+            now = switch2.ours(now)
         if before:
             mine["new"] = sorted(g for g in now if g not in before)[:KEEP]
         coming = previous(f"{base}/upcoming.json").get("games") or {}

@@ -17,6 +17,10 @@ sources that need no key:
   (tools/features.py), and for the others by what the eShop says of them
   (tools/text.py).
 
+games.json, names.json, covers.json, versions.json and editions.json also
+have the Switch 2's title ids (0400…, tools/switch2.py), from titledb and
+platforms/switch2/.
+
 The sources:
 
 - Wikidata: the games with a Switch title id (P11072), how many Wikipedias
@@ -60,6 +64,7 @@ import critics
 import editions
 import features
 import igdb
+import switch2
 import tech
 import text
 # Shared with the other tools, which read them here too.
@@ -372,6 +377,63 @@ def steam_figures(src, apps, before):
     return features.with_reviews(spied, {tid: r for tid, r in store_reviews.items() if r}, apps)
 
 
+def switch2_sheets(*directories):
+    """{QID: entry} of platforms/switch2/games.json, this run's else the last run's; {} without one of our schema."""
+    for directory in filter(None, directories):
+        try:
+            with open(os.path.join(directory, "platforms", "switch2", "games.json"), encoding="utf-8") as f:
+                body = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if isinstance(body, dict) and body.get("schema") == SCHEMA:
+            return body.get("games") or {}
+    return {}
+
+
+def add_switch2(src, sheets, table, names, releases, of, versions):
+    """The Switch 2's title ids (tools/switch2.py) added to the Switch's files: a game of its own in games.json
+    and names.json, a Switch 2 Edition in editions.json and, by its own name, in names.json."""
+    titles = switch2.entries(src)
+    named = switch2.by_name(sheets)
+    claimed = {t: q for q, sheet in sheets.items() for t in sheet.get("title_ids") or ()}
+    served = src("titledb/versions.json").get("games") or {}
+    for tid, entry in switch2.native(titles).items():
+        name = common.clean_name(entry["name"])
+        qid = claimed.get(tid)
+        names[tid] = name
+        table[tid] = switch2.row(name, qid, sheets.get(qid))
+        try:
+            table[tid]["release"] = int(entry["releaseDate"])
+        except (KeyError, TypeError, ValueError):
+            pass
+        if facts := title_facts(entry, served.get(tid)):
+            versions[tid] = facts
+    for upgrade, (tid, entry) in switch2.upgrades(src).items():
+        if tid not in table:
+            qid = named.get(switch2.key(entry["name"]))
+            if not qid:
+                continue
+            table[tid] = switch2.row(names.get(tid) or common.clean_name(entry["name"]), qid, sheets[qid])
+            if tid in releases:
+                table[tid]["release"] = releases[tid]
+        of[upgrade] = tid
+        names[upgrade] = common.clean_name(entry["name"])
+        # Its own facts, with no version: without an entry a reader takes the Switch game's updates for its own.
+        if facts := title_facts(entry, served.get(upgrade)):
+            versions[upgrade] = facts
+
+
+def title_facts(entry, rows):
+    """versions.json's entry of one title: the versions served, its languages and its most players."""
+    one = {"versions": rows} if isinstance(rows, list) and rows else {}
+    if langs := tech.switch(entry).get("langs"):
+        one["langs"] = langs
+    players = entry.get("numberOfPlayers")
+    if isinstance(players, int) and not isinstance(players, bool) and players >= 1:
+        one["players"] = players
+    return one
+
+
 def consolidate(src, out_dir, previous_dir, today):
     """platforms/switch/'s weekly files from the sources collected (tools/collect.py)."""
     before = previous_games(previous_dir) if previous_dir else {}
@@ -416,37 +478,40 @@ def consolidate(src, out_dir, previous_dir, today):
         if tid in steam:
             entry["steam"] = steam[tid]
         table[tid] = entry
+    titles = src("titledb/US.json").get("games") or {}
+    # A game's other editions: one game, not one like it.
+    of = editions.editions(titles, base_id)
+    alike_of = dict(of)      # the Switch's alone, for similar.json
+    found_versions = versions_of(src)
+    add_switch2(src, switch2_sheets(out_dir, previous_dir), table, names, releases, of, found_versions)
+    covers = {tid: e["igdb_cover"] for tid, e in table.items() if "igdb_cover" in e}
     publish(out_dir, f"platforms/{SWITCH}/games.json", {
         "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(),
         "source": "blawar/titledb (names), Wikidata (P179, P178, P123, P136, P404, P1733, P444), Steam's store, SteamSpy"
                   + (" and IGDB" if found["traits"] else ""),
         "games": table}, previous_dir, report)
     # The covers alone: a console draws its games without reading all of games.json.
-    if found["covers"]:
+    if covers:
         publish(out_dir, f"platforms/{SWITCH}/covers.json", {
             "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(),
             "source": "IGDB (cover.image_id), by Wikidata (P11072, P5794)",
-            "games": dict(sorted(found["covers"].items()))}, previous_dir, report)
+            "games": dict(sorted(covers.items()))}, previous_dir, report)
     publish(out_dir, f"platforms/{SWITCH}/names.json", {
         "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(),
         "source": "blawar/titledb (US.en.json, else GB.en.json, else JP.ja.json)",
         "games": dict(sorted(names.items()))}, previous_dir, report)
-    found_versions = versions_of(src)
     if found_versions:
         publish(out_dir, f"platforms/{SWITCH}/versions.json", {
             "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(), "source": "blawar/titledb (versions.json, US.en.json)",
-            "games": found_versions}, previous_dir, report)
+            "games": dict(sorted(found_versions.items()))}, previous_dir, report)
     # The games alike: by their traits, then by what the eShop says of them
     # (titledb's names, descriptions, categories and publishers) for the
     # many games Wikidata knows nothing of.
-    titles = src("titledb/US.json").get("games") or {}
     by_text = text.similar(titles, base_id)
-    # A game's other editions: one game, not one like it.
-    of = editions.editions(titles, base_id)
     publish(out_dir, f"platforms/{SWITCH}/similar.json", {
         "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(),
         "source": "games.json's traits" + (" and titledb's descriptions" if by_text else ""),
-        "games": editions.apart(text.merged(features.similar(game_traits), by_text), of)}, previous_dir, report)
+        "games": editions.apart(text.merged(features.similar(game_traits), by_text), alike_of)}, previous_dir, report)
     if of:
         publish(out_dir, f"platforms/{SWITCH}/editions.json", {
             "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(), "source": "blawar/titledb (US.en.json)",

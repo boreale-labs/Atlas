@@ -135,6 +135,19 @@ meaning), the day it was `generated` and its `source`; a platform's files
 also have their `platform` (its id in `platforms.json`: `switch`, `steam`, `gog`, `xbox`, `nes`…). In `platforms/switch/`, a game is a base game's
 title id (16 hex digits, upper case, ending in `000`).
 
+`platforms/switch/` also carries the **Switch 2**'s title ids (`0400…`), for a
+reader that knows a game by the id of its package (a console's app, Lantern
+Bridge). A game of the Switch 2 alone is in `games.json` and `names.json` under
+its `0400…000` id, with what `platforms/switch2/` says of it when its sheet is
+found (by Wikidata's title id, else by a name only one sheet has). A "Nintendo
+Switch 2 Edition" is in `names.json` under its package id (`0400…001`) and in
+`editions.json`, which points it to
+the Switch game's id (`0100…000`), the same digits in the middle (seen on a few
+games, documented by nobody). Its `versions.json` entry has its languages and
+players but no version: the Switch game's updates are not its own. A reader
+that wants the Switch's games alone leaves out the ids that start with `04`, as
+the site does.
+
 The schema moves up only when a field changes meaning (its unit, its type,
 or it goes). A reader skips the fields it does not know, and takes a file
 of another schema as no file. Schema 2 of a file will be published at a
@@ -516,7 +529,8 @@ Xbox and the PC together). `links.json` ties a game's `switch2`, `xboxone` and
   `compatible: ["xboxseries"]`; when Wikidata puts it on the newer console
   with no day and against the store, the store is followed.
 - Its ids: `xbox`, the store's products made for that console; `title_ids`,
-  its Switch 2 title ids (`0400…`), for the few Wikidata has.
+  its Switch 2 title ids (`0400…`), Wikidata's, else titledb's for a game of
+  the Switch 2 whose name no other sheet has.
 
 Not known, and not guessed: which Switch games run on the Switch 2 (no open
 source says it game by game), and whether a Switch 2 game is a Nintendo Switch
