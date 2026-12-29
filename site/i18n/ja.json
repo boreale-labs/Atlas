@@ -42,6 +42,7 @@
   "file_covers": "各ゲームのカバー（IGDB の画像サービス上の名前）",
   "file_names": "各ゲームの名前",
   "file_versions": "各ゲームの eShop のバージョン、対応言語、最大プレイ人数",
+  "file_summaries": "各ゲームの Wikipedia ページの冒頭（英語とフランス語、CC BY-SA 4.0）",
   "file_reach": "各ゲームが Wikipedia のどの言語で読まれているか：割合と順位",
   "file_trending": "今週 Wikipedia と IGDB で最も伸びているゲーム、その言語と、同じ時期に発売されたもの",
   "file_also": "各 Switch ゲームの他ストアでの ID",

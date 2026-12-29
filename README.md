@@ -88,7 +88,7 @@ Nothing in Atlas calls an AI service. More on [boreale.dev](https://boreale.dev/
 
 - The site's shared pages (`library/boreale-site`) are a separate project with its own licence.
 - The explorer's icons are [Lucide](https://lucide.dev)'s (ISC, `site/icons/LICENSE`).
-- Data from [Wikidata](https://www.wikidata.org), Wikipedia, Steam, GOG, IGDB and the other [sources](docs/sources.md), under their own terms.
+- Data from [Wikidata](https://www.wikidata.org), Wikipedia (its texts under CC BY-SA 4.0), Steam, GOG, IGDB and the other [sources](docs/sources.md), under their own terms.
 
 </details>
 

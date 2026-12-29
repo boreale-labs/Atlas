@@ -42,6 +42,7 @@
   "file_covers": "La carátula de cada juego, por su nombre en el servicio de imágenes de IGDB",
   "file_names": "El nombre de cada juego",
   "file_versions": "Las versiones de la eShop, los idiomas y el máximo de jugadores de cada juego",
+  "file_summaries": "Las primeras líneas de la página de Wikipedia de cada juego, en inglés y francés (CC BY-SA 4.0)",
   "file_reach": "Dónde se lee cada juego en Wikipedia: porcentaje y puesto por idioma",
   "file_trending": "Los juegos que más suben en Wikipedia e IGDB esta semana, en qué idiomas, y qué salió entonces",
   "file_also": "Los identificadores de cada juego de Switch en las otras tiendas",

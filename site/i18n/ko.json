@@ -42,6 +42,7 @@
   "file_covers": "IGDB 이미지 서비스의 이름으로 된 각 게임의 커버",
   "file_names": "각 게임의 이름",
   "file_versions": "각 게임의 eShop 버전, 지원 언어, 최대 플레이 인원",
+  "file_summaries": "각 게임의 위키백과 문서 첫머리 (영어와 프랑스어, CC BY-SA 4.0)",
   "file_reach": "각 게임이 위키백과에서 읽히는 곳: 언어별 비율과 순위",
   "file_trending": "이번 주 위키백과와 IGDB에서 가장 많이 오른 게임, 어떤 언어에서 올랐는지, 그때 나온 게임",
   "file_also": "각 Switch 게임의 다른 스토어 ID",

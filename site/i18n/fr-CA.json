@@ -42,6 +42,7 @@
   "file_covers": "La pochette de chaque jeu, par son nom sur le service d'images d'IGDB",
   "file_names": "Le nom de chaque jeu",
   "file_versions": "Les versions de l'eShop, les langues et le nombre maximal de joueurs de chaque jeu",
+  "file_summaries": "Les premières lignes de la page Wikipédia de chaque jeu, en anglais et en français (CC BY-SA 4.0)",
   "file_reach": "Où chaque jeu est lu sur Wikipédia : part et rang par langue",
   "file_trending": "Les jeux qui montent le plus sur Wikipédia et IGDB cette semaine, dans quelles langues, et ce qui est sorti à ce moment-là",
   "file_also": "Les identifiants de chaque jeu Switch sur les autres boutiques",

@@ -38,6 +38,7 @@ import common
 LICENCES = [
     ("Wikidata", "CC0-1.0", "Wikidata"),
     ("Wikimedia", "CC0-1.0", "Wikimedia pageviews"),
+    ("Wikipedia", "CC-BY-SA-4.0", "Wikipedia contributors"),
     ("titledb", "as published by blawar/titledb", "blawar/titledb"),
     ("SteamSpy", "SteamSpy's terms of use", "SteamSpy"),
     ("Steam", "Steam Web API terms of use", "Data from Valve, not endorsed by it"),

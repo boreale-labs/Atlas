@@ -42,6 +42,7 @@
   "file_covers": "De hoes van elke game, met zijn naam op de beeldservice van IGDB",
   "file_names": "De naam van elke game",
   "file_versions": "De eShop-versies, talen en het hoogste aantal spelers van elke game",
+  "file_summaries": "De eerste regels van de Wikipedia-pagina van elke game, in het Engels en Frans (CC BY-SA 4.0)",
   "file_reach": "Waar elke game op Wikipedia wordt gelezen: aandeel en plaats per taal",
   "file_trending": "De games die deze week op Wikipedia en IGDB het meest stijgen, in welke talen, en wat er toen uitkwam",
   "file_also": "De id's van elke Switch-game in de andere winkels",
