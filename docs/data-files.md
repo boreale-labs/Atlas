@@ -35,6 +35,7 @@ lists every file, whatever its branch. Each platform has a folder of its own in 
 | `platforms/switch/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/similar.json` |
 | `platforms/switch/names.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/names.json` |
 | `platforms/switch/versions.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/versions.json` |
+| `platforms/switch/summaries.json` (and `platforms/switch2/`) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/summaries.json` |
 | `platforms/switch/editions.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/editions.json` |
 | `platforms/switch/reach.json` (and `platforms/steam/reach.json`, on `@data-stores`) | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/reach.json` |
 | `platforms/switch/also.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/also.json` |
@@ -241,6 +242,17 @@ The games whose release date, as the US eShop gives it, is in the next year: `[Y
 ```
 
 A game has its `name` (titledb's US list's, else the British or the Japanese one's) and its `release` (YYYYMMDD: the eShop's date, the same lists in the same order); `platforms/switch/names.json` gives every base game titledb knows its name, `{title id: name}`; `platforms/switch/versions.json` gives each base game its versions, languages and players (below). `qid` is the game's Wikidata item (`"Q900002"`, the one with the most Wikipedias when several claim its title id), for a reader that wants to join Atlas's other files or Wikidata itself; a game Wikidata does not know has none. Each trait is `[Wikidata id, English label]` (the label is empty when Wikidata has none), 12 at most of a kind. With IGDB, a game may also have `themes`, `keywords` and `perspectives`, each trait `[IGDB id, name]`, and `igdb_rating`: `[players' rating 0..100, how many rated]` (IGDB's users, not the critics), and `igdb_cover` and `igdb_art`: the names of its cover and of its first artwork (a wide picture) on IGDB's image service (names only; no picture is copied). `steam` is there for a game also sold on Steam: its reviews (`positive`, `negative`), from Steam's store at every run (its count and share of positive reviews), and the lower bound of its `owners` and its players at once (`ccu`) when SteamSpy last saw it (0 when it never did). SteamSpy allows a request a second, so each run asks it for as many games as 10 minutes allow, the ones not known yet first, and keeps the last run's figures for the others.
+
+`platforms/switch/summaries.json` (and `platforms/switch2/summaries.json`):
+
+```json
+{"schema": 1, "platform": "switch", "generated": "2027-01-04", "source": "Wikipedia (en and fr: the introductions of the games' own pages)",
+ "license": "CC-BY-SA-4.0 (Wikipedia)",
+ "games": {"0100000000010000": {"en": {"text": "Super Mario Odyssey is a 2017 platform game…",
+                                       "url": "https://en.wikipedia.org/wiki/Super_Mario_Odyssey"}}}}
+```
+
+The first sentences (420 characters at most) of each game's Wikipedia page, in English and French, by title id (the Switch 2's file by game id, as its `games.json`). The text is Wikipedia's, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): whoever shows it credits Wikipedia, links the page (`url`) and names the licence. A game has a language only when its page in it has been read, so one, the other or both; a game without a page has no entry. The text was shortened to whole sentences and is otherwise untouched.
 
 `platforms/switch/covers.json`:
 

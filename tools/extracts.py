@@ -1,23 +1,31 @@
-"""The first lines of a game's Wikipedia page, for its sheet (site/README.md): what Wikipedia's summary
-service gives (`/api/rest_v1/page/summary/<title>`), a few hundred characters of the page's introduction,
-in English and French. The text is Wikipedia's (CC BY-SA 4.0): the sheet says so and links to the page.
+"""The first lines of a game's Wikipedia page, for its sheet (site/README.md): a few hundred characters of the
+page's introduction, as MediaWiki's API gives it (`prop=extracts`), BATCH pages a request, in English and French. The text is Wikipedia's (CC BY-SA 4.0): the sheet says so and links to the page.
 
     sources/wikipedia/extracts.json   {"items": {qid: {lang: text}}}
+    platforms/switch/summaries.json   {"games": {title id: {lang: {"text", "url"}}}} (and switch2/, by game id)
 
-The games are asked most-translated first (a game on many Wikipedias is a known one), WEEKLY at a time, the
-ones not known yet first; the extracts already known are kept (a page's first lines rarely change).
+The Switch's and the Switch 2's games are asked first (their summaries are published for the consoles' apps),
+then the others most-translated first (a game on many Wikipedias is a known one), WEEKLY at a time, the ones
+not known yet first; the extracts already known are kept (a page's first lines rarely change).
 Python's standard library only.
 """
 import re
 import time
 import urllib.parse
 
+import wdfacts
+
 
 LANGS = ("en", "fr")
-WEEKLY = 2500          # games asked in a run, at most
+WEEKLY = 6000          # pages asked in a run, at most
+BATCH = 20             # pages a request (the API gives no more introductions at once)
 LIMIT = 420            # characters kept
 SECONDS = 900          # a run's time for the requests
-SUMMARY = "https://{lang}.wikipedia.org/api/rest_v1/page/summary/{title}"
+API = "https://{lang}.wikipedia.org/w/api.php?{query}"
+PAGE = "https://{lang}.wikipedia.org/wiki/{title}"
+# What the published summaries say of themselves (CC BY-SA asks for the credit, the licence and the page).
+SOURCE = "Wikipedia (en and fr: the introductions of the games' own pages)"
+LICENCE = "CC-BY-SA-4.0 (Wikipedia)"
 SENTENCE = re.compile(r"(?<=[.!?。])\s+(?=[A-ZÀ-ÖØ-Þ0-9«“\"'])")
 
 
@@ -39,31 +47,79 @@ def trim(text):
     return out[:LIMIT].rstrip() + ("…" if len(out) > LIMIT else "")
 
 
-def read(summary):
-    """The extract of a summary answer, '' when the page is not an article (disambiguation, redirect…)."""
-    if not isinstance(summary, dict) or summary.get("type") != "standard":
-        return ""
-    return trim(summary.get("extract"))
+def url_of(lang, titles_):
+    return API.format(lang=lang, query=urllib.parse.urlencode({
+        "action": "query", "format": "json", "formatversion": 2, "prop": "extracts|pageprops", "exintro": 1,
+        "explaintext": 1, "exlimit": BATCH, "ppprop": "disambiguation", "redirects": 1, "titles": "|".join(titles_)}))
 
 
-def collect(pages, kept, fetch, clock=time.monotonic, limit=WEEKLY, seconds=SECONDS):
-    """{qid: {lang: text}}: the `kept` extracts and up to `limit` more for the games of `pages`
-    ({qid: {lang: title}}), those with none yet first, within `seconds`. `fetch(url)` gives the JSON or None."""
-    out = {q: dict(v) for q, v in kept.items() if isinstance(v, dict)}
-    order = ranked(pages)
-    asked, start = 0, clock()
-    for qid in [q for q in order if q not in out] + [q for q in order if q in out]:
-        if asked >= limit or clock() - start > seconds:
-            break
+def read(answer, titles_):
+    """{asked title: extract} of an answer to url_of(), for the pages that are articles: a missing page, a
+    disambiguation one or one too short to say anything has none."""
+    query = answer.get("query") if isinstance(answer, dict) else None
+    if not isinstance(query, dict):
+        return {}
+    renamed = [{r["from"]: r["to"] for r in query.get(k) or ()} for k in ("normalized", "redirects")]
+    pages = {p.get("title"): p for p in query.get("pages") or () if "disambiguation" not in (p.get("pageprops") or {})}
+    out = {}
+    for title in titles_:
+        found = title
+        for names in renamed:
+            found = names.get(found, found)
+        if text := trim((pages.get(found) or {}).get("extract")):
+            out[title] = text
+    return out
+
+
+def titles(src):
+    """{qid: {lang: page title}} of the games with a page in LANGS; `src(name)` reads sources/<name>."""
+    out = {}
+    for r in wdfacts.rows(src, "wikidata/facts-wiki.json"):
+        if r.get("lang") in LANGS and r.get("v"):
+            out.setdefault(r["qid"], {})[r["lang"]] = urllib.parse.unquote(r["v"])
+    return out
+
+
+def summaries(src):
+    """{qid: {lang: {"text", "url"}}}: each extract with the address of the page it comes from. An extract
+    whose page Wikidata no longer names is left out: it could not be credited."""
+    pages, out = titles(src), {}
+    for qid, texts in (src("wikipedia/extracts.json").get("items") or {}).items():
         for lang in LANGS:
-            title = pages[qid].get(lang)
-            if not title or lang in out.get(qid, {}):
-                continue
-            asked += 1
-            try:
-                text = read(fetch(SUMMARY.format(lang=lang, title=urllib.parse.quote(urllib.parse.unquote(title), safe="()_,'"))))
-            except Exception:       # a page that does not answer is left for the next run
-                continue
-            if text:
-                out.setdefault(qid, {})[lang] = text
+            text, title = (texts or {}).get(lang), pages.get(qid, {}).get(lang)
+            if isinstance(text, str) and text and title:
+                url = PAGE.format(lang=lang, title=urllib.parse.quote(title.replace(" ", "_"), safe="()_,'"))
+                out.setdefault(qid, {})[lang] = {"text": text, "url": url}
+    return out
+
+
+def collect(pages, kept, fetch, clock=time.monotonic, limit=WEEKLY, seconds=SECONDS, first=()):
+    """{qid: {lang: text}}: the `kept` extracts and up to `limit` more pages of the games of `pages`
+    ({qid: {lang: title}}), those with none yet first and, of those, the games of `first` before the others,
+    within `seconds`. `fetch(url)` gives the JSON or None."""
+    out = {q: dict(v) for q, v in kept.items() if isinstance(v, dict)}
+    first = set(first)
+    order = sorted(ranked(pages), key=lambda q: q not in first)      # stable: `first` ahead, each side as ranked
+    wanted = [(q, lang, urllib.parse.unquote(pages[q][lang]))
+              for q in [q for q in order if q not in out] + [q for q in order if q in out]
+              for lang in LANGS if pages[q].get(lang) and lang not in out.get(q, {})][:limit]
+    # A request is of one Wikipedia: each language's pages are cut in batches, then asked in the order of `wanted`.
+    batches, filling = [], {}
+    for qid, lang, title in wanted:
+        if len(filling.get(lang, ())) in (0, BATCH):
+            filling[lang] = []
+            batches.append((lang, filling[lang]))
+        filling[lang].append((qid, title))
+    start = clock()
+    for lang, batch in batches:
+        if clock() - start > seconds:
+            break
+        asked = [title for _, title in batch]
+        try:
+            texts = read(fetch(url_of(lang, asked)), asked)
+        except Exception:       # a request that is not answered is left for the next run
+            continue
+        for qid, title in batch:
+            if title in texts:
+                out.setdefault(qid, {})[lang] = texts[title]
     return out

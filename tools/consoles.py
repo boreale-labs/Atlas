@@ -34,11 +34,14 @@ consoles-dates.json, links.json, msstore/products.json,
 igdb/releases.json, titledb/*.json, wikipedia/monthly.json)
 """
 import datetime
+import json
+import os
 import re
 import sys
 
 import build
 import common
+import extracts
 import platforms
 import playstation
 import retro
@@ -147,6 +150,22 @@ def consolidate(src, out_dir, previous_dir, today):
         "games": "Wikidata (P400, P577, P5885, P11072, P179, P178, P123, P136, P404, P444), IGDB (release_dates), "
                  "Microsoft Store's catalog (displaycatalog)",
         "upcoming": "Wikidata (P577), IGDB (release_dates), Microsoft Store's catalog"})
+    publish_summaries(src, out_dir, previous_dir, today)
+
+
+def publish_summaries(src, out_dir, previous_dir, today):
+    """platforms/switch2/summaries.json: Wikipedia's first lines of its games (tools/extracts.py)."""
+    about = extracts.summaries(src)
+    try:
+        with open(os.path.join(out_dir, "platforms", SWITCH2, "games.json"), encoding="utf-8") as f:
+            games = json.load(f)["games"]
+    except (OSError, ValueError, KeyError):
+        return
+    summed = {g: about[e.get("qid") or g] for g, e in games.items() if (e.get("qid") or g) in about}
+    if summed:
+        common.publish(out_dir, f"platforms/{SWITCH2}/summaries.json", {
+            "schema": common.SCHEMA, "platform": SWITCH2, "generated": today.isoformat(), "source": extracts.SOURCE,
+            "license": extracts.LICENCE, "games": summed}, previous_dir, [])
 
 
 def main():

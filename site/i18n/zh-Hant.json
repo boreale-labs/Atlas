@@ -42,6 +42,7 @@
   "file_covers": "每款遊戲的封面（IGDB 圖片服務上的名稱）",
   "file_names": "每款遊戲的名稱",
   "file_versions": "每款遊戲的 eShop 版本、語言與最多玩家人數",
+  "file_summaries": "每款遊戲維基百科頁面的開頭幾行（英語與法語，CC BY-SA 4.0）",
   "file_reach": "每款遊戲在維基百科上的閱讀分布：依語言的占比與排名",
   "file_trending": "本週在維基百科和 IGDB 上漲幅最大的遊戲、來自哪些語言，以及當時發售了什麼",
   "file_also": "每款 Switch 遊戲在其他商店的 ID",

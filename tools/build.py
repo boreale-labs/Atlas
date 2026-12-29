@@ -62,6 +62,7 @@ import urllib.parse
 import common
 import critics
 import editions
+import extracts
 import features
 import igdb
 import switch2
@@ -516,6 +517,14 @@ def consolidate(src, out_dir, previous_dir, today):
         publish(out_dir, f"platforms/{SWITCH}/editions.json", {
             "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(), "source": "blawar/titledb (US.en.json)",
             "games": of}, previous_dir, report)
+
+    # Wikipedia's first lines, for the consoles' apps and their servers.
+    about = extracts.summaries(src)
+    summed = {tid: about[e["qid"]] for tid, e in table.items() if e.get("qid") in about}
+    if summed:
+        publish(out_dir, f"platforms/{SWITCH}/summaries.json", {
+            "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(), "source": extracts.SOURCE,
+            "license": extracts.LICENCE, "games": summed}, previous_dir, report)
 
     publish(out_dir, f"platforms/{SWITCH}/popular.json", {
         "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(), "month": starts[-1].strftime("%Y-%m"),
