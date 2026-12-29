@@ -140,11 +140,14 @@ reader that knows a game by the id of its package (a console's app, Lantern
 Bridge). A game of the Switch 2 alone is in `games.json` and `names.json` under
 its `0400…000` id, with what `platforms/switch2/` says of it when its sheet is
 found (by Wikidata's title id, else by a name only one sheet has). A "Nintendo
-Switch 2 Edition" is in `names.json` under its package id (`0400…001`) and in
-`editions.json`, which points it to
-the Switch game's id (`0100…000`), the same digits in the middle (seen on a few
-games, documented by nobody). Its `versions.json` entry has its languages and
-players but no version: the Switch game's updates are not its own. A reader
+Switch 2 Edition" is under its package id (`0400…001`), with its own entry in
+`games.json`: its name and day, what the game's Switch 2 sheet says (cover,
+critics' score, Wikidata item) when one is found by name, and the rest from the
+Switch game. `editions.json` points it to the Switch game's id (`0100…000`),
+the same digits in the middle (seen on a few games, documented by nobody). Its
+`versions.json` entry has its languages and players but no version: no open
+source gives the updates of an Edition (titledb has none for any `0400…` id),
+and the Switch game's are not its own. A reader
 that wants the Switch's games alone leaves out the ids that start with `04`, as
 the site does.
 

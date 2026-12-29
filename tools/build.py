@@ -19,7 +19,8 @@ sources that need no key:
 
 games.json, names.json, covers.json, versions.json and editions.json also
 have the Switch 2's title ids (0400…, tools/switch2.py), from titledb and
-platforms/switch2/.
+platforms/switch2/. A Switch 2 Edition has its own entry in games.json: the
+Switch game's, under its own name and day, with what its Switch 2 sheet says.
 
 The sources:
 
@@ -392,7 +393,7 @@ def switch2_sheets(*directories):
 
 def add_switch2(src, sheets, table, names, releases, of, versions):
     """The Switch 2's title ids (tools/switch2.py) added to the Switch's files: a game of its own in games.json
-    and names.json, a Switch 2 Edition in editions.json and, by its own name, in names.json."""
+    and names.json, a Switch 2 Edition in games.json, editions.json and names.json, under its own id."""
     titles = switch2.entries(src)
     named = switch2.by_name(sheets)
     claimed = {t: q for q, sheet in sheets.items() for t in sheet.get("title_ids") or ()}
@@ -402,22 +403,19 @@ def add_switch2(src, sheets, table, names, releases, of, versions):
         qid = claimed.get(tid)
         names[tid] = name
         table[tid] = switch2.row(name, qid, sheets.get(qid))
-        try:
-            table[tid]["release"] = int(entry["releaseDate"])
-        except (KeyError, TypeError, ValueError):
-            pass
+        if day := switch2.released(entry):
+            table[tid]["release"] = day
         if facts := title_facts(entry, served.get(tid)):
             versions[tid] = facts
     for upgrade, (tid, entry) in switch2.upgrades(src).items():
-        if tid not in table:
-            qid = named.get(switch2.key(entry["name"]))
-            if not qid:
-                continue
+        qid = named.get(switch2.key(entry["name"]))      # the game's sheet on the Switch 2
+        if tid not in table and qid:
             table[tid] = switch2.row(names.get(tid) or common.clean_name(entry["name"]), qid, sheets[qid])
             if tid in releases:
                 table[tid]["release"] = releases[tid]
         of[upgrade] = tid
         names[upgrade] = common.clean_name(entry["name"])
+        table[upgrade] = switch2.edition_row(table.get(tid), names[upgrade], entry, qid, sheets.get(qid))
         # Its own facts, with no version: without an entry a reader takes the Switch game's updates for its own.
         if facts := title_facts(entry, served.get(upgrade)):
             versions[upgrade] = facts
