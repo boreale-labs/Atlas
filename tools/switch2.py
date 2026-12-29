@@ -7,6 +7,8 @@ beside the Switch's.
   id, while its package is 0400…001 with the same digits in the middle
   (0100E95004038000 and 0400E95004038001). editions.json ties the second to
   the first. Seen on three games, not documented by anyone.
+- titledb gives no version of a 0400… id: the updates of an Edition are not
+  known.
 
 What is known of a Switch 2 game is in platforms/switch2/ (tools/consoles.py),
 by Wikidata item: a title id finds its sheet by Wikidata's claim, else by a
@@ -96,4 +98,22 @@ def row(name, qid, sheet):
     if qid:
         out["qid"] = qid
         out.update({k: sheet[k] for k in COPIED if k in sheet})
+    return out
+
+
+def released(entry):
+    """titledb's day of an entry (YYYYMMDD), None when it gives none."""
+    try:
+        return int(entry["releaseDate"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def edition_row(game, name, entry, qid, sheet):
+    """What platforms/switch/games.json says of a Switch 2 Edition: its Switch game's entry (`game`, None without one),
+    what its Switch 2 sheet says over it, and its own name and day, never the Switch game's day."""
+    out = {**(game or {}), **row(name, qid, sheet or {})}
+    out.pop("release", None)
+    if day := released(entry):
+        out["release"] = day
     return out

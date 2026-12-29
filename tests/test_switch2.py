@@ -53,8 +53,18 @@ class Switch2(unittest.TestCase):
         self.assertEqual(of, {UPGRADE: BASE, "04000000CCCC4001": UNKNOWN})
         self.assertEqual(table[UNKNOWN]["igdb_cover"], "comoss1")      # a Switch game Wikidata gives no id: its sheet's
         self.assertEqual(versions[UPGRADE], {"players": 2})             # no version: the Switch game's are not its own
+        self.assertEqual(table[UPGRADE]["name"], "Quiet Pond – Nintendo Switch™ 2 Edition + Extra")
+        self.assertIn("04000000CCCC4001", table)                        # a sheet of its own, Switch sheet or not
         self.assertNotIn("04000000EEEE0000", table)
         self.assertEqual(sorted(switch2.ours(table)), [BASE, UNKNOWN])
+
+    def test_an_editions_row(self):
+        game = {"name": "Quiet Pond", "release": 20200101, "genres": [["Q9", "puzzle"]], "igdb_cover": "coold", "critics": [70, 3, "x"]}
+        got = switch2.edition_row(game, "Quiet Pond 2E", {"releaseDate": 20250605}, "Q2", {"igdb_cover": "conew"})
+        self.assertEqual(got, {"name": "Quiet Pond 2E", "release": 20250605, "qid": "Q2", "genres": [["Q9", "puzzle"]],
+                               "igdb_cover": "conew", "critics": [70, 3, "x"]})
+        self.assertNotIn("release", switch2.edition_row(game, "Quiet Pond 2E", {}, None, None))   # never the Switch's day
+        self.assertEqual(game["name"], "Quiet Pond")
 
 
 if __name__ == "__main__":
