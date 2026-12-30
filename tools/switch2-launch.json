@@ -1,0 +1,38 @@
+{
+ "schema": 1,
+ "firmware": "23.0.1",
+ "checked": "2026-12-30",
+ "sources": [
+  "https://github.com/SafeNut/NS2-Firmware-File-Documentation/wiki/blacklisted-titles",
+  "https://switchbrew.org/wiki/Shared_Database_services#FunctionBlackList",
+  "https://www.nintendo.com/us/gaming-systems/switch-2/transfer-guide/compatible-games/",
+  "https://en-americas-support.nintendo.com/app/answers/detail/a_id/42563/"
+ ],
+ "games": {
+  "01001300232F4000": {"name": "OCTOPATH TRAVELER 0 (Korean, Chinese)", "rule": "system", "above": "20.3.0"},
+  "010015100B514000": {"name": "Super Mario Bros. Wonder", "rule": "update", "above": 65536},
+  "0100152000022000": {"name": "Mario Kart 8 Deluxe", "rule": "update", "above": 1245184},
+  "01001CB0106F8000": {"name": "Pikmin 3 Deluxe Demo", "rule": "update", "above": 131072},
+  "01003A200BD8A000": {"name": "InkyPen", "rule": "refused"},
+  "01003A400C3DA000": {"name": "YouTube", "rule": "refused"},
+  "01004040033CE000": {"name": "Niconico", "rule": "refused"},
+  "010049900F546000": {"name": "Super Mario 3D All-Stars", "rule": "update", "above": 327680},
+  "01005270232F2000": {"name": "OCTOPATH TRAVELER 0", "rule": "system", "above": "20.3.0"},
+  "010062200D392000": {"name": "Dr Kawashima's Brain Training (Korean, Chinese)", "rule": "update", "above": 0},
+  "01006F8002326000": {"name": "Animal Crossing: New Horizons", "rule": "update", "above": 1835008},
+  "01007E3006DDA000": {"name": "Kirby Star Allies", "rule": "update", "above": 327680},
+  "01007EF00011E000": {"name": "The Legend of Zelda: Breath of the Wild", "rule": "update", "above": 786432},
+  "01008F6008C5E000": {"name": "Pokémon Violet", "rule": "update", "above": 720896},
+  "010099C022B96000": {"name": "Super Mario Galaxy", "rule": "update", "above": 0},
+  "0100A3D008C5C000": {"name": "Pokémon Scarlet", "rule": "update", "above": 720896},
+  "0100A66003384000": {"name": "Hulu", "rule": "refused"},
+  "0100A8E016236000": {"name": "Kirby's Gourmet Festival", "rule": "update", "above": 0},
+  "0100C090153B4000": {"name": "Crunchyroll", "rule": "refused"},
+  "0100C8E0113F0000": {"name": "Hulu (Japan)", "rule": "refused"},
+  "0100DD6013D34000": {"name": "ABEMA", "rule": "refused"},
+  "0100ED000D390000": {"name": "Dr Kawashima's Brain Training", "rule": "update", "above": 196608},
+  "0100F2C0115B6000": {"name": "The Legend of Zelda: Tears of the Kingdom", "rule": "update", "above": 393216},
+  "0100F4C009322000": {"name": "Pikmin 3 Deluxe", "rule": "update", "above": 196608},
+  "0100FD8022DAA000": {"name": "Super Mario Galaxy 2", "rule": "update", "above": 0}
+ }
+}

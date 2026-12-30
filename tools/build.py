@@ -67,6 +67,7 @@ import extracts
 import features
 import igdb
 import switch2
+import switch2_launch
 import tech
 import text
 # Shared with the other tools, which read them here too.
@@ -515,6 +516,8 @@ def consolidate(src, out_dir, previous_dir, today):
         publish(out_dir, f"platforms/{SWITCH}/editions.json", {
             "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(), "source": "blawar/titledb (US.en.json)",
             "games": of}, previous_dir, report)
+
+    publish(out_dir, f"platforms/{SWITCH}/{switch2_launch.NAME}", switch2_launch.body(switch2_launch.table()), previous_dir, report)
 
     # Wikipedia's first lines, for the consoles' apps and their servers.
     about = extracts.summaries(src)

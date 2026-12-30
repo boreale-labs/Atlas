@@ -136,6 +136,19 @@ meaning), the day it was `generated` and its `source`; a platform's files
 also have their `platform` (its id in `platforms.json`: `switch`, `steam`, `gog`, `xbox`, `nes`…). In `platforms/switch/`, a game is a base game's
 title id (16 hex digits, upper case, ending in `000`).
 
+`platforms/switch/switch2.json` lists the Switch games a **Switch 2 does not
+start as they are**, `{title id: {rule, above}}`. `rule` is `update` (refused up
+to the game's version `above`, the number of `versions.json`; a later one
+starts), `system` (refused up to the console's system `above`, `"20.3.0"`) or
+`refused` (whatever its version); a reader skips a rule it does not know.
+`firmware` is the console's system the list was read in, `generated` the day, and
+`sources` where. It is the console's own list (system data
+`0400000000000828`, `blacklist.json`), written into `tools/switch2-launch.json`
+by hand, an entry only when a second source agrees; Nintendo changes it with
+system updates and between them. **A game that is not there is not known to
+start.** `g/<item>.json` says the same in a platform's `on_switch2`, with the
+`firmware` and the day it was `checked`.
+
 `platforms/switch/` also carries the **Switch 2**'s title ids (`0400…`), for a
 reader that knows a game by the id of its package (a console's app, Lantern
 Bridge). A game of the Switch 2 alone is in `games.json` and `names.json` under
@@ -547,8 +560,8 @@ Xbox and the PC together). `links.json` ties a game's `switch2`, `xboxone` and
   its Switch 2 title ids (`0400…`), Wikidata's, else titledb's for a game of
   the Switch 2 whose name no other sheet has.
 
-Not known, and not guessed: which Switch games run on the Switch 2 (no open
-source says it game by game), and whether a Switch 2 game is a Nintendo Switch
+Not known, and not guessed: which Switch games run well on the Switch 2 (only
+those it holds back are listed, in `platforms/switch/switch2.json`), and whether a Switch 2 game is a Nintendo Switch
 2 Edition or an upgrade of the Switch's: it is a game with a day on each.
 
 ### Ubisoft Connect and Battle.net
