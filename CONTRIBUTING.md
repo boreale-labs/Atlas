@@ -8,6 +8,14 @@ Thanks for helping! For what Atlas publishes, see the [README](README.md); for w
 - **A translation fix** for the website, from a native speaker: the fifteen catalogs are in [`site/i18n/`](site/i18n/).
 - **A source that fails** or a platform to add: say which, with an address that shows the data.
 
+## Take a game off
+
+What can be asked, and how, is on [the site](https://atlas.boreale.dev/takedown/) (form: `.github/ISSUE_TEMPLATE/removal.yml`, label `removal`). Once a request is accepted:
+
+1. `python3 tools/removals.py add <issue> <id>…`, the ids as `Q123` (the game's Wikidata item) or `<platform>:<id>`; the ids of its other stores and its editions are found from the data. The pull request closes the issue.
+2. After the merge, run the `daily` workflow (or wait for it): `tools/publish.sh` takes the game off every branch, at this run and at all the next ones, and the website follows.
+3. Delete each [release](https://github.com/boreale-labs/Atlas/releases) that holds the game: a published release's files may be locked, and its tag's name is not used again.
+
 ## In short
 
 ```sh

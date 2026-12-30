@@ -62,7 +62,7 @@ python3 -m unittest discover -s tests
 
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
+[CONTRIBUTING.md](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Removal requests (DMCA)](https://atlas.boreale.dev/takedown/)
 
 Atlas was called PlayInsights until 2026-10-30; the data's formats and paths didn't change with the name.
 
