@@ -291,7 +291,9 @@ Each game's 12 most similar, `[title id, 1..100]`, the most first. Two games are
 Wikidata describes a few thousand Switch games; the eShop has many more. For
 those, games are also found alike by what the eShop says of them (titledb's
 names, intros, descriptions, categories and publishers): each game's
-weightiest words by tf-idf, compared as a cosine (`tools/text.py`). A
+weightiest words by tf-idf, compared as a cosine (`tools/text.py`). The
+texts are read and not published: `sources/titledb/US.json` keeps, for each game,
+the `words` they are made of with their weights, out of order. A
 likeness by words counts four fifths of one by traits, 10 at most a game and
 25 at least; a game's list keeps the best 12 of both. That brings
 `similar.json` from some 2,400 games to some 14,000.

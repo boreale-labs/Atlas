@@ -31,6 +31,14 @@ class Text(unittest.TestCase):
     def test_words(self):
         self.assertEqual(text.words_of("The Ghosts' manors, and the fun!"), ["ghost", "manor"])
 
+    def test_digest(self):
+        got = text.digest({"id": "x", "intro": "Ghosts and lanterns!", "description": "Lanterns by the manor."})
+        self.assertEqual(got, {"id": "x", "words": {"ghost": 1.5, "lantern": 2.5, "manor": 1.0}})
+        self.assertIs(text.digest(got), got)   # read again as it is
+        # The same likeness from the words as from the texts.
+        self.assertEqual(text.similar({k: text.digest(v) for k, v in TITLES.items()}, build.base_id),
+                         text.similar(TITLES, build.base_id))
+
     def test_similar(self):
         old = text.FLOOR
         text.FLOOR = 1   # few games: their scores are low
