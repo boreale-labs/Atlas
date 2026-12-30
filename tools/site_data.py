@@ -749,7 +749,7 @@ def unify(entries: dict) -> dict:
     for p in order:
         gid, sheet = entries[p]
         entry = {"p": p, "id": gid}
-        for k in ("name", "release", "upcoming", "popular", "reviews", "rating", "critics", "igdb_rating", "igdb_cover", "igdb_art", "views", "rise", "reach", "steam", "gamepass", "eaplay", "compatible", "devices", "xbox", "tech", "edition_of", "slug", "regions", "on_switch2"):
+        for k in ("name", "release", "upcoming", "popular", "reviews", "rating", "critics", "igdb_rating", "igdb_cover", "igdb_art", "views", "rise", "reach", "steam", "gamepass", "eaplay", "compatible", "devices", "xbox", "tech", "edition_of", "slug", "regions", "title_ids", "on_switch2"):
             if k in sheet:
                 entry[k] = sheet[k]
         out["platforms"].append(entry)
@@ -1021,7 +1021,7 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
                 traits = trait_names(game, tags, spelled)
                 if traits:
                     sheet["traits"] = traits
-                for k in ("release", "reviews", "rating", "critics", "gamepass", "eaplay", "compatible", "devices", "xbox", "qid", "slug", "igdb_rating", "igdb_cover", "igdb_art", "first_release"):
+                for k in ("release", "reviews", "rating", "critics", "gamepass", "eaplay", "compatible", "devices", "xbox", "qid", "slug", "igdb_rating", "igdb_cover", "igdb_art", "first_release", "title_ids"):
                     if game.get(k):
                         sheet[k] = game[k]
                 if isinstance(game.get("steam"), dict):

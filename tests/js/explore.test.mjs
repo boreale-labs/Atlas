@@ -391,3 +391,12 @@ test("a few platforms' week and releases: each game once, the most risen first, 
   assert.deepEqual(both.week.map((r) => r[0]), [3, 1, 2]);
   assert.deepEqual(both.soon.map((r) => [r[0], r[4]]), [[7, 100], [8, undefined]]);
 });
+
+test("a sheet's ids: a row a store, its own first, and never the Wikidata item as a store's id", () => {
+  const { api } = load();
+  assert.deepEqual(api.idsOf([{ p: "ps5", id: "Q900001" }]), []);
+  assert.deepEqual(api.idsOf([{ p: "switch2", id: "Q900001", title_ids: ["0400ABCD00020000"] }, { p: "switch", id: "0100ABCD00020000", regions: ["0100ABCD000A0000", "0100ABCD00020000", "x&y=1"] },
+    { p: "steam", id: "620" }, { p: "xboxone", id: "Q900001", xbox: ["9N1VP8WDQK4D"] }], { qid: "Q900001", links: { steam: ["620"], xbox: ["9N1VP8WDQK4D"], ps: ["228748"], ps_product: ["UP0000-CUSA00000_00-AMBER"] } }),
+    [{ p: "switch", ids: ["0100ABCD00020000", "0100ABCD000A0000"] }, { p: "switch2", ids: ["0400ABCD00020000"] }, { p: "steam", ids: ["620"] },
+      { p: "xbox", ids: ["9N1VP8WDQK4D"] }, { p: "ps", ids: ["228748", "UP0000-CUSA00000_00-AMBER"] }, { p: "wikidata", ids: ["Q900001"] }]);
+});

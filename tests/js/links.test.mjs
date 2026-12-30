@@ -49,6 +49,13 @@ test("a release as a calendar's event", () => {
   assert.ok(text.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75));
 });
 
+test("links: a Switch title id of another region opens the game it is a region of", async () => {
+  const get = async () => ({ schema: 1, games: { "0100abcd000a0000": "switch/0100ABCD00020000" } });
+  assert.equal(await linkHash({ store: "switch", id: "0100ABCD000A0000" }, get), "#switch/game/0100ABCD00020000");
+  assert.equal(await linkHash({ store: "switch", id: "0100ABCD00020000" }, get), "#switch/game/0100ABCD00020000");
+  assert.equal(await linkHash({ store: "switch", id: "0100ABCD00020000" }, async () => { throw new Error("404"); }), "#switch/game/0100ABCD00020000");
+});
+
 test("links: a title id opens a game of the Switch or of the Switch 2, whichever it is asked as", async () => {
   const get = async (path) => ({ "x/ids/switch2.json": { schema: 1, games: { "0400000000aa0000": "Q900007" } } })[path];
   assert.deepEqual(askedOf(new URLSearchParams("switch=0100a1b2c3d4e000")), { store: "switch", id: "0100A1B2C3D4E000" });

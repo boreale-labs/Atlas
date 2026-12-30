@@ -68,6 +68,12 @@ DECK = {1: "unsupported", 2: "playable", 3: "verified"}
 # The texts of the editions (explore/editions.js) and of what the game goes with.
 EDITIONS = ("x_editions", "x_ed_which", "x_ed_hint", "x_ed_whole", "x_ed_nothing", "x_ed_all_things", "x_ed_yes", "x_ed_no", "x_ed_of", "x_ed_same", "x_ed_bundles", "x_ed_bundle", "x_ed_inside", "x_ed_remake_of", "x_ed_remakes")
 SW2_LIST = "https://github.com/SafeNut/NS2-Firmware-File-Documentation/wiki/blacklisted-titles"
+# The stores whose ids a page shows, in order: the shape of an id (a platform without a store's id is keyed by the Wikidata
+# item: that is no id of it) and its name.
+_OWN = r"(?!Q\d+$)[\w.-]+"
+ID_ROWS = (("switch", r"01[0-9A-F]{14}", "Nintendo Switch"), ("switch2", r"04[0-9A-F]{14}", "Nintendo Switch 2"), ("steam", _OWN, "Steam"), ("gog", _OWN, "GOG"),
+           ("xbox", _OWN, "Xbox · Microsoft Store"), ("ps", _OWN, "PlayStation Store"), ("epic", _OWN, "Epic Games"), ("3ds", _OWN, "Nintendo 3DS"),
+           ("wikidata", r"Q\d+", "Wikidata"))
 ADDS = 6                # things an edition adds the page names without its script
 # The texts game.js reads, beside the genres' (x_g_…): keys of the site's catalogs.
 TEXTS = ("x_search", "find_hint", "x_critics", "x_players_rating", "x_score", "x_review_count", "x_where", "x_no_day", "x_coming", "x_first_out", "x_store",
@@ -76,7 +82,8 @@ TEXTS = ("x_search", "find_hint", "x_critics", "x_players_rating", "x_score", "x
          "x_hb_title", "x_hb_what", *(f"x_hb_{k}" for k in homebrew.KINDS), "x_count", "x_ed_bundle", "x_series", "x_more", "x_sort", "x_undo", "x_lib_finished", "x_lib_owned", "x_lib_playing", "x_lib_wanted", 
          "x_reviews", "x_where_mine", "x_tech", "x_runs_on_pc", "x_players", "x_players_local", "x_players_online", "x_m_local", "x_m_online", "x_languages", "x_voices",
          "x_features", *(f"x_f_{k}" for k in tech.FEATURES), *(f"x_deck_{k}" for k in (2, 3)), *EDITIONS,
-         "x_sw2_title", "x_sw2_update", "x_sw2_system", "x_sw2_refused", "x_sw2_as_of", "x_sw2_list")
+         "x_sw2_title", "x_sw2_update", "x_sw2_system", "x_sw2_refused", "x_sw2_as_of", "x_sw2_list",
+         "x_tid", "x_tid_other", "x_tid_copy", "x_tid_copied", "x_id", "x_ids_more")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -495,6 +502,33 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
                 f'<p class="gp-held" data-key="{key}">{esc(said(key, catalog, system=above))}</p>'
                 f'<p class="gp-as-of"><span>{esc(said("x_sw2_as_of", catalog, firmware=held["firmware"], date=said_day(held["checked"])))}</span> '
                 f'<a href="{SW2_LIST}" rel="noreferrer noopener"><span data-t="x_sw2_list">{esc(catalog["x_sw2_list"])}</span> ↗</a></p></section>\n')
+    def ids_of():
+        """The ids, as explore/sheetparts.js shows them: a store's main one, then the others."""
+        found, said_ = body.get("ids") or {}, []
+
+        def on(*platforms_, key):
+            return [x for e in entries if e["p"] in platforms_ for x in (e.get(key) if isinstance(e.get(key), list) else [e.get(key)])]
+        per = {"switch": on("switch", key="id") + on("switch", key="regions"), "switch2": on("switch2", key="title_ids") + on("switch2", key="id"),
+               "steam": found.get("steam", []), "gog": [*found.get("gog", []), *on("gog", key="slug")],
+               "xbox": [*found.get("xbox", []), *on("xbox", "xboxone", "xboxseries", key="xbox")],
+               "ps": [*found.get("ps", []), *found.get("ps_product", [])], "epic": found.get("epic", []), "3ds": found.get("3ds", []),
+               "wikidata": found.get("wikidata", [])}
+        for platform, shape, label in ID_ROWS:
+            ids = [i for i in dict.fromkeys(per[platform]) if i and re.fullmatch(shape, i)]
+            if not ids:
+                continue
+            title = platform in ("switch", "switch2")
+            more_key = "x_tid_other" if title else "x_ids_more"
+            rows_ = [f'<li><code>{esc(i)}</code><button type="button" class="gp-copy" data-t="x_tid_copy" hidden>{esc(catalog["x_tid_copy"])}</button></li>' for i in ids]
+            others = ""
+            if ids[1:]:
+                more = f'<span data-t="{more_key}">{esc(catalog[more_key])}</span>'
+                listed = f'<ul class="gp-others">{"".join(rows_[1:])}</ul>'
+                others = f'<details><summary>{more} ({len(ids) - 1})</summary>{listed}</details>' if len(ids) > 3 else f'<p class="gp-others">{more}</p>{listed}'
+            heading = f'{esc(label)} · <span data-t="x_tid">{esc(catalog["x_tid"])}</span>' if title else esc(label)
+            said_.append(f'<div><h3>{heading}</h3><ul>{rows_[0]}</ul>{others}</div>')
+        return f'<section class="gp-tid"><h2 data-t="x_id">{esc(catalog["x_id"])}</h2>{"".join(said_)}</section>\n' if said_ else ""
+
     name_of, sold_as = names(), body.get("editions") or []
     editions = (f'<section class="eds"><h2 data-t="x_editions">{esc(catalog["x_editions"])}</h2><ul>{"".join(map(edition, sold_as))}</ul></section>\n') if sold_as else ""
 
@@ -536,7 +570,7 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
             f'<p class="gp-acts"><a class="button primary" data-sheet href="../../explore/#game/{item}" data-t="gp_sheet">{esc(catalog["gp_sheet"])}</a>'
             f'<button type="button" class="button" data-share data-t="x_share" hidden>{esc(catalog["x_share"])}</button>'
             f'{remind}</p>\n{figs}'
-            f'{held_back()}<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}{"".join(version(*r) for r in sheet.get("also") or ())}</ul></section>\n{finish(sheet["playtime"]) if sheet.get("playtime") else ""}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}{brews}'
+            f'{held_back()}<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}{"".join(version(*r) for r in sheet.get("also") or ())}</ul></section>\n{ids_of()}{finish(sheet["playtime"]) if sheet.get("playtime") else ""}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}{brews}'
             f'{beside("remake_of", "x_ed_remake_of")}{beside("remakes", "x_ed_remakes")}{linked("in_series", "x_same_series", whole)}{linked("similar", "x_similar")}{about_it()}'
             f'<section><h2 data-t="x_links">{esc(catalog["x_links"])}</h2><ul class="gp-near">{outside}</ul></section>\n'
             f'<section class="gp-use"><h2 data-t="gp_use">{esc(catalog["gp_use"])}</h2><p data-t="gp_use_text">{esc(catalog["gp_use_text"])}</p><dl></dl></section>\n'

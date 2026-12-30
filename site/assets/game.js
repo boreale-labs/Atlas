@@ -97,9 +97,10 @@ function done(b, text) {
 }
 for (const b of all(".gp-copy")) {
   b.dataset.audience = "copy:id";
+  b.hidden = false;
   b.addEventListener("click", async () => {
     const code = b.previousElementSibling;
-    try { await navigator.clipboard.writeText(code.textContent); done(b, say("use_copied", null, "Copied")); }
+    try { await navigator.clipboard.writeText(code.textContent); done(b, b.dataset.t === "x_tid_copy" ? say("x_tid_copied", null, "Copied") : say("use_copied", null, "Copied")); }
     catch (e) { getSelection().selectAllChildren(code); }
   });
 }

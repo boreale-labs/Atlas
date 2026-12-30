@@ -41,8 +41,10 @@ export function askedOf(query) {
 // read by `get`. One of another `schema` than ours is not read.
 export async function linkHash({ store, id }, get) {
   if (store === "wikidata") return `#game/${id}`;
-  if (["steam", "switch", "xbox"].includes(store)) return `#${store}/game/${id}`;
-  const file = await get(`x/ids/${store}.json`);
-  const to = file.schema === 1 && Object.hasOwn(file.games, id.toLowerCase()) ? file.games[id.toLowerCase()] : "";
+  if (["steam", "xbox"].includes(store)) return `#${store}/game/${id}`;
+  // A Switch game's title id in another region is not its sheet's: the file has those (without it, the id as it is).
+  const file = await get(`x/ids/${store}.json`).catch((e) => { if (store === "switch") return null; throw e; });
+  const to = file && file.schema === 1 && Object.hasOwn(file.games, id.toLowerCase()) ? file.games[id.toLowerCase()] : "";
+  if (!to && store === "switch") return `#switch/game/${id}`;
   return !to ? "" : to.includes("/") ? `#${to.replace("/", "/game/")}` : `#game/${to}`;
 }

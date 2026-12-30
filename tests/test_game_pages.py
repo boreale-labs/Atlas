@@ -76,6 +76,17 @@ class GamePages(unittest.TestCase):
         for name in ("Q900001", "Q900004"):
             self.assertNotIn("playtime", self.text(f"g/{name}.json"))
 
+    def test_the_ids_are_on_the_page(self):
+        sheet = {"name": "Moss", "platforms": [{"p": "switch", "id": "0100ABCD00020000", "regions": ["0100ABCD000A0000"]},
+                                               {"p": "switch2", "id": "Q5", "title_ids": ["0400ABCD00020000"]}]}
+        body = game_pages.game("Q5", sheet, "2026-11-02", "https://atlas.boreale.dev/", lambda rows: [], game_pages.names())
+        page = game_pages.page(body, sheet, CATALOGS["en-US"], dict.fromkeys(("head", "top", "foot", "share"), ""))
+        self.assertIn('Nintendo Switch · <span data-t="x_tid">Title ID</span></h3><ul><li><code>0100ABCD00020000</code>', page)
+        self.assertIn('Other regions</span></p><ul class="gp-others"><li><code>0100ABCD000A0000</code>', page)
+        self.assertIn('Nintendo Switch 2 · <span data-t="x_tid">Title ID</span></h3><ul><li><code>0400ABCD00020000</code>', page)
+        self.assertIn('<h3>Wikidata</h3><ul><li><code>Q5</code>', page)
+        self.assertNotIn('<code>Q5</code></li></ul></div><div>', page)
+
     def test_a_game_of_one_platform_to_come(self):
         page = self.text("g/Q900004/index.html")
         self.assertIn("<h1>Frost Harbor, &lt;Deluxe&gt;</h1>", page)
