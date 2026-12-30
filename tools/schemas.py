@@ -116,6 +116,12 @@ KINDS = {
                 {"type": "integer", "minimum": 0}, DAY]}},
             "langs": {"type": "array", "items": {"type": "string"}, "minItems": 1},
             "players": {"type": "integer", "minimum": 1}}}),
+    "switch2": file_schema("The Switch games a Switch 2 does not start as they are: {title id: {rule, above}}. `update`: refused "
+                           "up to the game's version `above`; `system`: up to the system `above`; `refused`: whatever its version. "
+                           "A game that is not there is not known to start", {
+        "type": "object", "required": ["rule"], "properties": {"rule": {"type": "string"}, "above": {"type": ["integer", "string"]}}},
+        required=("schema", "generated", "firmware", "games"),
+        extra={"firmware": {"type": "string"}, "sources": {"type": "array", "items": {"type": "string", "pattern": "^https://"}}}),
     "summaries": file_schema("The first lines of each game's Wikipedia page, in English and French (CC BY-SA 4.0): "
                              "{id: {language: {text, url of the page}}}", {
         "type": "object", "minProperties": 1, "additionalProperties": {"type": "object", "required": ["text", "url"], "properties": {
@@ -203,7 +209,7 @@ def kind_of(path):
         return "source"
     if path in ("links.json", "links-review.json", "platforms.json", "index.json", "report.json", "changes.json"):
         return path[:-5]
-    m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|editions|relations|covers|names|versions|summaries|"
+    m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|editions|relations|covers|names|versions|summaries|switch2|"
                  r"gamepass|eaplay|reach|trending|also)\.json$", path)
     if m:
         return m.group(1).replace(".lite", "")

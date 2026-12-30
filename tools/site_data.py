@@ -55,6 +55,7 @@ import shelf
 import sift
 import sky
 import switch2
+import switch2_launch
 import tech
 import trends
 import wdfacts
@@ -748,7 +749,7 @@ def unify(entries: dict) -> dict:
     for p in order:
         gid, sheet = entries[p]
         entry = {"p": p, "id": gid}
-        for k in ("name", "release", "upcoming", "popular", "reviews", "rating", "critics", "igdb_rating", "igdb_cover", "igdb_art", "views", "rise", "reach", "steam", "gamepass", "eaplay", "compatible", "devices", "xbox", "tech", "edition_of", "slug", "regions"):
+        for k in ("name", "release", "upcoming", "popular", "reviews", "rating", "critics", "igdb_rating", "igdb_cover", "igdb_art", "views", "rise", "reach", "steam", "gamepass", "eaplay", "compatible", "devices", "xbox", "tech", "edition_of", "slug", "regions", "on_switch2"):
             if k in sheet:
                 entry[k] = sheet[k]
         out["platforms"].append(entry)
@@ -830,6 +831,7 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
     """Writes x/ into out_dir; returns {platform: summary} for the pages. `then` is given what the games' pages
     are made from (game_pages.build): every sheet, the editions, the games that get a page, the data's day. `given`: the items of the games that had one before; `given_series`: the same for the series'.
     `played`: tools/playtime.py's times, {a Wikidata item or "<platform>/<id>": …}."""
+    held = switch2_launch.said(switch2_launch.table())
     links = reverse_links(read(os.path.join(data_dir, "links.json")))
     by_slug(links, (read(os.path.join(data_dir, "platforms", "gog", "games.json")) or {}).get("games") or {})
     summary = {}
@@ -1032,6 +1034,8 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
                 sheet["reach"] = reach[gid]
             if gid in rising and gid in scores and scores[gid][1] == rising[gid].get("trend"):    # both of the same day
                 sheet["rise"] = {k: rising[gid][k] for k in ("trend", "langs", "peak", "igdb", "why") if k in rising[gid]}
+            if platform == "switch" and gid in held:
+                sheet["on_switch2"] = held[gid]
             if gid in stores:
                 sheet["tech"] = stores[gid]
             if gid in upcoming:

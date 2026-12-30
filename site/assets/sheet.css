@@ -88,11 +88,14 @@ body.x-game { padding-bottom: 0; }
 .g-cols { display: flex; flex-direction: column; padding: 18px max(var(--g-side), env(safe-area-inset-right, 0px)) 96px max(var(--g-side), env(safe-area-inset-left, 0px)); }
 .g-main, .g-side { display: contents; }
 .g-cols > * > * { order: 5; }
+.g-cols .sw2 { order: 0; }
 .g-cols .g-figs { order: 1; } .g-cols .pics { order: 2; } .g-cols :is(.where, .bridge) { order: 3; }
 .g-cols :is(.eds, .film, .about) { order: 4; }
 .g-cols .g-facts { order: 6; } .g-cols .standing { order: 7; } .g-cols .kin { order: 8; } .g-cols .links { order: 9; }
 .g-sheet .g-sec { margin-top: 36px; }
 .g-sheet .g-cols .pics { margin-top: 24px; }
+.g-sheet .g-cols .sw2 { margin: 24px 0 28px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; }
+.sw2 h2 { margin-top: 0; }
 
 .g-figs { display: flex; gap: 44px; }
 .g-figs:has(> :nth-child(3)) { gap: 12px; justify-content: space-between; }

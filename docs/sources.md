@@ -122,6 +122,15 @@ A run that never starts fails nothing, so nothing alerts: the `watchdog` workflo
 
 GitHub turns off a public repository's schedules after 60 days without activity: the daily run enables the three workflows (daily, build, watchdog) again each day, which starts those 60 days over.
 
+## Titles a Switch 2 holds back
+
+`tools/switch2-launch.json` is not collected: it is written by hand from the Switch 2's `blacklist.json` (system data
+`0400000000000828`), as [the NS2 firmware wiki](https://github.com/SafeNut/NS2-Firmware-File-Documentation/wiki/blacklisted-titles)
+lists it, with [switchbrew](https://switchbrew.org/wiki/Shared_Database_services#FunctionBlackList) for its format. A Switch
+game's entry is added only when a second source agrees (Nintendo's pages for a title refused; switchbrew or the eShop's
+versions for an update). To refresh it: read the list again, change `firmware` and `checked`, and run the tests. No
+firmware or key is downloaded.
+
 ## Keys
 
 Every source works without a key, but IGDB, which needs one:
