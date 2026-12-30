@@ -53,7 +53,8 @@ class Branches(unittest.TestCase):
         run(first, "tools/data-branch.sh")
         data = os.path.join(first, "data-branch")
         put(data, "platforms/switch/popular.json", {"schema": 1, "generated": "2026-11-09", "games": {}})
-        put(data, "sources/titledb/US.json", {"schema": 1, "generated": "2026-11-09", "source": "t", "license": "l", "games": {}})
+        put(data, "sources/titledb/US.json", {"schema": 1, "generated": "2026-11-09", "source": "t", "license": "l",
+                                              "games": {"1": {"id": "0100000000010000", "description": "Quiet lanterns."}}})
         run(data, "git", "add", "-A")
         run(data, "git", "commit", "-q", "-m", "as it was")
         run(data, "git", "push", "-q", "origin", "HEAD:data")
@@ -68,6 +69,8 @@ class Branches(unittest.TestCase):
         run(job, "tools/publish.sh", "data-branch", "data: 2026-11-10")
         self.assertEqual(self.files("sources"), {"sources/titledb/US.json", "sources/wikipedia/daily.json"})
         self.assertEqual(self.files("data"), {"index.json", "platforms/switch/popular.json"})
+        titles = json.loads(run(self.origin, "git", "show", "sources:sources/titledb/US.json"))["games"]
+        self.assertEqual(titles["1"], {"id": "0100000000010000", "words": {"lantern": 1.0, "quiet": 1.0}})   # no text published
         index = json.loads(run(self.origin, "git", "show", "data:index.json"))
         self.assertIn("sources/wikipedia/daily.json", index["files"])                       # the index lists every file, the sources' too
         self.assertEqual(run(self.origin, "git", "rev-list", "--count", "sources").strip(), "1")   # one commit, no history

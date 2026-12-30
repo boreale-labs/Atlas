@@ -15,6 +15,8 @@ dir=$1; message=$2
 here=$(pwd)
 # The games whose removal was accepted leave every file first (tools/removals.json).
 python3 tools/removals.py apply "$dir"
+# No eShop text is published (tools/text.py). Goes once the `sources` branch has none left.
+python3 tools/text.py apply "$dir"
 python3 tools/index.py "$dir"
 cd "$dir"
 # What tools/branches.conf names goes to its own branch (jsDelivr serves no

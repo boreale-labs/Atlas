@@ -69,6 +69,7 @@ import pcstores
 import playstation
 import retro
 import steam
+import text
 import trends
 import visits
 import wdfacts
@@ -223,7 +224,8 @@ def collect_titledb(what, out_dir, previous_dir, fresh, today, report):
         games = {}
         for key, entry in titles.items():
             if isinstance(entry, dict):
-                games[key] = {f: entry[f] for f in fields if entry.get(f) is not None}
+                # The eShop's texts stay out of what is published: their words only (tools/text.py).
+                games[key] = text.digest({f: entry[f] for f in fields if entry.get(f) is not None})
         region = file.split(".")[0]
         common.publish_source(out_dir, f"{common.SOURCES}/titledb/{region}.json", payload(
             "titledb", today, f"blawar/titledb ({file})", "as published by blawar/titledb", file=file,
