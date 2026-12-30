@@ -49,6 +49,13 @@ for (const e of all("[data-langs]")) {
   const names = new Intl.DisplayNames([tag], { type: "language" }), own = tag.split("-")[0];
   e.textContent = e.dataset.langs.split(" ").sort((a, b) => (b.split("-")[0] === own) - (a.split("-")[0] === own)).map((code) => { try { return names.of(code); } catch (x) { return code; } }).join(", ");
 }
+// What a Switch 2 does not start as it is, with the system and the day it is known of.
+const held = words.x_sw2_as_of && document.querySelector(".gp-sw2");
+if (held) {
+  const { day, firmware, system } = held.dataset, line = held.querySelector(".gp-held");
+  line.textContent = say(line.dataset.key, { system }, line.textContent);
+  held.querySelector(".gp-as-of span").textContent = say("x_sw2_as_of", { firmware, date: date(day) });
+}
 // The platforms the visitor has it on are marked as theirs.
 const rows = [...all(".gp-where [data-on]")];
 let keys = [`u/${item}`];

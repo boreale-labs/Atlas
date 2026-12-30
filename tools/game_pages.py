@@ -67,6 +67,7 @@ TONGUES = {"ar": "Arabic", "bg": "Bulgarian", "cs": "Czech", "da": "Danish", "de
 DECK = {1: "unsupported", 2: "playable", 3: "verified"}
 # The texts of the editions (explore/editions.js) and of what the game goes with.
 EDITIONS = ("x_editions", "x_ed_which", "x_ed_hint", "x_ed_whole", "x_ed_nothing", "x_ed_all_things", "x_ed_yes", "x_ed_no", "x_ed_of", "x_ed_same", "x_ed_bundles", "x_ed_bundle", "x_ed_inside", "x_ed_remake_of", "x_ed_remakes")
+SW2_LIST = "https://github.com/SafeNut/NS2-Firmware-File-Documentation/wiki/blacklisted-titles"
 ADDS = 6                # things an edition adds the page names without its script
 # The texts game.js reads, beside the genres' (x_g_…): keys of the site's catalogs.
 TEXTS = ("x_search", "find_hint", "x_critics", "x_players_rating", "x_score", "x_review_count", "x_where", "x_no_day", "x_coming", "x_first_out", "x_store",
@@ -74,7 +75,8 @@ TEXTS = ("x_search", "find_hint", "x_critics", "x_players_rating", "x_score", "x
          "gp_sheet", "gp_use", "gp_use_text", "gp_link", "gp_card", "gp_data", "preview_badge", "tk_link", "footer_trademarks", "chrome_legal", "gp_sky",
          "x_hb_title", "x_hb_what", *(f"x_hb_{k}" for k in homebrew.KINDS), "x_count", "x_ed_bundle", "x_series", "x_more", "x_sort", "x_undo", "x_lib_finished", "x_lib_owned", "x_lib_playing", "x_lib_wanted", 
          "x_reviews", "x_where_mine", "x_tech", "x_runs_on_pc", "x_players", "x_players_local", "x_players_online", "x_m_local", "x_m_online", "x_languages", "x_voices",
-         "x_features", *(f"x_f_{k}" for k in tech.FEATURES), *(f"x_deck_{k}" for k in (2, 3)), *EDITIONS)
+         "x_features", *(f"x_f_{k}" for k in tech.FEATURES), *(f"x_deck_{k}" for k in (2, 3)), *EDITIONS,
+         "x_sw2_title", "x_sw2_update", "x_sw2_system", "x_sw2_refused", "x_sw2_as_of", "x_sw2_list")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -153,6 +155,8 @@ def facts(entry: dict) -> dict:
            "multiplayer": {k: bool(v) for k, v in zip(("local", "online"), told.get("play") or ()) if v is not None},
            "most_players": told.get("players"), "features": told.get("feat")}
     out = {k: v for k, v in out.items() if v}
+    if entry.get("on_switch2"):
+        out["on_switch2"] = entry["on_switch2"]
     if entry["p"] == "xbox":        # the only store whose subscriptions Atlas has the lists of
         out["subscriptions"] = [name for key, name in (("gamepass", "Game Pass"), ("eaplay", "EA Play")) if entry.get(key)]
     return out
@@ -246,7 +250,10 @@ def json_schema(site: str) -> dict:
                 "multiplayer": {"type": "object", "description": "Several on one screen, online: false is what the store does not list, a missing one is unknown.",
                                 "properties": {"local": {"type": "boolean"}, "online": {"type": "boolean"}}},
                 "most_players": {"type": "object", "properties": {"local": {"type": "integer"}, "online": {"type": "integer"}}},
-                "features": words, "subscriptions": {**words, "description": "Those the store's version is in; an empty list is none, a missing one unknown."}}}},
+                "features": words,
+                "on_switch2": {"type": "object", "description": "A Switch 2 does not start this Switch game as it is (`rule` update: up to the game's version `above`; system: up to the system `above`; refused), as of the system `firmware`, read on `checked`.",
+                               "required": ["rule"], "properties": {"rule": text, "above": {"type": ["integer", "string"]}, "firmware": text, "checked": day}},
+                "subscriptions": {**words, "description": "Those the store's version is in; an empty list is none, a missing one unknown."}}}},
             "also_on": {"type": "array", "description": "The other platforms it is on, as another version, whose facts are not in this file.", "items": {
                 "type": "object", "required": ["platform", "name"], "properties": {
                     "platform": {**text, "description": "A platform's id, or a shop's: epic, msstore, eaplay."}, "name": {**text, "description": "The version's own."},
@@ -478,6 +485,16 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
             at = f'#{g["platform"]}/game/{quote(g["id"], safe="")}' if g.get("platform") else f'#game/{g["id"]}'
             return f'<li><a data-at="{esc(at)}" href="../../explore/{esc(at)}">{esc(g["name"])}{more}</a></li>'
         return (f'<section><h2 data-t="{title_key}">{esc(catalog[title_key])}</h2><ul class="gp-near">{"".join(map(one, found))}</ul></section>\n') if found else ""
+    def held_back():
+        """What a Switch 2 does not start as it is (tools/switch2_launch.py), in English: game.js writes it in the visitor's."""
+        held = next((p["on_switch2"] for p in body["platforms"] if p.get("on_switch2")), None)
+        if not held or f'x_sw2_{held["rule"]}' not in catalog:
+            return ""
+        key, above = f'x_sw2_{held["rule"]}', held.get("above", "")
+        return (f'<section class="gp-sw2" data-day="{held["checked"]}" data-firmware="{esc(held["firmware"])}" data-system="{esc(str(above))}"><h2 data-t="x_sw2_title">{esc(catalog["x_sw2_title"])}</h2>'
+                f'<p class="gp-held" data-key="{key}">{esc(said(key, catalog, system=above))}</p>'
+                f'<p class="gp-as-of"><span>{esc(said("x_sw2_as_of", catalog, firmware=held["firmware"], date=said_day(held["checked"])))}</span> '
+                f'<a href="{SW2_LIST}" rel="noreferrer noopener"><span data-t="x_sw2_list">{esc(catalog["x_sw2_list"])}</span> ↗</a></p></section>\n')
     name_of, sold_as = names(), body.get("editions") or []
     editions = (f'<section class="eds"><h2 data-t="x_editions">{esc(catalog["x_editions"])}</h2><ul>{"".join(map(edition, sold_as))}</ul></section>\n') if sold_as else ""
 
@@ -519,7 +536,7 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
             f'<p class="gp-acts"><a class="button primary" data-sheet href="../../explore/#game/{item}" data-t="gp_sheet">{esc(catalog["gp_sheet"])}</a>'
             f'<button type="button" class="button" data-share data-t="x_share" hidden>{esc(catalog["x_share"])}</button>'
             f'{remind}</p>\n{figs}'
-            f'<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}{"".join(version(*r) for r in sheet.get("also") or ())}</ul></section>\n{finish(sheet["playtime"]) if sheet.get("playtime") else ""}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}{brews}'
+            f'{held_back()}<section><h2 data-t="x_where">{esc(catalog["x_where"])}</h2><ul class="gp-where">{"".join(place(*r) for r in rows)}{"".join(version(*r) for r in sheet.get("also") or ())}</ul></section>\n{finish(sheet["playtime"]) if sheet.get("playtime") else ""}{editions}{beside("contains", "x_ed_inside")}{beside("bundles", "x_ed_bundles")}{brews}'
             f'{beside("remake_of", "x_ed_remake_of")}{beside("remakes", "x_ed_remakes")}{linked("in_series", "x_same_series", whole)}{linked("similar", "x_similar")}{about_it()}'
             f'<section><h2 data-t="x_links">{esc(catalog["x_links"])}</h2><ul class="gp-near">{outside}</ul></section>\n'
             f'<section class="gp-use"><h2 data-t="gp_use">{esc(catalog["gp_use"])}</h2><p data-t="gp_use_text">{esc(catalog["gp_use_text"])}</p><dl></dl></section>\n'

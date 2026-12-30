@@ -38,6 +38,15 @@ const pooled = (a, n, b, m) => { const x = 2 * (n / (n + 100)), y = m / (m + 30)
 
 // Three figures at most: the critics, the players (the stores' reviews together, else IGDB's rating), the renown.
 // The first two say whose they are and how many reviews they rest on. `all`: the game's platforms, when `es` is one of them.
+// What a Switch 2 does not start as it is (tools/switch2_launch.py), with the system and the day it is known of.
+const HELD = { update: "x_sw2_update", system: "x_sw2_system", refused: "x_sw2_refused" };
+export function onSwitch2(es) {
+  const held = es.map((e) => e.on_switch2).find((h) => h && HELD[h.rule]);
+  return held ? part("sw2", t("x_sw2_title"), el("p", { text: t(HELD[held.rule], { system: held.above }) }),
+    el("p", { class: "dim" }, `${t("x_sw2_as_of", { firmware: held.firmware, date: ymd(Number(held.checked.replace(/-/g, ""))) })} `,
+      el("a", { href: SW2_LIST, target: "_blank", rel: "noreferrer noopener", text: `${t("x_sw2_list")} ↗` }))) : null;
+}
+const SW2_LIST = "https://github.com/SafeNut/NS2-Firmware-File-Documentation/wiki/blacklisted-titles";
 export const howLong = (m) => { const drawn = lengthView(m.playtime, t, LANG); return drawn.length ? part("tf", t("x_tf_title"), ...drawn) : null; };
 
 export function figures(es, all = es) {
