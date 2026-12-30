@@ -472,9 +472,9 @@ def footer(language: str, catalog: dict, root: str) -> str:
                                      (catalog["footer_data"], [(catalog["nav_files"], f"{home}files/"),
                                                                (catalog["nav_status"], f"{home}status/"),
                                                                (catalog["status_sources_title"], f"{home}files/#sources"),
-                                                               (catalog["footer_releases"], f"{GITHUB}/releases"),
-                                                               (catalog["tk_link"], f"{home}takedown/")])],
-                            about=[catalog["footer_about"]], fine=catalog["footer_trademarks"])
+                                                               (catalog["footer_releases"], f"{GITHUB}/releases")])],
+                            about=[catalog["footer_about"]], fine=catalog["footer_trademarks"],
+                            takedown=(catalog["chrome_takedown"], f"{home}takedown/"))
 
 
 def icon_sprite() -> str:
