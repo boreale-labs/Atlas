@@ -1,13 +1,13 @@
 #!/bin/bash
 # The data branch's files as they are in <data-dir>, kept as a GitHub
-# release: data-YYYY-MM-DD (data-YYYY-MM-DD-2… when a release still holds
+# release: data-YYYY-MM-DD (data-YYYY-MM-DD-2… when a release already has
 # the day's tag), tagged on the commit of main that made them, with
 # each file attached on its own (platforms/switch/popular.json as
 # platforms-switch-popular.json: a
 # release's files have no folders), all of them in one zip
 # (atlas-data-YYYY-MM-DD.zip, with its folders), and a SHA256SUMS.txt. The data branch
 # keeps no history; these releases are its history, one a week, kept for
-# good. Run again the same day, the release is made again.
+# good. Run again the same day, another release is made and the first one stays.
 #
 # Not all of sources/ goes in: its catalogs (Steam's apps, titledb, the
 # stores', Wikidata's...) are collected again each week and weighed 309 MB of
@@ -62,29 +62,28 @@ push_tag() {
   later=" Made by commit $GITHUB_SHA; the tag is on a later one."
 }
 later=""
-# Before the day's earlier release is deleted: a tag refused leaves it there.
-push_tag "$tag"
-# The releases of an earlier run of this day, and the drafts left by a run
-# that failed half way (the release made, not all its files sent), are of no
-# use: deleted by id if GitHub lets us. It does not always: a draft answered
-# 502 from the API and from the web page (2026-11-07), and `gh release delete`
-# on its tag stopped the whole archive. A release not deleted is left alone.
-gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
-    --jq ".[] | select(.draft or .tag_name == \"$tag\") | .id" |
+# A published release is locked (GitHub's immutable releases): its files and its
+# tag stay as they are, and its tag's name is never used again. So it is kept,
+# and a second run of the day makes another one beside it. A draft left by a run
+# that failed half way (the release made, not all its files sent) is of no use:
+# deleted by id if GitHub lets us. It does not always: a draft answered 502 from
+# the API and from the web page (2026-11-07), and `gh release delete` on its tag
+# stopped the whole archive. A draft not deleted is left alone.
+gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft) | .id' |
   while IFS= read -r id; do
     gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" >/dev/null ||
-      echo "archive: release $id not deleted, its tag is not reused" >&2
+      echo "archive: draft $id not deleted, its tag is not reused" >&2
   done
-# A tag a release still holds is not reused (two drafts on one tag cannot be
+# A tag a release still holds is not reused (nor can two drafts on one tag be
 # told apart by `gh release upload`): data-YYYY-MM-DD-2, -3...
 base=$tag; version=1
 taken=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
 while grep -qxF "$tag" <<<"$taken"; do
   version=$((version + 1)); tag="$base-$version"
 done
+push_tag "$tag"
 title="Data of $day"
 [ "$version" -eq 1 ] || title="$title, version $version"
-[ "$tag" = "$base" ] || push_tag "$tag"
 # Made as a draft, the files sent one by one, then published: sending 200
 # files in one `gh release create` ran into GitHub's secondary rate limit
 # (403 on 2026-11-07, the release left as a draft). One file a second, and a
