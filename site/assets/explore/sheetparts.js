@@ -17,6 +17,49 @@ export const part = (cls, title, ...content) => {
   const inside = content.flat().filter(Boolean);
   return inside.length ? el("section", { class: `g-sec ${cls}` }, title ? el("h2", { text: title }) : null, ...inside) : null;
 };
+// The ids a game goes by, a row a store: the sheet's own first, then the others. A title id is 16 digits, from 01 on a
+// Switch and from 04 on a Switch 2. A platform without a store's id is keyed by the Wikidata item: that is no id of it.
+const OWN_ID = /^(?!Q\d+$)[\w.-]+$/;
+const ID_ROWS = [["switch", /^01[\dA-F]{14}$/], ["switch2", /^04[\dA-F]{14}$/], ["steam"], ["gog"], ["xbox"], ["ps"], ["epic"], ["3ds"], ["wikidata", /^Q\d+$/]];
+export function idsOf(es, m = {}) {
+  const on = (p) => es.filter((e) => e.p === p), own = (p) => on(p).map((e) => e.id), linked = (p) => (m.links || {})[p] || [];
+  const found = {
+    switch: [...own("switch"), ...on("switch").flatMap((e) => e.regions || [])],
+    switch2: [...on("switch2").flatMap((e) => e.title_ids || []), ...own("switch2")],
+    steam: [...own("steam"), ...linked("steam")],
+    gog: [...own("gog"), ...on("gog").map((e) => e.slug), ...linked("gog")],
+    xbox: [...own("xbox"), ...es.flatMap((e) => e.xbox || []), ...linked("xbox")],
+    ps: [...linked("ps"), ...linked("ps_product")],
+    epic: linked("epic"), "3ds": [...own("3ds"), ...linked("3ds")], wikidata: [m.qid],
+  };
+  return ID_ROWS.map(([p, shape = OWN_ID]) => ({ p, ids: [...new Set(found[p])].filter((id) => shape.test(id || "")) })).filter((r) => r.ids.length);
+}
+
+const ID_NAMES = { switch: "Nintendo Switch", switch2: "Nintendo Switch 2", steam: "Steam", gog: "GOG", xbox: "Xbox · Microsoft Store", ps: "PlayStation Store", epic: "Epic Games", "3ds": "Nintendo 3DS", wikidata: "Wikidata" };
+const UNFOLDED = 2;       // other ids shown without being asked
+
+// The ids of the game, each with its button to copy it: the main one of a store, then the others, apart.
+export function ids(es, m) {
+  const row = (id) => {
+    const code = el("code", { text: id }), b = el("button", { type: "button", class: "quiet", text: t("x_tid_copy"), "aria-label": `${t("x_tid_copy")} ${id}`, "data-audience": "copy:id" });
+    b.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(id);
+        b.textContent = t("x_tid_copied");
+        setTimeout(() => { b.textContent = t("x_tid_copy"); }, 1800);
+      } catch (e) { getSelection().selectAllChildren(code); }
+    });
+    return el("li", {}, code, b);
+  };
+  const more = (p, others) => {
+    if (!others.length) return null;
+    const label = t(p === "switch" || p === "switch2" ? "x_tid_other" : "x_ids_more"), list = el("ul", { class: "others" }, ...others.map(row));
+    return others.length > UNFOLDED ? el("details", {}, el("summary", { text: `${label} (${num(others.length)})` }), list) : [el("p", { class: "dim", text: label }), list];
+  };
+  return part("tid", t("x_id"), ...idsOf(es, m).map(({ p, ids: [main, ...others] }) => el("div", {},
+    el("h3", { text: p === "switch" || p === "switch2" ? `${ID_NAMES[p]} · ${t("x_tid")}` : ID_NAMES[p] }), el("ul", {}, row(main)), ...[more(p, others)].flat().filter(Boolean))));
+}
+
 const mean = (xs) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
 const bestKnown = (es) => es.filter((e) => e.popular).sort((x, y) => y.popular[0] - x.popular[0])[0];
 export const criticsOf = (es) => { const c = es.map((e) => (e.popular ? e.popular[2] : 0)).filter(Boolean); return c.length ? mean(c) : 0; };
@@ -250,7 +293,6 @@ export function sheetFacts(m, es) {
   add(t("x_awards"), (wd.awards || []).map(([name, year]) => (year ? `${name} (${year})` : name)), 2);
   add(t("x_tags"), tr.tags);
   add(t("x_keywords"), tr.keywords);
-  add(t("x_id"), [...new Set([m.id, m.qid].filter(Boolean))]);
   const value = (list, first) => (list.length > first + 1
     ? el("details", {}, el("summary", {}, `${list.slice(0, first).join(", ")} `, el("span", { text: `+${num(list.length - first)}` })), list.slice(first).join(", ")) : list.join(", "));
   return part("g-facts", t("x_tech"), rows.length ? el("dl", {}, ...rows.map(([label, list, first]) => el("div", {}, el("dt", { text: label }), el("dd", {}, value(list, first))))) : null);

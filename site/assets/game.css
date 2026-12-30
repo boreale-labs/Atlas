@@ -110,6 +110,14 @@
 .gp-use code { flex: 1; min-width: 0; overflow-x: auto; padding: 8px 12px; border-radius: var(--round-small); font: 0.875rem var(--mono); white-space: nowrap; scrollbar-width: none; }
 .gp-copy { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text); font: 600 0.9375rem var(--body); cursor: pointer; }
 .gp-copy:hover { border-color: var(--muted); }
+.gp-tid > div { padding: 10px 0; border-top: 1px solid var(--line); }
+.gp-tid h3 { margin: 0; font: 400 1rem var(--body); color: var(--muted); }
+.gp-tid ul { margin: 0; padding: 0; list-style: none; }
+.gp-tid li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 4px 0 0; }
+.gp-tid code { overflow-wrap: anywhere; user-select: all; }
+.gp-tid summary { min-height: 44px; display: flex; align-items: center; gap: 4px; color: var(--muted); cursor: pointer; }
+.gp-tid p.gp-others { margin: 6px 0 0; }
+.gp-tid .gp-others, .gp-tid .gp-others code { color: var(--muted); font-size: 0.875rem; }
 .gp-foot { padding: 28px max(var(--gutter-l), calc(50% - 380px)) calc(36px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9375rem; }
 .gp-foot p + p { margin-top: 8px; }
 .gp-foot a { color: inherit; }
