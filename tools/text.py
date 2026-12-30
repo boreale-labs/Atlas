@@ -7,15 +7,27 @@ To stay quick over twenty thousand games in plain Python, a game keeps only
 its TERMS weightiest words, and a word shared by more than MAX_SHARED games
 says too little to compare by: what is left is compared through an index
 of who has each word.
+
+The eShop's texts are their publishers': they are read, never published.
+`digest` puts the words they are made of, each with its weight, in their
+place (`sources/titledb/US.json`): the words the comparison uses, without
+their order, so the text cannot be put back together.
+
+Usage: tools/text.py apply <data-dir>   (tools/publish.sh)
 """
+import json
 import math
 import re
+import sys
+from pathlib import Path
 
 from taxonomy import company_key
 
 TERMS = 24            # a game's weightiest words kept
 MAX_SHARED = 250      # games a word may be shared by, at most, to count
 KEEP = 10             # the games kept as like each one, by its words
+TEXTS = ("intro", "description")
+WEIGHTS = (1.5, 1.0)  # a word of the intro, of the description
 FLOOR = 25            # a likeness by words below this (1..100) is not kept
 WORD = re.compile(r"[a-z][a-z'-]{2,}")
 STOP = set("""
@@ -40,6 +52,20 @@ def words_of(text):
     return out
 
 
+def digest(entry):
+    """A titledb entry with its texts turned into `words`, {word: weight} in the alphabet's order."""
+    if not any(f in entry for f in TEXTS):
+        return entry
+    words = {}
+    for field, weight in zip(TEXTS, WEIGHTS):
+        for w in words_of(entry.get(field)):
+            words[w] = words.get(w, 0.0) + weight
+    out = {k: v for k, v in entry.items() if k not in TEXTS}
+    if words:
+        out["words"] = dict(sorted(words.items()))
+    return out
+
+
 def terms_of(entry):
     """A titledb entry's terms and how many times each: its name's words count
     three times, its categories and publisher are terms of their own."""
@@ -50,10 +76,8 @@ def terms_of(entry):
 
     for w in words_of(entry.get("name")):
         add(w, 3)
-    for w in words_of(entry.get("intro")):
-        add(w, 1.5)
-    for w in words_of(entry.get("description")):
-        add(w)
+    for w, weight in (digest(entry).get("words") or {}).items():
+        add(w, weight)
     for c in entry.get("category") or []:
         if isinstance(c, str) and c:
             add("category:" + c.lower(), 3)
@@ -121,3 +145,24 @@ def merged(by_traits, by_text, keep=12, text_share=0.8):
         if ranked:
             out[tid] = [[o, s] for s, o in ranked]
     return dict(sorted(out.items()))
+
+
+def apply(data_dir):
+    """The texts taken out of the titledb lists about to be published. Collected lists have none: this is for the one the
+    `sources` branch held on 2026-12-30, and goes (with its call in tools/publish.sh) once that branch is clean."""
+    folder = Path(data_dir) / "sources" / "titledb"
+    for path in [folder / "US.json", *sorted(folder.glob("US/*.json"))]:
+        if not path.is_file():
+            continue
+        body = json.loads(path.read_text(encoding="utf-8"))
+        games = body.get("games") or {}
+        if not any(f in entry for entry in games.values() for f in TEXTS):
+            continue
+        body["games"] = {key: digest(entry) for key, entry in games.items()}
+        path.write_text(json.dumps(body, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or sys.argv[1] != "apply":
+        sys.exit("usage: tools/text.py apply <data-dir>")
+    apply(sys.argv[2])
