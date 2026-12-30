@@ -14,7 +14,8 @@ given, which keep their page. A build that is put online needs it.
 
 site/template.html is the page around site/home.html (the project),
 site/files.html (files/: what is published and how to read it), site/news.html,
-site/status.html and site/explore.html (explore/: the explorer, assets/explore/,
+site/status.html, site/takedown.html (takedown/: removal and copyright requests)
+and site/explore.html (explore/: the explorer, assets/explore/,
 a module a screen); each {{key}} is the key's text in the language's catalog,
 site/i18n/<language>.json. What the home page draws from the data is
 tools/site_home.py's.
@@ -73,7 +74,7 @@ UI_ICONS = ["search", "chevron-down", "chevron-left", "sliders-horizontal", "lay
             "layers", "orbit", "move-horizontal", "hourglass", "moon"]
 MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
 # The pages, by their path under each language's folder.
-PAGES = {"": "home", "explore/": "explore", "files/": "files", "news/": "news", "status/": "status", "open/": "open", "quiz/": "quiz"}
+PAGES = {"": "home", "explore/": "explore", "files/": "files", "news/": "news", "status/": "status", "open/": "open", "quiz/": "quiz", "takedown/": "takedown"}
 SCRIPTS = {"explore": "explore/main", "open": "open", "quiz": "quiz"}      # the pages with a module of their own
 # A file made every day; the others every week (late past 2 and 9 days).
 # The sources collected every day (in part: wikidata's pages, wikipedia's
@@ -471,7 +472,8 @@ def footer(language: str, catalog: dict, root: str) -> str:
                                      (catalog["footer_data"], [(catalog["nav_files"], f"{home}files/"),
                                                                (catalog["nav_status"], f"{home}status/"),
                                                                (catalog["status_sources_title"], f"{home}files/#sources"),
-                                                               (catalog["footer_releases"], f"{GITHUB}/releases")])],
+                                                               (catalog["footer_releases"], f"{GITHUB}/releases"),
+                                                               (catalog["tk_link"], f"{home}takedown/")])],
                             about=[catalog["footer_about"]], fine=catalog["footer_trademarks"])
 
 
@@ -507,6 +509,13 @@ def strings(catalog: dict, language: str, summary: dict) -> str:
     return json.dumps(body, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
+def takedown_values(catalog: dict) -> dict:
+    """The lists of takedown/: what Atlas holds, what it can do, what a request says."""
+    said = lambda *keys: landscape.rows((catalog[f"tk_{key}"], catalog[f"tk_{key}_text"]) for key in keys)   # noqa: E731
+    return {"tk_holds": said("data", "texts", "pictures"), "tk_can_rows": said("can", "cannot", "releases"),
+            "tk_ask_rows": said("which", "what", "proof")}
+
+
 def page_html(template: str, language: str, catalog: dict, path: str, page: str, summary: dict, index: dict,
               report: dict = None, found: dict = None, drawn: dict = None) -> str:
     depth = path.count("/") + (1 if language != "en-US" else 0)
@@ -540,6 +549,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "hero": hero(page, catalog, root, language),
         **(home_values(language, catalog, root, summary, drawn or {}) if page == "home" else {}),
         "file_rows": file_rows(language, catalog, index) if page == "files" else "",
+        **(takedown_values(catalog) if page == "takedown" else {}),
         "use_examples": use_examples.panels(catalog) if page == "home" else "",
         "send_guide": send_guide(language) if page == "home" else "",
         "ideas": landscape.rows((catalog[f"idea_{k}"], f'<code>{f}</code> {catalog[f"idea_{k}_text"]}') for k, f in IDEAS) if page == "home" else "",

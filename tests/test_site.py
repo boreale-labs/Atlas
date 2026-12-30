@@ -878,3 +878,17 @@ class EarlyPreview(unittest.TestCase):
                         page = f.read()
                     self.assertRegex(page, r'href="[^"]*status/#early-preview"[^>]*>' + catalog["preview_badge"] + "</a>", f"{code} {path}")
         self.assertIn('id="early-preview"', (build_site.SITE / "status.html").read_text(encoding="utf-8"))
+
+class Takedown(unittest.TestCase):
+    def test_removal_requests_have_their_page_in_every_language_and_are_led_to(self):
+        import build_site
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "site")
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools/build_site.py"), out], check=True, capture_output=True)
+            for code, *_ in build_site.LANGUAGES:
+                with open(os.path.join(out, build_site.folder(code) + "takedown", "index.html"), encoding="utf-8") as f:
+                    page = f.read()
+                self.assertIn('href="https://github.com/boreale-labs/Atlas/issues/new?template=removal.yml"', page, code)
+                self.assertNotIn("{{", page, code)
+                with open(os.path.join(out, build_site.folder(code) + "index.html"), encoding="utf-8") as f:
+                    self.assertIn('takedown/"', f.read(), code)

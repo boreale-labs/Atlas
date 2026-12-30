@@ -71,7 +71,7 @@ ADDS = 6                # things an edition adds the page names without its scri
 # The texts game.js reads, beside the genres' (x_g_…): keys of the site's catalogs.
 TEXTS = ("x_search", "find_hint", "x_critics", "x_players_rating", "x_score", "x_review_count", "x_where", "x_no_day", "x_coming", "x_first_out", "x_store",
          "x_open_store", "x_same_series", "x_similar", "x_share", "x_link_copied", "x_links", "x_official_site", "x_ics", "use_copy", "use_copied",
-         "gp_sheet", "gp_use", "gp_use_text", "gp_link", "gp_card", "gp_data", "preview_badge", "footer_trademarks", "chrome_legal", "gp_sky",
+         "gp_sheet", "gp_use", "gp_use_text", "gp_link", "gp_card", "gp_data", "preview_badge", "tk_link", "footer_trademarks", "chrome_legal", "gp_sky",
          "x_hb_title", "x_hb_what", *(f"x_hb_{k}" for k in homebrew.KINDS), "x_count", "x_ed_bundle", "x_series", "x_more", "x_sort", "x_undo", "x_lib_finished", "x_lib_owned", "x_lib_playing", "x_lib_wanted", 
          "x_reviews", "x_where_mine", "x_tech", "x_runs_on_pc", "x_players", "x_players_local", "x_players_online", "x_m_local", "x_m_online", "x_languages", "x_voices",
          "x_features", *(f"x_f_{k}" for k in tech.FEATURES), *(f"x_deck_{k}" for k in (2, 3)), *EDITIONS)
@@ -547,6 +547,7 @@ def framed(atlas, theme: str, catalog: dict, root: str = "../../", styles=GAME_S
            f'<form class="gp-find" role="search"><input type="search" name="q" data-audience="search" data-hint placeholder="{field}" aria-label="{field}" autocomplete="off" spellcheck="false" enterkeyhint="search">'
            f'<button type="submit" data-t="x_search">{esc(catalog["x_search"])}</button></form></div>\n')
     foot = (f'<footer class="gp-foot"><p>© {year} JigSawFr · <a data-in="status/#early-preview" href="{root}status/#early-preview" data-t="preview_badge">{esc(catalog["preview_badge"])}</a> · '
+            f'<a data-in="takedown/" href="{root}takedown/" data-t="tk_link">{esc(catalog["tk_link"])}</a> · '
             f'<a href="https://boreale.dev/legal/?utm_source=atlas&amp;utm_medium=footer" referrerpolicy="strict-origin" data-t="chrome_legal">{esc(catalog["chrome_legal"])}</a></p>'
             f'<p data-t="footer_trademarks">{esc(catalog["footer_trademarks"])}</p></footer>\n</body>\n</html>\n')
     return {"site": atlas.url, "head": head, "top": top, "foot": foot,

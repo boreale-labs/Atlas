@@ -813,6 +813,10 @@ game's prices: Atlas no longer reads prices, and both went with the
 `prices/` folders (the schema stays 1: no field left changed its meaning,
 and `sales` was already absent on a day without one).
 
+## Games taken off
+
+A game whose removal was accepted ([how to ask](https://atlas.boreale.dev/takedown/)) is listed in [`tools/removals.json`](../tools/removals.json). `tools/publish.sh` takes it off every file of every branch before each publication (`tools/removals.py`): its entry under each of its ids, its editions, and the rows that name it. A reader sees a game that is no longer there, nothing else; no `schema` moves. A release already published that held it is deleted.
+
 ## The archives
 
 The `data` branch keeps only the last files. Every Monday's build also keeps

@@ -21,6 +21,8 @@ SITE=http://localhost:8000 npm run pace   # what the sky costs a phone, under a 
 
 - `.github/workflows/site.yml` builds the site and publishes it to GitHub Pages after each successful `build` or `daily` run, at each push to main touching it, and on demand. Its build and checks are `.github/workflows/site-build.yml`, which `test.yml` also calls on a pull request touching the site: `ci-ok`, the required check, waits for them.
 
+`takedown/` (`takedown.html`) says what can be asked to be removed and how; the footers lead to it, and its form is `.github/ISSUE_TEMPLATE/removal.yml`.
+
 ## Files
 
 - `template.html` is every page's frame: boreale-site's landscape (`landscape.css`, the header, the ground and the footer of `boreale_site.landscape`), then `assets/site.css`, and on the explorer `assets/explorer.css`, `assets/sheet.css` (a game's sheet) and `assets/sky.css` (its first page).

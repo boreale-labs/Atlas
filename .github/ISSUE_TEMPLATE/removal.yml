@@ -1,0 +1,34 @@
+name: Removal or copyright request (DMCA)
+description: For a rights holder, to have a game taken off Atlas's data and website.
+title: "Removal: "
+labels: [removal]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public: write no postal address, phone number, email address or identity document. [How removal and copyright requests are handled](https://atlas.boreale.dev/takedown/).
+  - type: textarea
+    id: game
+    attributes:
+      label: Which game
+      description: Its name, and the address of its page on atlas.boreale.dev or in a store.
+    validations:
+      required: true
+  - type: textarea
+    id: claim
+    attributes:
+      label: What is yours
+      description: The work or the right concerned, and whether you own it or act for its owner.
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: Where it can be checked
+      description: A public page that shows it, such as your site or the game's page under your name in a store.
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
