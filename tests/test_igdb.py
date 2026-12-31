@@ -295,6 +295,24 @@ class Others(unittest.TestCase):
             said("switch", "2027"), said("switch", "Q2 2027"), {**said("win", "Aug 13, 2027"), "y": 2027, "m": 8, "d": 13}, said("win", "2026")]}])
         self.assertEqual(got[0]["vague"], {"switch": [20270401, "quarter"]})
 
+    def test_the_game_itself_wins_over_a_namesake_wikidata_links_to_it_too(self):
+        game = {"id": 1, "slug": "a-game", "rating": 80.0, "rating_count": 100,
+                "cover": {"image_id": "coreal1"}}
+        demake = {"id": 2, "slug": "a-game--1", "cover": {"image_id": "codemake1"},
+                  "artworks": [{"image_id": "ardemake1"}]}
+        by_slug = {"a-game": ["Q1"], "a-game--1": ["Q1"]}
+        for records in ([game, demake], [demake, game]):
+            self.assertEqual(igdb.read_covers(records, by_slug), {"Q1": "coreal1"})
+            found = igdb.read_others(records, by_slug)["Q1"]
+            self.assertEqual(found["igdb_cover"], "coreal1")
+            self.assertEqual(found["igdb_art"], "ardemake1")   # what the game lacks, the namesake still gives
+
+    def test_without_ratings_or_followers_the_slug_without_a_number_wins(self):
+        plain = {"slug": "a-game", "cover": {"image_id": "coplain1"}}
+        other = {"slug": "a-game--2", "cover": {"image_id": "coother1"}}
+        by_slug = {"a-game": ["Q1"], "a-game--2": ["Q1"]}
+        self.assertEqual(igdb.read_covers([plain, other], by_slug), {"Q1": "coplain1"})
+
     def test_collect_without_keys(self):
         with tempfile.TemporaryDirectory() as out, mock.patch.dict(os.environ, {}, clear=True):
             collect.collect_igdb("weekly", out, out, [], datetime.date(2026, 11, 2), [])
