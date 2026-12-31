@@ -7,6 +7,8 @@ sources that need no key:
   gave it (0 to 100, 0 when unknown);
 - platforms/switch/upcoming.json: the games whose release date is still to come, with
   their name and date (and how many follow them on IGDB, when known);
+- platforms/switch/dates.json: when each game of the Switch and the Switch 2 comes
+  out, out lately or still to come, by eShop region (tools/dates.py);
 - platforms/switch/games.json: each game's traits (series, developers, publishers,
   genres, modes) and, for one also sold on Steam, its Steam audience;
 - platforms/switch/covers.json: each game's cover on IGDB (its name on IGDB's
@@ -62,6 +64,7 @@ import urllib.parse
 
 import common
 import critics
+import dates
 import editions
 import extracts
 import features
@@ -483,7 +486,8 @@ def consolidate(src, out_dir, previous_dir, today):
     of = editions.editions(titles, base_id)
     alike_of = dict(of)      # the Switch's alone, for similar.json
     found_versions = versions_of(src)
-    add_switch2(src, switch2_sheets(out_dir, previous_dir), table, names, releases, of, found_versions)
+    sheets = switch2_sheets(out_dir, previous_dir)
+    add_switch2(src, sheets, table, names, releases, of, found_versions)
     covers = {tid: e["igdb_cover"] for tid, e in table.items() if "igdb_cover" in e}
     publish(out_dir, f"platforms/{SWITCH}/games.json", {
         "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(),
@@ -538,6 +542,12 @@ def consolidate(src, out_dir, previous_dir, today):
         "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(),
         "source": "blawar/titledb (US.en.json)" + (" and IGDB" if found["hypes"] else ""),
         "games": upcoming(titles, today, hypes=found["hypes"])}, previous_dir, report)
+
+    publish(out_dir, f"platforms/{SWITCH}/{dates.NAME}", {
+        "schema": SCHEMA, "platform": SWITCH, "generated": today.isoformat(),
+        "source": "blawar/titledb (US.en.json, GB.en.json, JP.ja.json), Wikidata (P11072, P5794, P577)"
+                  + (" and IGDB (release_dates)" if src("igdb/releases.json").get("items") else ""),
+        "games": dates.releases(src, table, sheets, today)}, previous_dir, report)
 
     print(summary(report), file=sys.stderr)
 

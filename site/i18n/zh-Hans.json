@@ -29,6 +29,7 @@
   "file_games": "每款游戏的特征：系列、工作室、类型、标签、评测",
   "file_similar": "与每款游戏最相似的游戏",
   "file_upcoming": "未来一年内推出的游戏",
+  "file_dates": "每款 Switch 和 Switch 2 游戏的发售日期",
   "file_editions": "每个版本及其所属的游戏",
   "file_switch2": "Switch 2 无法直接启动的 Switch 游戏",
   "file_relations": "每个捆绑包：某款游戏的版本、多款游戏的合集，或附加内容",

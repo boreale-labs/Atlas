@@ -82,6 +82,10 @@ def others_games_query(batch):
 NOT_OUT = {"alpha", "beta", "offline", "cancelled", "digital compatibility release"}
 
 
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+PRECISIONS = ("month", "quarter", "year")   # the most precise first
+
+
 def releases_query(batch):
     fields = ["slug"] + [f"release_dates.{f}" for f in ("date", "human", "y", "m", "d", "date_format.format", "platform.slug", "status.name")]
     return f"fields {','.join(fields)}; where slug = ({quoted(batch)}); limit {BATCH};"
@@ -102,22 +106,41 @@ def release_day(r):
     return parts[0] * 10000 + parts[1] * 100 + parts[2] if all(isinstance(p, int) and p > 0 for p in parts) else 0
 
 
+def vague_day(r):
+    """[first day of the period (YYYYMMDD), "month", "quarter" or "year"] of a release date IGDB does not say to the
+    day, else None ("TBD", or words not known)."""
+    words = str(r.get("human") or "").strip()
+    if found := re.fullmatch(r"Q([1-4]) (\d{4})", words):
+        return [int(found[2]) * 10000 + (3 * int(found[1]) - 2) * 100 + 1, "quarter"]
+    if found := re.fullmatch(r"([A-Z][a-z]{2})[a-z]* (\d{4})", words):
+        return [int(found[2]) * 10000 + MONTHS.index(found[1]) * 100 + 101, "month"] if found[1] in MONTHS else None
+    if found := re.fullmatch(r"\d{4}", words):
+        return [int(words) * 10000 + 101, "year"]
+    return None
+
+
 def read_releases(records):
-    """[{"slug": …, "days": {IGDB platform (slug): YYYYMMDD}}] from IGDB's games: the first day each came out on each
-    platform, in any country, of the dates said to the day."""
+    """[{"slug": …, "days": {IGDB platform (slug): YYYYMMDD}, "vague": {platform: [YYYYMMDD, precision]}}] from IGDB's
+    games: the first day each came out on each platform, in any country, of the dates said to the day; for a platform
+    without one, `vague` has its most precise period, the earliest (absent when there is none)."""
     out = []
     for g in records:
-        days = {}
+        days, vague = {}, {}
         for r in g.get("release_dates") or []:
             if not isinstance(r, dict):
                 continue
-            day = release_day(r)
             platform, status = (r[k] if isinstance(r.get(k), dict) else {} for k in ("platform", "status"))
-            if not day or not platform.get("slug") or str(status.get("name") or "").lower() in NOT_OUT:
+            slug = platform.get("slug")
+            if not slug or str(status.get("name") or "").lower() in NOT_OUT:
                 continue
-            days[platform["slug"]] = min(day, days.get(platform["slug"], day))
-        if days and g.get("slug"):
-            out.append({"slug": g["slug"], "days": dict(sorted(days.items()))})
+            if day := release_day(r):
+                days[slug] = min(day, days.get(slug, day))
+            elif when := vague_day(r):
+                vague[slug] = min(when, vague.get(slug, when), key=lambda w: (PRECISIONS.index(w[1]), w[0]))
+        vague = {p: w for p, w in vague.items() if p not in days}
+        if (days or vague) and g.get("slug"):
+            out.append({"slug": g["slug"], "days": dict(sorted(days.items())),
+                        **({"vague": dict(sorted(vague.items()))} if vague else {})})
     return sorted(out, key=lambda r: r["slug"])
 
 

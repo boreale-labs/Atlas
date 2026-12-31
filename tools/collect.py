@@ -594,14 +594,16 @@ def collect_igdb(what, out_dir, previous_dir, fresh, today, report, client=None)
     # Each game's day on each PlayStation, Xbox and Switch 2, which Wikidata seldom says; last, so that a refusal costs nothing else.
     machines = {game for name in ("playstation", consoles.NAME) for game in retro.games_of(
         common.bindings(common.source(f"{common.SOURCES}/wikidata/{name}.json", *fresh).get("rows") or []))}
-    names = sorted(n for n, qids in wanted.items() if any(q in machines for q in qids))
+    # The Switch's too (`by_slug`), for dates.json's announced months, quarters and years (tools/dates.py).
+    names = sorted({n for n, qids in wanted.items() if any(q in machines for q in qids)} | set(by_slug))
     records = igdb.read_records(client, names, igdb.releases_query)
-    dated = igdb.read_releases(records)
+    found_dates = igdb.read_releases(records)
+    dated = [r for r in found_dates if r["days"]]
     if records and len(dated) < len(records) / 2:      # what IGDB answers is not what is read: said, with an example
         print(f"::warning::igdb: {len(dated)} of {len(records)} games dated, such as {json.dumps(records[0])[:600]}", file=sys.stderr)
-    print(f"igdb: {len(dated)} of the {len(names)} games of the recent consoles have a day on a platform", file=sys.stderr)
+    print(f"igdb: {len(dated)} of the {len(names)} games of the Switch and recent consoles have a day on a platform", file=sys.stderr)
     common.publish_source(out_dir, f"{common.SOURCES}/igdb/releases.json", payload(
-        "igdb", today, "IGDB (api.igdb.com: games' release_dates)", terms, items=dated), previous_dir, report)
+        "igdb", today, "IGDB (api.igdb.com: games' release_dates)", terms, items=found_dates), previous_dir, report)
 
 
 def collect_visits(out_dir, previous_dir, fresh, today, report, client, fetch=common.fetch):
