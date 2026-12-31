@@ -160,6 +160,11 @@ Every day, the visits of some 62,000 games' pages (PopScore, some 125 requests) 
 published. When the cache is lost, the window starts again from the Mondays in the releases. To stop it, set the
 repository's Actions variable `IGDB_TRENDS` to `off`: the next daily trends are Wikipedia's alone.
 
+Wikidata may link several IGDB games to one item (a fan demake under the same
+name, `…--1`): the one with the most players' ratings, then followers, then a
+slug without a number gives the cover, the artwork, the rating and the traits;
+the others only fill what it lacks.
+
 Beyond the Switch, every console's games Wikidata links to IGDB (P5794 of
 the games of the 3DS, the PS4, the PS5, the old machines, P400, and of the
 Microsoft Store's, P5885; some 29,000 on 2026-10-30) are asked by their slug,

@@ -155,6 +155,18 @@ def releases(src):
 COVER = re.compile(r"^[a-z0-9]{6,40}$")
 
 
+def renown(game):
+    """How surely a record is the game itself, among the several IGDB records Wikidata may link to one game (a fan
+    demake under the same name, "…--1"): its players' ratings, then its followers, then a slug without a number."""
+    return (game.get("rating_count") or 0, game.get("hypes") or 0,
+            not re.search(r"--\d+$", str(game.get("slug") or "")))
+
+
+def ranked(records):
+    """`records`, the game itself after its namesakes: what is read last of a game is what is kept."""
+    return sorted(records, key=renown)
+
+
 def cover_of(game):
     """The name of a game's cover on IGDB's image service (`cover.image_id`), None when it has none."""
     cover = game.get("cover")
@@ -175,7 +187,7 @@ def art_of(game):
 def read_art(records, by_slug):
     """{title id: artwork name} from IGDB's games."""
     out = {}
-    for g in records:
+    for g in ranked(records):
         name = art_of(g)
         if name:
             for tid in by_slug.get(g.get("slug")) or []:
@@ -186,7 +198,7 @@ def read_art(records, by_slug):
 def read_covers(records, by_slug):
     """{title id: cover name} from IGDB's games."""
     out = {}
-    for g in records:
+    for g in ranked(records):
         name = cover_of(g)
         if name:
             for tid in by_slug.get(g.get("slug")) or []:
@@ -197,7 +209,7 @@ def read_covers(records, by_slug):
 def read_others(records, by_slug):
     """{QID: {kind: [["igdb:<kind>:<id>", name], ...], "igdb_rating": [0..100, count]}} from IGDB's games."""
     out = {}
-    for g in records:
+    for g in ranked(records):
         qids = by_slug.get(g.get("slug"))
         if not qids:
             continue
@@ -228,7 +240,8 @@ def read_others(records, by_slug):
             found["igdb_art"] = art_of(g)
         if found:
             for qid in qids:
-                out[qid] = found
+                # The game itself is read last and says what it has; a namesake only fills what it lacks.
+                out[qid] = {**out.get(qid, {}), **found}
     return out
 
 
@@ -328,7 +341,7 @@ def popularity_query(ids):
 def read_games(records, by_slug):
     """From IGDB's games: {IGDB id: [title id, ...]}, {title id: {kind: [[id, name], ...]}}, {title id: hypes}."""
     ids, traits, hypes = {}, {}, {}
-    for g in records:
+    for g in ranked(records):
         tids = by_slug.get(g.get("slug"))
         if not tids or not isinstance(g.get("id"), int):
             continue
@@ -352,7 +365,7 @@ def read_games(records, by_slug):
 def read_ratings(records, by_slug):
     """{title id: [players' rating 0..100, how many rated]} from IGDB's games."""
     out = {}
-    for g in records:
+    for g in ranked(records):
         rating, count = g.get("rating"), g.get("rating_count")
         if not isinstance(rating, (int, float)) or not isinstance(count, int) or count <= 0:
             continue
