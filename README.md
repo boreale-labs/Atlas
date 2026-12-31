@@ -38,6 +38,7 @@ curl -s https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/pop
 | `platforms/<id>/games.json` | series, studios, genres, tags, ratings |
 | `platforms/<id>/similar.json` | the most similar games of each game |
 | `platforms/<id>/upcoming.json` | releases of the next twelve months, by date |
+| `platforms/switch/dates.json` | Switch and Switch 2 release dates by eShop region, lately and to come |
 | `links.json` | ids of the same game on the Switch, Steam, PlayStation, Xbox, GOG and Epic, by Wikidata item |
 | `index.json` | every file, with its date, size and hash |
 

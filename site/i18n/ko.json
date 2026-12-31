@@ -29,6 +29,7 @@
   "file_games": "각 게임의 특징: 시리즈, 스튜디오, 장르, 태그, 리뷰",
   "file_similar": "각 게임과 가장 비슷한 게임",
   "file_upcoming": "앞으로 1년 안에 나올 게임",
+  "file_dates": "Switch와 Switch 2 게임의 출시일",
   "file_editions": "각 에디션과 원래 게임",
   "file_switch2": "Switch 2에서 그대로 실행되지 않는 Switch 게임",
   "file_relations": "각 패키지: 게임의 에디션, 여러 게임 모음 또는 추가 콘텐츠",

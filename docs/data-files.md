@@ -30,6 +30,7 @@ lists every file, whatever its branch. Each platform has a folder of its own in 
 |---|---|
 | `platforms/switch/popular.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/popular.json` |
 | `platforms/switch/upcoming.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/upcoming.json` |
+| `platforms/switch/dates.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/dates.json` |
 | `platforms/switch/games.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/games.json` |
 | `platforms/switch/covers.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/covers.json` |
 | `platforms/switch/similar.json` | `https://cdn.jsdelivr.net/gh/boreale-labs/Atlas@data/platforms/switch/similar.json` |
@@ -247,6 +248,25 @@ For the score, Wikimedia's pageviews are asked for the 400 best known games, one
 ```
 
 The games whose release date, as the US eShop gives it, is in the next year: `[YYYYMMDD, name]`, or `[YYYYMMDD, name, hypes]` when IGDB says how many people follow the game.
+
+`platforms/switch/dates.json`:
+
+```json
+{"schema": 1, "platform": "switch", "generated": "2026-12-31", "source": "...",
+ "games": {
+   "0100000000010000": {"name": "A game", "qid": "Q900002",
+     "eshop": {"US": [20270105, "70010000000001"], "GB": [20270105, "70010000000002"], "JP": [20270107, "70010000000003"]}},
+   "0100000000020000": {"name": "Another", "eshop": {"US": [0, "70010000000004"]}, "expected": [20270101, "quarter"]},
+   "Q900003": {"name": "A third", "qid": "Q900003", "expected": [20270318, "day"]}}}
+```
+
+When each game of the Switch and the Switch 2 comes out: those out in the last 60 days or still to come, for a reader that says a wished game is out. It is made every Monday.
+
+- **The key** is the title id (`0100…000`; `0400…000` for a game of the Switch 2 alone, `0400…001` for a Switch 2 Edition), or the Wikidata item (`Q…`) of a Switch 2 game that has no title id yet. A reader skips a key it does not know.
+- **`eshop`**, by region (`US`, `GB` for Europe, `JP`; a region without the game is absent): `[YYYYMMDD, NSUID]`, the day titledb's list of that eShop gives and the game's id there. The day is `0` when the store's is a placeholder (a 31 December while IGDB knows only a month, a quarter or a year).
+- **`expected`**, only without a day in the eShop: `[YYYYMMDD, precision]`, the first day of the period and `day`, `month`, `quarter` or `year`, from IGDB's release dates (or, for a day, the Switch 2 game's sheet). Only a `day` is a date to announce.
+
+No text of the eShop and no price is in it. A weekly file is late by up to a week on a date that moves.
 
 `platforms/switch/games.json`:
 

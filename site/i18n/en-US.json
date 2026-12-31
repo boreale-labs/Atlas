@@ -29,6 +29,7 @@
   "file_games": "Each game's traits: series, studios, genres, tags, reviews",
   "file_similar": "The games most like each one",
   "file_upcoming": "The games coming out in the next year",
+  "file_dates": "When each Switch and Switch 2 game comes out",
   "file_editions": "Each edition with the game it is one of",
   "file_switch2": "The Switch games a Switch 2 does not start as they are",
   "file_relations": "Each pack: an edition of a game, several games, or extra content",

@@ -283,6 +283,18 @@ class Others(unittest.TestCase):
         for words in ("Aug 2021", "Q3 2021", "2021", "TBD", ""):
             self.assertEqual(igdb.release_day({"date": at, "date_format": {"id": 1, "format": "YYYYMMMM"}, "human": words, "y": 2021, "m": 8, "d": 13}), 0, words)
 
+    def test_vague_day(self):
+        for words, want in (("Q3 2027", [20270701, "quarter"]), ("Aug 2027", [20270801, "month"]),
+                            ("2027", [20270101, "year"]), ("TBD", None), ("", None)):
+            self.assertEqual(igdb.vague_day({"human": words}), want, words)
+
+    def test_read_releases_keeps_vague_periods_without_a_day(self):
+        def said(platform, words):
+            return {"platform": {"slug": platform}, "human": words, "date_format": {"format": "YYYY"}}
+        got = igdb.read_releases([{"slug": "a-game", "release_dates": [
+            said("switch", "2027"), said("switch", "Q2 2027"), {**said("win", "Aug 13, 2027"), "y": 2027, "m": 8, "d": 13}, said("win", "2026")]}])
+        self.assertEqual(got[0]["vague"], {"switch": [20270401, "quarter"]})
+
     def test_collect_without_keys(self):
         with tempfile.TemporaryDirectory() as out, mock.patch.dict(os.environ, {}, clear=True):
             collect.collect_igdb("weekly", out, out, [], datetime.date(2026, 11, 2), [])

@@ -82,6 +82,15 @@ KINDS = {
             {"type": "string"}, {"type": "integer", "minimum": 1, "maximum": 100}]}}),
     "upcoming": file_schema("The games still to come: [YYYYMMDD, name] (or with IGDB's hypes)", {
         "type": "array", "minItems": 2, "maxItems": 3, "prefixItems": [DAY, {"type": "string"}, {"type": "integer"}]}),
+    "dates": file_schema("When each game of the Switch and the Switch 2 comes out, lately or to come: `eshop` by region "
+                         "[YYYYMMDD (0 without a day), eShop id]; `expected` [first day of the period, its precision] "
+                         "without a day in the eShop", {
+        "type": "object", "required": ["name"], "properties": {
+            "name": {"type": "string"}, "qid": {"type": "string", "pattern": r"^Q\d+$"},
+            "eshop": {"type": "object", "propertyNames": {"enum": ["US", "GB", "JP"]}, "additionalProperties": {
+                "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [DAY, {"type": "string", "pattern": r"^\d+$"}]}},
+            "expected": {"type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [
+                DAY, {"enum": ["day", "month", "quarter", "year"]}]}}}),
     "reach": file_schema("Where a game is read on Wikipedia: its share of views (percent) in each of `languages`, and its rank in each among the file's games", {
         "type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0, "maximum": 100}},
         extra={"languages": {"type": "array", "items": {"type": "string"}, "minItems": 1},
@@ -209,7 +218,7 @@ def kind_of(path):
         return "source"
     if path in ("links.json", "links-review.json", "platforms.json", "index.json", "report.json", "changes.json"):
         return path[:-5]
-    m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|editions|relations|covers|names|versions|summaries|switch2|"
+    m = re.match(r"^platforms/[a-z0-9-]+/(popular|games|games\.lite|similar|upcoming|dates|editions|relations|covers|names|versions|summaries|switch2|"
                  r"gamepass|eaplay|reach|trending|also)\.json$", path)
     if m:
         return m.group(1).replace(".lite", "")
