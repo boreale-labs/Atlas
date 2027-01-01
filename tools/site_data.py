@@ -1118,7 +1118,8 @@ def build(data_dir: str, out_dir: str, then=None, given=(), brewed=None, given_s
     generated = max((summary[k].get("generated") or "" for k in summary), default="")
     found = sky.build(out_dir, sheets_of, outside_of, games, generated, {ref: beside.said(s) for ref, s in shelves.items() if s})
     write(os.path.join(out_dir, "x", "all", "names.json"), named.body(called, apart, found, games, home, sheets_of, qid_on, generated))
-    paged = game_pages.choose(out_dir, one, sheets_of, editions_of, given)      # a sheet says when its game has a page
+    paged = game_pages.choose(out_dir, one, sheets_of, editions_of, given,      # a sheet says when its game has a page
+                              (read(os.path.join(data_dir, "links.json")) or {}).get("games"))
     raw = {p: {g: s["series"] for g, s in (f["games"].get("games") or {}).items() if isinstance(s, dict) and s.get("series")} for p, f in files_of.items()}
     whole = series.build(out_dir, games, one, sheets_of, outside_of, raw, bundles, paged, generated, given_series)
     paths.build(out_dir, games, sheets_of, beyond, whole)

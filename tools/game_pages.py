@@ -6,6 +6,8 @@
 - g/<item>.json: the same game as data (GAME_SCHEMA; g/schema.json describes it, docs/data-files.md explains it);
 - calendar/all.ics and calendar/<platform>.ics: the releases to come, to subscribe to in a calendar;
 - g/given.json: {schema, games: [items]}, every address given so far (tools/given.py reads the live site's before a build);
+- g/moved.json: {schema, games: {item: item}}, the addresses given to a game that now has another item (Wikidata's, or
+  the store's link to it, changed): g/<old>/index.html sends to the new one;
 - x/q/<shard>.json: {item: "<platform>/<id>"} of the games on one platform, so that #game/<item> opens any game;
 - x/ids/<store>.json: {schema, games: {a store's id: item}}, for a store's link pasted in the search or given to open/,
   and for the lists a visitor brings (explore/readlist.js);
@@ -618,9 +620,27 @@ def item_of(platform: str, gid: str, sheet: dict) -> str:
     return found if ITEM.match(found) else ""
 
 
-def choose(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, given=()) -> dict:
+def successor(ids: dict, item: str, one: dict, sheets_of: dict):
+    """(item, (platform, id) or None) of the game that has one of the store ids links.json gives `item`, an item that
+    has no sheet of its own any more: its address moved with it. None when there is none."""
+    for platform, values in ids.items():
+        sheets = sheets_of.get(platform) or {}
+        for value in values:
+            value = str(value)
+            # (links.json names a GOG game by its slug)
+            gid = value if value in sheets else next((g for g, s in sheets.items() if s.get("slug") == value), None) if platform == "gog" else None
+            found = item_of(platform, gid, sheets[gid]) if gid else ""
+            if found and found != item:
+                at = None if found in one else (platform, gid)
+                if (one[found] if at is None else sheets[gid]).get("name"):
+                    return found, at
+    return None
+
+
+def choose(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, given=(), links=None) -> dict:
     """{item: (platform, id), or None for a game with a sheet of all its platforms} of the games that get a page, the best
-    known first, then those of `given` (the items that had one); their sheets say so (`page`), for the explorer's share button. Writes x/q/ (see the top)."""
+    known first, then those of `given` (the items that had one); their sheets say so (`page`), for the explorer's share button. Writes x/q/ and g/moved.json
+    (see the top), the second from `links`: links.json's games."""
     folder = os.path.join(out_dir, "x", "sky")
     refs = []
     for n in range(sum(name[:-5].isdigit() for name in os.listdir(folder))):
@@ -648,12 +668,21 @@ def choose(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, given=()
             item = item_of(platform, gid, sheet)
             if item and item not in one:
                 (other if gid in editions_of[platform] else alone).setdefault(item, f"{platform}/{gid}")
-    for item in given:
+    moved = {}
+    for old in given:
+        item = old
         at = None if item in one else (alone.get(item) or other.get(item) or "").partition("/")[::2]
         sheet = one[item] if at is None else sheets_of.get(at[0], {}).get(at[1]) or {}
+        if item not in found and not sheet.get("name"):
+            new = successor((links or {}).get(old) or {}, old, one, sheets_of)
+            if new:
+                item, at = new
+                moved[old] = item
+                sheet = one[item] if at is None else sheets_of[at[0]][at[1]]
         if item not in found and sheet.get("name"):
             found[item] = at
             sheet["page"] = 1
+    write(os.path.join(out_dir, "g", "moved.json"), {"schema": GIVEN_SCHEMA, "games": moved})
     alone.update({q: "/".join(at) for q, at in found.items() if at})
     import site_data
     os.makedirs(os.path.join(out_dir, "x"), exist_ok=True)
@@ -776,8 +805,13 @@ def build(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, paged: di
         write(os.path.join(out_dir, "g", f"{item}.json"), body)
         write(os.path.join(out_dir, "g", item, "index.html"), page(body, sheet, english, frame, brewed))
     write(os.path.join(out_dir, "g", "schema.json"), json_schema(site))
-    gone = [q for q in given if q not in paged]
-    write(os.path.join(out_dir, "g", "given.json"), {"schema": GIVEN_SCHEMA, "games": sorted({*paged, *gone}, key=lambda q: int(q[1:]))})
+    with open(os.path.join(out_dir, "g", "moved.json"), encoding="utf-8") as f:
+        moved = json.load(f)["games"]
+    for old, new in moved.items():
+        write(os.path.join(out_dir, "g", old, "index.html"), forward(site, new))
+    kept = [q for q in given if q not in paged]
+    write(os.path.join(out_dir, "g", "given.json"), {"schema": GIVEN_SCHEMA, "games": sorted({*paged, *kept}, key=lambda q: int(q[1:]))})
+    gone = [q for q in kept if q not in moved]
     if gone:
         print(f"::warning::game_pages: {len(gone)} games that had a page have no sheet in this data, and none now: {', '.join(gone[:20])}")
     for language, catalog in catalogs.items():
@@ -789,6 +823,13 @@ def build(out_dir: str, one: dict, sheets_of: dict, editions_of: dict, paged: di
     return len(paged)
 
 
+def forward(site: str, item: str) -> str:
+    """The page left at an address whose game has another now: it sends there, and tells a search engine to."""
+    return ('<!doctype html>\n<html lang="en-US">\n<head>\n<meta charset="utf-8">\n<meta name="referrer" content="no-referrer">\n'
+            f'<meta http-equiv="refresh" content="0; url=../{item}/">\n<link rel="canonical" href="{site}g/{item}/">\n'
+            f'<title>Atlas</title>\n</head>\n<body>\n<p><a href="../{item}/">Atlas</a></p>\n</body>\n</html>\n')
+
+
 def errors(site) -> list:
     """What is wrong with a built site's game pages (check_site.py): a page without its data or the reverse, one whose
     data is another's, a link to a game with no page, a calendar that is not whole, an id that opens nothing."""
@@ -797,6 +838,16 @@ def errors(site) -> list:
         return []
     files = os.listdir(folder)
     pages, data = {f for f in files if ITEM.match(f)}, {f[:-5] for f in files if f.endswith(".json") and ITEM.match(f[:-5])}
+    moved = {}
+    if os.path.exists(os.path.join(folder, "moved.json")):
+        with open(os.path.join(folder, "moved.json"), encoding="utf-8") as f:
+            moved = json.load(f)["games"]
+    for old, new in moved.items():
+        path = os.path.join(folder, old, "index.html")
+        with open(path, encoding="utf-8") as f:
+            if new not in pages or f'url=../{new}/"' not in f.read():
+                out.append(f"g/{old}/: does not lead to a page")
+    pages -= set(moved)
     if pages != data:
         out.append(f"g/: {len(pages ^ data)} games with a page or data, not both")
     required, known = json_schema("")["required"], set(json_schema("")["properties"])

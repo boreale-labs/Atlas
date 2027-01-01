@@ -59,6 +59,7 @@ import consoles
 import critics
 import extracts
 import features
+import given
 import gog
 import identity
 import igdb
@@ -718,11 +719,20 @@ def collect_nlib_ctr(what, out_dir, previous_dir, fresh, today, report):
     n3ds.collect(out_dir, previous_dir, fresh, today, report)
 
 
+def collect_pages(what, out_dir, previous_dir, fresh, today, report):
+    """The games the site has given a page (its g/given.json): the platforms that keep only their best known games keep
+    these too (tools/steam.py), so that a page never loses its game. An answer that is not the list fails the source,
+    and the last run's is read."""
+    common.publish_source(out_dir, f"{common.SOURCES}/pages/given.json", payload(
+        "pages", today, "Atlas's website (g/given.json)", "MIT (Atlas's own list of the pages it has given)",
+        items=given.items(common.fetch(f"{given.SITE}g/given.json"))), previous_dir, report)
+
+
 def collect_websites(what, out_dir, previous_dir, fresh, today, report):
     websites.collect(out_dir, previous_dir, fresh, today, report)
 
 
-COLLECTORS = {"websites": collect_websites, "nlib-ctr": collect_nlib_ctr, "wikidata": collect_wikidata, "titledb": collect_titledb,
+COLLECTORS = {"pages": collect_pages, "websites": collect_websites, "nlib-ctr": collect_nlib_ctr, "wikidata": collect_wikidata, "titledb": collect_titledb,
               "steam-store": collect_steam_store, "steamspy": collect_steamspy, "gog": collect_gog,
               "steam-achievements": collect_steam_achievements,
               "msstore": collect_msstore, "igdb": collect_igdb, "wikipedia": collect_wikipedia}

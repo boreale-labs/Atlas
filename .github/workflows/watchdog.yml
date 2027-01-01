@@ -2,7 +2,8 @@
 # nothing, so tools/alert.sh has nothing to report. At 10:00 UTC, three hours
 # after the daily's slot (06:41), the data branch's report.json (written by
 # every daily and build run) must be of today (tools/watchdog.py); if not, an
-# issue labelled data-alert, or a comment on the one still open.
+# issue labelled data-alert, or a comment on the one still open. The same when
+# many of the site's games' pages have gone.
 name: watchdog
 
 on:
@@ -38,6 +39,8 @@ jobs:
           done
           echo "RUNNING=$running" >> "$GITHUB_ENV"
       - name: Watch
+        env:
+          SITE: "1"   # the site's games' pages too
         run: python3 tools/watchdog.py report.json
       - name: Alert
         if: always()
