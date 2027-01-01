@@ -149,6 +149,11 @@ def collect_wikidata(what, out_dir, previous_dir, fresh, today, report):
             rows = common.rows_of(found)
         except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as e:
             print(f"wikidata: {name}: {e}, the last run's kept", file=sys.stderr)
+            # Its games still need a name: those of the last run, else the labels lose them.
+            if name in NAMING and previous_dir:
+                last = common.read_records(previous_dir, f"{common.SOURCES}/wikidata/{name}.json")
+                if last:
+                    named.append(common.bindings(last.get("rows") or []))
             continue
         if name in NAMING:
             named.append(found)

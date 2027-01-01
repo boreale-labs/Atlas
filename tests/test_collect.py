@@ -260,6 +260,29 @@ class SameFiles(unittest.TestCase):
         self.assertEqual(build.steam_figures(lambda n: src.get(n, {}), apps, before), asked)
 
 
+class NamingQueries(unittest.TestCase):
+    def test_a_failed_query_still_has_its_games_named(self):
+        """The labels are asked for the last run's games too when a naming query fails."""
+        asked = []
+
+        def down():
+            raise ValueError("cut answer")
+
+        def read(named):
+            asked.extend(b["tid"]["value"] for rows in named for b in rows)
+            return []
+
+        queries = [(name, down if name == "retro" else lambda: []) for name in collect.NAMING]
+        with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as last:
+            common.publish_source(last, "sources/wikidata/retro.json",
+                                  collect.payload("wikidata", datetime.date(2026, 12, 25), "Wikidata", "CC0-1.0",
+                                                  rows=[{"tid": "http://www.wikidata.org/entity/Q1"}]), None, [])
+            with mock.patch.object(collect, "wikidata_weekly", lambda: queries), \
+                    mock.patch.object(collect.retro, "read_labels", read):
+                collect.collect_wikidata("weekly", out, last, None, datetime.date(2027, 1, 1), [])
+        self.assertEqual(asked, ["http://www.wikidata.org/entity/Q1"])
+
+
 class SteamSpyKept(unittest.TestCase):
     def test_games_not_asked_again_keep_the_last_run(self):
         apps = {A: 900010, B: 900020}
