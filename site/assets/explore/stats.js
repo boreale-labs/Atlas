@@ -118,7 +118,7 @@ let near = null;
 function later(fill) {
   const box = el("div", { class: "st-part" }, el("div", { class: "block-skeleton", "aria-hidden": "true" }));
   const draw = async () => {
-    let made = null;
+    let made;
     try { made = (await fill()).filter(Boolean); } catch (e) { made = [el("p", { class: "dim", text: t("x_error") })]; }
     if (!made.length) { box.remove(); return; }
     box.replaceChildren(...made);

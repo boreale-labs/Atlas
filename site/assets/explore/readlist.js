@@ -102,7 +102,7 @@ function ofLines(lines) {
 export function readList(text, file = "") {
   const s = String(text || "").replace(/^\uFEFF/, "").trim();
   if (!s) return null;
-  let out = null;
+  let out;
   if (/^[[{]/.test(s)) { try { out = ofJson(JSON.parse(s)); } catch (e) { return null; } } else {
     const rows = readTable(s);
     // A table has columns: as many on nearly every line.

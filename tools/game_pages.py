@@ -415,7 +415,7 @@ def page(body: dict, sheet: dict, catalog: dict, frame: dict, brewed=None) -> st
     figs = f'<dl class="gp-figs">{"".join(figures)}</dl>\n' if figures else ""
 
     def place(day, platform, p):
-        shop = (f'<a class="shop" href="{esc(p["store"])}" rel="noreferrer noopener" aria-label="{esc(said("x_open_store", catalog, store=p["name"]))}" data-store="{esc(p["name"])}">'
+        shop = (f'<a class="shop" href="{esc(p["store"])}" rel="noreferrer noopener" aria-label="{esc(catalog["x_store"])}: {esc(said("x_open_store", catalog, store=p["name"]))}" data-store="{esc(p["name"])}">'
                 f'<span data-t="x_store">{esc(catalog["x_store"])}</span> ↗</a>') if p.get("store") else ""
         rated, deck = p.get("players"), next((k for k, word in DECK.items() if k > 1 and word == p.get("steam_deck")), 0)
         notes = [f'<span data-t="x_reviews" data-n="{rated["reviews"]}" data-p="{rated["score"]}">{esc(said("x_reviews", catalog, n=compact(rated["reviews"]), p=rated["score"]))}</span>' if rated else "",
