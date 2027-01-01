@@ -60,7 +60,8 @@ class Watchdog(unittest.TestCase):
                 watchdog.main(["watchdog", path, "2026-12-02"])
             finally:
                 del os.environ["ALERTS"]
-            self.assertIn("2 days ago", open(alerts).read())
+            with open(alerts) as f:
+                self.assertIn("2 days ago", f.read())
 
 
 if __name__ == "__main__":

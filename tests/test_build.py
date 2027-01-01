@@ -157,7 +157,7 @@ class Guard(unittest.TestCase):
         self.assertFalse(build.publish(self.out, "popular.json", self.payload(40), self.last, report))
         self.assertEqual(build.count_in(os.path.join(self.out, "popular.json")), 100)
         self.assertEqual(report, [("popular.json", 100, 40, True)])
-        self.assertIn("no: last run kept", build.summary(report, path=os.path.join(self.tmp.name, "summary.md")))
+        self.assertIn("1 of 1 kept from the last run", build.summary(report, path=os.path.join(self.tmp.name, "summary.md")))
 
     def test_alert(self):
         alerts = os.path.join(self.tmp.name, "alerts.md")
@@ -176,4 +176,4 @@ class Guard(unittest.TestCase):
         # No last run, or a small one: published whatever its size.
         self.assertTrue(build.publish(self.out, "games.json", self.payload(1), self.last, report))
         self.assertTrue(build.publish(self.out, "upcoming.json", self.payload(1), None, report))
-        self.assertIn("| `popular.json` | 100 | 90 (-10 %) | yes |", build.summary(report, path=os.path.join(self.tmp.name, "s.md")))
+        self.assertIn("| `popular.json` | 90 | -10 % |", build.summary(report, path=os.path.join(self.tmp.name, "s.md")))

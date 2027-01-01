@@ -41,7 +41,7 @@ jobs:
       - name: Test
         env:
           ALERTS: ""   # the run's alerts are not the tests' (tests/test_common.py)
-        run: python3 -m unittest discover -s tests
+        run: python3 -m unittest discover -s tests -b   # -b: a passing test's own "::warning::" is not the run's
       - name: The data branch
         run: tools/data-branch.sh
       - name: Wikidata

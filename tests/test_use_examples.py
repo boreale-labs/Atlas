@@ -51,6 +51,7 @@ class Examples(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.server.shutdown()
+        cls.server.server_close()
         shutil.rmtree(cls.tmp)
 
     def run_cmd(self, cmd, **kw):

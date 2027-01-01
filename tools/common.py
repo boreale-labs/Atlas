@@ -273,17 +273,21 @@ def publish(out_dir, name, payload, previous_dir, report):
 
 
 def summary(report, path=None):
-    """The run's files against the last run's, as a Markdown table (for the workflow's summary)."""
-    lines = ["| File | Last run | This run | Published |", "|---|---:|---:|---|"]
-    for name, before, now, kept in report:
-        change = "" if not before else f" ({(now - before) * 100 / before:+.0f} %)"
-        lines.append(f"| `{name}` | {before if before is not None else '–'} | {now}{change} | "
-                     f"{'no: last run kept' if kept else 'yes'} |")
-    text = "\n".join(lines) + "\n"
+    """The run's files against the last run's, in Markdown (for the workflow's summary): the verdict, the files held
+    back, then every file's figures folded."""
+    kept = [name for name, _, _, held in report if held]
+    lines = [f"### {'⚠️' if kept else '✅'} Data files: " + (f"{len(kept)} of {len(report)} kept from the last run" if kept
+                                                          else f"{len(report)} published"), ""]
+    lines += [f"- `{name}`: too many games lost, last run's file kept" for name in kept] + ([""] if kept else [])
+    lines += ["<details><summary>Games in each file</summary>", "", "| File | Games | Change |", "|---|---:|---:|"]
+    for name, before, now, held in report:
+        change = "kept" if held else "new" if not before else f"{(now - before) * 100 / before:+.0f} %"
+        lines.append(f"| `{name}` | {before if held else now} | {change} |")
+    text = "\n".join(lines + ["", "</details>", ""]) + "\n"
     path = path or os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
         with open(path, "a", encoding="utf-8") as f:
-            f.write("### The data files\n\n" + text)
+            f.write(text)
     return text
 
 

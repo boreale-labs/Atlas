@@ -4,6 +4,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 ALERT = os.path.join(os.path.dirname(__file__), "..", "tools", "alert.sh")
 
@@ -23,7 +24,7 @@ def run(outcomes="", job="success", alerts=""):
                "JOB_STATUS": job, "ALERTS": alerts_file, "GITHUB_SERVER_URL": "https://example.org",
                "GITHUB_REPOSITORY": "o/r", "GITHUB_RUN_ID": "1"}
         out = subprocess.run(["bash", ALERT, "daily"], env=env, capture_output=True, text=True, check=True).stdout
-        asked = open(log).read() if os.path.exists(log) else ""
+        asked = Path(log).read_text() if os.path.exists(log) else ""
     return out, asked
 
 

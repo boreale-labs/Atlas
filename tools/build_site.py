@@ -26,6 +26,7 @@ SITE_URL is the site's address (https://atlas.boreale.dev/ by default);
 the links inside the site are relative, so it works at another one
 (https://jigsawfr.github.io/Atlas/) too. Python's standard library only.
 """
+import gc
 import html
 import json
 import os
@@ -587,6 +588,9 @@ def lost_page(template: str, language: str, catalog: dict) -> str:
 
 def main() -> None:
     global VERSIONS
+    # The build makes millions of small objects and no cycles worth collecting: the collector's passes over them cost a
+    # tenth of its time, for a process that ends with it.
+    gc.disable()
     if len(sys.argv) not in (2, 3, 4, 5, 6):
         sys.exit(__doc__)
     VERSIONS = boreale.latest_versions()

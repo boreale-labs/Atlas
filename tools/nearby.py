@@ -41,6 +41,7 @@ class Nearby:
         self.pool = [(-r, lead, notions) for r, _, _, lead, notions in known[:pool] if notions]
         self.count = count = collections.Counter(n for _, _, notions in self.pool for n in notions)
         self.weight = {n: WEIGHT[n[0]] * math.log(1 + len(self.pool) / c) for n, c in count.items()}
+        self.square = {n: w ** 2 for n, w in self.weight.items()}
         self.size = [self._size(notions) for _, _, notions in self.pool]
         self.holders = collections.defaultdict(list)
         for i, (_, _, notions) in enumerate(self.pool):
@@ -86,7 +87,7 @@ class Nearby:
             shared = mine & self.pool[i][2]
             if len(shared) < SHARED:
                 continue
-            like = sum(self.weight[n] ** 2 for n in shared) / (size * self.size[i])
+            like = sum(map(self.square.__getitem__, shared)) / (size * self.size[i])
             if like >= LIKE:
                 rows.append((like * (0.7 + 0.3 * self.pool[i][0] / 100), -i, round(like * 100)))
         return [(-i, score) for _, i, score in heapq.nlargest(KEPT, rows)]

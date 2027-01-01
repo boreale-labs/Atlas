@@ -1,5 +1,6 @@
 """tools/common.py's parts that need no network: a file published in a
 folder of its own (a platform's), with its guard, and the last run's file read."""
+import io
 import json
 import os
 import sys
@@ -109,7 +110,7 @@ class RunsAlerts(unittest.TestCase):
                 loader = unittest.TestLoader()
                 suite.addTests(loader.loadTestsFromTestCase(test_build.Guard))
                 suite.addTests(loader.loadTestsFromTestCase(Common))
-                result = unittest.TextTestRunner(stream=open(os.devnull, "w")).run(suite)
+                result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
             self.assertTrue(result.wasSuccessful())
             self.assertFalse(os.path.exists(run))
 
