@@ -146,7 +146,8 @@ class Words(unittest.TestCase):
 
 class Assets(unittest.TestCase):
     def test_every_notion_has_its_icon_and_its_name(self):
-        english = json.load(open(os.path.join(ROOT, "site", "i18n", "en-US.json"), encoding="utf-8"))
+        with open(os.path.join(ROOT, "site", "i18n", "en-US.json"), encoding="utf-8") as f:
+            english = json.load(f)
         for letter, key, icon, _ in taxonomy.CONCEPTS:
             self.assertIn(letter, taxonomy.KINDS)
             self.assertTrue(os.path.exists(os.path.join(ROOT, "site", "icons", f"{icon}.svg")), icon)
@@ -155,7 +156,8 @@ class Assets(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(ROOT, "site", "icons", f"{icon}.svg")), icon)
 
     def test_every_name_of_a_notion_is_a_notion(self):
-        english = json.load(open(os.path.join(ROOT, "site", "i18n", "en-US.json"), encoding="utf-8"))
+        with open(os.path.join(ROOT, "site", "i18n", "en-US.json"), encoding="utf-8") as f:
+            english = json.load(f)
         notions = {f"x_{c[0]}_{c[1]}" for c in taxonomy.CONCEPTS}
         named = {k for k in english if k[:2] == "x_" and k[2:3] in tuple(taxonomy.KINDS) and k[3:4] == "_"}
         self.assertEqual(named, notions)

@@ -16,6 +16,7 @@ all of them, with its icon and its name in the page's language:
 The names shown are the site's catalogs' (x_<letter>_<key>: g genres, t themes, m modes, p perspectives,
 y styles, o moods, h gameplay, c content, a access). Python's standard library only.
 """
+import functools
 import html
 import re
 import unicodedata
@@ -209,6 +210,7 @@ CONCEPTS = [
     ("a", "early_access", "flask-conical", 'early access'),
 ]
 
+@functools.lru_cache(maxsize=None)   # the same few names, millions of times in a build of the site
 def fold(text: str) -> str:
     """A word as the aliases are written: no accents, lower case, the apostrophes dropped
     and every other run of signs one space ("Shoot 'em Up" -> "shoot em up")."""
@@ -405,6 +407,7 @@ def drop_note(name: str) -> str:
         name = short
 
 
+@functools.lru_cache(maxsize=None)   # the same few names, millions of times in a build of the site
 def company_key(name: str) -> str:
     """What two spellings of a studio or a publisher share ("Nintendo Co., Ltd." and "NINTENDO" are
     "nintendo", "Atlus USA" and "ATLUS" are "atlus"): the name folded (in any script, not only the
@@ -439,6 +442,7 @@ _MARKS = re.compile(r"[™®©℠]")
 _SPACES = re.compile(r"[\s ​‌‍﻿]+")
 
 
+@functools.lru_cache(maxsize=None)   # the same few names, millions of times in a build of the site
 def clean_title(name: str) -> str:
     """A name as the games' own: the trademark signs gone, one space between words, Unicode
     in its composed form, no dash or colon left at the ends."""

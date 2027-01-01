@@ -60,7 +60,8 @@ class TitledbFreshness(unittest.TestCase):
             collect.collect_titledb("weekly", out, None, None, datetime.date(2026, 12, 19), [])
             got = common.read_records(out, "sources/titledb/US.json")
             self.assertEqual((got["upstream_updated"], got["newest_release"]), ("2026-10-16", 20260101))
-            lines = open(os.path.join(tmp, "alerts"), encoding="utf-8").read().splitlines()
+            with open(os.path.join(tmp, "alerts"), encoding="utf-8") as f:
+                lines = f.read().splitlines()
             self.assertEqual(len(lines), 1)                                         # once, not once a region
             self.assertIn("64 days ago", lines[0])
 

@@ -148,8 +148,10 @@ class SiteData(unittest.TestCase):
             site_data.build(data, out)
             self.out = out
             self.assertEqual(self.sheet("gog", "1207000001")["slug"], "amber_lantern")
-            meta = json.load(open(os.path.join(out, "x/u/meta.json"), encoding="utf-8"))
-            unified = json.load(open(os.path.join(out, f"x/u/{site_data.shard('Q900001', meta['shards'])}.json"), encoding="utf-8"))["Q900001"]
+            with open(os.path.join(out, "x/u/meta.json"), encoding="utf-8") as f:
+                meta = json.load(f)
+            with open(os.path.join(out, f"x/u/{site_data.shard('Q900001', meta['shards'])}.json"), encoding="utf-8") as f:
+                unified = json.load(f)["Q900001"]
             self.assertEqual([e["slug"] for e in unified["platforms"] if e["p"] == "gog"], ["amber_lantern"])
 
     def unified(self, qid):

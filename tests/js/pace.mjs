@@ -131,5 +131,5 @@ const round = (v) => Math.round(v * 10) / 10, over = Object.entries(found).filte
 const lines = [`| ${LOOK}, ${ENGINE}${SLOWER > 1 ? `, ${SLOWER} times slower` : ""} | measured | budget |`, "|---|---|---|",
   ...Object.entries(found).map(([k, v]) => `| ${k} | ${round(v)} | ${BUDGET[k]}${v > BUDGET[k] ? " **over**" : ""} |`), ...Object.entries(told).map(([k, v]) => `| ${k} | ${round(v)} | |`)].join("\n");
 console.log(lines);
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n${lines}\n`);
+if (process.env.PACE_JSON) appendFileSync(process.env.PACE_JSON, `${JSON.stringify({ look: LOOK, engine: ENGINE, found, budget: BUDGET, told })}\n`);
 if (over.length && !REPORT) process.exit(1);

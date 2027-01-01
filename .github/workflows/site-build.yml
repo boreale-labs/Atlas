@@ -71,7 +71,7 @@ jobs:
     permissions:
       contents: read
       pages: read   # asked by the reusable workflow (the site's address)
-    uses: boreale-labs/boreale-site/.github/workflows/site.yml@ecce8a8740188e5c4acda882390343ec3579a745 # main after #79
+    uses: boreale-labs/boreale-site/.github/workflows/site.yml@5f76f53d9d2bc9570a9ebdee896290c76b8c238a # main after boreale-site#85
     with:
       ref: ${{ inputs.ref }}
       # The data branch, and the sources' files from their own branch (the sheets read them);
@@ -79,12 +79,20 @@ jobs:
       # The times to finish are the job before's.
       download_artifact: playtime
       download_path: for-the-site
-      setup: git clone --quiet --depth 1 --branch data "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/data" && tools/side-branches.sh "$RUNNER_TEMP/data" && python3 tools/given.py "$RUNNER_TEMP/given.json" && python3 tools/homebrew.py "$RUNNER_TEMP/homebrew.json"
+      # Bivouac's homebrew is read while the data is fetched (half a minute each, and neither needs the other).
+      setup: |
+        python3 tools/homebrew.py "$RUNNER_TEMP/homebrew.json" &
+        brewed=$!
+        git clone --quiet --depth 1 --branch data "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/data"
+        tools/side-branches.sh "$RUNNER_TEMP/data"
+        python3 tools/given.py "$RUNNER_TEMP/given.json"
+        wait "$brewed"
       build: python3 tools/build_site.py build "$RUNNER_TEMP/data" "$RUNNER_TEMP/given.json" "$RUNNER_TEMP/homebrew.json" for-the-site/playtime.json
       check: |
         # Their links, catalogs and Content-Security-Policy, then the size.
         python3 tools/check_site.py build
-        du -sh build build/data build/x | tee -a "$GITHUB_STEP_SUMMARY"
+        size() { du -sh "$1" | cut -f1; }
+        echo "<sub>Site: $(size build) · data files $(size build/data) · explorer files $(size build/x)</sub>" | tee -a "$GITHUB_STEP_SUMMARY"
       # The explorer is also opened on a list, the trending and a game's
       # sheet, in English and another language, and on a game's sheet across
       # platforms by its address alone, once its data is built (x/).
@@ -95,5 +103,7 @@ jobs:
       browsers: '["chromium", "firefox", "webkit"]'
       wide: '["", "files/", "news/", "status/", "explore/"]'
       timeout_minutes: 60
+      # The layout check, the longest of the run, split between four machines; each builds the site.
+      shards: 4
       layout_timeout_minutes: 45
       pages_artifact: ${{ inputs.pages_artifact }}
