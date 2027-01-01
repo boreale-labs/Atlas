@@ -6,7 +6,8 @@
 - platforms/steam/games.json: the GAMES_KEPT best known games' name, release day,
   Steam reviews, Wikidata item and traits (its franchise as series,
   developers, publishers, and its players' tags by id, their names in the
-  file's `tags`);
+  file's `tags`), with the games still to come and those the site has given a
+  page (sources/pages/given.json);
 - platforms/steam/names.json: the names of the other games popular.json ranks, {app id: name};
 - platforms/steam/upcoming.json: the games still to come, [YYYYMMDD, name];
 - platforms/steam/similar.json: the games most like each one, by their traits.
@@ -19,7 +20,7 @@ publishers and tags. A game's renown on Wikipedia (sitelinks, critics, the
 views of the best known) is weighed as the Switch's (tools/build.py).
 
 Usage: tools/steam.py <out-dir> <previous-dir> <sources-dir>   (writes out-dir/platforms/steam/, from
-the sources tools/collect.py keeps: wikidata, steam-store, wikipedia)
+the sources tools/collect.py keeps: wikidata, steam-store, wikipedia, pages)
 """
 import datetime
 import json
@@ -268,7 +269,11 @@ def consolidate(src, out_dir, previous_dir, today):
         return {"platform": STEAM, "generated": today.isoformat(), **extra,
                 "schema": common.SCHEMA, "source": source, "games": entries}
 
-    kept = set(sorted(table, key=lambda app: -table[app][0])[:GAMES_KEPT]) | set(upcoming(games, today))
+    # A game the site has given a page stays, whatever becomes of its rank: one announced for a day that has come,
+    # with no reviews yet, is neither among the best known nor to come any more.
+    paged = set(src("pages/given.json").get("items") or [])
+    kept = (set(sorted(table, key=lambda app: -table[app][0])[:GAMES_KEPT]) | set(upcoming(games, today))
+            | {app for app, g in games.items() if g.get("qid") in paged})
     with_achievements(games, kept, src("steam-achievements/apps.json").get("games") or {})
     used = {t for app in kept for t in games[app].get("tags", [])}
     common.publish(out_dir, f"platforms/{STEAM}/games.json", payload(

@@ -153,6 +153,22 @@ class GamePages(unittest.TestCase):
         self.assertEqual(again, sorted(again, key=lambda q: int(q[1:])))
         self.assertEqual(game_pages.errors(self.out + "2"), [])
 
+    def test_an_address_follows_its_game_to_another_item(self):
+        links = self.read_data("links.json")["games"]
+        put(self.data, "links.json", {"schema": 1, "games": {"Q900098": {"steam": ["900040"]}, **links}})
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            self.again(["Q900098"])
+        out = self.out + "2"
+        self.assertEqual(json.loads(Path(out, "g/moved.json").read_text(encoding="utf-8"))["games"], {"Q900098": "Q900004"})
+        self.assertIn('url=../Q900004/"', Path(out, "g/Q900098/index.html").read_text(encoding="utf-8"))
+        self.assertNotIn("Q900098", Path(out, "sitemap-games.xml").read_text(encoding="utf-8"))
+        self.assertIn("Q900098", json.loads(Path(out, "g/given.json").read_text(encoding="utf-8"))["games"])
+        self.assertNotIn("::warning::", said.getvalue())
+        self.assertEqual(game_pages.errors(out), [])
+
+    def read_data(self, path):
+        return json.loads(Path(self.data, path).read_text(encoding="utf-8"))
+
     def test_an_address_left_out_is_an_error(self):
         put(self.out, "g/given.json", {"schema": 1, "games": ["Q900001"]})
         self.assertIn("g/given.json: ", "\n".join(game_pages.errors(self.out)))

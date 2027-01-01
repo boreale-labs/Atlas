@@ -1,3 +1,5 @@
+import tempfile
+import json
 """tools/steam.py's parts that need no network: GetItems' answers read, a
 game's entry, the scores, the upcoming games, the most played."""
 import datetime
@@ -99,6 +101,19 @@ class Steam(unittest.TestCase):
         self.assertGreater(table["900010"][0], table["900011"][0])
         self.assertEqual(table["900010"][0], 80)   # its Wikipedia half: 60 (no critics, no views)
         self.assertIn("900012", table)   # the most played, without reviews or Wikidata
+
+    def test_a_game_with_a_page_stays_though_neither_best_known_nor_to_come(self):
+        """Announced for a day that has come, with no reviews: it was among the games to come, and is nowhere else."""
+        src = {"steam-store/apps.json": {"games": {"900010": item(900010, "Late Lantern", release=1798675200, coming=True),
+                                                   "900011": item(900011, "Never Paged", release=1798675200, coming=True)}},
+               "wikidata/steam.json": {"rows": [
+                   {"tid": app, "item": f"http://www.wikidata.org/entity/{q}", "links": "0"}
+                   for app, q in (("900010", "Q900001"), ("900011", "Q900002"))]},
+               "pages/given.json": {"items": ["Q900001"]}}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("sys.stderr"):
+            steam.consolidate(lambda name: src.get(name, {}), tmp, None, datetime.date(2027, 1, 1))
+            with open(os.path.join(tmp, "platforms/steam/games.json"), encoding="utf-8") as f:
+                self.assertEqual(list(json.load(f)["games"]), ["900010"])
 
     def test_upcoming(self):
         games = {"900010": {"name": "Soon", "release": 20261204}, "900011": {"name": "Out", "release": 20200101},

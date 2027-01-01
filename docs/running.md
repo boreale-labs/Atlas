@@ -5,6 +5,7 @@ The commands, in order, and the checks to run before a pull request. Back to the
 ```sh
 # Each source, asked once: writes out/sources/<source>/ (fresh/: this run's sources one needs)
 python3 tools/collect.py wikidata weekly out/ last/
+python3 tools/collect.py pages weekly out/ last/            # the games the website has given a page (one request)
 python3 tools/collect.py titledb weekly out/ last/          # about 90 MB a region, some 10 s
 python3 tools/collect.py steam-store weekly out/ last/ out/ # some 650 requests (some 8 minutes)
 python3 tools/collect.py steamspy weekly out/ last/ out/    # some 250 requests (4 to 10 minutes)

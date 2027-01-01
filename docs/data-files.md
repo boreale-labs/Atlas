@@ -652,7 +652,8 @@ say) is here too, by its Wikidata item: `links.json` gives its store ids.
 The website has an address for each of the some 16,000 best known games, by its
 [Wikidata](https://www.wikidata.org/) item, and the same game as data beside
 it. An address does not change, and one that was given is kept: a game that
-leaves the best known ones still answers. They are made again with the site, at
+leaves the best known ones still answers. When a game's item changes, its old
+address sends to the new one. They are made again with the site, at
 each build of the data. No key, any origin, but no guarantee of speed: for many
 games, read the files above.
 
@@ -662,6 +663,7 @@ games, read the files above.
 | `https://atlas.boreale.dev/g/Q279446.json` | Its data |
 | `https://atlas.boreale.dev/g/schema.json` | The data's JSON Schema |
 | `https://atlas.boreale.dev/g/given.json` | Every address given: `schema` (1), `games` (the items) |
+| `https://atlas.boreale.dev/g/moved.json` | The addresses that send to another: `schema` (1), `games` (`{old item: new item}`) |
 | `https://atlas.boreale.dev/g/homebrew.json` | The homebrew made for a game |
 | `https://atlas.boreale.dev/embed/?Q279446` | A card to frame in a page |
 | `https://atlas.boreale.dev/open/?steam=620` | Opens the game from a store's id |

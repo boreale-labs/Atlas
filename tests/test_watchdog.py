@@ -49,6 +49,14 @@ class Watchdog(unittest.TestCase):
     def test_unknown_field_is_skipped(self):
         self.assertEqual(watchdog.problems({**report("2026-12-02"), "future": 1}, TODAY), [])
 
+    def test_a_few_pages_gone_are_delisted_games(self):
+        self.assertEqual(watchdog.pages({f"Q{n}" for n in range(watchdog.LOST_MOST)}), [])
+
+    def test_many_pages_gone_are_said(self):
+        lines = watchdog.pages({f"Q{n}" for n in range(1, watchdog.LOST_MOST + 2)})
+        self.assertIn(f"{watchdog.LOST_MOST + 1} games' pages answer 404", lines[0])
+        self.assertIn("Q1, Q2, ", lines[0])
+
     def test_main_writes_the_alerts_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "report.json")
