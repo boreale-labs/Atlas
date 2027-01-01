@@ -105,7 +105,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: ruff
         env:
-          RUFF_VERSION: 0.16.9
+          RUFF_VERSION: 0.17.8
         run: |
           python3 -m pip install --quiet "ruff==${RUFF_VERSION}"
           ruff check --output-format github .
