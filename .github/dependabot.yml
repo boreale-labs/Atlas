@@ -22,3 +22,14 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+  # package-lock.json: the site's own JavaScript checks (lint, tests, smoke).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      npm:
+        patterns: [ "*" ]
