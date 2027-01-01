@@ -154,7 +154,7 @@ export function whereToPlay(all, views, key, also = [], whole = "", owned = () =
       e.compatible && e !== shopOnly ? el("span", { text: t("x_also_runs", { platforms: e.compatible.map((p) => S._names[p] || p).join(", ") }) }) : null];
     return el("li", {}, name(e), el("span", { class: "when", text: e === shopOnly ? "" : !day ? t("x_no_day") : e.release && day <= today ? ymd(day) : t("x_coming", { date: ymd(day) }) }),
       el("p", { class: "notes" }, ...notes),
-      shop ? el("a", { class: "shop", href: shop, rel: "noreferrer noopener", referrerpolicy: "no-referrer", target: "_blank", "aria-label": t("x_open_store", { store }), title: t("x_open_store", { store }) }, `${t("x_store")} ↗`) : null);
+      shop ? el("a", { class: "shop", href: shop, rel: "noreferrer noopener", referrerpolicy: "no-referrer", target: "_blank", "aria-label": `${t("x_store")}: ${t("x_open_store", { store })}`, title: t("x_open_store", { store }) }, `${t("x_store")} ↗`) : null);
   }), folded.length || also.length ? el("li", { class: "also" }, el("span", { text: t("x_also") }), ...folded.flatMap(({ e }) => [name(e), mine(e)]),
     ...also.map(([p, kind, ref, called]) => el("a", { href: gameHref(kind, ref), text: called === whole ? storeName(p) : `${storeName(p)} (${called})` }))) : null);
   const dated = rows.filter((r) => r.day).map(({ e, day }) => ({ p: e.p, day, known: e.popular ? e.popular[0] : 0 }));
@@ -273,9 +273,10 @@ export function traits(m, home) {
       const found = ((f.facets || {})[c.dataset.kind] || []).find(([v]) => v === c.dataset.value);
       if (!found) continue;
       const sentence = t("x_trait_count", { n: num(found[1]), platform });
-      c.setAttribute("aria-label", `${c.textContent}: ${sentence}`);
+      // The name starts with the text on screen, the name then the count (label in name, WCAG 2.5.3).
+      c.setAttribute("aria-label", `${c.textContent} ${sentence}`);
       c.title = sentence;
-      c.append(el("small", { text: num(found[1]) }));
+      c.append(" ", el("small", { text: num(found[1]) }));
     }
   }, () => {});
   return part("traits", t("x_traits"), dl);

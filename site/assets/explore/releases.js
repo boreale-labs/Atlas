@@ -67,8 +67,8 @@ function weeksOf(list, data, monday, hrefTo) {
   for (let m = data.from; m <= data.to; m += 7) {
     const n = per.get(m)?.size || 0, bar = el("i", { "aria-hidden": "true" });
     bar.style.setProperty("--h", String(Math.sqrt(n / most)));
-    out.push(el("li", {}, el("a", { href: hrefTo(m), "data-go": `w${m}`, "aria-current": m === monday ? "true" : null, class: m === now ? "now" : null, "aria-label": `${m === now ? `${t("x_place_week")}, ` : ""}${rangeOf(m)}, ${countGames(n)}` },
-      bar, el("b", { text: String(n) }), el("small", { text: short.format(dateOf(m)) }))));
+    out.push(el("li", {}, el("a", { href: hrefTo(m), "data-go": `w${m}`, "aria-current": m === monday ? "true" : null, class: m === now ? "now" : null, "aria-label": `${n} ${short.format(dateOf(m))}: ${m === now ? `${t("x_place_week")}, ` : ""}${rangeOf(m)}, ${countGames(n)}` },
+      bar, el("b", { text: String(n) }), " ", el("small", { text: short.format(dateOf(m)) }))));
   }
   return el("ol", { class: "rel-weeks", "aria-label": t("x_rel_weeks") }, ...out);
 }
