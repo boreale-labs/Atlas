@@ -26,6 +26,7 @@ SITE_URL is the site's address (https://atlas.boreale.dev/ by default);
 the links inside the site are relative, so it works at another one
 (https://jigsawfr.github.io/Atlas/) too. Python's standard library only.
 """
+import base64
 import gc
 import html
 import json
@@ -35,7 +36,7 @@ import shutil
 import sys
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
@@ -60,6 +61,7 @@ SITE = ROOT / "site"
 sys.path.insert(0, str(ROOT / "library" / "boreale-site"))
 import boreale_site as boreale  # noqa: E402
 from boreale_site import LANGUAGES, OG_LOCALES, fill, folder, landscape  # noqa: E402
+from boreale_site.product import json_ld  # noqa: E402
 
 ATLAS = boreale.Site("atlas", os.environ.get("SITE_URL"))
 # What the files are for, on the home page: an idea (idea_<key> of the catalogs) and the file that holds it.
@@ -430,6 +432,54 @@ def news_body(language: str, catalog: dict, root: str, found: dict) -> str:
     return "\n".join([*out, "  </section>"])
 
 
+def first_rows(out: Path) -> str:
+    """The first games of the explorer's list, written in the page so that a phone shows them before the scripts and the
+    data are read: skyhome.js draws the same rows again, with their covers and what is under their names."""
+    games = (site_home.read(out / "x" / "sky" / "0.json") or {}).get("games") or []
+    stars = (site_home.read(out / "x" / "sky.json") or {}).get("stars") or {}
+    renown = base64.b64decode(stars.get("renown", ""))
+    rows = []
+    for star, (ref, name, *_) in enumerate(games[:12]):
+        figure = f'<span class="ks-n">{renown[star]}</span>' if star < len(renown) else ""
+        kind, _, key = ref.rpartition("/")
+        href = f"#{kind}/game/{quote(key, safe='')}" if kind else f"#game/{quote(key, safe='')}"
+        rows.append(f'<li><a class="ks-row" href="{html.escape(href)}"><span class="g-cov"></span><span class="ks-t">'
+                    f'<span class="name">{html.escape(name, quote=False)}</span><small>&#160;</small></span>{figure}</a></li>')
+    return "".join(rows)
+
+
+# The files a data set's description points at; every other one is listed by index.json.
+MAIN_FILES = ("index.json", "platforms.json", "links.json")
+
+
+def structured(page: str, language: str, catalog: dict, url: str) -> str:
+    """schema.org's description of the home page (the site) and of the files page (the open data), in its language. The
+    files come under their sources' terms, which index.json says file by file: no one licence is claimed for them."""
+    if page not in ("home", "files"):
+        return ""
+    hl = next(h for c, _, _, h in LANGUAGES if c == language)
+    about = catalog[f"description_{page}"]
+    dataset = {"@type": "Dataset", "name": "Atlas", "description": about, "url": ATLAS.address(language, "files/"),
+               "inLanguage": "en", "isAccessibleForFree": True, "creator": {"@type": "Organization", "name": "Boréale", "url": "https://boreale.dev/"},
+               "distribution": [{"@type": "DataDownload", "name": name, "encodingFormat": "application/json",
+                                 "contentUrl": f"{SITE_URL}data/{name}"} for name in MAIN_FILES]}
+    if page == "files":
+        return json_ld({"@context": "https://schema.org", **dataset})
+    return json_ld({"@context": "https://schema.org", "@graph": [
+        {"@type": "WebSite", "name": "Atlas", "url": url, "description": about, "inLanguage": hl}, dataset]})
+
+
+def llms_txt(catalogs: dict) -> str:
+    """llms.txt (llmstxt.org): what Atlas is and where its files are, for a program that reads it for someone."""
+    return ATLAS.llms("Atlas", f"{catalogs['en-US']['description_home']} {catalogs['en-US']['preview_badge']}.",
+                      {code: catalogs[code]["description_home"] for code, *_ in LANGUAGES},
+                      [("Explorer", f"{SITE_URL}explore/", catalogs["en-US"]["description_explore"]),
+                       ("Files", f"{SITE_URL}files/", catalogs["en-US"]["description_files"]),
+                       ("Index of the files", f"{SITE_URL}data/index.json", "Every file, its size, its day, its source and its terms (JSON)."),
+                       ("How to read the files", f"{GITHUB}/blob/main/docs/data-files.md", "Each file's fields."),
+                       ("Source code", GITHUB, "The tools that make the files and this site.")])
+
+
 def hero(page: str, catalog: dict, root: str, language: str) -> str:
     """The page's title over the sky; the explorer has its own (explore.html). The home page's has the search and its scene (landscape.scene(), site_home.observatory())."""
     if page == "explore":
@@ -530,6 +580,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "title": catalog[f"title_{page}"], "description": html.escape(catalog[f"description_{page}"], quote=True),
         "og_locale": OG_LOCALES[language],
         "share_image": ATLAS.share_image(language, catalog["title_home"]),
+        "structured": structured(page, language, catalog, ATLAS.address(language, path)),
         "first_visit": ' data-first-visit=""' if language == "en-US" and path == "" else "",
         "indexing": ATLAS.indexing(language, path), "first_script": "",
         # The page's chrome (boreale-site's landscape.css and chrome.js): both themes, the skip link, the sky
@@ -559,6 +610,7 @@ def page_html(template: str, language: str, catalog: dict, path: str, page: str,
         "body_class": " explorer-page x-sky" if page == "explore" else "",
         "sky_count": catalog["x_count"].replace("{n}", number((drawn or {}).get("sky") or 0, language)) if page == "explore" else "",
         "icons": icon_sprite() if page == "explore" else "",
+        "sky_rows": (drawn or {}).get("rows", "") if page == "explore" else "",
     })
     values["body"] = fill(body, values)
     return ATLAS.links_out(fill(template, values))
@@ -577,7 +629,7 @@ def lost_page(template: str, language: str, catalog: dict) -> str:
         "first_visit": f' data-lost="{root}"' if language == "en-US" else "",
         "indexing": ATLAS.indexing(language, "", True), "theme": landscape.theme(), "skip": ATLAS.skip(catalog), "sky": ATLAS.sky(),
         "header": header(language, catalog, root, "", "lost"), "footer": footer(language, catalog, root),
-        "feed_link": "", "styles": "", "body_class": "", "audience": ATLAS.audience(root), "body": "", "scripts": "",
+        "feed_link": "", "structured": "", "styles": "", "body_class": "", "audience": ATLAS.audience(root), "body": "", "scripts": "",
         # An address of a game that has no page opens its sheet: before lang.js, which goes to another language's 404.html.
         "first_script": f'<script src="{root}assets/lost.js"></script>\n' if language == "en-US" else "",
         "hero": f'<section class="hero hero-inner">\n    <h1>{catalog["lost_title"]}</h1>\n    <p class="lede">{catalog["lost_text"]}</p>\n'
@@ -631,7 +683,7 @@ def main() -> None:
         found = news.load(str(out), {**dict(PLATFORMS), **SHOPS})
         stars = site_home.read(out / "x" / "sky.json") or {}
         drawn = {"games": site_home.games(out), "trends": site_home.trends(out), "linked": site_home.linked(out),
-                 "sky": stars.get("games"), "lit": sky.tally(stars, platforms.FAMILIES[:-1]) if stars else {}}
+                 "sky": stars.get("games"), "rows": first_rows(out), "lit": sky.tally(stars, platforms.FAMILIES[:-1]) if stars else {}}
     template = (SITE / "template.html").read_text(encoding="utf-8")
     urls = []
     for language, _, _, _ in LANGUAGES:
@@ -652,6 +704,8 @@ def main() -> None:
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
+    if data:      # it leads to the files, which a build without data does not have
+        (out / "llms.txt").write_text(llms_txt(catalogs), encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n"
                                     + (f"Sitemap: {SITE_URL}sitemap-games.xml\nSitemap: {SITE_URL}sitemap-series.xml\n" if of_games else ""), encoding="utf-8")
     host = urlparse(SITE_URL).hostname or ""

@@ -135,8 +135,9 @@ def main() -> None:
         sys.exit(__doc__)
     site = Path(sys.argv[1])
     errors = boreale.check_catalogs(ROOT / "site" / "i18n")
-    found, pages = check.pages(site, boreale.Site("atlas", os.environ.get("SITE_URL")), skip=("assets", "data", "x", "g", "s"), chrome=True, bare=("embed/*",))
-    errors += found
+    atlas = boreale.Site("atlas", os.environ.get("SITE_URL"))
+    found, pages = check.pages(site, atlas, skip=("assets", "data", "x", "g", "s"), chrome=True, bare=("embed/*",))
+    errors += found + check.llms(site, atlas)
 
     try:
         ElementTree.parse(site / "sitemap.xml")

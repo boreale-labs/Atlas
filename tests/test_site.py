@@ -598,6 +598,10 @@ class Build(unittest.TestCase):
                            capture_output=True)
             subprocess.run([sys.executable, os.path.join(ROOT, "tools/check_site.py"), out], check=True,
                            capture_output=True)
+            with open(os.path.join(out, "explore/index.html"), encoding="utf-8") as f:
+                self.assertIn('<ol id="ks-rows"><li><a class="ks-row" href="#', f.read())   # a list before any script
+            with open(os.path.join(out, "llms.txt"), encoding="utf-8") as f:
+                self.assertIn("/data/index.json)", f.read())
             # The project page counts a platform's games as the explorer's first page does.
             with open(os.path.join(out, "x/sky.json"), encoding="utf-8") as f:
                 sizes = sky.tally(json.load(f), platforms.FAMILIES)
@@ -738,6 +742,21 @@ class Build(unittest.TestCase):
             subprocess.run([sys.executable, os.path.join(ROOT, "tools/check_site.py"), out], check=True, capture_output=True)
             with open(os.path.join(out, "status/index.html"), encoding="utf-8") as f:
                 self.assertIn("No report yet", f.read())
+
+
+class Findable(unittest.TestCase):
+    """What search engines and assistants are told about the site."""
+
+    def test_the_home_and_files_pages_describe_the_open_data(self):
+        import build_site
+        catalog = build_site.boreale.catalogs(build_site.SITE / "i18n")["en-US"]
+        for page, types in (("home", ["WebSite", "Dataset"]), ("files", ["Dataset"])):
+            text = build_site.structured(page, "en-US", catalog, build_site.SITE_URL)
+            told = json.loads(text.split(">", 1)[1].rsplit("</script>", 1)[0])
+            nodes = told.get("@graph", [told])
+            self.assertEqual([n["@type"] for n in nodes], types)
+            self.assertNotIn("license", nodes[-1])          # each file has its sources' terms
+        self.assertEqual(build_site.structured("status", "en-US", catalog, build_site.SITE_URL), "")
 
 
 class HomePage(unittest.TestCase):
