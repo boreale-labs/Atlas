@@ -79,6 +79,7 @@ MACHINES = "|".join(re.escape(p[0]) for p in platforms.RETRO)
 # The pages, by their path under each language's folder.
 PAGES = {"": "home", "explore/": "explore", "files/": "files", "news/": "news", "status/": "status", "open/": "open", "quiz/": "quiz", "takedown/": "takedown"}
 SCRIPTS = {"explore": "explore/main", "open": "open", "quiz": "quiz"}      # the pages with a module of their own
+FED = {"home", "news", "status"}      # the pages whose words also change with the data
 # A file made every day; the others every week (late past 2 and 9 days).
 # The sources collected every day (in part: wikidata's pages, wikipedia's
 # daily views; tools/collect.py); the others every week. The status page
@@ -638,6 +639,14 @@ def lost_page(template: str, language: str, catalog: dict) -> str:
     return ATLAS.links_out(fill(template, values))
 
 
+def lastmod(page: str, language: str, made: str):
+    """The day a page last changed, for the sitemap: its sources' last commit, or the data's day where the page shows
+    it. None where neither is known (a shallow clone without data)."""
+    days = [boreale.changed(SITE.parent, SITE / f"{page}.html", SITE / "template.html", SITE / "i18n" / f"{language}.json"),
+            made[:10] if page in FED else None]
+    return max(filter(None, days), default=None)
+
+
 def main() -> None:
     global VERSIONS
     # The build makes millions of small objects and no cycles worth collecting: the collector's passes over them cost a
@@ -692,7 +701,7 @@ def main() -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(page_html(template, language, catalogs[language], path, page, summary, index, report, found, drawn),
                               encoding="utf-8")
-            urls.append(SITE_URL + folder(language) + path)
+            urls.append((SITE_URL + folder(language) + path, lastmod(page, language, index.get("generated") or "")))
         (out / folder(language) / "404.html").write_text(lost_page(template, language, catalogs[language]), encoding="utf-8")
         hreflang = next(h for c, _, _, h in LANGUAGES if c == language)
         (out / folder(language) / "news" / "feed.xml").write_text(
@@ -703,7 +712,8 @@ def main() -> None:
         "theme": landscape.theme(), "audience": ATLAS.audience("../"), "title": catalogs["en-US"]["title_home"]}), encoding="utf-8")
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
+        + "".join(f"  <url><loc>{html.escape(u)}</loc>{f'<lastmod>{d}</lastmod>' if d else ''}</url>\n" for u, d in urls)
+        + "</urlset>\n", encoding="utf-8")
     if data:      # it leads to the files, which a build without data does not have
         (out / "llms.txt").write_text(llms_txt(catalogs), encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n"

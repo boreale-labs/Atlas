@@ -71,7 +71,7 @@ jobs:
     permissions:
       contents: read
       pages: read   # asked by the reusable workflow (the site's address)
-    uses: boreale-labs/boreale-site/.github/workflows/site.yml@ae2f4f80242aa17a79c97cb1426cd3876115f7b7 # main after boreale-site#85
+    uses: boreale-labs/boreale-site/.github/workflows/site.yml@c59f100da4942ca2b1748bd0e44c6a898990db7c # main after boreale-site#91
     with:
       ref: ${{ inputs.ref }}
       # The data branch, and the sources' files from their own branch (the sheets read them);
@@ -81,6 +81,9 @@ jobs:
       download_path: for-the-site
       # Bivouac's homebrew is read while the data is fetched (half a minute each, and neither needs the other).
       setup: |
+        # The history, for the sitemap's dates (boreale.changed): main's commits and trees, without the files or the
+        # data's branches.
+        git fetch --quiet --unshallow --filter=blob:none --no-tags origin "$(git rev-parse HEAD)"
         python3 tools/homebrew.py "$RUNNER_TEMP/homebrew.json" &
         brewed=$!
         git clone --quiet --depth 1 --branch data "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/data"
