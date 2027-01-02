@@ -58,6 +58,25 @@ const howMany = () => found.order.length + looseRows().length;
 const inYears = () => (state.range && sky.stars ? found.order.filter((i) => sky.stars.at[i] >= state.range[0] && sky.stars.at[i] <= state.range[1]) : found.order);
 // A platform with lists of its own; a family, or a shop, is this list alone.
 const isPaged = () => PLATFORMS.includes(state.platform);
+// A list that starts with the rows there are, as the ones written in the page do, completes them where they stand: a
+// name already on the screen stays the same element, so that it is not painted, and counted by the browser, a second time.
+const rowKey = (li) => `${li.firstElementChild?.getAttribute("href")} ${li.querySelector(".name")?.textContent}`;
+function putRows(items) {
+  const have = [...rows.children];
+  if (!have.length || !have.every((li, k) => items[k] && li.querySelector(".ks-row") && rowKey(li) === rowKey(items[k]))) { rows.replaceChildren(...items); return; }
+  have.forEach((li, k) => {
+    const a = li.firstElementChild, [cov, said, ...end] = items[k].firstElementChild.children;
+    for (const { name, value } of items[k].firstElementChild.attributes) a.setAttribute(name, value);
+    const [old, mine, ...gone] = a.children;
+    old.replaceWith(cov);
+    if (!sky.stars) return;       // nothing is known yet of what goes under a name and beside it: what is written stays
+    [...mine.children].slice(1).forEach((e) => e.remove());
+    mine.append(...[...said.children].slice(1));
+    for (const e of gone) e.remove();
+    a.append(...end);
+  });
+  rows.append(...items.slice(have.length));
+}
 async function drawRows(again) {
   const mine = ++drawing, near = inYears().concat(looseRows()), asked = near.slice(0, rowsAsked), words = state.q.trim();
   $("ks-title").textContent = words ? t("x_sky_found") : titleIn(state.place);
@@ -72,7 +91,7 @@ async function drawRows(again) {
   const list = asked.filter((i) => nameAt(i) !== undefined), old = again ? [] : links().map((a) => +a.dataset.i);
   // "Show more" adds to what is there; anything else is a new list, from its top.
   if (!again && old.length && old.length < list.length && old.every((i, k) => i === list[k])) rows.append(...itemsOf(list, old.length));
-  else if (again || old.length !== list.length || old.some((i, k) => i !== list[k])) { rows.replaceChildren(...itemsOf(list, 0)); if (!again) listBox.scrollTop = 0; }
+  else if (again || old.length !== list.length || old.some((i, k) => i !== list[k])) { putRows(itemsOf(list, 0)); if (!again) listBox.scrollTop = 0; }
   moreRows.hidden = near.length <= rowsAsked;
   $("ks-none").hidden = near.length > 0;
   $("ks-none").textContent = t(state.place === "mine" && !library().length ? "x_mine_empty" : "x_empty_hint");
@@ -274,6 +293,8 @@ export async function skyView(query, place) {
     return;
   }
   const visit = ++visits;
+  // The page is written with the best known games (build_site.py, first_rows()): something else asked, they go.
+  if (place !== "all" || query.toString()) rows.replaceChildren();
   // The names first: the list is there, and the search answers, before the stars are.
   sayAsked();
   if (place !== "all") $("ks-count").textContent = titleIn(place);

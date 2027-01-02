@@ -22,6 +22,7 @@ import { marksDrawing } from "./skymarks.js";
 import { DAWN, FIRST, LAST, REST, STILL, WHOLE, between, clockOf, glide, tripOver, writerOf } from "./skytrip.js";
 
 const BINS = 512, SETTLE = 4000;     // the aurora's last seconds, slower and slower, before it stands still (REST)
+const RISE = 2200;                   // ms for the sky to come up, the oldest games first
 const STRIP = { ratio: 350 / 1920, shore: 300 / 466 };        // tools/draw_shore.py's picture
 
 // The observatory of the site's home page (tools/site_home.py), its telescope apart: it turns to the star pointed at.
@@ -50,7 +51,7 @@ export function openScene(stage, host) {
     else height[i] = S.day[i] === NO_DAY ? -999 : Math.max(0.2, v + (v < 28 ? (u + chance(i, 78.233) - 1) * Math.min(6.5, v + 1.5) * (1 - Math.max(0, v - 9) / 21) : u - 0.5));
   }
   let stars = null, aurora = null, W = 0, H = 0, dpr = 1, slow = false, playing = false, driftAsked = 0;
-  let box = null, choice = null, known = [], was = null, pointed = -1, many = new Float32Array(BINS), few = 0, mixed = 1, seen = 1e6, raised = 1, grown = 1;
+  let box = null, choice = null, known = [], was = null, pointed = -1, many = new Float32Array(BINS), few = 0, mixed = 1, rising = false, drawnAs = "", raised = 1, grown = 1;
   const pen = over.getContext("2d"), marks = marksDrawing(under), ended = new AbortController(), { signal } = ended;
 
   /* ---- One clock: a frame is asked only while something moves. */
@@ -69,7 +70,7 @@ export function openScene(stage, host) {
     // A device that cannot keep up draws fewer pixels, and its aurora stays still. Not judged on the first seconds,
     // when the page is still loading: play() gives it another chance.
     paced(now, busy) {
-      if (seen < 1e6) paces.length = 0;
+      if (rising) paces.length = 0;
       else if (!slow && last && now - last < 400 && paces.push(now - last) === 24) { slow = paces.sort((a, b) => a - b)[12] > 40; if (slow) resize(true); paces.length = 0; }
       last = busy ? now : 0;
     },
@@ -106,6 +107,7 @@ export function openScene(stage, host) {
     points.width = Math.round(W * dpr); points.height = Math.round(H * dpr);
     over.width = Math.round(W * fine()); over.height = Math.round(H * fine());
     under.width = under.height = 0;      // sized when a place has marks to draw
+    drawnAs = "";                       // a canvas given a size is blank
     veil.width = Math.ceil(W / 3); veil.height = Math.ceil(H / 3);
     wake();
     drawAurora(0);
@@ -129,23 +131,29 @@ export function openScene(stage, host) {
   function drawStars() {
     if (!stars) return;
     const small = phone(), view = trip.view();
-    stars.draw({ from: view[0], to: view[1], w: W, h: H, box: { ...box, top: box.base - (box.base - box.top) * raised }, dpr, mixed, seen, few, dawn: dawn(), size: small ? 0.62 : 1, dense: small ? 0.5 : 1,
-      zoom: host.quiet() && small ? 0.35 + 0.65 * few : between(Math.pow((WHOLE[1] - WHOLE[0]) / (view[1] - view[0]), 0.3), 1, 3) });
+    const as = { from: view[0], to: view[1], w: W, h: H, box: { ...box, top: box.base - (box.base - box.top) * raised }, dpr, mixed, seen: 1e6, few, dawn: dawn(), size: small ? 0.62 : 1, dense: small ? 0.5 : 1,
+      zoom: host.quiet() && small ? 0.35 + 0.65 * few : between(Math.pow((WHOLE[1] - WHOLE[0]) / (view[1] - view[0]), 0.3), 1, 3) };
+    // A canvas keeps what it shows: the stars are drawn again only when they would differ, not for a name that fades in.
+    const key = [as.from, as.to, W, H, dpr, mixed, few, as.dawn, as.zoom, as.size, as.box.left, as.box.right, as.box.base, as.box.top, points.width].join();
+    if (key === drawnAs) return;
+    drawnAs = key;
+    stars.draw(as);
   }
   function drawMarks(now) {
     if (!choice) return;
     if (marks.alive(choice) && !under.width) { under.width = Math.round(W * fine()); under.height = Math.round(H * fine()); }
     if (now) blow(now);
-    marks.draw(choice, { w: W, h: H, dpr: fine(), box, small: phone(), dawn: DAWN.matches, time: STILL.matches ? null : air, grown: seen < sky.today ? 0 : grown,
+    marks.draw(choice, { w: W, h: H, dpr: fine(), box, small: phone(), dawn: DAWN.matches, time: STILL.matches ? null : air, grown: rising ? 0 : grown,
       at: (i) => [X(S.at[i]), Y(height[i])], renown: S.renown });
   }
   function drawAurora(now) {
     if (now) blow(now);
     const view = trip.view();
-    if (aurora && box) aurora({ from: view[0], to: view[1], w: W, box, shore: box.shore, ceiling: phone() ? 20 : 90, first: FIRST, last: LAST, many, seen, time: STILL.matches ? 40 : air, dawn: dawn() });
+    if (aurora && box) aurora({ from: view[0], to: view[1], w: W, box, shore: box.shore, ceiling: phone() ? 20 : 90, first: FIRST, last: LAST, many, seen: 1e6, time: STILL.matches ? 40 : air, dawn: dawn() });
   }
   function light() {
     stars = starDrawing(points, S.at, height);
+    drawnAs = "";
     aurora = auroraDrawing(veil, BINS);
     if (stars && choice) stars.light(choice.match, choice.match);
   }
@@ -169,7 +177,7 @@ export function openScene(stage, host) {
     }
     if (host.quiet()) return false;
     writer.years({ view: trip.view(), box, X, ink, warm: day ? "122,62,0" : "255,201,131", light: day });
-    if (seen < sky.today || !choice) return false;
+    if (rising || !choice) return false;
     const font = small ? "500 13px Figtree, sans-serif" : "500 14px Figtree, sans-serif", most = small ? 5 : 20, long = small ? 20 : 26, taken = [], keep = new Set();
     if (small) taken.push([box.right - 90, box.shore - 60, W, box.shore]);
     const place = (i) => {
@@ -256,6 +264,7 @@ export function openScene(stage, host) {
     const raised0 = raised, most = next.tall ? Math.max(1, ...known.slice(0, 1).map((i) => S.renown[i])) : 100;
     const raised1 = next.tall ? between(0.92 / Math.pow(most / 100, 0.85), 1, 3) : 1;
     if (stars) stars.light(was && was.match, next.match);
+    drawnAs = "";
     const raw = new Float32Array(BINS), from = many.slice(), to = new Float32Array(BINS), few0 = few, few1 = between(1 - (next.order.length - 400) / 9000, 0, 1);
     for (const i of next.order) if (S.day[i] !== NO_DAY) raw[between(Math.floor(((S.at[i] - FIRST) / (LAST - FIRST)) * BINS), 0, BINS - 1)]++;
     let top = 0;
@@ -267,15 +276,22 @@ export function openScene(stage, host) {
     }
     for (let k = 0; k < BINS; k++) to[k] = top ? Math.sqrt(to[k] / top) * Math.min(1, (BINS - 1 - k) / 12) : 0;
     mixed = 0;
-    move("mixed", 650, (p) => { mixed = p; raised = raised0 + (raised1 - raised0) * p; few = few0 + (few1 - few0) * p; for (let k = 0; k < BINS; k++) many[k] = from[k] + (to[k] - from[k]) * p; });
+    move("mixed", was ? 650 : 0, (p) => { mixed = p; raised = raised0 + (raised1 - raised0) * p; few = few0 + (few1 - few0) * p; for (let k = 0; k < BINS; k++) many[k] = from[k] + (to[k] - from[k]) * p; });
     grown = 0;
-    move("grown", next.path ? 1600 : 1000, (p) => { grown = p; }, glide);
+    move("grown", !was && !next.path ? 0 : next.path ? 1600 : 1000, (p) => { grown = p; }, glide);
     // The first time, the stars come up in the order the games came out.
     if (!was) {
       trip.start(range || around(next));
-      if (!STILL.matches) { seen = FIRST; move("rise", 2200, (p) => { seen = FIRST + (LAST + 600 - FIRST) * p; }, glide, () => { seen = 1e6; drift(); }); }
+      if (!STILL.matches) rise();
     } else trip.fly(range || around(next), 900, false);
     if (STILL.matches) requestAnimationFrame(() => drawAurora(0));
+  }
+  // The stars and the aurora are drawn once and uncovered from the left, the oldest games first: a phone moves a
+  // picture it has, instead of drawing every star at each frame.
+  function rise() {
+    rising = true;
+    const uncover = [veil, points].map((c) => c.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], { duration: RISE, easing: "cubic-bezier(.65,0,.35,1)", fill: "backwards" }));
+    uncover[1].finished.then(() => { rising = false; wake(); drift(); }, () => {});
   }
   function play(on) {
     playing = on;
